@@ -184,7 +184,7 @@ recursa::ast_node! {
         Default,
         String(crate::ast::shared::expr::Sconst),
         /// gram.y `NonReservedWord_or_Sconst`, which takes `current_schema`.
-        Role(crate::tokens::ColIdOrCurrentSchema),
+        Role(crate::tokens::NonReservedWord),
     }
 }
 
