@@ -2069,7 +2069,7 @@ recursa::ast_node! {
     /// Column definition in partition table: `name type`.
     #[derive(Debug)]
     pub struct PartitionColumnDef {
-        pub name: literal::Ident,
+        pub name: crate::tokens::ColId,
         pub type_name: TypeName,
     }
 }
@@ -2090,7 +2090,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreatePartitionedTableStmt {
         #[tok(CREATE, TABLE, this)]
-        pub name: literal::Ident,
+        pub name: crate::tokens::ColId,
         pub columns: PartitionColumnDefList,
         pub partition_by: PartitionByClause,
     }
@@ -2101,9 +2101,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreatePartitionOfStmt {
         #[tok(CREATE, TABLE, this)]
-        pub name: literal::Ident,
+        pub name: crate::tokens::ColId,
         #[tok(PARTITION, OF, this)]
-        pub parent: literal::Ident,
+        pub parent: crate::tokens::ColId,
         pub for_values: ForValuesInClause,
         pub partition_by: Option<PartitionByClause>,
     }

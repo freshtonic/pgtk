@@ -124,6 +124,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this, RPAREN)]
     pub struct CreateViewColumnList(
+        /// gram.y `opt_column_list`: a `columnList` of `ColId` (REL_17_11 gram.y 4312-4322).
         #[sep(COMMA)]
         #[deref]
         pub one_or_many!(crate::tokens::ColId),

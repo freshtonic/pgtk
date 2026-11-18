@@ -1098,9 +1098,6 @@ identifier_hooks! {
     ident_type_name_ident, ident_type_name_ident_flat, type_name_ident, Flattype_name_ident;
     ident_bare_col_label, ident_bare_col_label_flat, BareColLabel, FlatBareColLabel;
     #[cfg(feature = "since-pg16")]
-    ident_role_revoke_option_word, ident_role_revoke_option_word_flat, RoleRevokeOptionWord,
-        FlatRoleRevokeOptionWord;
-    #[cfg(feature = "since-pg16")]
     ident_role_grant_option_word, ident_role_grant_option_word_flat, RoleGrantOptionWord,
         FlatRoleGrantOptionWord;
     ident_ident, ident_ident_flat, Ident, FlatIdent;
@@ -1135,29 +1132,64 @@ fn current_schema_refusal(raw: &str, field: usize) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// gram.y `ColId`: the `str_udeescape` check of the identifier, and no
-/// unquoted `CURRENT_SCHEMA` ([`crate::tokens::ColId`]). Each position that
-/// gram.y writes as `ColId`, `name`, `name_list` or `columnList` and pgtk-sql
-/// reads as a `ColId` refuses the word through this one hook (issue #103).
-pub fn ident_col_id(name: &ColId<'_>) -> Result<(), Refusal> {
-    match name {
-        ColId::Unicode(_) => Ok(()),
-        ColId::Text(text) => {
-            identifier_refusal(text.text())?;
-            current_schema_refusal(text.text(), 0)
-        }
+/// The refusal of the `ColId` with the source text `raw` when it is the
+/// unquoted keyword `CURRENT_SCHEMA`, at the extent of the whole identifier.
+fn current_schema_col_id_refusal(raw: &str) -> Result<(), Refusal> {
+    if crate::ident::current_schema_class(raw) == Some("current_schema") {
+        return Err(Refusal::new(&CURRENT_SCHEMA_COL_ID));
     }
+    Ok(())
 }
 
-/// The flat form of [`ident_col_id`].
-pub fn ident_col_id_flat(name: &FlatColId, ast: &FlatAst<'_, FlatColId>) -> Result<(), Refusal> {
-    match name {
-        FlatColId::Text(text) => {
-            identifier_refusal(ast[*text].as_str())?;
-            current_schema_refusal(ast[*text].as_str(), 0)
+/// The hooks of the identifier types whose admission set is gram.y `ColId`
+/// (REL_17_11 gram.y 17475: `IDENT | unreserved_keyword | col_name_keyword`)
+/// or a part of it: the `str_udeescape` check of [`identifier_refusal`], and
+/// no unquoted `CURRENT_SCHEMA`, which kwlist.h makes a
+/// `TYPE_FUNC_NAME_KEYWORD`. pgtk-sql lexes `current_schema` as an
+/// identifier (`crate::tokens`), so no admission set can leave it out, and
+/// each of these types refuses it itself, at every position that reads it. A
+/// quoted `"current_schema"` is a plain name. A position where gram.y also
+/// reads the bare keyword as `SQLValueFunction` reads
+/// [`crate::tokens::ColIdOrCurrentSchema`] instead.
+macro_rules! col_id_hooks {
+    ($($(#[$meta:meta])* $hook:ident, $hook_flat:ident, $ty:ident, $flat:ident;)*) => {$(
+        $(#[$meta])*
+        #[doc = concat!("A `", stringify!($ty), "` is a `ColId`: the `str_udeescape` check, and no `CURRENT_SCHEMA`.")]
+        pub fn $hook(name: &$ty<'_>) -> Result<(), Refusal> {
+            match name {
+                $ty::Unicode(_) => Ok(()),
+                _ => {
+                    identifier_refusal(name.text())?;
+                    current_schema_col_id_refusal(name.text())
+                }
+            }
         }
-        FlatColId::Unicode(_) => Ok(()),
-    }
+
+        $(#[$meta])*
+        #[doc = concat!("The flat form of [`", stringify!($hook), "`].")]
+        pub fn $hook_flat(name: &$flat, ast: &FlatAst<'_, $flat>) -> Result<(), Refusal> {
+            match name {
+                $flat::Text(text) => {
+                    let raw = ast[*text].as_str();
+                    identifier_refusal(raw)?;
+                    current_schema_col_id_refusal(raw)
+                }
+                #[allow(unreachable_patterns)]
+                _ => Ok(()),
+            }
+        }
+    )*};
+}
+
+col_id_hooks! {
+    ident_col_id, ident_col_id_flat, ColId, FlatColId;
+    ident_relation_alias_name, ident_relation_alias_name_flat, RelationAliasName,
+        FlatRelationAliasName;
+    ident_window_ref_name_ident, ident_window_ref_name_ident_flat, WindowRefNameIdent,
+        FlatWindowRefNameIdent;
+    #[cfg(feature = "since-pg16")]
+    ident_role_revoke_option_word, ident_role_revoke_option_word_flat, RoleRevokeOptionWord,
+        FlatRoleRevokeOptionWord;
 }
 
 /// A bare `current_schema` is gram.y `SQLValueFunction`, which takes no
@@ -1177,11 +1209,12 @@ pub fn current_schema_column_ref_flat(
     column: &crate::ast::shared::expr::FlatColumnRef,
     ast: &FlatAst<'_, crate::ast::shared::expr::FlatColumnRef>,
 ) -> Result<(), Refusal> {
-    match (column.indirection, ast[column.name]) {
-        (Some(_), FlatColIdOrCurrentSchema::Text(text)) => {
-            current_schema_refusal(ast[text].as_str(), 0)
-        }
-        _ => Ok(()),
+    match column.indirection {
+        Some(_) => match ast[column.name] {
+            FlatColIdOrCurrentSchema::Text(text) => current_schema_refusal(ast[text].as_str(), 0),
+            FlatColIdOrCurrentSchema::Unicode(_) => Ok(()),
+        },
+        None => Ok(()),
     }
 }
 
@@ -1228,48 +1261,4 @@ pub fn current_schema_named_table_ref_flat(
         }
         _ => Ok(()),
     }
-}
-
-/// [`RelationAliasName`] is a `ColId`: an alias with no `AS`. It is checked
-/// as each identifier is, and `CURRENT_SCHEMA` is no `ColId`.
-pub fn ident_relation_alias_name(name: &RelationAliasName<'_>) -> Result<(), Refusal> {
-    if let RelationAliasName::Unicode(_) = name {
-        return Ok(());
-    }
-    identifier_refusal(name.text())?;
-    current_schema_refusal(name.text(), 0)
-}
-
-/// The flat form of [`ident_relation_alias_name`].
-pub fn ident_relation_alias_name_flat(
-    name: &FlatRelationAliasName,
-    ast: &FlatAst<'_, FlatRelationAliasName>,
-) -> Result<(), Refusal> {
-    let FlatRelationAliasName::Text(text) = name else {
-        return Ok(());
-    };
-    identifier_refusal(ast[*text].as_str())?;
-    current_schema_refusal(ast[*text].as_str(), 0)
-}
-
-/// [`WindowRefNameIdent`] is a `ColId`: the name of an existing window. It is
-/// checked as each identifier is, and `CURRENT_SCHEMA` is no `ColId`.
-pub fn ident_window_ref_name_ident(name: &WindowRefNameIdent<'_>) -> Result<(), Refusal> {
-    if let WindowRefNameIdent::Unicode(_) = name {
-        return Ok(());
-    }
-    identifier_refusal(name.text())?;
-    current_schema_refusal(name.text(), 0)
-}
-
-/// The flat form of [`ident_window_ref_name_ident`].
-pub fn ident_window_ref_name_ident_flat(
-    name: &FlatWindowRefNameIdent,
-    ast: &FlatAst<'_, FlatWindowRefNameIdent>,
-) -> Result<(), Refusal> {
-    let FlatWindowRefNameIdent::Text(text) = name else {
-        return Ok(());
-    };
-    identifier_refusal(ast[*text].as_str())?;
-    current_schema_refusal(ast[*text].as_str(), 0)
 }

@@ -119,7 +119,10 @@ recursa::tokens! {
         // `CURRENT_SCHEMA` in `table_ref` would then reduce either to that
         // name or to `SqlValueFunction`, which is an RCA0401 reduce/reduce
         // conflict. Modelling it needs `NamedTableRef` split into gram.y's
-        // `qualified_name` (`ColId`) and `func_application` routes.
+        // `qualified_name` (`ColId`) and `func_application` routes. Until
+        // then `ColId` refuses the word in its validation hook, and the
+        // positions where gram.y also reads the keyword read
+        // `ColIdOrCurrentSchema`.
         CURRENT_CATALOG   => r"CURRENT_CATALOG" in RESERVED + bare_label,
         CURRENT_DATE      => r"CURRENT_DATE" in RESERVED + bare_label,
         CURRENT_ROLE      => r"CURRENT_ROLE" in RESERVED + bare_label,
@@ -1516,22 +1519,17 @@ impl ColId<'_> {
 }
 
 recursa::ast_node! {
-    /// A [`ColId`] position where gram.y also reads an unquoted
-    /// `CURRENT_SCHEMA` by another rule, so the word is accepted here:
+    /// A `ColId`, or the bare keyword `CURRENT_SCHEMA`, at a position where
+    /// gram.y reads either a `ColId` or a `func_expr` that can be
+    /// `SQLValueFunction`'s `CURRENT_SCHEMA` (REL_17_11 gram.y 15717):
+    /// `columnref` beside `func_expr` in `c_expr`, and `ColId` beside
+    /// `func_expr_windowless` in `index_elem` and `stats_param` (REL_17_11
+    /// gram.y 16773, 8206 and 4633). `PublicationObjSpec` names the keyword
+    /// itself beside a `ColId` schema (REL_17_11 gram.y 10584 and 10637).
     ///
-    /// - a column reference, `SELECT current_schema`, which gram.y reads as
-    ///   `func_expr_common_subexpr: CURRENT_SCHEMA` (`SQLValueFunction`,
-    ///   REL_17_11 gram.y 15717);
-    /// - an index, exclusion, `ON CONFLICT`, partition key or statistics
-    ///   element (`index_elem`, `part_elem`, `stats_param`), whose
-    ///   `func_expr_windowless` arm reads the same function;
-    /// - `TABLES IN SCHEMA CURRENT_SCHEMA` (`PublicationObjSpec`, REL_17_11
-    ///   gram.y 10577-10589);
-    /// - the positions that gram.y writes as `NonReservedWord`,
-    ///   `NonReservedWord_or_Sconst`, `ColLabel` or `RoleSpec`, which hold
-    ///   every `TYPE_FUNC_NAME_KEYWORD`, where pgtk-sql reads a `ColId`.
-    ///
-    /// The type has the admission of `ColId` and no `CURRENT_SCHEMA` check.
+    /// pgtk-sql lexes `current_schema` as an identifier (`crate::tokens`), so
+    /// these positions read both through one word, and [`ColId`] itself
+    /// refuses the unquoted keyword. The admission set is `ColId`'s.
     #[derive(Debug, PartialEq, Eq, Hash)]
     #[validate(crate::ast::validation::ident_col_id_or_current_schema, flat = crate::ast::validation::ident_col_id_or_current_schema_flat)]
     pub enum ColIdOrCurrentSchema {
@@ -1540,8 +1538,7 @@ recursa::ast_node! {
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
                 admits(ColId)
             )]
-            // A hand-written `Arbitrary` impl below (`arb_non_keyword_ident`), as for
-            // `ColIdText`.
+            // Sampled as `ColIdText` is (`arb_non_keyword_ident`).
             #[node(omit(Arbitrary))]
             ColIdOrCurrentSchemaText,
         ),

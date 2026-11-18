@@ -153,6 +153,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this, RPAREN)]
     pub struct CteColumnList(
+        /// gram.y `opt_name_list`: a `name_list` of `ColId` (REL_17_11 gram.y 11908, 17164).
         #[sep(COMMA)]
         #[deref]
         pub one_or_many!(crate::tokens::ColId),
