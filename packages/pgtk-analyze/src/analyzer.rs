@@ -47,7 +47,7 @@ use pgtk_sql::ast::shared::expr::{FlatIntervalLitForm, FlatTypeArray};
 use pgtk_sql::ast::shared::names::FlatQualifiedOperatorName;
 use pgtk_sql::ast::shared::numbers::FlatUnsignedNumberLit;
 use pgtk_sql::tokens::literal::FlatAliasName;
-use pgtk_sql::tokens::{FlatColId, FlatColIdOrCurrentSchema};
+use pgtk_sql::tokens::{FlatColId, FlatColIdOrCurrentSchema, FlatNonReservedWord};
 use recursa::{Handle, List, List1, Span, Text};
 
 use crate::analysis::RecordField;
@@ -1492,6 +1492,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         Ok((self.fold_word(word, word.start)?, word.start))
     }
 
+    /// The word of a `ColId` at a position that also reads a bare
+    /// `CURRENT_SCHEMA` (a column reference, an index or statistics element).
     fn col_id_or_current_schema_word(&self, handle: Handle<FlatColIdOrCurrentSchema>) -> Word<'a> {
         match self.get(handle) {
             FlatColIdOrCurrentSchema::Text(t) => self.plain_word(*t),
@@ -1505,6 +1507,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     ) -> Result<(String, usize)> {
         let word = self.col_id_or_current_schema_word(handle);
         Ok((self.fold_word(word, word.start)?, word.start))
+    }
+
+    /// A `NonReservedWord`, folded.
+    fn non_reserved_word(&self, handle: Handle<FlatNonReservedWord>) -> Result<String> {
+        let word = match self.get(handle) {
+            FlatNonReservedWord::Text(t) => self.plain_word(*t),
+            FlatNonReservedWord::Unicode(u) => self.unicode_word(*u),
+        };
+        self.fold_word(word, word.start)
     }
 
     /// The bare alias of a DELETE, UPDATE or MERGE target.
@@ -6370,7 +6381,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     continue;
                 }
                 let value = match opt.value.map(|v| self.get(v)) {
-                    Some(FlatExplainOptValue::Ident(c)) => self.col_id_or_current_schema(*c)?.0,
+                    Some(FlatExplainOptValue::Ident(c)) => self.non_reserved_word(*c)?,
                     Some(FlatExplainOptValue::String(t)) => self.sconst(*t).0,
                     _ => String::new(),
                 };
@@ -14766,10 +14777,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 let mut parts = Vec::new();
                 for prefix in std::iter::once(q.first).chain(self.list(q.rest).iter().copied()) {
                     let prefix = self.get(prefix);
-                    let word = match self.get(prefix.name) {
-                        FlatColId::Text(t) => self.plain_word(*t),
-                        FlatColId::Unicode(u) => self.unicode_word(*u),
-                    };
+                    let word = self.col_id_word(prefix.name);
                     parts.push(self.fold_word(word, word.start)?);
                 }
                 if parts.len() > 1 {

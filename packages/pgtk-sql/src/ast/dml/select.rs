@@ -111,7 +111,7 @@ recursa::ast_node! {
     pub struct InheritedTable {
         pub name: QualifiedName,
         #[tok(STAR, this)]
-        pub alias: Option<literal::Ident>,
+        pub alias: Option<crate::tokens::ColId>,
     }
 }
 
@@ -671,6 +671,8 @@ recursa::ast_node! {
     /// A non-`NESTED` JSON_TABLE column: `‹name› {FOR ORDINALITY | ‹type› ...}`.
     #[derive(Debug)]
     pub struct JsonTableValuedColumn {
+        /// gram.y `json_table_column_definition` names the column with a
+        /// `ColId` (REL_17_11 gram.y 14178).
         pub name: crate::tokens::ColId,
         pub kind: JsonTableColumnKind,
     }
@@ -698,9 +700,9 @@ recursa::ast_node! {
     /// One column of a JSON_TABLE `COLUMNS ( ... )` list.
     ///
     /// Variant ordering: `Nested` (leads with `NESTED`) before `Valued` — a
-    /// column literally named `nested` would also match `Valued`'s
-    /// keyword-permissive `AliasName`, so `Nested` is tried first and falls
-    /// through on non-NESTED syntax.
+    /// column literally named `nested` would also match `Valued`'s `ColId`
+    /// (`NESTED` is an unreserved keyword), so `Nested` is tried first and
+    /// falls through on non-NESTED syntax.
     // A large variant: boxing it would change the AST of a published crate.
     #[allow(clippy::large_enum_variant)]
     #[derive(Debug)]
@@ -1001,6 +1003,8 @@ recursa::ast_node! {
     /// One column of an XMLTABLE `COLUMNS` list: `‹name› ‹kind›`.
     #[derive(Debug)]
     pub struct XmlTableColumn {
+        /// gram.y `xmltable_column_el` names the column with a `ColId`
+        /// (REL_17_11 gram.y 14000).
         pub name: crate::tokens::ColId,
         pub kind: XmlTableColumnKind,
     }

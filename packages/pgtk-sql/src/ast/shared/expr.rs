@@ -643,8 +643,8 @@ recursa::ast_node! {
     #[flat(pool)]
     #[validate(crate::ast::validation::current_schema_column_ref, flat = crate::ast::validation::current_schema_column_ref_flat)]
     pub struct ColumnRef {
-        /// A bare `current_schema` is gram.y `SQLValueFunction`, so the name
-        /// takes the word; the hook refuses it with a subscript.
+        /// A bare `current_schema` is gram.y `SQLValueFunction`, which takes
+        /// no indirection ([`crate::tokens::ColIdOrCurrentSchema`]).
         pub name: crate::tokens::ColIdOrCurrentSchema,
         /// The subscript and the elements after it. A `.*` is the last
         /// element only (`check_indirection`, REL_17_11 gram.y 18779; issue
