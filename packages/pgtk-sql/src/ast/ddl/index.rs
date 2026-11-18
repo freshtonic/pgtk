@@ -144,10 +144,12 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(INCLUDE, LPAREN, this, RPAREN)]
     pub struct IncludeClause {
-        /// gram.y `index_including_params` is a list of `index_elem`, which
-        /// reads a bare `current_schema` as a function.
+        /// gram.y `opt_include: INCLUDE '(' index_including_params ')'`, a
+        /// list of `index_elem` (REL_17_11 gram.y 8223-8228), so a bare
+        /// `current_schema` is its `func_expr_windowless` arm. DefineIndex,
+        /// not the parser, refuses an expression here.
         #[sep(COMMA)]
-        pub columns: one_or_many!(crate::tokens::ColIdOrCurrentSchema),
+        pub columns: one_or_many!(IndexElem),
     }
 }
 
@@ -171,9 +173,7 @@ recursa::ast_node! {
         /// gram.y `func_expr_windowless`: no `WITHIN GROUP`, `FILTER` or `OVER`
         /// suffix, which are also operator class names after the call.
         Func(boxed!(FunctionApplicationExpr)),
-        /// A bare `current_schema` is `func_expr_windowless`
-        /// ([`crate::tokens::ColIdOrCurrentSchema`]).
-        Col(crate::tokens::ColIdOrCurrentSchema),
+        Col(crate::tokens::ColId),
     }
 }
 

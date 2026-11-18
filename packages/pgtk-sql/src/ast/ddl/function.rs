@@ -93,7 +93,7 @@ recursa::ast_node! {
         /// gram.y `table_func_column: param_name func_type`, and
         /// `param_name` is a `type_function_name`, which takes
         /// `current_schema`.
-        pub name: crate::tokens::ColIdOrCurrentSchema,
+        pub name: crate::tokens::type_function_name,
         pub type_name: CastType,
     }
 }

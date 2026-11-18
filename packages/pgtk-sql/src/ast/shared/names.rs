@@ -233,7 +233,8 @@ recursa::ast_node! {
     ///
     /// kwlist.h makes `current_schema` a `TYPE_FUNC_NAME_KEYWORD`, so it is no
     /// `ColId`, and an unquoted `CURRENT_SCHEMA` cannot start a name: the
-    /// [`crate::tokens::ColId`] of `first` refuses it (issues #95 and #103).
+    /// [`crate::tokens::ColId`] of `first` does not admit it (issues #95 and
+    /// #103).
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct QualifiedName {
         /// The first part is a `ColId`, so `verbose`, `full` and the other
