@@ -1461,6 +1461,18 @@ recursa::tokens! {
 // non-ASCII character, so the patterns take each such character, and `$`
 // continues an identifier: `a$$x$$` is one identifier.
 recursa::ast_node! {
+    /// gram.y `ColId`: an identifier, or an unreserved or column-name
+    /// keyword.
+    ///
+    /// kwlist.h makes `current_schema` a `TYPE_FUNC_NAME_KEYWORD` (REL_17_11
+    /// kwlist.h 115; the same class at REL_14_24), so it is no `ColId`.
+    /// pgtk-sql lexes the word as an identifier (see `CURRENT_SCHEMA` in the
+    /// keyword list above), so the validation hook refuses the unquoted word
+    /// here, once, for each position that gram.y writes as `ColId`, `name`,
+    /// `name_list` or `columnList` (issues #95 and #103). A quoted
+    /// `"current_schema"` is a plain name. The few positions where gram.y also
+    /// reads a bare `CURRENT_SCHEMA` by another rule take a
+    /// [`ColIdOrCurrentSchema`].
     #[derive(Debug, PartialEq, Eq, Hash)]
     #[validate(crate::ast::validation::ident_col_id, flat = crate::ast::validation::ident_col_id_flat)]
     pub enum ColId {
@@ -1485,6 +1497,63 @@ recursa::ast_node! {
 }
 
 impl ColId<'_> {
+    /// The source text of the identifier token, without a `UESCAPE` clause.
+    pub fn text(&self) -> &str {
+        match self {
+            Self::Text(text) => text.text(),
+            Self::Unicode(ident) => ident.name.text(),
+        }
+    }
+
+    /// The name PostgreSQL's scanner gives this identifier: see
+    /// [`crate::ident::fold_identifier`].
+    pub fn folded(&self) -> Result<crate::ident::Folded<'_>, crate::ident::FoldError> {
+        match self {
+            Self::Text(text) => crate::ident::fold_identifier(text.text()),
+            Self::Unicode(ident) => ident.folded(),
+        }
+    }
+}
+
+recursa::ast_node! {
+    /// A [`ColId`] position where gram.y also reads an unquoted
+    /// `CURRENT_SCHEMA` by another rule, so the word is accepted here:
+    ///
+    /// - a column reference, `SELECT current_schema`, which gram.y reads as
+    ///   `func_expr_common_subexpr: CURRENT_SCHEMA` (`SQLValueFunction`,
+    ///   REL_17_11 gram.y 15717);
+    /// - an index, exclusion, `ON CONFLICT`, partition key or statistics
+    ///   element (`index_elem`, `part_elem`, `stats_param`), whose
+    ///   `func_expr_windowless` arm reads the same function;
+    /// - `TABLES IN SCHEMA CURRENT_SCHEMA` (`PublicationObjSpec`, REL_17_11
+    ///   gram.y 10577-10589);
+    /// - the positions that gram.y writes as `NonReservedWord`,
+    ///   `NonReservedWord_or_Sconst`, `ColLabel` or `RoleSpec`, which hold
+    ///   every `TYPE_FUNC_NAME_KEYWORD`, where pgtk-sql reads a `ColId`.
+    ///
+    /// The type has the admission of `ColId` and no `CURRENT_SCHEMA` check.
+    #[derive(Debug, PartialEq, Eq, Hash)]
+    #[validate(crate::ast::validation::ident_col_id_or_current_schema, flat = crate::ast::validation::ident_col_id_or_current_schema_flat)]
+    pub enum ColIdOrCurrentSchema {
+        Text(
+            #[lex(
+                pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                admits(ColId)
+            )]
+            // A hand-written `Arbitrary` impl below (`arb_non_keyword_ident`), as for
+            // `ColIdText`.
+            #[node(omit(Arbitrary))]
+            ColIdOrCurrentSchemaText,
+        ),
+        /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
+        /// Sampling never chooses it: few sampled escape strings name a
+        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
+        #[omit(Arbitrary)]
+        Unicode(boxed!(UnicodeIdent)),
+    }
+}
+
+impl ColIdOrCurrentSchema<'_> {
     /// The source text of the identifier token, without a `UESCAPE` clause.
     pub fn text(&self) -> &str {
         match self {
@@ -2403,7 +2472,7 @@ pub mod literal {
     #[cfg(feature = "arbitrary")]
     mod arbitrary_impls {
         use super::*;
-        use crate::tokens::{ColIdText, ColLabelText};
+        use crate::tokens::{ColIdOrCurrentSchemaText, ColIdText, ColLabelText};
         use arbitrary::{Arbitrary, Unstructured};
 
         const IDENT_START: &[u8] = b"abcdefghijklmnopqrstuvwxyz_";
@@ -2531,6 +2600,13 @@ pub mod literal {
         }
 
         impl<'a> Arbitrary<'a> for ColIdText<'_> {
+            fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+                let s = arb_non_keyword_ident(u)?;
+                Ok(Self::new(s))
+            }
+        }
+
+        impl<'a> Arbitrary<'a> for ColIdOrCurrentSchemaText<'_> {
             fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
                 let s = arb_non_keyword_ident(u)?;
                 Ok(Self::new(s))

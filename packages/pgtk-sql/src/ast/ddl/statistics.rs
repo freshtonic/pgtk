@@ -32,7 +32,8 @@ recursa::ast_node! {
     pub enum StatsParam {
         Paren(#[tok(LPAREN, this, RPAREN)] boxed!(Expr)),
         Func(StatsFuncParam),
-        Bare(crate::tokens::ColId),
+        /// A bare `current_schema` is the `func_expr_windowless` arm.
+        Bare(crate::tokens::ColIdOrCurrentSchema),
     }
 }
 
@@ -90,7 +91,7 @@ recursa::ast_node! {
     pub struct StatisticsTypeList(
         #[sep(COMMA)]
         #[deref]
-        pub one_or_many!(literal::AliasName),
+        pub one_or_many!(crate::tokens::ColId),
     );
 }
 

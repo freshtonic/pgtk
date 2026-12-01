@@ -33,7 +33,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct UsingMethod {
         #[tok(USING, this)]
-        pub method: literal::AliasName,
+        pub method: crate::tokens::ColId,
     }
 }
 
@@ -144,8 +144,10 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(INCLUDE, LPAREN, this, RPAREN)]
     pub struct IncludeClause {
+        /// gram.y `index_including_params` is a list of `index_elem`, which
+        /// reads a bare `current_schema` as a function.
         #[sep(COMMA)]
-        pub columns: one_or_many!(crate::tokens::ColId),
+        pub columns: one_or_many!(crate::tokens::ColIdOrCurrentSchema),
     }
 }
 
@@ -169,7 +171,8 @@ recursa::ast_node! {
         /// gram.y `func_expr_windowless`: no `WITHIN GROUP`, `FILTER` or `OVER`
         /// suffix, which are also operator class names after the call.
         Func(boxed!(FunctionApplicationExpr)),
-        Col(crate::tokens::ColId),
+        /// A bare `current_schema` is the `func_expr_windowless` arm.
+        Col(crate::tokens::ColIdOrCurrentSchema),
     }
 }
 

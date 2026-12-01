@@ -22,7 +22,9 @@ recursa::ast_node! {
         Integer(literal::IntegerLit),
         // Quoted string (e.g. `FORMAT 'json'`).
         String(crate::ast::shared::expr::Sconst),
-        Ident(crate::tokens::ColId),
+        /// gram.y `opt_boolean_or_string: NonReservedWord_or_Sconst`, which
+        /// takes `current_schema`.
+        Ident(crate::tokens::ColIdOrCurrentSchema),
     }
 }
 

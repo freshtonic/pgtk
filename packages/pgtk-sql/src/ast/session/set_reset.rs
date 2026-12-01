@@ -23,7 +23,9 @@ recursa::ast_node! {
         SignedNumeric(SignedNumericLit),
         NumericLit(literal::NumericLit),
         IntegerLit(literal::IntegerLit),
-        Ident(crate::tokens::ColId),
+        /// gram.y `opt_boolean_or_string: NonReservedWord_or_Sconst`, which
+        /// takes `current_schema`.
+        Ident(crate::tokens::ColIdOrCurrentSchema),
     }
 }
 
@@ -180,7 +182,8 @@ recursa::ast_node! {
         #[tok(DEFAULT)]
         Default,
         String(crate::ast::shared::expr::Sconst),
-        Role(crate::tokens::ColId),
+        /// gram.y `NonReservedWord_or_Sconst`, which takes `current_schema`.
+        Role(crate::tokens::ColIdOrCurrentSchema),
     }
 }
 

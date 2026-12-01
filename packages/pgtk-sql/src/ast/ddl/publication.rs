@@ -67,7 +67,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct PublicationObjTablesInSchema {
         #[tok(TABLES, IN, SCHEMA, this)]
-        pub schema: crate::tokens::ColId,
+        pub schema: crate::tokens::ColIdOrCurrentSchema,
     }
 }
 
@@ -259,7 +259,9 @@ recursa::ast_node! {
     /// after it.
     #[derive(Debug)]
     pub struct PublicationSchemaContinuation {
-        pub schema: crate::tokens::ColId,
+        /// gram.y `PublicationObjSpec: CURRENT_SCHEMA` continues a schema
+        /// group too (REL_17_11 gram.y 10637).
+        pub schema: crate::tokens::ColIdOrCurrentSchema,
         pub rest: Option<PublicationSchemaRest>,
     }
 }
