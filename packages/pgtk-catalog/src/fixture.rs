@@ -5,7 +5,6 @@
 //! [`pg17`], for example, and gets the catalog of a stock PostgreSQL 17
 //! database. A catalog holds every built-in type of its version, every system
 //! relation, and the functions, operators, and casts of `pg_catalog`.
-//! [`pg19_beta`] needs the `pg19-beta` feature too.
 //!
 //! `cargo xtask fixture <postgres-url>` writes the embedded file of the
 //! version of the server, such as `fixtures/pg18.json.zst`. The file holds
@@ -123,12 +122,10 @@ pub fn pg18() -> Catalog {
     read(include_bytes!("../fixtures/pg18.json.zst"))
 }
 
-/// The catalog of a stock PostgreSQL 19 beta database.
+/// The catalog of a stock PostgreSQL 19 database.
 ///
-/// This needs the `pg19-beta` feature. The catalog of 19 can still change
-/// before 19.0, so this fixture can change too. Each call builds a new
-/// catalog, so a caller that needs the catalog more than once keeps the
-/// value.
+/// Each call builds a new catalog, so a caller that needs the catalog more
+/// than once keeps the value.
 ///
 /// # Panics
 ///
@@ -137,10 +134,17 @@ pub fn pg18() -> Catalog {
 /// # Example
 ///
 /// ```
-/// let catalog = pgtk_catalog::fixture::pg19_beta();
+/// let catalog = pgtk_catalog::fixture::pg19();
 /// assert_eq!(catalog.metadata().server_version.major, 19);
 /// ```
-#[cfg(feature = "pg19-beta")]
-pub fn pg19_beta() -> Catalog {
+pub fn pg19() -> Catalog {
     read(include_bytes!("../fixtures/pg19.json.zst"))
+}
+
+/// The catalog of a stock PostgreSQL 19 database, under its name from before
+/// 19.0. It is [`pg19`], and it needs the `pg19-beta` alias feature.
+#[cfg(feature = "pg19-beta")]
+#[deprecated(note = "use `fixture::pg19`")]
+pub fn pg19_beta() -> Catalog {
+    pg19()
 }

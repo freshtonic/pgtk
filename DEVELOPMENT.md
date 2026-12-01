@@ -92,8 +92,9 @@ To run one test target, add `--test <name>`, for example
 
 ### Other Target Versions
 
-The version features (`pg14`, `pg15`, `pg16`, `pg17`, `pg18`, `pg19-beta`) are mutually
-exclusive. To build another version, turn off the default features:
+The version features (`pg14`, `pg15`, `pg16`, `pg17`, `pg18`, `pg19`) are mutually
+exclusive. `pg19-beta` is an alias of `pg19`, kept from before PostgreSQL 19.0. To build
+another version, turn off the default features:
 
 ```sh
 cargo test -p pgtk-sql --no-default-features --features pg16

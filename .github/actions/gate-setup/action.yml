@@ -3,7 +3,7 @@ description: Prepares a runner for a gate script of one Target Version.
 
 inputs:
   version:
-    description: The version feature (pg14 ... pg19-beta).
+    description: The version feature (pg14 ... pg19).
     required: true
 
 runs:
@@ -29,7 +29,7 @@ runs:
       shell: bash
       run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
     # build-pg.sh builds each pinned release once into this cache. A version that the CI Cargo
-    # job does not build (pg18, pg19-beta) gets its own cache entry.
+    # job does not build (pg18, pg19) gets its own cache entry.
     - uses: actions/cache@v4
       with:
         path: ~/.cache/pgtk-sql/postgres

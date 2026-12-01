@@ -74,3 +74,13 @@ by build.
   `pgtk-catalog` has no compile-time version setting for it to keep in step.
 - **Order of work.** Version 18 comes first, because a live 18 server shows
   the real differences. Version 19 beta follows, behind its feature.
+
+## Note, 2026-12-01
+
+PostgreSQL 19.0 is released (#142), and 19 is an ordinary supported version.
+Every build loads 14 to 19, and `fixture::pg19()` needs only `fixture`. Its
+fixture comes from a 19.0 server. The `pg19-beta` feature does not go away, as
+planned above: it stays as an alias of a new `pg19` feature, so that existing
+builds keep building, and neither feature changes anything now. `pg19-beta`
+also keeps `fixture::pg19_beta()`, deprecated, which is `fixture::pg19()`.
+`scripts/check-queries.sh` runs 14 to 19 by default.

@@ -16,7 +16,7 @@ pub const VERSION_FEATURES: &[(&str, u32)] = &[
     ("pg16", 16),
     ("pg17", 17),
     ("pg18", 18),
-    ("pg19-beta", 19),
+    ("pg19", 19),
 ];
 
 /// The cumulative helper features. `pgNN` enables `since-pg15` to

@@ -9,7 +9,7 @@
 Most SQL parsers speak "approximately PostgreSQL". pgtk-sql speaks the PostgreSQL of one exact
 release. It accepts each statement that PostgreSQL's `gram.y` accepts, and it rejects each
 statement that `gram.y` rejects. You select the release with a Cargo feature: PostgreSQL 14, 15,
-16, 17, 18 or 19 beta.
+16, 17, 18 or 19.
 
 pgtk-sql is part of [pgtk](https://github.com/freshtonic/pgtk), the PostgreSQL toolkit for Rust.
 
@@ -168,7 +168,7 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 
 | Feature | What it does |
 |---|---|
-| `pg14` ... `pg19-beta` | Selects the PostgreSQL version. Use exactly one. The default is `pg17`. |
+| `pg14` ... `pg19` | Selects the PostgreSQL version. Use exactly one. The default is `pg17`. `pg19-beta` is an alias of `pg19`. |
 | `spans` | Keeps the source span of each node. The generated `parse_without_spans` entry points skip that cost in any build. |
 | `arbitrary` | Derives `arbitrary::Arbitrary` for the AST. |
 | `postgres-oracle` | Development only: builds PostgreSQL's raw parser for the differential tests. |
@@ -205,7 +205,7 @@ target version. Select it with exactly one Cargo feature:
 | `pg16` | 16.15 |
 | `pg17` (default) | 17.11 |
 | `pg18` | 18.6 |
-| `pg19-beta` | `REL_19_STABLE` at `b73d13c` |
+| `pg19` | 19.0 |
 
 ```toml
 pgtk-sql = { version = "0.1", default-features = false, features = ["pg16", "spans"] }

@@ -23,9 +23,12 @@ default = []
 serde = ["dep:serde"]
 # Embed a stock Catalog of each supported version as a Fixture. Implies `serde`.
 fixture = ["serde", "dep:serde_json", "dep:zstd"]
-# Accept a PostgreSQL 19 server, and add its fixture with `fixture`. The 19
-# catalog can still change before 19.0. Additive: it changes no other version.
-pg19-beta = []
+# Every build loads PostgreSQL 14 to 19, so `pg19` changes nothing. It keeps
+# the name of the version feature of the other pgtk crates.
+pg19 = []
+# The name of `pg19` before PostgreSQL 19.0. An alias, so existing builds keep
+# building. It also keeps the deprecated `fixture::pg19_beta`.
+pg19-beta = ["pg19"]
 # Async `Executor` trait.
 async = []
 # Sync adapter for the `postgres` crate.

@@ -40,7 +40,7 @@ const VERSIONS: &[TargetVersion] = &[
     TargetVersion::Pg16,
     TargetVersion::Pg17,
     TargetVersion::Pg18,
-    TargetVersion::Pg19Beta,
+    TargetVersion::Pg19,
 ];
 
 fn main() {

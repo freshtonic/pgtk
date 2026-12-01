@@ -225,7 +225,7 @@ and `copy-data` are gone too. pgtk-psql keeps psqlscan.l's parenthesis and
 | `pg16` | 364 | 356 | 8 |
 | `pg17` | 364 | 357 | 7 |
 | `pg18` | 373 | 366 | 7 |
-| `pg19-beta` | 373 | 366 | 7 |
+| `pg19` | 373 | 366 | 7 |
 
 Before freshtonic/pgtk#42, 104 or 105 documents of each version were
 `unmodelled-meta-command` gaps and 182 documents agreed at `pg17`. Before
@@ -242,7 +242,7 @@ data block of line 90 is then psql text, where `\.` is an unknown command.
 
 These differences across the six have a cause:
 
-- `pg18` and `pg19-beta` have nine more documents, the pipeline and
+- `pg18` and `pg19` have nine more documents, the pipeline and
   prepared-statement commands of 18. All nine agree.
 - 37 shaped documents test the query-buffer boundaries and the COPY data of
   freshtonic/pgtk#6 and freshtonic/pgtk#9. All of them agree at each version.

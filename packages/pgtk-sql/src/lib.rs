@@ -14,8 +14,7 @@ recursa::grammar! {
     // One name for each target version, in release order, mapped to the
     // cumulative `since-*` helper that already removes the element (ADR 0009,
     // ADR 0010). `pg14` is the baseline, which every build admits, so it takes
-    // no feature. `pg19` stands for the `pg19-beta` target version; the name
-    // loses the suffix so the gates need no edit when PostgreSQL 19.0 ships.
+    // no feature.
     configurations(
         pg14,
         pg15 = feature("since-pg15"),
@@ -42,8 +41,7 @@ recursa::grammar! {
     // One name for each target version, in release order, mapped to the
     // cumulative `since-*` helper that already removes the element (ADR 0009,
     // ADR 0010). `pg14` is the baseline, which every build admits, so it takes
-    // no feature. `pg19` stands for the `pg19-beta` target version; the name
-    // loses the suffix so the gates need no edit when PostgreSQL 19.0 ships.
+    // no feature.
     configurations(
         pg14,
         pg15 = feature("since-pg15"),
@@ -102,8 +100,8 @@ pub const TARGET_VERSION: TargetVersion = TargetVersion::Pg17;
 #[cfg(feature = "pg18")]
 pub const TARGET_VERSION: TargetVersion = TargetVersion::Pg18;
 /// The target version of this build, selected by the Cargo version feature.
-#[cfg(feature = "pg19-beta")]
-pub const TARGET_VERSION: TargetVersion = TargetVersion::Pg19Beta;
+#[cfg(feature = "pg19")]
+pub const TARGET_VERSION: TargetVersion = TargetVersion::Pg19;
 
 // A backstop for the build-script check (`build-support/target_version.rs`),
 // which stops an incorrect feature set before the grammar is generated.
@@ -113,8 +111,8 @@ const _: () = assert!(
         + cfg!(feature = "pg16") as u8
         + cfg!(feature = "pg17") as u8
         + cfg!(feature = "pg18") as u8
-        + cfg!(feature = "pg19-beta") as u8
+        + cfg!(feature = "pg19") as u8
         == 1,
-    "pgtk-sql: enable exactly one version feature (pg14, pg15, pg16, pg17, pg18, pg19-beta); \
+    "pgtk-sql: enable exactly one version feature (pg14, pg15, pg16, pg17, pg18, pg19); \
      with Cargo feature unification, use `default-features = false` on pgtk-sql"
 );

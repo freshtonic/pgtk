@@ -4,7 +4,7 @@ Status: accepted
 
 pgtk-sql supports PostgreSQL 14 to 19. Each build selects exactly one target
 version with a version feature: `pg14`, `pg15`, `pg16`, `pg17`, `pg18` or
-`pg19-beta`. The default is `pg17`. The features are mutually exclusive: a build
+`pg19`. The default is `pg17`. The features are mutually exclusive: a build
 with zero, or with two or more, stops with `compile_error!`. This is not the
 usual Cargo practice, where features are additive. We use exclusive features
 because the versions are not additive. PostgreSQL removes syntax (`RECHECK` in
@@ -41,3 +41,12 @@ features.
 - Version parity means the raw parser only. Changes that execution or parse
   analysis enforce are out of scope. So is `standard_conforming_strings = off`:
   every version lexes as if the setting is on, which is also the only mode in 19.
+
+## Note, 2026-12-01
+
+PostgreSQL 19.0 is released (#142). Until then, 19 had the version feature
+`pg19-beta`, pinned to a named commit on `REL_19_STABLE` (`b73d13c`). It is
+now `pg19`, pinned to the `REL_19_0` tag like the other versions. `pg19-beta`
+stays as an alias, `pg19-beta = ["pg19"]`, so that existing builds keep
+building. The alias is not a seventh version feature: a `pg19-beta` build is a
+`pg19` build, and `TARGET_VERSION.feature()` is `"pg19"`.

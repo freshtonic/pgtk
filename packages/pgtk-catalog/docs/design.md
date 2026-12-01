@@ -22,8 +22,7 @@ rest so that they are not re-decided.
   Entities inside those are skipped. The temporary schema of the loader's own
   session (`pg_my_temp_schema()`) is loaded and flagged `is_temporary`, so a
   consumer on the same connection can resolve a `CREATE TEMP TABLE`.
-- Server versions: 14 through 18, and 19 beta with the additive `pg19-beta`
-  feature, in one binary. The version is detected at load. The model is the
+- Server versions: 14 through 19, in one binary. The version is detected at load. The model is the
   union of the versions (ADR 0005).
 - Data source: `pg_catalog` only. `information_schema` is never read.
 - Out of scope: see `CONTEXT.md`.

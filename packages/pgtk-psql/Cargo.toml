@@ -29,15 +29,17 @@ pg18 = [
     "since-pg18",
     "pgtk-psql-oracle/pg18",
 ]
-pg19-beta = [
-    "pgtk-sql/pg19-beta",
+pg19 = [
+    "pgtk-sql/pg19",
     "since-pg15",
     "since-pg16",
     "since-pg17",
     "since-pg18",
     "since-pg19",
-    "pgtk-psql-oracle/pg19-beta",
+    "pgtk-psql-oracle/pg19",
 ]
+# The name of `pg19` before PostgreSQL 19.0: an alias, so existing builds keep building.
+pg19-beta = ["pg19"]
 since-pg15 = ["pgtk-sql/since-pg15"]
 since-pg16 = ["pgtk-sql/since-pg16"]
 since-pg17 = ["pgtk-sql/since-pg17"]

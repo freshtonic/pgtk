@@ -2,16 +2,16 @@
 //!
 //! A pgtk-sql build reproduces the raw parser of exactly one PostgreSQL major
 //! version. The Cargo version feature selects it at build time: `pg14`,
-//! `pg15`, `pg16`, `pg17` (the default), `pg18` or `pg19-beta`. There is no
+//! `pg15`, `pg16`, `pg17` (the default), `pg18` or `pg19`. There is no
 //! run-time version selection; [`crate::TARGET_VERSION`] only reports the
 //! choice.
 
 /// A PostgreSQL major version that a pgtk-sql build can target.
 ///
 /// Each target version is pinned to one exact release: the latest minor
-/// release of that major, or a named commit for a pre-release major.
+/// release of that major.
 ///
-/// The order is the version order: `Pg14 < Pg15 < ... < Pg19Beta`. A
+/// The order is the version order: `Pg14 < Pg15 < ... < Pg19`. A
 /// consumer that analyses SQL for an older server than the build's grammar
 /// compares its own version with this one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -26,12 +26,16 @@ pub enum TargetVersion {
     Pg17,
     /// PostgreSQL 18 (feature `pg18`).
     Pg18,
-    /// PostgreSQL 19 before its first release (feature `pg19-beta`). It
-    /// becomes `Pg19` when PostgreSQL 19.0 is tagged.
-    Pg19Beta,
+    /// PostgreSQL 19 (feature `pg19`, or its alias `pg19-beta`).
+    Pg19,
 }
 
 impl TargetVersion {
+    /// The name of [`TargetVersion::Pg19`] before PostgreSQL 19.0.
+    #[deprecated(note = "use `TargetVersion::Pg19`")]
+    #[allow(non_upper_case_globals)]
+    pub const Pg19Beta: Self = Self::Pg19;
+
     /// The PostgreSQL major version number, for example `17`.
     pub const fn major(self) -> u32 {
         match self {
@@ -40,7 +44,7 @@ impl TargetVersion {
             Self::Pg16 => 16,
             Self::Pg17 => 17,
             Self::Pg18 => 18,
-            Self::Pg19Beta => 19,
+            Self::Pg19 => 19,
         }
     }
 
@@ -53,7 +57,7 @@ impl TargetVersion {
             Self::Pg16 => "pg16",
             Self::Pg17 => "pg17",
             Self::Pg18 => "pg18",
-            Self::Pg19Beta => "pg19-beta",
+            Self::Pg19 => "pg19",
         }
     }
 }

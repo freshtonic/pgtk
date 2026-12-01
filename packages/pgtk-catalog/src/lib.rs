@@ -35,15 +35,11 @@
 //! `postgres` and `tokio-postgres` features give an executor for each of
 //! those drivers. The `fixture` feature gives a stock catalog of each
 //! supported version, embedded in the crate: `fixture::pg14` to
-//! `fixture::pg18`, and `fixture::pg19_beta` with the `pg19-beta` feature. A
-//! test that needs no server starts there.
+//! `fixture::pg19`. A test that needs no server starts there.
 //!
 //! # Server versions
 //!
-//! One build loads PostgreSQL 14, 15, 16, 17, and 18. The `pg19-beta`
-//! feature adds 19 beta, because the catalog of 19 can still change before
-//! 19.0. The feature is additive: it changes nothing for the other versions.
-//! The loader reads the version of the server first, and
+//! One build loads PostgreSQL 14, 15, 16, 17, 18 and 19. The loader reads the version of the server first, and
 //! [`Metadata::server_version`] records it.
 //!
 //! The model is the union of the versions. A fact that only newer servers
@@ -85,10 +81,6 @@
 //!    [`Catalog::FORMAT_VERSION`] and write each fixture again.
 //! 9. Add the version to `scripts/check-queries.sh`, to the README, and to
 //!    this section.
-//!
-//! At the release of 19.0, the `pg19-beta` feature goes away: 19 becomes an
-//! ordinary supported version, and `fixture::pg19_beta` becomes
-//! `fixture::pg19`.
 
 #[cfg(any(feature = "postgres", feature = "tokio-postgres"))]
 mod adapters;

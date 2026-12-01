@@ -170,7 +170,7 @@ const VERSIONS: [TargetVersion; 6] = [
     TargetVersion::Pg16,
     TargetVersion::Pg17,
     TargetVersion::Pg18,
-    TargetVersion::Pg19Beta,
+    TargetVersion::Pg19,
 ];
 
 #[test]
