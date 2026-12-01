@@ -31,6 +31,13 @@ Run the PostgreSQL compatibility suite with:
 cargo test -p pgtk-proto --lib internal_tests::postgres_container
 ```
 
+The burn-in tests that build the LTO `burn-in` profile are ignored by `cargo test --workspace`.
+The `burn-in` job of CI runs them. Run them with:
+
+```bash
+cargo test -p pgtk-proto-burn-in -- --ignored
+```
+
 Run a focused fuzz target with nightly Rust:
 
 ```bash

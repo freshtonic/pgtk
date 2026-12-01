@@ -1,0 +1,35 @@
+name: Advisories
+
+# A new RustSec advisory comes without a change to the code, so the check runs each week as well
+# as on each pull request and each push to main. A run by hand checks a fix.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  advisories:
+    name: RustSec advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Every crate of Cargo.lock: the published crates (pgtk-proto among them), the development
+      # crates and the dev-dependencies. deny.toml records each ignored advisory and its reason.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories
+          arguments: --workspace --all-features
+      # The cargo-fuzz crate of pgtk-proto is outside the workspace and has a Cargo.lock of its
+      # own.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: packages/pgtk-proto/fuzz/Cargo.toml
+          command: check advisories
+          arguments: --all-features
