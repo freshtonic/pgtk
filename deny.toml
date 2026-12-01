@@ -1,18 +1,26 @@
 # cargo-deny configuration (https://embarkstudios.github.io/cargo-deny/).
 #
-# CI checks the licences of the dependencies of pgtk-catalog and pgtk-analyze (and thus of
-# pgtk-sql, which pgtk-analyze depends on), with all features of the crate, and of pgtk-psql with
-# its default features (its version features are mutually exclusive):
+# Licences. CI checks the licences of the dependencies of pgtk-catalog and pgtk-analyze (and thus
+# of pgtk-sql, which pgtk-analyze depends on), with all features of the crate, and of pgtk-psql
+# with its default features (its version features are mutually exclusive). A consumer does not get
+# the dev-dependencies, so their licences do not apply, and the check leaves them out:
 #
-#   cargo deny --manifest-path packages/pgtk-catalog/Cargo.toml --all-features check licenses
-#   cargo deny --manifest-path packages/pgtk-analyze/Cargo.toml --all-features check licenses
-#   cargo deny --manifest-path packages/pgtk-psql/Cargo.toml check licenses
+#   cargo deny --manifest-path packages/pgtk-catalog/Cargo.toml --all-features --exclude-dev check licenses
+#   cargo deny --manifest-path packages/pgtk-analyze/Cargo.toml --all-features --exclude-dev check licenses
+#   cargo deny --manifest-path packages/pgtk-psql/Cargo.toml --exclude-dev check licenses
 #
-# The development crates are not published, so they are not checked.
-
-[graph]
-# A consumer does not get the dev-dependencies, so their licences do not apply.
-exclude-dev = true
+# The development crates are not published, so their licences are not checked.
+#
+# Advisories. CI checks the RustSec advisories of every crate of Cargo.lock: the whole workspace
+# with all features and the dev-dependencies, and the cargo-fuzz crate of pgtk-proto, which has a
+# Cargo.lock of its own. It runs on each pull request and each week, because a new advisory comes
+# without a change to the code:
+#
+#   cargo deny --workspace --all-features check advisories
+#   cargo deny --manifest-path packages/pgtk-proto/fuzz/Cargo.toml --all-features check advisories
+#
+# A vulnerable test or build dependency runs on the machines of the developers and of CI, so the
+# check includes the dev-dependencies.
 
 [licenses]
 # The licences that a dependency of a published crate can have. Each one is compatible with the
@@ -30,3 +38,12 @@ allow = [
 confidence-threshold = 0.9
 # The list is a policy, not an inventory: a licence that no dependency has yet is not an error.
 unused-allowed-license = "allow"
+
+[advisories]
+# An advisory that has no fixed version, or that does not apply to pgtk, goes here with the
+# reason, for example:
+#
+#   { id = "RUSTSEC-0000-0000", reason = "<why it does not apply, and the issue that tracks it>" },
+ignore = []
+# A yanked crate in Cargo.lock is an error: its author withdrew it, often for a defect.
+yanked = "deny"
