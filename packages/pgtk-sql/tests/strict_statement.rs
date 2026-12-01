@@ -2085,6 +2085,50 @@ fn a_non_reserved_word_or_sconst_takes_each_word_and_string() {
     );
 }
 
+/// gram.y `DoStmt: DO dostmt_opt_list` (REL_17_11 gram.y 9037-9060), with
+/// `dostmt_opt_item: Sconst | LANGUAGE NonReservedWord_or_Sconst`. The body
+/// is any `Sconst`, the language any `NonReservedWord_or_Sconst`, and the
+/// items come in any order and any number: the raw parser leaves a missing
+/// or repeated body or language to `ExecuteDoStmt` (issue #102).
+#[test]
+fn do_takes_a_list_of_sconst_bodies_and_languages() {
+    assert_accepts(&[
+        "DO $$BEGIN NULL; END$$",
+        "DO 'BEGIN NULL; END'",
+        "DO LANGUAGE plpgsql 'BEGIN NULL; END'",
+        "DO 'BEGIN NULL; END' LANGUAGE plpgsql",
+        "DO E'BEGIN NULL; END'",
+        "DO U&'BEGIN NULL; END'",
+        "DO U&'BEGIN NULL; END' UESCAPE '!'",
+        "DO 'BEGIN NULL;'\n' END'",
+        "DO $body$BEGIN NULL; END$body$ LANGUAGE 'plpgsql'",
+        "DO LANGUAGE E'plpgsql' $$BEGIN NULL; END$$",
+        "DO LANGUAGE \"plpgsql\" 'x'",
+        // A COL_NAME and a TYPE_FUNC_NAME keyword are each a NonReservedWord.
+        "DO LANGUAGE int 'x'",
+        "DO LANGUAGE left 'x'",
+        // gram.y takes any non-empty list of items.
+        "DO LANGUAGE plpgsql",
+        "DO 'x' 'y'",
+        "DO LANGUAGE a 'x' LANGUAGE b",
+        "DO LANGUAGE a LANGUAGE b 'x' 'y'",
+    ]);
+    assert_rejects(
+        &[
+            "DO",
+            "DO LANGUAGE",
+            "DO LANGUAGE select 'x'",
+            "DO 'x' LANGUAGE table",
+            "DO 1",
+            "DO x",
+            "DO X'00'",
+            "DO B'1'",
+            "DO LANGUAGE 1 'x'",
+        ],
+        "a DO item is an Sconst or LANGUAGE NonReservedWord_or_Sconst",
+    );
+}
+
 /// The statements that PostgreSQL rejects and that the strict differential
 /// check found accepted (issue #95), with forms near them.
 #[test]
