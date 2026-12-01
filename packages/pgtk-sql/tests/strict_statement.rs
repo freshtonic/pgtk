@@ -2614,3 +2614,17 @@ fn a_unicode_identifier_takes_a_uescape_clause_in_each_identifier_position() {
         "after a U&\"...\" identifier, UESCAPE is a clause with a correct escape",
     );
 }
+
+/// `COLLATION FOR '(' a_expr ')'` is a `func_expr_common_subexpr`, so a
+/// `COLLATE any_name` may follow it as any `a_expr` (gram.y `a_expr: a_expr
+/// COLLATE any_name`, issue #104).
+#[test]
+fn collation_for_takes_a_collate_clause() {
+    assert_accepts(&[
+        "SELECT COLLATION FOR (1) COLLATE \"C\"",
+        "SELECT COLLATION FOR ('a') COLLATE \"C\" AS c",
+        "SELECT COLLATION FOR (1) COLLATE pg_catalog.\"default\"",
+        "SELECT x FROM t WHERE COLLATION FOR (x) COLLATE \"C\" = 'y'",
+        "SELECT (COLLATION FOR (1)) COLLATE \"C\"",
+    ]);
+}
