@@ -3,6 +3,7 @@
 use std::{fs, process::Command};
 
 #[test]
+#[ignore = "builds the LTO `burn-in` profile; CI runs it in the burn-in job (issue #132)"]
 fn performance_evidence_emits_corrected_histograms_and_advisory_candidate_drift() {
     let workspace = tempfile::tempdir().expect("workspace");
     let input = workspace.path().join("measurements.json");
@@ -150,6 +151,7 @@ fn performance_evidence_emits_corrected_histograms_and_advisory_candidate_drift(
 }
 
 #[test]
+#[ignore = "builds the LTO `burn-in` profile; CI runs it in the burn-in job (issue #132)"]
 fn hosted_runners_cannot_enable_performance_gates() {
     let workspace = tempfile::tempdir().expect("workspace");
     let input = workspace.path().join("measurements.json");

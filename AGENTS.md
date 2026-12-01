@@ -41,7 +41,9 @@ model.
 ### Tests
 
 `cargo test --workspace` runs every test. `pgtk-test-features` turns on the features that gate
-tests.
+tests. The exception: the pgtk-proto burn-in tests that build the LTO `burn-in` profile are
+`#[ignore]`, and the `burn-in` CI job runs them (`cargo test -p pgtk-proto-burn-in -- --ignored`).
+`cargo test --workspace` must build no LTO profile.
 
 The README of each crate is its crate documentation (`#![doc = include_str!("../README.md")]`), and
 its Rust examples are doctests. Keep them compiling. If an example needs a feature or a version,
