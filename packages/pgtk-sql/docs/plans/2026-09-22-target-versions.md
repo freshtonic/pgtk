@@ -8,7 +8,8 @@ version, version feature, version parity, version gate). SQL research:
 
 A pgtk-sql build and a pgtk-psql build reproduce the raw parser and the psql
 lexer of one target version. The version features `pg14`, `pg15`, `pg16`,
-`pg17`, `pg18` and `pg19` are mutually exclusive. `pg17` is the default.
+`pg17`, `pg18` and `pg19` are mutually exclusive. `pg17` was the default until
+#140; the default is now `pg19`.
 
 ## Pins
 

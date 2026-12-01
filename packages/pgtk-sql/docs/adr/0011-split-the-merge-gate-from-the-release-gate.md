@@ -47,3 +47,12 @@ other versions rarely fail.
 - The dev profile carries no debug info. The gates never run a debugger, and
   the unpacked debug objects of one configuration were five gigabytes that
   every test link read. `--profile dev-debug` restores line tables.
+
+## Note, 2026-12-01
+
+The default target version is now `pg19` (#140, ADR 0009). The merge gate,
+`cargo loop` and the release gate's extra runs for the default version (no
+`spans` and no `arbitrary`, the parity gate) use `pg19` where this record says
+`pg17`. `merge_version` in `scripts/gate-lib.sh` names it. The tests of the
+PostgreSQL 17.9 corpus artefacts need `pg17`, so they run in the `pg17` run of
+the release gate and not in the merge gate.
