@@ -48,6 +48,36 @@ jobs:
       - run: cargo build --locked --workspace --examples
       - run: cargo test --locked --workspace
 
+  # The pgtk-proto burn-in tests that build the LTO `burn-in` profile. They are #[ignore] so that
+  # `cargo test --workspace` (the cargo job) builds no LTO profile (issue #132). Some of them start
+  # PostgreSQL servers of every version, so this job needs the PostgreSQL builds too.
+  burn-in:
+    name: pgtk-proto burn-in tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev
+      # A build links the shared libraries of the runner image, such as libxml2. The key names the
+      # image release, so a new image does not restore a build that it cannot run.
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
+      # The build that src/performance_delegate.rs makes before each performance command, with the
+      # same profile and environment. The tests then find it built, and do not build it at the same
+      # time.
+      - run: cargo build --locked --profile burn-in -p pgtk-proto-burn-in --bin pgtk-proto-burn-in-performance
+        env:
+          PGTK_PROTO_REQUESTED_PROFILE: burn-in
+      - run: cargo test --locked -p pgtk-proto-burn-in -- --ignored
+
   lint:
     name: Cargo fmt and clippy
     runs-on: ubuntu-latest
