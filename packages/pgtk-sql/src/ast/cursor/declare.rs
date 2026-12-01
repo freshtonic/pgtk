@@ -1,6 +1,5 @@
 //! DECLARE cursor — see `cursor/fetch.rs` for FETCH/MOVE/CLOSE.
 
-
 // --- Cursor operations ---
 
 recursa::ast_node! {

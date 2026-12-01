@@ -51,10 +51,10 @@ use crate::tokens::literal::{
 };
 use crate::tokens::{
     BareColLabel, ColId, ColIdOrCurrentSchema, ColLabel, FlatBareColLabel, FlatColId,
-    FlatColIdOrCurrentSchema, FlatColLabel, FlatNonReservedWord,
-    FlatRoleSpecWord, FlatUidentName, FlatUnicodeIdent, Flattable_function_name,
-    Flattype_function_name, Flattype_name_ident, NonReservedWord, RoleSpecWord, UnicodeIdent,
-    table_function_name, type_function_name, type_name_ident,
+    FlatColIdOrCurrentSchema, FlatColLabel, FlatNonReservedWord, FlatRoleSpecWord, FlatUidentName,
+    FlatUnicodeIdent, Flattable_function_name, Flattype_function_name, Flattype_name_ident,
+    NonReservedWord, RoleSpecWord, UnicodeIdent, table_function_name, type_function_name,
+    type_name_ident,
 };
 #[cfg(feature = "since-pg16")]
 use crate::tokens::{

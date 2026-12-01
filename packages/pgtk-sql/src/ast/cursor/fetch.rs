@@ -1,6 +1,5 @@
 //! FETCH / MOVE / CLOSE cursor statements.
 
-
 recursa::ast_node! {
     /// `FROM` or `IN` cursor-source keyword in FETCH/MOVE.
     #[derive(Debug)]
