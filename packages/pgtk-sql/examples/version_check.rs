@@ -1,6 +1,6 @@
 //! Find the oldest PostgreSQL version that accepts each statement of a set of SQL files.
 //!
-//! A pgtk-sql build parses the SQL of one PostgreSQL version (PostgreSQL 17 by default), but the
+//! A pgtk-sql build parses the SQL of one PostgreSQL version (PostgreSQL 19 by default), but the
 //! server that runs your migrations can be older. This example reads each file, and for each
 //! statement it prints the oldest PostgreSQL version that accepts the statement, and the clause
 //! that needs that version. When a statement needs a newer server than `--server`, it prints the

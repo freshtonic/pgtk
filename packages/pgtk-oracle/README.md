@@ -27,9 +27,9 @@ version feature. The build script, `scripts/build-pg.sh`, CI and the tests all r
 | `pg14` | `REL_14_24` |
 | `pg15` | `REL_15_19` |
 | `pg16` | `REL_16_15` |
-| `pg17` (default) | `REL_17_11` |
+| `pg17` | `REL_17_11` |
 | `pg18` | `REL_18_6` |
-| `pg19` | `REL_19_0` |
+| `pg19` (default) | `REL_19_0` |
 
 The parser is behind the `parser` feature, which is on by default. Without it, the crate has only
 the pin constants, and the build script builds no PostgreSQL.

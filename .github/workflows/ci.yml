@@ -136,7 +136,7 @@ jobs:
       # toolchain for development, so give the version to each command.
       - run: rustup toolchain install 1.88.0 --profile minimal
       # The version features of pgtk-sql are mutually exclusive, so --all-features is not
-      # possible for it. The default version (pg17) with its other features is the check. One job
+      # possible for it. The default version (pg19) with its other features is the check. One job
       # at a time, for the memory of the runner (see the lint job).
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-sql --lib --features spans,arbitrary
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-catalog --lib --all-features
