@@ -1,6 +1,5 @@
 //! FETCH / MOVE / CLOSE cursor statements.
 
-use crate::tokens::literal;
 
 recursa::ast_node! {
     /// `FROM` or `IN` cursor-source keyword in FETCH/MOVE.
@@ -118,7 +117,7 @@ recursa::ast_node! {
     pub enum CloseTarget {
         #[tok(ALL)]
         All,
-        Cursor(literal::Ident),
+        Cursor(crate::tokens::ColId),
     }
 }
 

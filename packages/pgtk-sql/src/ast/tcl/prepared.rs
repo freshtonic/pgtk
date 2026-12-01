@@ -3,7 +3,6 @@
 
 use crate::ast::shared::expr::Expr;
 use crate::ast::shared::names::TypeNameList;
-use crate::tokens::literal;
 
 // --- PREPARE / EXECUTE / DEALLOCATE ---
 
@@ -44,7 +43,7 @@ recursa::ast_node! {
     /// Body of a standard `PREPARE name [(types)] AS stmt` statement.
     #[derive(Debug)]
     pub struct PrepareStandardBody {
-        pub name: literal::AliasName,
+        pub name: crate::tokens::ColId,
         pub types: Option<PrepareTypes>,
         #[tok(AS, this)]
         pub body: PreparableStmt,
@@ -107,7 +106,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct ExecuteStmt {
         #[tok(EXECUTE, this)]
-        pub name: literal::AliasName,
+        pub name: crate::tokens::ColId,
         pub params: Option<ExecuteParams>,
     }
 }
@@ -121,7 +120,7 @@ recursa::ast_node! {
     pub enum DeallocateTarget {
         #[tok(ALL)]
         All,
-        Name(literal::Ident),
+        Name(crate::tokens::ColId),
     }
 }
 

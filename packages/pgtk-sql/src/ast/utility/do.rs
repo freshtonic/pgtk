@@ -20,7 +20,8 @@ recursa::ast_node! {
     /// `LANGUAGE lang` clause on a `DO` block (may appear before or after body).
     #[derive(Debug)]
     pub struct DoLanguage {
+        /// gram.y `NonReservedWord_or_Sconst`, which takes `current_schema`.
         #[tok(LANGUAGE, this)]
-        pub name: crate::tokens::ColId,
+        pub name: crate::tokens::ColIdOrCurrentSchema,
     }
 }

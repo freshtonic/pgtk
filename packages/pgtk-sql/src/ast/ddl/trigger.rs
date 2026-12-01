@@ -420,7 +420,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct EventTriggerWhenItem {
         #[tok(this, IN)]
-        pub tag: literal::AliasName,
+        pub tag: crate::tokens::ColId,
         pub values: EventTriggerValueList,
     }
 }
