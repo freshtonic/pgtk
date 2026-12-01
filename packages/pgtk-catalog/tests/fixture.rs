@@ -596,17 +596,14 @@ fn the_builder_adds_a_table_to_the_fixture() {
 
 /// Each fixture, with the major version of its server.
 fn every_fixture() -> Vec<(u16, Catalog)> {
-    #[allow(unused_mut)]
-    let mut fixtures = vec![
+    vec![
         (14, pgtk_catalog::fixture::pg14()),
         (15, pgtk_catalog::fixture::pg15()),
         (16, pgtk_catalog::fixture::pg16()),
         (17, pg17()),
         (18, pgtk_catalog::fixture::pg18()),
-    ];
-    #[cfg(feature = "pg19-beta")]
-    fixtures.push((19, pgtk_catalog::fixture::pg19_beta()));
-    fixtures
+        (19, pgtk_catalog::fixture::pg19()),
+    ]
 }
 
 #[test]

@@ -3,7 +3,7 @@ name = "pgtk-sql"
 version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
-description = "A PostgreSQL SQL parser that accepts and rejects exactly what PostgreSQL 14 to 19 beta do"
+description = "A PostgreSQL SQL parser that accepts and rejects exactly what PostgreSQL 14 to 19 do"
 license = "MIT"
 repository.workspace = true
 keywords = ["postgresql", "postgres", "sql", "parser", "ast"]
@@ -32,14 +32,16 @@ pg15 = ["since-pg15", "pgtk-oracle/pg15"]
 pg16 = ["since-pg15", "since-pg16", "pgtk-oracle/pg16"]
 pg17 = ["since-pg15", "since-pg16", "since-pg17", "pgtk-oracle/pg17"]
 pg18 = ["since-pg15", "since-pg16", "since-pg17", "since-pg18", "pgtk-oracle/pg18"]
-pg19-beta = [
+pg19 = [
     "since-pg15",
     "since-pg16",
     "since-pg17",
     "since-pg18",
     "since-pg19",
-    "pgtk-oracle/pg19-beta",
+    "pgtk-oracle/pg19",
 ]
+# The name of `pg19` before PostgreSQL 19.0: an alias, so existing builds keep building.
+pg19-beta = ["pg19"]
 # Cumulative helpers for version gates: "added in N" is
 # `feature = "since-pgN"`, "removed in N" is `not(feature = "since-pgN")`.
 # Only the version features enable them.

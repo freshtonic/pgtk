@@ -13,6 +13,7 @@ fn enabled_in_this_build(feature: &str) -> bool {
         "pg16" => cfg!(feature = "pg16"),
         "pg17" => cfg!(feature = "pg17"),
         "pg18" => cfg!(feature = "pg18"),
+        "pg19" => cfg!(feature = "pg19"),
         "pg19-beta" => cfg!(feature = "pg19-beta"),
         "since-pg15" => cfg!(feature = "since-pg15"),
         "since-pg16" => cfg!(feature = "since-pg16"),
@@ -54,7 +55,7 @@ fn every_target_version_has_a_distinct_feature_and_major() {
         TargetVersion::Pg16,
         TargetVersion::Pg17,
         TargetVersion::Pg18,
-        TargetVersion::Pg19Beta,
+        TargetVersion::Pg19,
     ];
     assert_eq!(
         versions
@@ -76,7 +77,25 @@ fn the_check_accepts_one_version_feature_with_its_helpers() {
         check(&["pg17", "since-pg15", "since-pg16", "since-pg17"]),
         Ok("pg17")
     );
-    assert_eq!(check(&["pg19-beta", "since-pg19"]), Ok("pg19-beta"));
+    assert_eq!(check(&["pg19", "since-pg19"]), Ok("pg19"));
+}
+
+#[test]
+fn the_check_takes_the_pg19_beta_alias_as_pg19() {
+    // `pg19-beta = ["pg19"]` is the name of `pg19` before PostgreSQL 19.0. It
+    // enables `pg19`, and it is not a version feature of its own.
+    assert_eq!(
+        check(&[
+            "pg19-beta",
+            "pg19",
+            "since-pg15",
+            "since-pg16",
+            "since-pg17",
+            "since-pg18",
+            "since-pg19",
+        ]),
+        Ok("pg19")
+    );
 }
 
 #[test]
@@ -123,7 +142,7 @@ fn target_versions_order_by_their_major_version() {
         TargetVersion::Pg16,
         TargetVersion::Pg17,
         TargetVersion::Pg18,
-        TargetVersion::Pg19Beta,
+        TargetVersion::Pg19,
     ];
     for pair in versions.windows(2) {
         let (older, newer) = (pair[0], pair[1]);
@@ -133,8 +152,5 @@ fn target_versions_order_by_their_major_version() {
     let mut sorted = versions;
     sorted.sort();
     assert_eq!(sorted, versions);
-    assert_eq!(
-        versions.iter().copied().max(),
-        Some(TargetVersion::Pg19Beta)
-    );
+    assert_eq!(versions.iter().copied().max(), Some(TargetVersion::Pg19));
 }

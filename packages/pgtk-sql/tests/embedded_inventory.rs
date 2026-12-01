@@ -8,8 +8,7 @@ use std::{
 
 type InventoryRow = (String, String, bool);
 
-/// The oldest and the newest PostgreSQL major that pgtk-sql can target. The
-/// `pg19-beta` target version is major 19.
+/// The oldest and the newest PostgreSQL major that pgtk-sql can target.
 const OLDEST_TARGET_MAJOR: u32 = 14;
 const NEWEST_TARGET_MAJOR: u32 = 19;
 

@@ -13,7 +13,7 @@ published.
 
 - **No setup.** A developer does not install PostgreSQL or Docker. `cargo test` builds what it
   needs.
-- **Each version.** Start a server of PostgreSQL 14, 15, 16, 17, 18 or 19 beta from the same
+- **Each version.** Start a server of PostgreSQL 14, 15, 16, 17, 18 or 19 from the same
   test.
 - **No collisions.** Each server listens only on a Unix socket in a directory of its own, and it
   keeps its cluster in that directory. Servers share no port and no data directory, so any number

@@ -56,7 +56,7 @@ fn target_version() -> &'static str {
     #[cfg(all(feature = "since-pg18", not(feature = "since-pg19")))]
     return "pg18";
     #[cfg(feature = "since-pg19")]
-    return "pg19-beta";
+    return "pg19";
 }
 
 fn repository() -> PathBuf {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Run every query in src/loader/queries.rs against PostgreSQL 14, 15, 16, 17,
-# and 18 in Docker, and 19 beta when you name it. Fail on any SQL error. Print
+# 18 and 19 in Docker. Fail on any SQL error. Print
 # the row count of each query for each version.
 #
 # The SQL comes out of src/loader/queries.rs. This script holds no second
@@ -15,7 +15,7 @@
 # A text with a range runs only on the versions of its range.
 #
 # Usage:
-#   scripts/check-queries.sh            # 14 to 18
+#   scripts/check-queries.sh            # 14 to 19
 #   scripts/check-queries.sh 18 19      # only the versions you name
 
 set -euo pipefail
@@ -25,15 +25,12 @@ QUERIES_RS="$REPO_ROOT/src/loader/queries.rs"
 
 VERSIONS=("$@")
 if [ ${#VERSIONS[@]} -eq 0 ]; then
-    VERSIONS=(14 15 16 17 18)
+    VERSIONS=(14 15 16 17 18 19)
 fi
 
-# The image of each version. 19 is pinned to one tag until 19.0.
+# The image of each version.
 image_of() {
-    case "$1" in
-        19) echo "postgres:19rc1" ;;
-        *) echo "postgres:$1" ;;
-    esac
+    echo "postgres:$1"
 }
 
 CONTAINER_PREFIX="pgtk-catalog-check-$$"

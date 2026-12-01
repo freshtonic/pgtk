@@ -3,7 +3,7 @@
 #
 # Usage: scripts/gate-versions [FEATURE...]
 #
-# FEATURE is a version feature: pg14, pg15, pg16, pg17, pg18 or pg19-beta.
+# FEATURE is a version feature: pg14, pg15, pg16, pg17, pg18 or pg19.
 # With no argument, the script runs all six, one after the other. For each
 # version it runs clippy and the full test suite in that build. The Oracle
 # harness runs only in the pg17 build, and only when PG_ANALYZE_ORACLE_IMAGE
@@ -20,7 +20,7 @@ unset RUSTUP_TOOLCHAIN
 
 versions=("$@")
 if [ "${#versions[@]}" -eq 0 ]; then
-  versions=(pg14 pg15 pg16 pg17 pg18 pg19-beta)
+  versions=(pg14 pg15 pg16 pg17 pg18 pg19)
 fi
 
 run() {
@@ -30,7 +30,7 @@ run() {
 
 for version in "${versions[@]}"; do
   case "$version" in
-    pg14|pg15|pg16|pg17|pg18|pg19-beta) ;;
+    pg14|pg15|pg16|pg17|pg18|pg19) ;;
     *) echo "unknown version feature: $version" >&2; exit 2 ;;
   esac
   echo "=== grammar version $version" >&2

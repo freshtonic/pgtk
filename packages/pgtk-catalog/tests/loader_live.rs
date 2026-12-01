@@ -16,17 +16,11 @@ use pgtk_test_server::Server;
 use std::sync::OnceLock;
 
 /// The version features of the PostgreSQL releases that the loader supports.
-/// Each test runs against each of them. The `pg19-beta` feature adds 19 beta.
-#[cfg(not(feature = "pg19-beta"))]
-const VERSIONS: &[&str] = &["pg14", "pg15", "pg16", "pg17", "pg18"];
-
-/// The version features of the PostgreSQL releases that the loader supports.
-/// Each test runs against each of them. The `pg19-beta` feature adds 19 beta.
-#[cfg(feature = "pg19-beta")]
-const VERSIONS: &[&str] = &["pg14", "pg15", "pg16", "pg17", "pg18", "pg19-beta"];
+/// Each test runs against each of them.
+const VERSIONS: &[&str] = &["pg14", "pg15", "pg16", "pg17", "pg18", "pg19"];
 
 /// The highest major version that the loader supports.
-const MAX_MAJOR: u16 = if cfg!(feature = "pg19-beta") { 19 } else { 18 };
+const MAX_MAJOR: u16 = 19;
 
 /// A connection string for a new, empty database named after `test`, on the
 /// server of each supported release.

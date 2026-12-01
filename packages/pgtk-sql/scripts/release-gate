@@ -5,7 +5,7 @@
 #
 # Usage: scripts/release-gate [FEATURE...]
 #
-# FEATURE is a version feature: pg14, pg15, pg16, pg17, pg18 or pg19-beta.
+# FEATURE is a version feature: pg14, pg15, pg16, pg17, pg18 or pg19.
 # With no argument the script runs all six. For each version it builds the
 # merge gate configuration of that version (`spans`, `arbitrary`, both
 # oracles) in one cargo invocation and runs every test of pgtk-sql, pgtk-psql,
@@ -30,11 +30,11 @@ export PGTK_SQL_ARBITRARY_ATTEMPTS="${PGTK_SQL_ARBITRARY_ATTEMPTS:-1000000}"
 
 versions=("$@")
 if [ "${#versions[@]}" -eq 0 ]; then
-  versions=(pg14 pg15 pg16 pg17 pg18 pg19-beta)
+  versions=(pg14 pg15 pg16 pg17 pg18 pg19)
 fi
 for version in "${versions[@]}"; do
   case "$version" in
-    pg14|pg15|pg16|pg17|pg18|pg19-beta) ;;
+    pg14|pg15|pg16|pg17|pg18|pg19) ;;
     *) echo "unknown version feature: $version" >&2; exit 2 ;;
   esac
 done

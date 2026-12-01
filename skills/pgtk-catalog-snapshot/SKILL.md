@@ -1,8 +1,8 @@
 ---
 name: pgtk-catalog-snapshot
-description: Load the system catalog (schemas, tables, columns, types, functions, operators, casts) of a live PostgreSQL 14 to 17 database into Rust with the pgtk-catalog crate, save it as a JSON snapshot, and load the snapshot later with no server. Use when the user wants an offline copy of a database schema for tests or CI, wants to give pgtk-analyze the tables of an application, or wants to read a PostgreSQL schema from Rust.
+description: Load the system catalog (schemas, tables, columns, types, functions, operators, casts) of a live PostgreSQL 14 to 19 database into Rust with the pgtk-catalog crate, save it as a JSON snapshot, and load the snapshot later with no server. Use when the user wants an offline copy of a database schema for tests or CI, wants to give pgtk-analyze the tables of an application, or wants to read a PostgreSQL schema from Rust.
 license: MIT
-compatibility: Needs a Rust project that can depend on pgtk-catalog 0.1 and serde_json, and a PostgreSQL 14 to 17 server for the save step (Rust 1.88 or later).
+compatibility: Needs a Rust project that can depend on pgtk-catalog 0.1 and serde_json, and a PostgreSQL 14 to 19 server for the save step (Rust 1.88 or later).
 ---
 
 # Save a catalog snapshot with pgtk-catalog
@@ -31,7 +31,7 @@ serde_json = "1"
 1. Connect to a database that has the current schema, for example a database where the
    migrations ran. The loader reads `pg_catalog` only, so a role that can connect is enough.
 2. Call `pgtk_catalog::load(&mut client)`. It gives a `Loaded` with `catalog` and `diagnostics`.
-   The load is an error for a server older than 14 or newer than 17.
+   The load is an error for a server older than 14 or newer than 19.
 3. Look at `loaded.diagnostics`. Each note is an entity that the loader could not keep fully.
    For a stock database the list is empty. Print the notes; do not ignore them silently.
 4. Write the catalog with `serde_json::to_writer(file, &catalog)`.

@@ -62,7 +62,7 @@ body:
     id: feature
     attributes:
       label: PostgreSQL version feature
-      options: [pg14, pg15, pg16, pg17, pg18, pg19-beta]
+      options: [pg14, pg15, pg16, pg17, pg18, pg19]
     validations:
       required: true
   - type: textarea

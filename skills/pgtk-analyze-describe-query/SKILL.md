@@ -24,7 +24,7 @@ pgtk-catalog = { version = "0.1", features = ["fixture"] }
   only the system tables, types and functions. For the tables of an application, load the
   catalog of its database: see the `pgtk-catalog-snapshot` skill.
 - pgtk-analyze parses with the default grammar of pgtk-sql, PostgreSQL 17. For a different
-  release, use `default-features = false` and one of `pg14` ... `pg19-beta` on pgtk-analyze.
+  release, use `default-features = false` and one of `pg14` ... `pg19` on pgtk-analyze.
 
 ## Steps
 

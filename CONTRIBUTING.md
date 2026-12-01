@@ -13,7 +13,7 @@ to make sure that nobody reported the problem before. Include as much informatio
 For a parser or an analysis bug, the most useful information is:
 
 - the SQL text,
-- the crate, its version and the PostgreSQL version feature (`pg14` ... `pg19-beta`),
+- the crate, its version and the PostgreSQL version feature (`pg14` ... `pg19`),
 - what PostgreSQL does with the same SQL, and what pgtk does.
 
 ## I want to contribute a change

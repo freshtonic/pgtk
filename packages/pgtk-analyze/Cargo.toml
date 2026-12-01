@@ -29,15 +29,17 @@ pg18 = [
     "since-pg17",
     "since-pg18",
 ]
-pg19-beta = [
-    "pgtk-sql/pg19-beta",
-    "pgtk-psql/pg19-beta",
+pg19 = [
+    "pgtk-sql/pg19",
+    "pgtk-psql/pg19",
     "since-pg15",
     "since-pg16",
     "since-pg17",
     "since-pg18",
     "since-pg19",
 ]
+# The name of `pg19` before PostgreSQL 19.0: an alias, so existing builds keep building.
+pg19-beta = ["pg19"]
 # Cumulative helpers for gates on the AST shape of the Grammar Version: "added
 # in N" is `feature = "since-pgN"`, "removed in N" is
 # `not(feature = "since-pgN")`. Only the version features enable them.

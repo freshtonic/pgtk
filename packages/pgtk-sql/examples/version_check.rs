@@ -186,7 +186,7 @@ fn version_of(major: &str) -> Option<TargetVersion> {
         "16" => TargetVersion::Pg16,
         "17" => TargetVersion::Pg17,
         "18" => TargetVersion::Pg18,
-        "19" => TargetVersion::Pg19Beta,
+        "19" => TargetVersion::Pg19,
         _ => return None,
     })
 }

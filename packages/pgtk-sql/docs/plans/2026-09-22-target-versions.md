@@ -8,7 +8,7 @@ version, version feature, version parity, version gate). SQL research:
 
 A pgtk-sql build and a pgtk-psql build reproduce the raw parser and the psql
 lexer of one target version. The version features `pg14`, `pg15`, `pg16`,
-`pg17`, `pg18` and `pg19-beta` are mutually exclusive. `pg17` is the default.
+`pg17`, `pg18` and `pg19` are mutually exclusive. `pg17` is the default.
 
 ## Pins
 
@@ -19,7 +19,14 @@ lexer of one target version. The version features `pg14`, `pg15`, `pg16`,
 | `pg16` | `REL_16_15` (`7d3e000`) |
 | `pg17` | `REL_17_11` (`083ac03`) |
 | `pg18` | `REL_18_6` (`724edf9`) |
-| `pg19-beta` | `REL_19_STABLE` at `b73d13c`. Rename to `pg19` at the `REL_19_0` tag. |
+| `pg19` | `REL_19_0` (`5c839a2`). Until #142, `pg19-beta` at `REL_19_STABLE` `b73d13c`. |
+
+Updated 2026-12-01 (#142): PostgreSQL 19.0 is released. The `pg19-beta`
+feature is renamed `pg19` and pinned to `REL_19_0`. `pg19-beta` stays as an
+alias (`pg19-beta = ["pg19"]`), so existing builds keep building. `gram.y`,
+`scan.l`, `kwlist.h`, `psqlscan.l`, `psqlscan_int.h` and `psqlscanslash.l` are
+the same at `b73d13c` and `REL_19_0`, so the grammar and the psql lexer do not
+change.
 
 ## Decisions
 

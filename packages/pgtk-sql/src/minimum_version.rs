@@ -379,9 +379,7 @@ const fn target_version(configuration: crate::Configuration) -> TargetVersion {
         crate::Configuration::Pg16 => TargetVersion::Pg16,
         crate::Configuration::Pg17 => TargetVersion::Pg17,
         crate::Configuration::Pg18 => TargetVersion::Pg18,
-        // The configuration list drops the pre-release suffix, so the gates
-        // need no edit when PostgreSQL 19.0 is tagged (ADR 0009).
-        crate::Configuration::Pg19 => TargetVersion::Pg19Beta,
+        crate::Configuration::Pg19 => TargetVersion::Pg19,
     }
 }
 
@@ -393,7 +391,7 @@ const fn configuration(version: TargetVersion) -> crate::Configuration {
         TargetVersion::Pg16 => crate::Configuration::Pg16,
         TargetVersion::Pg17 => crate::Configuration::Pg17,
         TargetVersion::Pg18 => crate::Configuration::Pg18,
-        TargetVersion::Pg19Beta => crate::Configuration::Pg19,
+        TargetVersion::Pg19 => crate::Configuration::Pg19,
     }
 }
 

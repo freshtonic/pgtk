@@ -35,7 +35,7 @@ _Avoid_: Warning, error (a load error is fatal; a Diagnostic is not)
 **Fixture**:
 A serialized Catalog saved to a file so that a Catalog can be reconstructed
 with no server. The crate ships one Fixture of a stock database for each supported
-version, from PostgreSQL 14 to 18, and 19 beta with the `pg19-beta` feature.
+version, from PostgreSQL 14 to 19.
 _Avoid_: Snapshot file, dump
 
 **Catalog Builder**:

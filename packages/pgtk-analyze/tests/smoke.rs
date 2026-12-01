@@ -135,7 +135,7 @@ fn target_newer_than_grammar_is_refused() {
         TargetVersion::Pg16,
         TargetVersion::Pg17,
         TargetVersion::Pg18,
-        TargetVersion::Pg19Beta,
+        TargetVersion::Pg19,
     ];
     for target in all {
         match Settings::new(&catalog, target, ["public"]) {

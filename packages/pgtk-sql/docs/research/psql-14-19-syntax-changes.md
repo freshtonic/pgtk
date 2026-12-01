@@ -9,11 +9,12 @@ Reference source: `vendor/postgres`, read from git objects only. The tags and co
 - `REL_16_15` (`7d3e000c596`)
 - `REL_17_11` (`083ac033419`)
 - `REL_18_6` (`724edf9bde9`)
-- PostgreSQL 19: `b73d13c` (`REL_19_STABLE`, "Stamp 19beta4", 2026-09-21), the planned pin. The first version of this document used `7a74e5ed92d` (2026-08-28).
+- PostgreSQL 19: `b73d13c` (`REL_19_STABLE`, "Stamp 19beta4", 2026-09-21), the pin until 19.0. The first version of this document used `7a74e5ed92d` (2026-08-28).
+- `REL_19_0` (`5c839a2a08b`, "Stamp 19.0", 2026-11-16), the pin of the `pg19` target version from #142.
 
 **The 19 pin.** The first version of this document used `7a74e5ed92d`, because `b73d13c` was not in the local submodule then. Increment #78 fetched `b73d13c` and compared the two for `psqlscan.l`, `psqlscan_int.h`, `psqlscanslash.l`, `command.c` and RN19. The section "PostgreSQL 19" gives the result. `b73d13c` reverts the two lexer changes and `\dG`, because PostgreSQL reverted SQL/PGQ (`2b9e1aff4d3`) and the new `CREATE SCHEMA` elements (`3c5d28ba64e`). Facts in this document that come from `7a74e5ed92d` say so.
 
-**PostgreSQL 19 is pre-release.** Its psql can change before 19.0.
+**PostgreSQL 19.0 is released.** `psqlscan.l`, `psqlscan_int.h` and `psqlscanslash.l` are the same at `b73d13c` and `REL_19_0` (#142). `command.c` changes only in `SyncVariables` (psql no longer sets the variable `SERVICEFILE`) and in the comments of its internal queries, and `help.c` documents `\d[Sx+] NAME`. None of them changes how psql reads a document, so each fact of this document for `b73d13c` holds for 19.0.
 
 The pins are the **latest minor releases**, not the `.0` releases. For version N, the change set is `REL_(N-1)_latest .. REL_N_latest`. For 14, it is `REL_13_0 .. REL_14_24`. Thus a change that was back-patched into minor releases shows in the change set of the version where it first appears, and it is also in every later pin. The section "Back-patched changes" lists these changes and the first minor release of each branch that has them.
 
@@ -43,7 +44,7 @@ Terms. This document uses the terms of `CONTEXT.md`: **target version**, **versi
 | 16 | Copies the non-decimal integers and `_` digit separators of `scan.l`. The token extents that matter to interpolation do not change. | No new send command. `\bind` sets parameters for the next send. | New: `\bind`, `\drg`. `\dpS`, `\zS`. `\watch` takes named options `i=` and `c=`. |
 | 17 | Vertical tab (`\v`) is whitespace. | Vertical tab ends a command name and an argument. Whole-line arguments of `\sf`, `\ef`, `\sv`, `\ev` lose trailing `;`. | `\watch` takes `m=` (`min_rows`). |
 | 18 | No lexing change. | **Nine new commands end the query buffer**: `\parse`, `\sendpipeline`, `\startpipeline`, `\syncpipeline`, `\endpipeline`, `\flushrequest`, `\flush`, `\getresults`, `\close_prepared`. | New: `\bind_named`, `\close_prepared`, `\parse` and the pipeline commands. An `x` suffix on list commands. |
-| 19 (pre-release) | No lexing change at `b73d13c`. (`7a74e5ed92d` had a `->` rule, `\|` as a single character and `BEGIN ... END` tracking inside `CREATE SCHEMA`. They are reverted.) | No change. | `\dX+`. (`\dG` at `7a74e5ed92d` is reverted.) |
+| 19 | No lexing change at `b73d13c`. (`7a74e5ed92d` had a `->` rule, `\|` as a single character and `BEGIN ... END` tracking inside `CREATE SCHEMA`. They are reverted.) | No change. | `\dX+`. (`\dG` at `7a74e5ed92d` is reverted.) |
 
 Verdict. The psql language changes little between 14 and 19. Only three changes alter what pgtk-psql models in a way that a user can see:
 
@@ -233,9 +234,9 @@ In pipeline mode, a query that ends with `;` is sent with `PQsendQueryParams` (2
 
 RN18 "Migration" also says that the server no longer treats `\.` as end of data in CSV `COPY FROM` (770233748). psql still stops in-line `COPY ... FROM STDIN` data at a line that is only `\.` (`REL_18_6:copy.c` 634–650). For in-line data in a psql document, nothing changes.
 
-## PostgreSQL 19 (pre-release)
+## PostgreSQL 19
 
-Change set `REL_18_6..b73d13c`. RN19 = `b73d13c:doc/src/sgml/release-19.sgml`.
+Change set `REL_18_6..b73d13c`. `b73d13c..REL_19_0` changes no lexing and no command (#142). RN19 = `b73d13c:doc/src/sgml/release-19.sgml`.
 
 ### Changes from `7a74e5ed92d` to `b73d13c`
 
@@ -285,7 +286,7 @@ pgtk-psql models `psqlscan.l` text runs, the four interpolation forms, `;`, and 
 
 | # | Target versions | Change | Current pgtk-psql | Recommendation |
 |---|---|---|---|---|
-| A1 | only `pg18`, `pg19-beta` | Nine new buffer-ending commands: `\parse`, `\sendpipeline`, `\close_prepared`, `\startpipeline`, `\syncpipeline`, `\endpipeline`, `\flushrequest`, `\flush`, `\getresults`. | Each one is a `MetaCommand` and renders verbatim into the SQL. | Add them as `SendCommand` variants with `since-pg18`. Only `\parse` and `\sendpipeline` send the buffer text. The other seven end the buffer but psql does not send the text, so a rendering that replaces them with `;` sends SQL that psql does not send. Decide this before the variants are added. `\parse`, `\close_prepared` and `\getresults` take arguments (see observation O3). |
+| A1 | only `pg18`, `pg19` | Nine new buffer-ending commands: `\parse`, `\sendpipeline`, `\close_prepared`, `\startpipeline`, `\syncpipeline`, `\endpipeline`, `\flushrequest`, `\flush`, `\getresults`. | Each one is a `MetaCommand` and renders verbatim into the SQL. | Add them as `SendCommand` variants with `since-pg18`. Only `\parse` and `\sendpipeline` send the buffer text. The other seven end the buffer but psql does not send the text, so a rendering that replaces them with `;` sends SQL that psql does not send. Decide this before the variants are added. `\parse`, `\close_prepared` and `\getresults` take arguments (see observation O3). |
 | A2 | `pg15` and later vs `pg14` | Trailing-junk tokens: a number or `$n` that an identifier follows directly is one token. | Behaves as 14: `Digits` (`ast.rs` 263) or `DollarNumber` (241), then `EscapeString` (225) for `1e'...'`. | For `since-pg15`, add a junk token, `[0-9]+` / `\$[0-9]+` / decimal followed by an identifier, so that `1e'\''` lexes as `1e` and a standard string. Keep the current behavior with `not(since-pg15)`. Add a gated test with the example in 15. #76 did this: `SqlAtom::Number` (`since-pg15`) also takes `realfail` (`1e+`). |
 | A3 | `pg14` only | psql 14 removes `--` comments inside a query from the sent text. | Rendering copies the source, so comments stay (15 behavior). | The server ignores comments, so the SQL parse does not change. Only the rendered text and the source map differ. Decide whether version parity for rendering includes comment removal. If yes, gate with `not(since-pg15)`. #76 decided yes: a `pg14` build lexes a `--` comment as `SqlAtom::LineComment`, and rendering removes it and keeps the line ending. |
 | A4 | `pg14` to `pg16` vs `pg17` and later | Vertical tab is whitespace from 17, and it ends a command name from 17. | `ignore` includes `\x0b` (`tokens.rs` 19), and `MetaCommand` ends at any character outside `[A-Za-z0-9_]`: 17 behavior. | Low priority. Rendering copies the source, so the only visible difference is `\g<VT>` in 14 to 16, which psql rejects as an invalid command. A gate is possible with `not(since-pg17)`. |
@@ -322,6 +323,6 @@ These are true for 14 to 19 alike. They are not in scope for version gates, but 
 
 ### Open doubts
 
-- The 19 pin. Resolved by #78: the document now uses `b73d13c`. 19 is still pre-release, so its psql can change again before 19.0.
+- The 19 pin. Resolved by #78: the document now uses `b73d13c`. Resolved for 19.0 by #142: `REL_19_0` lexes as `b73d13c` does.
 - The plan (`docs/plans/2026-09-22-target-versions.md`) gives `REL_17_11` as `6af8851`. In the submodule, `6af885119b5` is "Stamp 17.8". `REL_17_11` is `083ac033419`.
 - The lexing examples (A2, A4, 16 item 1) come from the flex rules. They were not run against a psql binary. The psqlscan oracle (#79) can confirm them.

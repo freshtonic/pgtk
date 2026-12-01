@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "target_version": "pg19-beta",
-  "oracle": {"commit":"b73d13c32c834a2c8e1c60cb92f79530376cedf1","ref":"REL_19_STABLE"},
+  "target_version": "pg19",
+  "oracle": {"commit":"5c839a2a08b9b87a349be97371fac6c5a2873b10","ref":"REL_19_0"},
   "corpus": {"gitlink":"6d396980fc5aed4f1a525e0bd75cb16b25ed40ca","name":"postgresql-17.9","submissions":"postgresql-17.9-submissions.json"},
   "totals": {"checked":44132,"excluded":296,"expected_version_gaps":0,"fail":0,"oracle_accepts":43960,"pass":44132,"skip":0,"submissions":44428},
   "expected_version_gaps": [],
