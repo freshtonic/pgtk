@@ -2670,6 +2670,8 @@ fn collation_for_takes_a_collate_clause() {
         "SELECT COLLATION FOR (1) COLLATE pg_catalog.\"default\"",
         "SELECT x FROM t WHERE COLLATION FOR (x) COLLATE \"C\" = 'y'",
         "SELECT (COLLATION FOR (1)) COLLATE \"C\"",
+        "SELECT COLLATION FOR ('a') COLLATE \"C\" = 'x'",
+        "SELECT COLLATION FOR (a COLLATE \"C\") COLLATE pg_catalog.\"POSIX\" FROM t",
     ]);
 }
 
