@@ -46,6 +46,18 @@ cd "$repo_root"
 
 step() { printf '\n==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+# release-plz runs with --allow-dirty (see below), so this is the only check
+# that the tree is clean. Run it right before each release-plz call. git status
+# also lists changes inside vendor/postgres, so a real change there still stops
+# the release.
+require_clean_tree() {
+  local status
+  status=$(git status --porcelain --untracked-files=all)
+  if [[ -n $status ]]; then
+    printf '%s\n' "$status" >&2
+    die "working tree is not clean $1"
+  fi
+}
 confirm() {
   [[ $assume_yes == 1 ]] && return 0
   local reply
@@ -81,7 +93,7 @@ fi
 
 step "Checking the working tree"
 [[ $(git branch --show-current) == main ]] || die "not on main"
-[[ -z $(git status --porcelain) ]] || die "working tree is not clean"
+require_clean_tree "before the release"
 git fetch --quiet origin main
 local_head=$(git rev-parse HEAD)
 remote_head=$(git rev-parse origin/main)
@@ -97,10 +109,13 @@ if [[ $skip_tests == 0 ]]; then
 fi
 
 # release-plz counts a file that is both committed and in .gitignore as an
-# uncommitted change, and vendor/postgres has one (src/port/win32ver.rc). The
-# check above found the working tree clean, so --allow-dirty lets release-plz
-# skip its own check. CI checks out no submodule, so it does not need this.
+# uncommitted change, and vendor/postgres has one (src/port/win32ver.rc, from
+# upstream PostgreSQL). So release-plz runs with --allow-dirty, and
+# require_clean_tree does the check instead, after the tests so that a file the
+# tests leave behind stops the release. CI checks out no submodule, so it does
+# not need this.
 step "release-plz update"
+require_clean_tree "after the tests"
 release-plz update --allow-dirty
 
 if [[ -n $(git status --porcelain) ]]; then
@@ -138,6 +153,7 @@ cargo publish --workspace --dry-run
 confirm "Publish to crates.io, push tags, and make the GitHub releases?" || exit 1
 
 step "release-plz release"
+require_clean_tree "before publishing"
 if ! release-plz release --allow-dirty --config "$config"; then
   cat >&2 <<'EOF'
 
