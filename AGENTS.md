@@ -29,12 +29,10 @@ If reindeer reports a missing fixup, write `third-party/rust/fixups/<crate>/fixu
 Each crate in `packages/` needs a hand-written `BUCK` file with a `rust_library` and a `rust_test`.
 Keep its deps the same as the `[dependencies]` in its `Cargo.toml`. The Cargo-only crates
 (`pgtk-oracle`, `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`,
-`pgtk-catalog-xtask`, `pgtk-skills`) have no `BUCK` file. See the ADR. `pgtk-sql-bench` is a Cargo
-workspace of its own, outside the root workspace, with its own `Cargo.lock` (it links pg_query):
-build it with `--manifest-path packages/pgtk-sql-bench/Cargo.toml`. See its README.
-
-`packages/pgtk-proto` holds three crates: `pgtk-proto`, `pgtk-proto-fsm` and `pgtk-proto-burn-in`.
-They have no `BUCK` file yet (#126). Their third-party crates are vendored.
+`pgtk-catalog-xtask`, `pgtk-skills`, `pgtk-proto-burn-in`) have no `BUCK` file. See the ADR.
+`pgtk-sql-bench` is a Cargo workspace of its own, outside the root workspace, with its own
+`Cargo.lock` (it links pg_query): build it with `--manifest-path packages/pgtk-sql-bench/Cargo.toml`.
+See its README.
 
 If the crate has a build script that uses recursa-codegen, run it with
 `first_party_build_script` from `tools/rust/build_script.bzl`. `packages/pgtk-sql/BUCK` is the
