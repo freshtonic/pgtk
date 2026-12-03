@@ -1,4 +1,4 @@
-//! The PostgreSQL part of a Rejection.
+//! A Rejection: its PostgreSQL part and its Explanation.
 //!
 //! When the raw parser of the target version refuses a text, PostgreSQL
 //! reports an error with a SQLSTATE, a message and a cursor position. A
@@ -16,14 +16,19 @@
 //! The cursor position is PostgreSQL's: the 1-based character index into the
 //! source text, as `scanner_errposition` counts it.
 //!
-//! [`postgres_error`] makes the PostgreSQL part of a failed statement parse.
-//! The document interface gives it for each rejected statement
-//! (`SqlRejection::postgres`, with the `spans` feature).
+//! [`postgres_error`] makes the PostgreSQL part of a failed statement parse,
+//! and [`explanation`] its [`Explanation`]: what PostgreSQL does not say.
+//! [`Rejection::of`] makes both. The document interface gives them for each
+//! rejected statement (`SqlRejection::postgres` and
+//! `SqlRejection::explanation`, with the `spans` feature).
 
 use std::fmt;
+use std::ops::Range;
 
 use recursa::{ParseError, ParseErrorKind};
 use regex::Regex;
+
+use crate::explanation::{Explanation, Label};
 
 /// The SQLSTATE of a syntax error, `ERRCODE_SYNTAX_ERROR`.
 pub const SYNTAX_ERROR: &str = "42601";
@@ -119,6 +124,74 @@ impl fmt::Display for PostgresError {
 
 impl std::error::Error for PostgresError {}
 
+/// A Rejection: the error that PostgreSQL reports for a text that the raw
+/// parser of the target version refuses (its PostgreSQL part), and the
+/// Explanation that adds to it.
+///
+/// It dereferences to its PostgreSQL part.
+///
+/// # Examples
+///
+/// ```
+/// use pgtk_sql::rejection::Rejection;
+///
+/// let source = "SELECT a, FROM t";
+/// let lexed = pgtk_sql::lex(source);
+/// let error = pgtk_sql::ast::Statement::parse(&mut lexed.input()).expect_err("PostgreSQL rejects it");
+/// let rejection = Rejection::of(source, &error);
+/// assert_eq!(rejection.sqlstate(), "42601");
+/// assert_eq!(rejection.message(), r#"syntax error at or near "FROM""#);
+/// # #[cfg(feature = "spans")] {
+/// let label = rejection.explanation().primary_label().expect("a label");
+/// assert_eq!(&source[label.span.clone()], "FROM");
+/// # }
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq, derive_more::Deref)]
+pub struct Rejection {
+    #[deref]
+    postgres: PostgresError,
+    explanation: Explanation,
+}
+
+impl Rejection {
+    /// A Rejection of its two parts.
+    pub fn new(postgres: PostgresError, explanation: Explanation) -> Self {
+        Self {
+            postgres,
+            explanation,
+        }
+    }
+
+    /// The Rejection of a failed parse of `source`, as [`postgres_error`]
+    /// and [`explanation`] make its parts.
+    pub fn of(source: &str, error: &ParseError) -> Self {
+        Self::new(postgres_error(source, error), explanation(source, error))
+    }
+
+    /// The PostgreSQL part: what PostgreSQL reports, exactly.
+    pub fn postgres(&self) -> &PostgresError {
+        &self.postgres
+    }
+
+    /// The Explanation: what PostgreSQL does not say.
+    pub fn explanation(&self) -> &Explanation {
+        &self.explanation
+    }
+
+    /// The two parts.
+    pub fn into_parts(self) -> (PostgresError, Explanation) {
+        (self.postgres, self.explanation)
+    }
+}
+
+impl fmt::Display for Rejection {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.postgres.fmt(formatter)
+    }
+}
+
+impl std::error::Error for Rejection {}
+
 /// Whether the two tokens before the byte offset `location` are a `U&'...'`
 /// string or a `U&"..."` identifier and `UESCAPE`.
 fn after_uescape(source: &str, location: usize) -> bool {
@@ -172,6 +245,152 @@ pub fn postgres_error(source: &str, error: &ParseError) -> PostgresError {
             Some(token) if located => PostgresError::syntax(source, start, Some(token)),
             _ => PostgresError::new(source, SYNTAX_ERROR, "syntax error".to_owned(), None),
         },
+    }
+}
+
+/// The Explanation of a failed parse of `source`: what PostgreSQL does not
+/// say about the error.
+///
+/// For a syntax error, it is a label on the token at the error that names
+/// the tokens the grammar expects there, in words. For a lexical error, it is
+/// a label on the text that does not lex. For a declared rejection, it is a
+/// label on the item that the rule refuses.
+///
+/// `error` is the error of a parse of tokens that [`crate::lex`] made from
+/// `source`. A parse that keeps no spans (without the `spans` feature) gives
+/// an empty Explanation, because it does not know where the error is.
+///
+/// ```
+/// let source = "SELECT * FROM t WHERE";
+/// let lexed = pgtk_sql::lex(source);
+/// let error = pgtk_sql::ast::Statement::parse(&mut lexed.input()).expect_err("PostgreSQL rejects it");
+/// let explanation = pgtk_sql::rejection::explanation(source, &error);
+/// # #[cfg(feature = "spans")] {
+/// let label = explanation.primary_label().expect("a label");
+/// assert_eq!(label.span, 21..21); // the end of input
+/// assert_eq!(label.text, "expected an expression");
+/// # }
+/// ```
+pub fn explanation(source: &str, error: &ParseError) -> Explanation {
+    let span = error.span();
+    if span == recursa::Span::SYNTHETIC {
+        return Explanation::default();
+    }
+    let failure = match error.kind() {
+        ParseErrorKind::UnexpectedEof => Failure::EndOfInput,
+        ParseErrorKind::LexicalError => Failure::Lexical,
+        ParseErrorKind::DeclaredRejection => Failure::Declared,
+        ParseErrorKind::UnexpectedToken
+        | ParseErrorKind::InvalidTokenSpan
+        | ParseErrorKind::GrammarMismatch => Failure::Unexpected,
+    };
+    let expected = error.expected().collect::<Vec<_>>();
+    explain(source, failure, span.range(), error.found(), &expected)
+}
+
+/// How a parse failed, as its Explanation tells it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Failure {
+    /// A token that the grammar does not expect.
+    Unexpected,
+    /// The end of input, where the grammar expects more.
+    EndOfInput,
+    /// A text that does not lex.
+    Lexical,
+    /// An item that a declared rejection rule refuses.
+    Declared,
+}
+
+/// The most expected tokens that a label names. When the grammar expects
+/// more, a note names them all.
+const LABEL_EXPECTED: usize = 5;
+
+/// The Explanation of a parse that failed with `failure` at the byte range
+/// `span` of `source`, on the token kind `found`, where the grammar expects
+/// the atoms `expected`.
+pub(crate) fn explain(
+    source: &str,
+    failure: Failure,
+    span: Range<usize>,
+    found: Option<&str>,
+    expected: &[&str],
+) -> Explanation {
+    let expected_words = crate::explanation::expected_in_words(expected);
+    let disjunction = crate::explanation::disjunction;
+    match failure {
+        Failure::Unexpected | Failure::EndOfInput => {
+            let span = if failure == Failure::EndOfInput {
+                span.start..span.start
+            } else {
+                span
+            };
+            let mut explanation = Explanation::default();
+            // A misspelled keyword: the expected keywords near the word.
+            let token = source.get(span.clone()).unwrap_or("");
+            let is_keyword = found.is_some_and(|found| found.starts_with("fixed:"));
+            if !is_keyword
+                && !token.is_empty()
+                && token.chars().all(|c| c.is_ascii_alphabetic() || c == '_')
+            {
+                let keywords = expected
+                    .iter()
+                    .filter_map(|atom| atom.strip_prefix("fixed:"));
+                let near = crate::explanation::nearest(&token.to_ascii_uppercase(), keywords);
+                if !near.is_empty() {
+                    explanation = explanation.with_help(format!(
+                        "did you mean {}?",
+                        crate::explanation::quoted_list(&near, "or")
+                    ));
+                }
+            }
+            let crate::explanation::Expected { words, keywords } = expected_words;
+            let all: Vec<String> = words.iter().chain(&keywords).cloned().collect();
+            let label = if all.is_empty() {
+                if span.is_empty() {
+                    "the statement ends here".to_owned()
+                } else {
+                    "not expected here".to_owned()
+                }
+            } else if all.len() <= LABEL_EXPECTED {
+                format!("expected {}", disjunction(&all))
+            } else if !words.is_empty() && words.len() < LABEL_EXPECTED {
+                explanation = explanation.with_note(format!(
+                    "the keywords expected here are {}",
+                    keywords.join(", ")
+                ));
+                let mut words = words;
+                words.push("a keyword".to_owned());
+                format!("expected {}", disjunction(&words))
+            } else {
+                explanation = explanation.with_note(format!("expected here: {}", all.join(", ")));
+                if span.is_empty() {
+                    "the statement ends here".to_owned()
+                } else {
+                    "not expected here".to_owned()
+                }
+            };
+            // The primary label comes first.
+            Explanation {
+                labels: vec![Label::primary(span, label)],
+                ..explanation
+            }
+        }
+        Failure::Lexical => {
+            // An unterminated comment, string or identifier runs to the end
+            // of input.
+            if lexical(source, span.start)
+                .message()
+                .starts_with("unterminated")
+            {
+                Explanation::default().with_label(Label::primary(
+                    span.start..source.len(),
+                    "not closed before the end of input",
+                ))
+            } else {
+                Explanation::default().with_label(Label::primary(span, ""))
+            }
+        }
+        Failure::Declared => Explanation::default().with_label(Label::primary(span, "")),
     }
 }
 

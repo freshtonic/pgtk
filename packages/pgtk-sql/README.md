@@ -143,6 +143,29 @@ assert_eq!(error.message(), r#"syntax error at or near "FROM""#);
 assert_eq!(error.position(), Some(11));
 ```
 
+It also carries an Explanation: what PostgreSQL does not say. An Explanation is labels (a span of
+the source with a short text), notes and help, as data with no colours, for a renderer to draw. The
+Explanation of a syntax error names the tokens that PostgreSQL expects, in words, and suggests the
+keyword near a misspelled one.
+
+```rust
+use pgtk_sql::document::{SqlParseError, parse_sql};
+
+let source = "SELECT a, FROM t";
+let Err(SqlParseError::Rejected(rejection)) = parse_sql(source) else {
+    panic!("PostgreSQL rejects it");
+};
+let explanation = rejection.explanation();
+let label = explanation.primary_label().expect("a label at the error");
+assert_eq!(&source[label.span.clone()], "FROM");
+assert_eq!(label.text, "expected an expression or `*`");
+
+let Err(SqlParseError::Rejected(rejection)) = parse_sql("SELEC 1") else {
+    panic!("PostgreSQL rejects it");
+};
+assert_eq!(rejection.explanation().help, ["did you mean `SELECT`?"]);
+```
+
 Find the oldest PostgreSQL version that accepts a statement:
 
 ```rust

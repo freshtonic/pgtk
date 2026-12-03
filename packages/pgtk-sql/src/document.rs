@@ -39,7 +39,8 @@ use recursa::{ArenaParsed, RejectionNote, Span};
 use crate::TokenKind;
 use crate::ast::Statement;
 use crate::ast::file::SqlDocumentItem;
-use crate::rejection::{self, PostgresError};
+use crate::explanation::Explanation;
+use crate::rejection::{self, Failure, PostgresError, Rejection};
 use crate::{CompletePart, FrameDiagnostic, FrameError, FrameFailure, FrameRejection};
 
 type SqlDocumentItemFamily =
@@ -275,6 +276,66 @@ impl SqlRejection<'_> {
             }
         }
     }
+
+    /// Returns the Explanation of the rejection: what PostgreSQL does not
+    /// say about it. Its spans are byte ranges in the complete source.
+    ///
+    /// For a syntax error, it is a label on the token at the error that names
+    /// the tokens that the grammar expects there, in words.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pgtk_sql::document::{SqlParseError, parse_sql};
+    ///
+    /// let source = "SELECT a, FROM t";
+    /// let Err(SqlParseError::Rejected(rejection)) = parse_sql(source) else {
+    ///     panic!("PostgreSQL rejects it");
+    /// };
+    /// let explanation = rejection.explanation();
+    /// let label = explanation.primary_label().expect("a label");
+    /// assert_eq!(&source[label.span.clone()], "FROM");
+    /// ```
+    pub fn explanation(&self) -> Explanation {
+        let source = self.0.source();
+        let Some(diagnostic) = self.0.diagnostics().first() else {
+            let span = self.0.span().range();
+            let failure = if span.is_empty() {
+                Failure::EndOfInput
+            } else {
+                Failure::Unexpected
+            };
+            return rejection::explain(source, failure, span, None, &[]);
+        };
+        if let Some(error) = statement_error(source, self.0.island())
+            && error.span().start() == diagnostic.span().start()
+            && diagnostic.kind() != ParseDiagnosticKind::LexicalError
+        {
+            return rejection::explanation(source, &error);
+        }
+        let failure = match diagnostic.kind() {
+            ParseDiagnosticKind::UnexpectedEof => Failure::EndOfInput,
+            ParseDiagnosticKind::LexicalError => Failure::Lexical,
+            ParseDiagnosticKind::DeclaredRejection => Failure::Declared,
+            ParseDiagnosticKind::UnexpectedToken
+            | ParseDiagnosticKind::TrailingInput
+            | ParseDiagnosticKind::InvalidTokenSpan
+            | ParseDiagnosticKind::GrammarMismatch => Failure::Unexpected,
+        };
+        let expected = diagnostic.expected().collect::<Vec<_>>();
+        rejection::explain(
+            source,
+            failure,
+            diagnostic.span().range(),
+            diagnostic.found(),
+            &expected,
+        )
+    }
+
+    /// Returns the Rejection: the PostgreSQL part and the Explanation.
+    pub fn rejection(&self) -> Rejection {
+        Rejection::new(self.postgres(), self.explanation())
+    }
 }
 
 /// The declared rejection rule that refuses the statement at `island`.
@@ -282,6 +343,15 @@ impl SqlRejection<'_> {
 /// A document diagnostic keeps the message of the rule but not its code, so
 /// this parses the statement again to find the rule.
 fn declared_note(source: &str, island: Span) -> Option<&'static RejectionNote> {
+    statement_error(source, island)?.rejection()
+}
+
+/// The error of a statement parse of the tokens of `source` in `island`.
+///
+/// Its spans are byte ranges in `source`. It knows the tokens that the
+/// grammar expects at the error, which a document diagnostic does not
+/// always keep.
+fn statement_error(source: &str, island: Span) -> Option<recursa::ParseError> {
     let lexed = crate::lex(source);
     let mut statement = crate::LexBuilder::new(source);
     for token in lexed.tokens() {
@@ -291,8 +361,7 @@ fn declared_note(source: &str, island: Span) -> Option<&'static RejectionNote> {
         }
     }
     let statement = statement.finish();
-    let error = Statement::parse(&mut statement.input()).err()?;
-    error.rejection()
+    Statement::parse(&mut statement.input()).err()
 }
 
 // --- Recovering parse --------------------------------------------------------
