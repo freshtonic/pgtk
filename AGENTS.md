@@ -44,6 +44,9 @@ model.
 tests. The exception: the pgtk-proto burn-in tests that build the LTO `burn-in` profile are
 `#[ignore]`, and the `burn-in` CI job runs them (`cargo test -p pgtk-proto-burn-in -- --ignored`).
 `cargo test --workspace` must build no LTO profile.
+The other pgtk-proto checks of the CI workflow: `proto-postgres` (PostgreSQL 14 to 17), `fuzz`
+(cargo-fuzz, nightly) and `proto-networking`. `.github/workflows/burn-in.yml` runs the nightly
+soak. `packages/pgtk-proto/tests/workflow_audit.rs` checks these workflows.
 
 The README of each crate is its crate documentation (`#![doc = include_str!("../README.md")]`), and
 its Rust examples are doctests. Keep them compiling. If an example needs a feature or a version,

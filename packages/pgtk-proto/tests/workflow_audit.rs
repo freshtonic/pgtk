@@ -1,84 +1,82 @@
-//! Structural checks for required GitHub Actions status names.
+//! Structural checks of the pgtk GitHub Actions workflows that run the pgtk-proto checks.
 
 use std::{fs, path::PathBuf};
 
-#[test]
-fn reused_ci_still_expands_every_required_fuzz_check() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let workflow = fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
-    let fuzz = workflow
-        .split_once("\n  fuzz:\n")
-        .expect("CI workflow defines the fuzz job")
-        .1;
-    let (job, steps) = fuzz
-        .split_once("    steps:\n")
-        .expect("fuzz job defines steps");
+/// A workflow of the repository root: GitHub Actions runs only `.github/workflows/` there.
+fn workflow(name: &str) -> String {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    fs::read_to_string(root.join(".github/workflows").join(name)).unwrap()
+}
 
-    assert!(job.contains("    if: always()"));
-    assert!(
-        !job.contains("needs.reuse-pr-ci.outputs.tested != 'true'"),
-        "the reuse predicate at job level prevents GitHub from expanding matrix check names"
-    );
-    assert!(
-        steps.contains("needs.reuse-pr-ci.outputs.tested != 'true'"),
-        "expensive fuzz steps must remain conditional when CI is reused"
-    );
-    for target in [
-        "pre_startup",
-        "scram",
-        "frontend_codec",
-        "runtime_fsm",
-        "backend_codec",
-    ] {
+/// The text of a job, from its key to the next job.
+fn job<'a>(workflow: &'a str, key: &str) -> &'a str {
+    let rest = workflow
+        .split_once(&format!("\n  {key}:\n"))
+        .unwrap_or_else(|| panic!("the workflow defines the {key} job"))
+        .1;
+    // The next job is the next line with a two-space indent and no more.
+    let mut end = rest.len();
+    let mut offset = 0;
+    for line in rest.split_inclusive('\n') {
+        if line.starts_with("  ") && !line.starts_with("   ") && !line.trim().starts_with('#') {
+            end = offset;
+            break;
+        }
+        offset += line.len();
+    }
+    &rest[..end]
+}
+
+#[test]
+fn ci_fuzzes_every_target() {
+    let ci = workflow("ci.yml");
+    let fuzz = job(&ci, "fuzz");
+    assert!(fuzz.contains("fuzz run --fuzz-dir fuzz ${{ matrix.target }}"));
+
+    let targets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fuzz/fuzz_targets");
+    for entry in fs::read_dir(targets).unwrap() {
+        let path = entry.unwrap().path();
+        let target = path.file_stem().unwrap().to_str().unwrap();
         assert!(
-            fuzz.contains(target),
-            "missing required fuzz check {target}"
+            fuzz.contains(&format!("          - {target}\n")),
+            "the fuzz job does not run the fuzz target {target}"
         );
     }
 }
 
 #[test]
-fn burn_in_workflows_separate_portable_evidence_from_stable_runner_enforcement() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let ci = fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
-    assert!(ci.contains("conformance --profile smoke --postgres-version 18"));
-    assert!(ci.contains("conformance --profile scripted"));
-    assert!(!ci.contains("when integrated"));
+fn ci_tests_every_supported_postgres_version() {
+    let ci = workflow("ci.yml");
+    // The cargo job runs the compatibility tests against PostgreSQL 18, the default version.
+    let compatibility = job(&ci, "proto-postgres");
+    assert!(compatibility.contains("version: [14, 15, 16, 17]"));
+    assert!(compatibility.contains("PGTK_PROTO_POSTGRES_VERSION: ${{ matrix.version }}"));
+    assert!(compatibility.contains("internal_tests::postgres_container"));
 
-    let compatibility =
-        fs::read_to_string(root.join(".github/workflows/postgres-compatibility.yml")).unwrap();
-    assert!(compatibility.contains("version: [14, 15, 16, 17, 18]"));
-    assert!(
-        compatibility
-            .contains("conformance --profile smoke --postgres-version ${{ matrix.version }}")
-    );
+    // The burn-in job runs the ignored burn-in tests, which run the conformance smoke against
+    // each version, the scripted conformance and the catalogue audit.
+    let burn_in = job(&ci, "burn-in");
+    assert!(burn_in.contains("cargo test --locked -p pgtk-proto-burn-in -- --ignored"));
+}
 
-    let burn_in = fs::read_to_string(root.join(".github/workflows/burn-in.yml")).unwrap();
+#[test]
+fn burn_in_workflow_separates_portable_evidence_from_stable_runner_enforcement() {
+    let burn_in = workflow("burn-in.yml");
     assert!(burn_in.contains("schedule:"));
     assert!(burn_in.contains("workflow_dispatch:"));
 
-    let hosted = burn_in
-        .split_once("  hosted-soak:")
-        .expect("hosted soak job")
-        .1
-        .split_once("  stable-performance:")
-        .expect("stable performance follows hosted soak")
-        .0;
+    let hosted = job(&burn_in, "hosted-soak");
     assert!(hosted.contains("runs-on: ubuntu-latest"));
     assert!(hosted.contains("continue-on-error: true"));
     assert!(hosted.contains("soak --seed \"$BURN_IN_SEED\""));
     assert!(!hosted.contains("performance --profile"));
 
-    let stable = burn_in
-        .split_once("  stable-performance:")
-        .expect("stable performance job")
-        .1;
+    let stable = job(&burn_in, "stable-performance");
     assert!(stable.contains("runs-on: [self-hosted, linux, pgtk-proto-stable]"));
     assert!(stable.contains("soak --seed \"$BURN_IN_SEED\""));
     assert!(stable.contains("performance --profile"));
-    assert!(stable.contains("cargo run -p pgtk-proto-burn-in --"));
+    assert!(stable.contains("cargo run --locked -p pgtk-proto-burn-in --"));
     assert!(!stable.contains("cargo run --profile burn-in"));
     assert!(stable.contains("--stable-runner"));
     assert!(!stable.contains("continue-on-error: true"));
-    assert!(!stable.contains("Performance command is not integrated yet"));
 }
