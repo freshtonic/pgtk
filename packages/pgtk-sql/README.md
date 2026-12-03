@@ -74,8 +74,8 @@ The design gives three results:
   PostgreSQL agree on all **43,474** statements, for each of the six versions. The test suite
   links the real PostgreSQL parser and compares again on each run.
 - **Pure Rust.** No C library to build or link, unlike the bindings to PostgreSQL's parser.
-- **Fast.** On the same statements, pgtk-sql parses at **35 MiB/s**, more than **2×** the speed
-  of `sqlparser`. The flat AST is faster again, at **40 MiB/s**.
+- **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
+  the whole regression corpus. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
 - **Spans.** With the `spans` feature, each node knows its location in the source text.
 - **A flat AST.** One contiguous store for each parse, with handles in place of pointers. It is
   fast to make and fast to drop.
@@ -128,6 +128,44 @@ assert_eq!(document.statements().len(), 2);
 assert_eq!(document.rejections().count(), 1);
 ```
 
+Each rejection carries the error that PostgreSQL reports for it: the SQLSTATE, the message and the
+cursor position, exactly as PostgreSQL gives them.
+
+```rust
+use pgtk_sql::document::{SqlParseError, parse_sql};
+
+let Err(SqlParseError::Rejected(rejection)) = parse_sql("SELECT a, FROM t") else {
+    panic!("PostgreSQL rejects it");
+};
+let error = rejection.postgres();
+assert_eq!(error.sqlstate(), "42601");
+assert_eq!(error.message(), r#"syntax error at or near "FROM""#);
+assert_eq!(error.position(), Some(11));
+```
+
+It also carries an Explanation: what PostgreSQL does not say. An Explanation is labels (a span of
+the source with a short text), notes and help, as data with no colours, for a renderer to draw. The
+Explanation of a syntax error names the tokens that PostgreSQL expects, in words, and suggests the
+keyword near a misspelled one.
+
+```rust
+use pgtk_sql::document::{SqlParseError, parse_sql};
+
+let source = "SELECT a, FROM t";
+let Err(SqlParseError::Rejected(rejection)) = parse_sql(source) else {
+    panic!("PostgreSQL rejects it");
+};
+let explanation = rejection.explanation();
+let label = explanation.primary_label().expect("a label at the error");
+assert_eq!(&source[label.span.clone()], "FROM");
+assert_eq!(label.text, "expected an expression or `*`");
+
+let Err(SqlParseError::Rejected(rejection)) = parse_sql("SELEC 1") else {
+    panic!("PostgreSQL rejects it");
+};
+assert_eq!(rejection.explanation().help, ["did you mean `SELECT`?"]);
+```
+
 Find the oldest PostgreSQL version that accepts a statement:
 
 ```rust
@@ -171,6 +209,7 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 | `pg14` ... `pg19` | Selects the PostgreSQL version. Use exactly one. The default is `pg19`. `pg19-beta` is an alias of `pg19`. |
 | `spans` | Keeps the source span of each node. The generated `parse_without_spans` entry points skip that cost in any build. |
 | `arbitrary` | Derives `arbitrary::Arbitrary` for the AST. |
+| `miette` | A `Rejection` implements `miette::Diagnostic`: the SQLSTATE is the code, PostgreSQL's message is the message, and the labels, notes and help are the Explanation's. |
 | `postgres-oracle` | Development only: builds PostgreSQL's raw parser for the differential tests. |
 
 ## Build time
@@ -297,6 +336,10 @@ cargo test -p pgtk-sql --features spans --test flat_parity
 The design lives in Recursa's `docs/flat-ast-design.md`.
 
 ## Benchmarks
+
+[The latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/) compares pgtk-sql and its flat AST with
+PostgreSQL's raw parser, `pg_query` and `sqlparser` on the whole regression corpus. It comes from
+the `pgtk-sql-bench` crate of the repository, which runs on each release.
 
 The `parse` bench measures pgtk-sql parser throughput and compares it against
 its own Flat AST (the `pgtk-sql-flat` engine), `sqlparser-rs`

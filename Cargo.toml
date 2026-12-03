@@ -6,7 +6,10 @@ members = [
   "packages/pgtk-proto/pgtk-proto-fsm",
 ]
 # The cargo-fuzz crate of pgtk-proto builds with nightly (cargo fuzz), and has its own Cargo.lock.
-exclude = ["packages/pgtk-proto/fuzz"]
+# The parser benchmark links pg_query (libpg_query, C), so it is a workspace of its own and stays
+# out of the root Cargo.lock, the vendored third-party crates and the Buck build
+# (packages/pgtk-sql-bench/README.md).
+exclude = ["packages/pgtk-proto/fuzz", "packages/pgtk-sql-bench"]
 
 [workspace.package]
 edition = "2024"
@@ -23,6 +26,9 @@ criterion = "0.8.2"
 derive_more = "2.1.1"
 futures-util = "0.3"
 hmac = "0.13.0"
+# The `miette` feature of pgtk-sql and pgtk-analyze. The library needs only the protocol, so no
+# default features: an application that renders a report turns on `fancy`.
+miette = { version = "7.6.0", default-features = false }
 postgres = "0.19"
 postgres-protocol = "0.6.12"
 proc-macro2 = "1.0.107"
@@ -34,6 +40,9 @@ recursa = { version = "0.1.9", default-features = false }
 recursa-codegen = { version = "0.1.9", default-features = false }
 regex = "1"
 rustls = "0.23.43"
+# Pure-Rust zstd decoder. pgtk-catalog decompresses its Fixtures with it, so the `fixture`
+# feature needs no C compiler (wasm32). The C `zstd` crate compresses them, in the xtask only.
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
 serde = "1"
 serde_json = "1"
 sha2 = "0.11.0"

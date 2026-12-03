@@ -50,9 +50,31 @@ sigjmp_buf *PG_exception_stack = NULL;
 /* ---- captured error message ----------------------------------------- */
 static char pgo_error_buf[1024];
 static int  pgo_have_error = 0;
+/* The SQLSTATE (errcode) and the cursor position (errposition) of the most
+ * recent ERROR. As in elog.c, an ERROR is ERRCODE_INTERNAL_ERROR until
+ * errcode() says otherwise, and 0 is "no cursor position". */
+static int  pgo_error_code = 0;
+static int  pgo_error_cursorpos = 0;
 
 const char *pgo_last_error_message(void) {
     return pgo_have_error ? pgo_error_buf : NULL;
+}
+
+/* The five characters of the SQLSTATE of the most recent ERROR, as
+ * elog.c's unpack_sql_state writes them, into `out` (6 bytes). */
+void pgo_last_error_sqlstate(char *out) {
+    int code = pgo_error_code;
+    for (int i = 0; i < 5; i++) {
+        out[i] = PGUNSIXBIT(code);
+        code >>= 6;
+    }
+    out[5] = '\0';
+}
+
+/* The 1-based character cursor position of the most recent ERROR, or 0 when
+ * it reports none. */
+int pgo_last_error_cursorpos(void) {
+    return pgo_error_cursorpos;
 }
 
 /* ---------------------------------------------------------------------- *
@@ -72,6 +94,11 @@ const char *pgo_last_error_message(void) {
 #define PGO_MAXSTACK 8
 static int  pgo_stack_depth = -1;          /* -1 == empty */
 static int  pgo_cur_level[PGO_MAXSTACK];
+
+/* Whether the frame on top of the stack is an ERROR. */
+static int pgo_in_error(void) {
+    return pgo_stack_depth >= 0 && pgo_cur_level[pgo_stack_depth] >= ERROR;
+}
 
 #if PG_VERSION_NUM >= 160000
 /* The soft-error context of each open frame, or NULL when the frame is a
@@ -102,6 +129,8 @@ errstart(int elevel, const char *domain)
         /* fresh message for this error */
         pgo_error_buf[0] = '\0';
         pgo_have_error = 1;
+        pgo_error_code = ERRCODE_INTERNAL_ERROR;
+        pgo_error_cursorpos = 0;
     }
     /* Returning true means "build the message and call errfinish". We do
      * this for every level so that errmsg() etc. run; for sub-ERROR levels
@@ -126,6 +155,18 @@ errfinish(const char *filename, int lineno, const char *funcname)
 
     Assert(pgo_stack_depth >= 0);
     elevel = pgo_cur_level[pgo_stack_depth];
+
+    /* As elog.c's errfinish, call the error context callbacks while the
+     * error is still the current one. The raw parser's only callback is
+     * scan.l's scb_error_callback, which adds the cursor position of an
+     * error that parser.c raises while it decodes a Unicode escape. */
+    if (elevel >= ERROR) {
+        ErrorContextCallback *econtext;
+
+        for (econtext = error_context_stack; econtext != NULL;
+             econtext = econtext->previous)
+            econtext->callback(econtext->arg);
+    }
     pgo_stack_depth--;
 
     if (elevel >= ERROR) {
@@ -196,7 +237,13 @@ errmsg_plural(const char *fmt_singular, const char *fmt_plural,
     return 0;
 }
 
-int errcode(int sqlerrcode) { (void) sqlerrcode; return 0; }
+int
+errcode(int sqlerrcode)
+{
+    if (pgo_in_error())
+        pgo_error_code = sqlerrcode;
+    return 0;
+}
 int errcode_for_file_access(void) { return 0; }
 int errcode_for_socket_access(void) { return 0; }
 
@@ -248,7 +295,13 @@ errhint_plural(const char *fmt_singular, const char *fmt_plural,
     return 0;
 }
 
-int errposition(int cursorpos) { (void) cursorpos; return 0; }
+int
+errposition(int cursorpos)
+{
+    if (pgo_in_error())
+        pgo_error_cursorpos = cursorpos;
+    return 0;
+}
 int internalerrposition(int cursorpos) { (void) cursorpos; return 0; }
 int internalerrquery(const char *query) { (void) query; return 0; }
 int err_generic_string(int field, const char *str) { (void) field; (void) str; return 0; }
@@ -264,13 +317,13 @@ errcontext_msg(const char *fmt, ...)
 
 int set_errcontext_domain(const char *domain) { (void) domain; return 0; }
 
-/* geterrcode — the SQLSTATE of the error currently being built. We do not
- * track errcodes; return a generic syntax-error code (anything other than
+/* geterrcode — the SQLSTATE of the error currently being built. Outside an
+ * ERROR, a generic syntax-error code (anything other than
  * ERRCODE_QUERY_CANCELED, which the scanner special-cases). */
 int
 geterrcode(void)
 {
-    return ERRCODE_SYNTAX_ERROR;
+    return pgo_in_error() ? pgo_error_code : ERRCODE_SYNTAX_ERROR;
 }
 
 int
@@ -385,6 +438,8 @@ elog_finish(int elevel, const char *fmt, ...)
         va_list args;
         pgo_error_buf[0] = '\0';
         pgo_have_error = 1;
+        pgo_error_code = ERRCODE_INTERNAL_ERROR;
+        pgo_error_cursorpos = 0;
         va_start(args, fmt);
         vsnprintf(pgo_error_buf, sizeof(pgo_error_buf), fmt, args);
         va_end(args);

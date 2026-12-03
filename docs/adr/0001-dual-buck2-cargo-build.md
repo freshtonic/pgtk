@@ -28,10 +28,11 @@ clobber each other.
 - Cargo gets crates from crates.io. There is no source replacement at the root.
 - The BUCK file of each first-party crate is written by hand.
 - **Cargo-only crate**: a crate with no BUCK file. The Cargo-only crates are `pgtk-oracle`,
-  `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`, `pgtk-catalog-xtask` and
-  `pgtk-skills`. The
+  `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`, `pgtk-catalog-xtask`,
+  `pgtk-skills` and `pgtk-proto-burn-in`. The
   oracles and `pgtk-test-server` use a PostgreSQL build from a cache outside the repository, so
-  Buck cannot build them hermetically. `pgtk-test-features` only turns on features in a Cargo
+  Buck cannot build them hermetically. `pgtk-proto-burn-in` depends on `pgtk-test-server` and
+  builds the LTO `burn-in` profile. `pgtk-test-features` only turns on features in a Cargo
   workspace build. `pgtk-catalog-xtask` is a maintenance tool. `pgtk-skills` only holds the
   doctests of the agent skills in `skills/`.
 - Buck builds one feature set for each crate: the default features. `pgtk-sql` also has `spans`,

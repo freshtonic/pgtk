@@ -64,15 +64,18 @@ pub mod ast;
 pub mod bench_data;
 #[cfg(feature = "spans")]
 pub mod document;
+pub mod explanation;
 pub mod formatter;
 pub mod ident;
 pub mod minimum_version;
+pub mod rejection;
 mod target_version;
 pub mod tokens;
 
 #[cfg(feature = "spans")]
 pub use document::{SqlDocument, SqlParseError, SqlRejection};
 pub use minimum_version::{MinimumVersion, VersionRequirement};
+pub use rejection::{PostgresError, Rejection};
 pub use target_version::TargetVersion;
 
 // The constants are defined here and not in `target_version`, because the

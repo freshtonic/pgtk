@@ -68,6 +68,9 @@ fn main() {
                 Err(AnalyzeError::Diagnostic(error)) => {
                     format!("{}: {}", error.sqlstate, error.message)
                 }
+                Err(AnalyzeError::Rejected(rejection)) => {
+                    format!("{}: {}", rejection.sqlstate(), rejection.message())
+                }
                 Err(AnalyzeError::Unsupported(unsupported)) => {
                     format!("not analysed: {}", unsupported.what)
                 }
