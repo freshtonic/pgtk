@@ -4,7 +4,9 @@
 mod parser;
 
 #[cfg(feature = "parser")]
-pub use parser::{node_to_string, parse_equal, parse_error, parse_ok, Equal};
+pub use parser::{
+    node_to_string, parse_equal, parse_error, parse_ok, parse_report, Equal, ParseReport,
+};
 
 /// The Git ref (a release tag) of the PostgreSQL release that this oracle is
 /// built from.

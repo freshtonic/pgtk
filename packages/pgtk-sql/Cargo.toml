@@ -109,6 +109,12 @@ name = "differential"
 path = "tests/differential.rs"
 required-features = ["postgres-oracle"]
 
+# The PostgreSQL part of a Rejection against the oracle (issue #76).
+[[test]]
+name = "rejection"
+path = "tests/rejection.rs"
+required-features = ["postgres-oracle"]
+
 [[test]]
 name = "accepted_legacy_gaps"
 path = "tests/accepted_legacy_gaps.rs"

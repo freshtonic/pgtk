@@ -1,0 +1,53 @@
+# The parser benchmark (issue #69): pgtk-sql, its flat AST, PostgreSQL's raw parser (pgtk-oracle),
+# pg_query.rs and sqlparser-rs on the whole PostgreSQL regression corpus.
+#
+# This is a Cargo workspace of its own, outside the root workspace, with its own Cargo.lock:
+# pg_query builds libpg_query from C with bindgen and prost-build, and none of that may reach the
+# library build of pgtk-sql, the root Cargo.lock, `scripts/update-third-party` (reindeer vendors
+# the root Cargo.lock only) or the Buck build. It has no BUCK file. See README.md.
+[workspace]
+members = [".", "pg-query-timer"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+publish = false
+
+[package]
+name = "pgtk-sql-bench"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Benchmarks pgtk-sql against PostgreSQL, pg_query and sqlparser on the regression corpus"
+
+[features]
+# The mounted pgtk-sql test support module (`src/main.rs`) reads these features of pgtk-sql. The
+# version helpers mirror the pg18 build below. `postgres-oracle` stays off: the bench only uses the
+# module's statement lexing and frozen corpus, not its oracle comparison.
+default = ["since-pg15", "since-pg16", "since-pg17", "since-pg18"]
+since-pg15 = []
+since-pg16 = []
+since-pg17 = []
+since-pg18 = []
+since-pg19 = []
+postgres-oracle = []
+
+[dependencies]
+# pg_query 18.x embeds PostgreSQL 18, so pgtk-sql and the oracle build the pg18 target version:
+# every engine parses with the grammar of the same major release.
+pgtk-sql = { path = "../pgtk-sql", default-features = false, features = ["pg18"] }
+pgtk-oracle = { path = "../pgtk-oracle", default-features = false, features = ["pg18", "parser"] }
+recursa = { version = "0.1.9", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlparser = "0.64"
+
+# Profiles of a workspace root apply to its members only, so these repeat the root workspace's.
+# recursa-codegen runs a CPU-bound grammar analysis in the build script of pgtk-sql.
+[profile.release.build-override]
+opt-level = 3
+
+[profile.dev.build-override]
+opt-level = 3

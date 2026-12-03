@@ -106,6 +106,16 @@ fn main() -> ExitCode {
                     failed += 1;
                     report(path, &source, start, text, &diagnostic);
                 }
+                Err(AnalyzeError::Rejected(rejection)) => {
+                    failed += 1;
+                    let offset = start + rejection.location().unwrap_or(0);
+                    let (line, column) = line_and_column(&source, offset);
+                    eprintln!(
+                        "{path}:{line}:{column}: ERROR:  {}: {}\n",
+                        rejection.sqlstate(),
+                        rejection.message()
+                    );
+                }
                 Err(AnalyzeError::Unsupported(unsupported)) => {
                     // Not an error in the query: pgtk-analyze cannot analyse it yet.
                     let (line, column) = line_and_column(&source, start);
