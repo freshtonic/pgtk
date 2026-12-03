@@ -6080,6 +6080,7 @@ alias(
 cargo.rust_library(
     name = "ruzstd-0.9.1",
     srcs = [
+        "vendor/ruzstd-0.9.1/Readme.md",
         "vendor/ruzstd-0.9.1/src/bit_io/bit_reader.rs",
         "vendor/ruzstd-0.9.1/src/bit_io/bit_reader_reverse.rs",
         "vendor/ruzstd-0.9.1/src/bit_io/bit_writer.rs",
