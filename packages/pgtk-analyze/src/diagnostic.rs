@@ -43,10 +43,10 @@ pub struct Diagnostic {
     /// The byte offset PostgreSQL would report as the cursor, before it is
     /// turned into `position` against the statement text.
     pub(crate) location: Option<usize>,
-    /// Primary labels on the name at a byte offset, with their text, which
-    /// `resolve` turns into labels of the Explanation against the statement
-    /// text.
-    pub(crate) name_labels: Vec<(usize, String)>,
+    /// Labels on the name at a byte offset, with their text and whether
+    /// each is primary, which `resolve` turns into labels of the
+    /// Explanation against the statement text.
+    pub(crate) name_labels: Vec<(usize, String, bool)>,
 }
 
 impl Diagnostic {
@@ -90,11 +90,18 @@ impl Diagnostic {
         }
         let labels = std::mem::take(&mut self.name_labels)
             .into_iter()
-            .filter_map(|(location, label)| {
-                Some(Label::primary(name_extent(text, location)?, label))
+            .filter_map(|(location, label, primary)| {
+                let span = name_extent(text, location)?;
+                Some(if primary {
+                    Label::primary(span, label)
+                } else {
+                    Label::secondary(span, label)
+                })
             });
         let rest = std::mem::take(&mut self.explanation.labels);
-        self.explanation.labels = labels.chain(rest).collect();
+        let (primary, secondary): (Vec<Label>, Vec<Label>) =
+            labels.chain(rest).partition(|label| label.primary);
+        self.explanation.labels = primary.into_iter().chain(secondary).collect();
     }
 
     /// The Diagnostic with a primary label on the name at the byte offset
@@ -102,7 +109,41 @@ impl Diagnostic {
     /// names that qualify it.
     pub(crate) fn label_name_at(mut self, location: usize, text: impl Into<String>) -> Self {
         if location != NO_LOCATION {
-            self.name_labels.push((location, text.into()));
+            self.name_labels.push((location, text.into(), true));
+        }
+        self
+    }
+
+    /// The Diagnostic with a label on the name at the byte offset
+    /// `location`, as [`Self::label_name_at`] places it, primary or not.
+    pub(crate) fn label_token_at(
+        mut self,
+        location: usize,
+        text: impl Into<String>,
+        primary: bool,
+    ) -> Self {
+        if location != NO_LOCATION {
+            self.name_labels.push((location, text.into(), primary));
+        }
+        self
+    }
+
+    /// The Diagnostic with one more label on a byte range of the statement
+    /// text. An empty range at 0, which a node has when spans are off, adds
+    /// nothing.
+    pub(crate) fn label_span(
+        mut self,
+        span: Range<usize>,
+        text: impl Into<String>,
+        primary: bool,
+    ) -> Self {
+        if span != (0..0) {
+            let text = text.into();
+            self.explanation.labels.push(if primary {
+                Label::primary(span, text)
+            } else {
+                Label::secondary(span, text)
+            });
         }
         self
     }
@@ -112,9 +153,17 @@ impl Diagnostic {
         self
     }
 
-    /// The Diagnostic with this Explanation.
+    /// The Diagnostic with the labels, notes and help of this Explanation
+    /// added to its own.
     pub(crate) fn explained(mut self, explanation: Explanation) -> Self {
-        self.explanation = explanation;
+        let Explanation {
+            labels,
+            notes,
+            help,
+        } = explanation;
+        self.explanation.labels.extend(labels);
+        self.explanation.notes.extend(notes);
+        self.explanation.help.extend(help);
         self
     }
 

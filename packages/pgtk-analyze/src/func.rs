@@ -6,7 +6,7 @@ use pgtk_catalog::{
 };
 
 use crate::coerce::Coercer;
-use crate::diagnostic::{Diagnostic, Result, unsupported};
+use crate::diagnostic::{Diagnostic, Explanation, Result, unsupported};
 use crate::types::TypeRef;
 use crate::value::{CoercionContext, CoercionPath, Typed};
 
@@ -725,6 +725,171 @@ impl<'c> FuncResolver<'c> {
         format!("{}({args})", name.display())
     }
 
+    /// The Diagnostic of a call that no function (or, for CALL, no
+    /// procedure) of its name takes, `what` naming which: a label on the
+    /// name, and the signatures of the name nearest to the call's argument
+    /// types, or the names near it when no function has it.
+    pub fn undefined_function(
+        &self,
+        name: &ObjectName,
+        argtypes: &[TypeRef],
+        argnames: &[String],
+        what: &str,
+        location: usize,
+    ) -> Diagnostic {
+        let d = Diagnostic::new(
+            "42883",
+            format!(
+                "{what} {} does not exist",
+                self.func_signature_string(name, argtypes, argnames)
+            ),
+        )
+        .at(location);
+        self.explain_undefined_function(d, name, argtypes, what, location)
+    }
+
+    /// The Explanation of [`Self::undefined_function`], added to `d`.
+    pub fn explain_undefined_function(
+        &self,
+        d: Diagnostic,
+        name: &ObjectName,
+        argtypes: &[TypeRef],
+        what: &str,
+        location: usize,
+    ) -> Diagnostic {
+        let catalog = self.catalog();
+        let overloads = self.functions_named(name, location).unwrap_or_default();
+        if overloads.is_empty() {
+            let label = match &name.schema {
+                Some(schema) => format!("no {what} of this name is in schema `{schema}`"),
+                None => format!("no {what} of this name is in the search path"),
+            };
+            let d = d.label_name_at(location, label);
+            let schemas: Vec<Handle<pgtk_catalog::Schema>> = match &name.schema {
+                Some(schema) => self
+                    .lookup_schema(schema, location)
+                    .map(|(schema, _)| schema)
+                    .into_iter()
+                    .collect(),
+                None => self.search_path.schemas().to_vec(),
+            };
+            let procedures = what == "procedure";
+            let mut names: Vec<&str> = catalog
+                .functions()
+                .filter(|(_, f)| {
+                    schemas.contains(&f.schema) && (f.kind == FunctionKind::Procedure) == procedures
+                })
+                .map(|(_, f)| f.name.as_str())
+                .collect();
+            names.sort_unstable();
+            names.dedup();
+            let near = pgtk_sql::explanation::nearest(&name.name, names);
+            if near.is_empty() {
+                return d;
+            }
+            let near: Vec<String> = near
+                .iter()
+                .map(|n| match &name.schema {
+                    Some(schema) => format!("{schema}.{n}"),
+                    None => (*n).to_owned(),
+                })
+                .collect();
+            let near: Vec<&str> = near.iter().map(String::as_str).collect();
+            return d.explained(Explanation::default().with_help(format!(
+                "did you mean {}?",
+                pgtk_sql::explanation::quoted_list(&near, "or")
+            )));
+        }
+        let d = d.label_name_at(
+            location,
+            format!("no {what} of this name takes these argument types"),
+        );
+        let mut ranked: Vec<((usize, usize), String)> = overloads
+            .iter()
+            .map(|&(f, _)| {
+                let proc = &catalog[f];
+                (self.distance(proc, argtypes), self.signature(name, proc))
+            })
+            .collect();
+        // A stable sort keeps the Catalog's order among equals.
+        ranked.sort_by_key(|(distance, _)| *distance);
+        let mut signatures: Vec<String> = Vec::new();
+        for (_, signature) in ranked {
+            if !signatures.contains(&signature) {
+                signatures.push(signature);
+            }
+        }
+        const SHOWN: usize = 3;
+        let total = signatures.len();
+        let shown: Vec<&str> = signatures.iter().take(SHOWN).map(String::as_str).collect();
+        let list = pgtk_sql::explanation::quoted_list(&shown, "and");
+        let note = if total == 1 {
+            format!("the only signature is {list}")
+        } else if total <= SHOWN {
+            format!("the signatures are {list}")
+        } else {
+            format!("the nearest {SHOWN} of the {total} signatures are {list}")
+        };
+        d.explained(Explanation::default().with_note(note))
+    }
+
+    /// How far the function `proc` is from taking `argtypes`: the number of
+    /// arguments too many or too few, then the number of arguments that no
+    /// implicit cast makes the declared type.
+    fn distance(&self, proc: &Function, argtypes: &[TypeRef]) -> (usize, usize) {
+        let declared: Vec<TypeRef> = proc.input_arguments().map(|a| a.ty).collect();
+        let n = declared.len();
+        let fewest = n.saturating_sub(usize::from(proc.default_count));
+        let arity = if argtypes.len() < fewest {
+            fewest - argtypes.len()
+        } else if argtypes.len() > n && proc.variadic.is_none() {
+            argtypes.len() - n
+        } else {
+            0
+        };
+        let mismatched = argtypes
+            .iter()
+            .enumerate()
+            .filter(|&(i, &actual)| {
+                let target = match proc.variadic {
+                    Some(element) if i + 1 >= n => Some(element),
+                    _ => declared.get(i).copied(),
+                };
+                target.is_some_and(|target| {
+                    actual != target
+                        && !self.coercer.can_coerce_type(
+                            &[actual],
+                            &[target],
+                            CoercionContext::Implicit,
+                        )
+                })
+            })
+            .count();
+        (arity, mismatched)
+    }
+
+    /// The signature of the function `proc` as a call by `name` reaches
+    /// it: its name, qualified as `name` is, and its input argument types.
+    fn signature(&self, name: &ObjectName, proc: &Function) -> String {
+        let types = &self.coercer.types;
+        let args = proc
+            .input_arguments()
+            .map(|a| {
+                let ty = types.format(a.ty);
+                if a.mode == ArgMode::Variadic {
+                    format!("VARIADIC {ty}")
+                } else {
+                    ty
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        match &name.schema {
+            Some(schema) => format!("{schema}.{}({args})", proc.name),
+            None => format!("{}({args})", proc.name),
+        }
+    }
+
     /// `ParseFuncOrColumn` for a plain function call: no aggregate
     /// decoration, no OVER, no named arguments. Returns the function, its
     /// result type facts, and the declared types each argument is coerced
@@ -761,16 +926,10 @@ impl<'c> FuncResolver<'c> {
             match found.detail {
                 FuncDetail::Procedure | FuncDetail::Multiple => {}
                 FuncDetail::NotFound => {
-                    return Err(Diagnostic::new(
-                        "42883",
-                        format!(
-                            "procedure {} does not exist",
-                            self.func_signature_string(name, &argtypes, argnames)
-                        ),
-                    )
-                    .hint("No procedure matches the given name and argument types. You might need to add explicit type casts.")
-                    .at(location)
-                    .into());
+                    return Err(self
+                        .undefined_function(name, &argtypes, argnames, "procedure", location)
+                        .hint("No procedure matches the given name and argument types. You might need to add explicit type casts.")
+                        .into());
                 }
                 _ => {
                     return Err(Diagnostic::new(
@@ -982,16 +1141,10 @@ impl<'c> FuncResolver<'c> {
                 if let Some(projection) = projection {
                     return Ok(ResolvedFunc::Projection(projection));
                 }
-                return Err(Diagnostic::new(
-                    "42883",
-                    format!(
-                        "function {} does not exist",
-                        self.func_signature_string(name, &argtypes, argnames)
-                    ),
-                )
-                .hint("No function matches the given name and argument types. You might need to add explicit type casts.")
-                .at(location)
-                .into());
+                return Err(self
+                    .undefined_function(name, &argtypes, argnames, "function", location)
+                    .hint("No function matches the given name and argument types. You might need to add explicit type casts.")
+                    .into());
             }
             FuncDetail::Aggregate => unreachable!("handled above"),
             FuncDetail::WindowFunc => {

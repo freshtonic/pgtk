@@ -108,7 +108,9 @@ PostgreSQL exactly, and an Explanation, which adds what PostgreSQL does not
 say: labels on spans of the text, notes and help. The Explanation of an
 undefined column suggests the nearest column in scope and names the tables in
 scope; that of an undefined table suggests the nearest table in the Search
-Path.
+Path. An undefined function labels each argument with its type and gives the
+signatures of the name nearest to them, or the function names near it. A type
+mismatch (`42804` or `42846`) labels each side with its type.
 
 ```rust
 use pgtk_analyze::{AnalyzeError, Analyzer, Session, Settings, TargetVersion};
