@@ -25,7 +25,8 @@
 //! The [`MinimumVersion`] trait gives the same two answers as methods, so a
 //! caller writes `parsed.minimum_version_above(target)`. It covers both
 //! parse results of this grammar: the arena AST that [`Statement::parse`]
-//! returns, and the Flat AST that [`Statement::parse_flat`] returns. Both
+//! returns, and the Flat AST that [`Statement::parse_flat`] returns (the Flat AST is
+//! experimental and unstable). Both
 //! answer with the same [`VersionRequirement`], the extent included, so a
 //! consumer that holds the flat form needs no second parse (issue #94).
 //!

@@ -79,8 +79,9 @@ The design gives three results:
 - **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
   the whole regression corpus. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
 - **Spans.** With the `spans` feature, each node knows its location in the source text.
-- **A flat AST.** One contiguous store for each parse, with handles in place of pointers. It is
-  fast to make and fast to drop.
+- **An experimental flat AST.** One contiguous store for each parse, with handles in place of
+  pointers. It is experimental and unstable: it is not currently faster than the normal AST, and
+  its API may change or be removed (see [Flat AST](#flat-ast)).
 - **Version answers.** pgtk-sql tells you the oldest PostgreSQL version that accepts a
   statement, and which clause needs it.
 - **More than a parser.** A formatter and railroad diagrams of the grammar.
@@ -316,6 +317,12 @@ pgtk-sql needs Rust 1.88 or later (`rust-version`). In the pgtk workspace,
 `RUSTUP_TOOLCHAIN`, it overrides the file; unset it in this workspace.
 
 ## Flat AST
+
+> **Experimental and unstable.** The Flat AST (`parse_flat`, `parse_flat_without_spans`,
+> `FlatAst` and the other flat APIs) is not currently faster than the normal AST: the full-corpus
+> benchmarks measured it about 5% slower. Its API may change in any release, and the feature may
+> be deprecated and removed. Prefer `parse` and `parse_without_spans`. Tracked in
+> [#168](https://github.com/freshtonic/pgtk/issues/168).
 
 The grammar root selects Recursa's `flat` flag, so every `ast_node!`
 declaration has a second concrete representation beside the nested arena AST:
