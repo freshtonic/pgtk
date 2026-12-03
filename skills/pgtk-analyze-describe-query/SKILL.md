@@ -45,8 +45,11 @@ pgtk-catalog = { version = "0.1", features = ["fixture"] }
 6. Handle the three errors:
    - `AnalyzeError::Rejected(r)`: PostgreSQL's parser rejects the text, for example a syntax
      error. `r.sqlstate()`, `r.message()` and `r.position()` are what PostgreSQL reports.
+     `r.explanation()` adds what PostgreSQL does not say: labels (byte spans with a text), notes
+     and help.
    - `AnalyzeError::Diagnostic(d)`: PostgreSQL rejects the query. `d.sqlstate`, `d.message`,
      `d.position` (1-based character, as PostgreSQL reports it), `d.detail` and `d.hint`.
+     `d.explanation` adds labels, notes and help, for example "did you mean `relname`?".
    - `AnalyzeError::Unsupported(u)`: pgtk-analyze cannot analyse the query yet. This is not a
      wrong answer. Do not report it as an error of the user's SQL.
 

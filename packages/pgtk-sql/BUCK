@@ -23,6 +23,7 @@ STANDALONE_TESTS = [
     "declared_precedence",
     "declared_rejections",
     "document",
+    "explanation",
     "ident",
     "minimum_version",
     "strict_statement",

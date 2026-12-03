@@ -3,7 +3,7 @@
 
 use pgtk_catalog::{Builtin, Handle, Relation, RelationKind, SearchPath};
 
-use crate::diagnostic::{Diagnostic, Result};
+use crate::diagnostic::{Diagnostic, Explanation, Result};
 use crate::types::{TypeRef, Types, Typmod};
 
 /// `RangeTblEntry`, for the kinds this slice knows.
@@ -297,7 +297,15 @@ impl<'c> Relations<'c> {
                 Some(schema) => format!("relation \"{schema}.{name}\" does not exist"),
                 None => format!("relation \"{name}\" does not exist"),
             };
-            return Err(Diagnostic::new("42P01", message).at(location).into());
+            let where_ = match schema {
+                Some(schema) => format!("no relation of this name is in schema `{schema}`"),
+                None => "no relation of this name is in the search path".to_owned(),
+            };
+            return Err(Diagnostic::new("42P01", message)
+                .at(location)
+                .label_name_at(location, where_)
+                .explained(self.missing_relation_explanation(schema, name))
+                .into());
         };
         let rel = &catalog[relation];
         let eref_name = alias.map_or_else(|| rel.name.to_string(), str::to_owned);
@@ -678,17 +686,128 @@ impl<'c> Relations<'c> {
         }
     }
 
-    /// `errorMissingColumn`, without the fuzzy-match hint.
+    /// `errorMissingColumn`, without the fuzzy-match hint, for a column
+    /// name that no table in scope has. Its Explanation gives the column
+    /// names near `colname` and the tables in scope.
     pub fn error_missing_column(
         &self,
-        relname: Option<&str>,
+        scope: &Scope,
+        outer: &[Scope],
         colname: &str,
         location: usize,
     ) -> Diagnostic {
-        let message = match relname {
-            Some(relname) => format!("column {relname}.{colname} does not exist"),
-            None => format!("column \"{colname}\" does not exist"),
-        };
-        Diagnostic::new("42703", message).at(location)
+        Diagnostic::new("42703", format!("column \"{colname}\" does not exist"))
+            .at(location)
+            .label_name_at(location, "no table in scope has a column of this name")
+            .explained(self.missing_column_explanation(scope, outer, colname))
     }
+
+    /// The help and notes for a column name that no table in scope has:
+    /// the nearest column names of the tables in scope, and those tables.
+    pub fn missing_column_explanation(
+        &self,
+        scope: &Scope,
+        outer: &[Scope],
+        colname: &str,
+    ) -> Explanation {
+        let levels = || std::iter::once(scope).chain(outer.iter().rev());
+        let columns = levels().flat_map(|level| {
+            level
+                .namespace
+                .iter()
+                .filter(|item| item.cols_visible && (!item.lateral_only || level.lateral_active))
+                .flat_map(move |item| item_columns(level, item))
+        });
+        let mut explanation = Explanation::default();
+        let near = pgtk_sql::explanation::nearest(colname, columns);
+        if !near.is_empty() {
+            explanation = explanation.with_help(format!(
+                "did you mean {}?",
+                pgtk_sql::explanation::quoted_list(&near, "or")
+            ));
+        }
+        let mut tables: Vec<&str> = Vec::new();
+        for level in levels() {
+            for item in &level.namespace {
+                let name = self.item_name(level, item);
+                if item.rel_visible
+                    && (!item.lateral_only || level.lateral_active)
+                    && !tables.contains(&name)
+                {
+                    tables.push(name);
+                }
+            }
+        }
+        let note = match tables.as_slice() {
+            [] => "no table is in scope here".to_owned(),
+            [only] => format!("the only table in scope is `{only}`"),
+            _ => format!(
+                "the tables in scope are {}",
+                pgtk_sql::explanation::quoted_list(&tables, "and")
+            ),
+        };
+        explanation.with_note(note)
+    }
+
+    /// The help for a column name that the table `item` does not have: its
+    /// nearest column names.
+    pub fn missing_item_column_explanation(
+        &self,
+        level: &Scope,
+        item: &NamespaceItem,
+        colname: &str,
+    ) -> Explanation {
+        let near = pgtk_sql::explanation::nearest(colname, item_columns(level, item));
+        if near.is_empty() {
+            return Explanation::default();
+        }
+        Explanation::default().with_help(format!(
+            "did you mean {}?",
+            pgtk_sql::explanation::quoted_list(&near, "or")
+        ))
+    }
+
+    /// The help for a relation name that the Search Path, or the schema
+    /// `schema`, does not hold: the nearest names of the relations there.
+    pub fn missing_relation_explanation(&self, schema: Option<&str>, name: &str) -> Explanation {
+        let catalog = self.catalog();
+        let schemas: Vec<Handle<pgtk_catalog::Schema>> = match schema {
+            Some(schema) => resolve_schema_name(catalog, schema)
+                .and_then(|schema| catalog.schema_named(schema))
+                .into_iter()
+                .collect(),
+            None => self.search_path.schemas().to_vec(),
+        };
+        let candidates = catalog
+            .relations()
+            .filter(|(_, relation)| schemas.contains(&relation.schema))
+            .map(|(_, relation)| relation.name.as_str());
+        let near = pgtk_sql::explanation::nearest(name, candidates);
+        if near.is_empty() {
+            return Explanation::default();
+        }
+        let near: Vec<String> = match schema {
+            Some(schema) => near.iter().map(|n| format!("{schema}.{n}")).collect(),
+            None => near.iter().map(|n| (*n).to_owned()).collect(),
+        };
+        let near: Vec<&str> = near.iter().map(String::as_str).collect();
+        Explanation::default().with_help(format!(
+            "did you mean {}?",
+            pgtk_sql::explanation::quoted_list(&near, "or")
+        ))
+    }
+}
+
+/// The names of the columns that the table `item` exposes, without the
+/// dropped columns.
+fn item_columns<'s>(level: &'s Scope, item: &'s NamespaceItem) -> impl Iterator<Item = &'s str> {
+    let rte = &level.rtable[item.rt_index - 1];
+    let colnames = match &item.using_alias {
+        Some((_, n)) => &rte.colnames[..(*n).min(rte.colnames.len())],
+        None => &rte.colnames[..],
+    };
+    colnames
+        .iter()
+        .map(String::as_str)
+        .filter(|name| !name.is_empty())
 }
