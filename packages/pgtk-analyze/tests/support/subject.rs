@@ -147,6 +147,11 @@ impl Subject for AnalyzerSubject {
                 message: d.message,
                 position: d.position,
             },
+            Err(AnalyzeError::Rejected(r)) => SubjectOutcome::Diagnostic {
+                sqlstate: r.sqlstate().to_owned(),
+                message: r.message().to_owned(),
+                position: r.position(),
+            },
             Err(AnalyzeError::Unsupported(u)) => SubjectOutcome::Unsupported(u.what),
         };
         SubjectAnswer { outcome, effect }
