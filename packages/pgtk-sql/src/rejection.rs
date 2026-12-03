@@ -285,7 +285,7 @@ pub fn explanation(source: &str, error: &ParseError) -> Explanation {
         | ParseErrorKind::GrammarMismatch => Failure::Unexpected,
     };
     let expected = error.expected().collect::<Vec<_>>();
-    explain(source, failure, span.range(), &expected)
+    explain(source, failure, span.range(), error.found(), &expected)
 }
 
 /// How a parse failed, as its Explanation tells it.
@@ -306,15 +306,17 @@ pub(crate) enum Failure {
 const LABEL_EXPECTED: usize = 5;
 
 /// The Explanation of a parse that failed with `failure` at the byte range
-/// `span` of `source`, where the grammar expects the atoms `expected`.
+/// `span` of `source`, on the token kind `found`, where the grammar expects
+/// the atoms `expected`.
 pub(crate) fn explain(
     source: &str,
     failure: Failure,
     span: Range<usize>,
+    found: Option<&str>,
     expected: &[&str],
 ) -> Explanation {
-    let words = crate::explanation::expected_in_words(expected);
-    let expected_text = || crate::explanation::disjunction(&words);
+    let expected_words = crate::explanation::expected_in_words(expected);
+    let disjunction = crate::explanation::disjunction;
     match failure {
         Failure::Unexpected | Failure::EndOfInput => {
             let span = if failure == Failure::EndOfInput {
@@ -322,26 +324,64 @@ pub(crate) fn explain(
             } else {
                 span
             };
-            let what = if span.is_empty() {
-                "the statement ends here"
+            let mut explanation = Explanation::default();
+            // A misspelled keyword: the expected keywords near the word.
+            let token = source.get(span.clone()).unwrap_or("");
+            let is_keyword = found.is_some_and(|found| found.starts_with("fixed:"));
+            if !is_keyword
+                && !token.is_empty()
+                && token.chars().all(|c| c.is_ascii_alphabetic() || c == '_')
+            {
+                let keywords = expected
+                    .iter()
+                    .filter_map(|atom| atom.strip_prefix("fixed:"));
+                let near = crate::explanation::nearest(&token.to_ascii_uppercase(), keywords);
+                if !near.is_empty() {
+                    explanation = explanation.with_help(format!(
+                        "did you mean {}?",
+                        crate::explanation::quoted_list(&near, "or")
+                    ));
+                }
+            }
+            let crate::explanation::Expected { words, keywords } = expected_words;
+            let all: Vec<String> = words.iter().chain(&keywords).cloned().collect();
+            let label = if all.is_empty() {
+                if span.is_empty() {
+                    "the statement ends here".to_owned()
+                } else {
+                    "not expected here".to_owned()
+                }
+            } else if all.len() <= LABEL_EXPECTED {
+                format!("expected {}", disjunction(&all))
+            } else if !words.is_empty() && words.len() < LABEL_EXPECTED {
+                explanation = explanation.with_note(format!(
+                    "the keywords expected here are {}",
+                    keywords.join(", ")
+                ));
+                let mut words = words;
+                words.push("a keyword".to_owned());
+                format!("expected {}", disjunction(&words))
             } else {
-                "not expected here"
+                explanation = explanation.with_note(format!("expected here: {}", all.join(", ")));
+                if span.is_empty() {
+                    "the statement ends here".to_owned()
+                } else {
+                    "not expected here".to_owned()
+                }
             };
-            let explanation = Explanation::default();
-            if words.is_empty() {
-                explanation.with_label(Label::primary(span, what))
-            } else if words.len() <= LABEL_EXPECTED {
-                explanation.with_label(Label::primary(span, format!("expected {}", expected_text())))
-            } else {
-                explanation
-                    .with_label(Label::primary(span, what))
-                    .with_note(format!("PostgreSQL expects one of: {}", words.join(", ")))
+            // The primary label comes first.
+            Explanation {
+                labels: vec![Label::primary(span, label)],
+                ..explanation
             }
         }
         Failure::Lexical => {
             // An unterminated comment, string or identifier runs to the end
             // of input.
-            if lexical(source, span.start).message().starts_with("unterminated") {
+            if lexical(source, span.start)
+                .message()
+                .starts_with("unterminated")
+            {
                 Explanation::default().with_label(Label::primary(
                     span.start..source.len(),
                     "not closed before the end of input",

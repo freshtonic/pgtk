@@ -590,8 +590,8 @@ impl<'c> Analyzer<'c> {
     }
 }
 
-/// The Rejection of a text that the statement parse refuses: the PostgreSQL
-/// part of the `pgtk-sql` Rejection of the text, with no change.
+/// The Rejection of a text that the statement parse refuses: the `pgtk-sql`
+/// Rejection of the text, with no change.
 ///
 /// The strict document parse of `pgtk-sql` parses the text as PostgreSQL
 /// parses a query string. When it accepts the text, the text holds more than
@@ -599,7 +599,7 @@ impl<'c> Analyzer<'c> {
 /// `what`.
 fn rejected(sql: &str, what: &str) -> AnalyzeError {
     match pgtk_sql::document::parse_sql(sql) {
-        Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection.postgres().into(),
+        Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection.rejection().into(),
         Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
     }
 }

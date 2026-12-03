@@ -719,11 +719,11 @@ impl<'c> Relations<'c> {
                 .flat_map(move |item| item_columns(level, item))
         });
         let mut explanation = Explanation::default();
-        let near = crate::fuzzy::nearest(colname, columns);
+        let near = pgtk_sql::explanation::nearest(colname, columns);
         if !near.is_empty() {
             explanation = explanation.with_help(format!(
                 "did you mean {}?",
-                crate::fuzzy::names_in_words(&near, "or")
+                pgtk_sql::explanation::quoted_list(&near, "or")
             ));
         }
         let mut tables: Vec<&str> = Vec::new();
@@ -743,7 +743,7 @@ impl<'c> Relations<'c> {
             [only] => format!("the only table in scope is `{only}`"),
             _ => format!(
                 "the tables in scope are {}",
-                crate::fuzzy::names_in_words(&tables, "and")
+                pgtk_sql::explanation::quoted_list(&tables, "and")
             ),
         };
         explanation.with_note(note)
@@ -757,13 +757,13 @@ impl<'c> Relations<'c> {
         item: &NamespaceItem,
         colname: &str,
     ) -> Explanation {
-        let near = crate::fuzzy::nearest(colname, item_columns(level, item));
+        let near = pgtk_sql::explanation::nearest(colname, item_columns(level, item));
         if near.is_empty() {
             return Explanation::default();
         }
         Explanation::default().with_help(format!(
             "did you mean {}?",
-            crate::fuzzy::names_in_words(&near, "or")
+            pgtk_sql::explanation::quoted_list(&near, "or")
         ))
     }
 
@@ -782,7 +782,7 @@ impl<'c> Relations<'c> {
             .relations()
             .filter(|(_, relation)| schemas.contains(&relation.schema))
             .map(|(_, relation)| relation.name.as_str());
-        let near = crate::fuzzy::nearest(name, candidates);
+        let near = pgtk_sql::explanation::nearest(name, candidates);
         if near.is_empty() {
             return Explanation::default();
         }
@@ -793,7 +793,7 @@ impl<'c> Relations<'c> {
         let near: Vec<&str> = near.iter().map(String::as_str).collect();
         Explanation::default().with_help(format!(
             "did you mean {}?",
-            crate::fuzzy::names_in_words(&near, "or")
+            pgtk_sql::explanation::quoted_list(&near, "or")
         ))
     }
 }
@@ -806,5 +806,8 @@ fn item_columns<'s>(level: &'s Scope, item: &'s NamespaceItem) -> impl Iterator<
         Some((_, n)) => &rte.colnames[..(*n).min(rte.colnames.len())],
         None => &rte.colnames[..],
     };
-    colnames.iter().map(String::as_str).filter(|name| !name.is_empty())
+    colnames
+        .iter()
+        .map(String::as_str)
+        .filter(|name| !name.is_empty())
 }

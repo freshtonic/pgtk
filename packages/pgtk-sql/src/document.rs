@@ -305,8 +305,14 @@ impl SqlRejection<'_> {
             } else {
                 Failure::Unexpected
             };
-            return rejection::explain(source, failure, span, &[]);
+            return rejection::explain(source, failure, span, None, &[]);
         };
+        if let Some(error) = statement_error(source, self.0.island())
+            && error.span().start() == diagnostic.span().start()
+            && diagnostic.kind() != ParseDiagnosticKind::LexicalError
+        {
+            return rejection::explanation(source, &error);
+        }
         let failure = match diagnostic.kind() {
             ParseDiagnosticKind::UnexpectedEof => Failure::EndOfInput,
             ParseDiagnosticKind::LexicalError => Failure::Lexical,
@@ -317,7 +323,13 @@ impl SqlRejection<'_> {
             | ParseDiagnosticKind::GrammarMismatch => Failure::Unexpected,
         };
         let expected = diagnostic.expected().collect::<Vec<_>>();
-        rejection::explain(source, failure, diagnostic.span().range(), &expected)
+        rejection::explain(
+            source,
+            failure,
+            diagnostic.span().range(),
+            diagnostic.found(),
+            &expected,
+        )
     }
 
     /// Returns the Rejection: the PostgreSQL part and the Explanation.
@@ -331,6 +343,15 @@ impl SqlRejection<'_> {
 /// A document diagnostic keeps the message of the rule but not its code, so
 /// this parses the statement again to find the rule.
 fn declared_note(source: &str, island: Span) -> Option<&'static RejectionNote> {
+    statement_error(source, island)?.rejection()
+}
+
+/// The error of a statement parse of the tokens of `source` in `island`.
+///
+/// Its spans are byte ranges in `source`. It knows the tokens that the
+/// grammar expects at the error, which a document diagnostic does not
+/// always keep.
+fn statement_error(source: &str, island: Span) -> Option<recursa::ParseError> {
     let lexed = crate::lex(source);
     let mut statement = crate::LexBuilder::new(source);
     for token in lexed.tokens() {
@@ -340,8 +361,7 @@ fn declared_note(source: &str, island: Span) -> Option<&'static RejectionNote> {
         }
     }
     let statement = statement.finish();
-    let error = Statement::parse(&mut statement.input()).err()?;
-    error.rejection()
+    Statement::parse(&mut statement.input()).err()
 }
 
 // --- Recovering parse --------------------------------------------------------

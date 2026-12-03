@@ -106,16 +106,6 @@ impl Explanation {
     pub fn primary_label(&self) -> Option<&Label> {
         self.labels.iter().find(|label| label.primary)
     }
-
-    /// The Explanation with each span moved `offset` bytes later, for an
-    /// error in a text that starts `offset` bytes into a larger source.
-    #[must_use]
-    pub fn shifted(mut self, offset: usize) -> Self {
-        for label in &mut self.labels {
-            label.span = label.span.start + offset..label.span.end + offset;
-        }
-        self
-    }
 }
 
 /// A list of words joined as English joins them: `a`, `a or b`,
@@ -129,6 +119,213 @@ pub(crate) fn disjunction(words: &[String]) -> String {
 }
 
 /// The atoms that the grammar expects, in words.
-pub(crate) fn expected_in_words(expected: &[&str]) -> Vec<String> {
-    expected.iter().map(|atom| (*atom).to_owned()).collect()
+///
+/// An atom is `fixed:<name>`, a keyword or a punctuation token, or
+/// `content:<pattern>...`, a token class such as an identifier, or
+/// `end of input`. The words group them:
+///
+/// - an identifier, a constant and an operator together are `an
+///   expression`, which stands for every keyword too;
+/// - an identifier is `a name`, which stands for every keyword that `gram.y`
+///   takes as a `ColId`;
+/// - the keywords that start a statement are `a statement`.
+///
+/// Each keyword and punctuation token that is left is in backticks.
+pub(crate) fn expected_in_words(expected: &[&str]) -> Expected {
+    let mut classes = Classes::default();
+    let mut keywords: Vec<&str> = Vec::new();
+    let mut punctuation: Vec<&str> = Vec::new();
+    for atom in expected {
+        if let Some(fixed) = atom.strip_prefix("fixed:") {
+            if fixed.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                keywords.push(fixed);
+            } else if fixed.len() > 1 && fixed.chars().all(|c| "+-*/<>=~!@#%^&|?".contains(c))
+                || matches!(
+                    fixed,
+                    "+" | "-"
+                        | "/"
+                        | "<"
+                        | ">"
+                        | "="
+                        | "~"
+                        | "!"
+                        | "@"
+                        | "#"
+                        | "%"
+                        | "^"
+                        | "&"
+                        | "|"
+                        | "?"
+                )
+            {
+                // An operator that is a token of its own.
+                classes.operator = true;
+            } else {
+                punctuation.push(fixed);
+            }
+        } else if let Some(content) = atom.strip_prefix("content:") {
+            classes.add(content);
+        } else if *atom == "end of input" {
+            classes.end = true;
+        }
+    }
+    let expression = classes.name && (classes.number || classes.string);
+    let mut words = Vec::new();
+    if expression {
+        words.push("an expression".to_owned());
+        keywords.clear();
+        // A parenthesized expression is an expression.
+        punctuation.retain(|token| *token != "(");
+    } else {
+        if classes.name {
+            words.push("a name".to_owned());
+            keywords.retain(|keyword| !is_col_id(keyword));
+        }
+        if classes.number {
+            words.push("a number".to_owned());
+        }
+        if classes.string {
+            words.push("a string".to_owned());
+        }
+        if classes.parameter {
+            words.push("a parameter".to_owned());
+        }
+    }
+    let statement = ["SELECT", "INSERT", "UPDATE", "DELETE", "CREATE"]
+        .iter()
+        .all(|keyword| keywords.contains(keyword));
+    if statement {
+        words.push("a statement".to_owned());
+        keywords.clear();
+    }
+    words.extend(punctuation.iter().map(|token| format!("`{token}`")));
+    if classes.operator && !expression {
+        words.push("an operator".to_owned());
+    }
+    if classes.end {
+        words.push("the end of the statement".to_owned());
+    }
+    Expected {
+        words,
+        keywords: keywords
+            .iter()
+            .map(|keyword| format!("`{keyword}`"))
+            .collect(),
+    }
+}
+
+/// The tokens that the grammar expects, in words.
+pub(crate) struct Expected {
+    /// The token classes and the punctuation, for example `an expression`
+    /// and `` `(` ``.
+    pub words: Vec<String>,
+    /// The keywords that no class stands for, each in backticks.
+    pub keywords: Vec<String>,
+}
+
+/// The token classes among the expected atoms.
+#[derive(Default)]
+struct Classes {
+    name: bool,
+    number: bool,
+    string: bool,
+    parameter: bool,
+    operator: bool,
+    end: bool,
+}
+
+impl Classes {
+    /// Adds the class of a `content:` atom, which names the pattern of its
+    /// token.
+    fn add(&mut self, content: &str) {
+        if content.contains("OperatorRun") {
+            self.operator = true;
+        } else if content.starts_with(r#""\\$0*"#) {
+            self.parameter = true;
+        } else if content.starts_with(r#""\\$"#) || content.contains('\'') {
+            // A dollar-quoted string, or a quoted string of any kind.
+            self.string = true;
+        } else if content.contains("[0-9]") && !content.contains("A-Za-z") {
+            self.number = true;
+        } else if content.contains("A-Za-z") || content.contains("&\\\"") {
+            self.name = true;
+        }
+    }
+}
+
+/// Whether `gram.y` takes the keyword `keyword` as a `ColId`: whether it is
+/// an unreserved or a column-name keyword, so a name stands for it.
+fn is_col_id(keyword: &str) -> bool {
+    let source = format!("CREATE TABLE {keyword} ()");
+    let lexed = crate::lex(&source);
+    let mut input = lexed.input();
+    crate::ast::Statement::parse(&mut input).is_ok() && input.is_eof()
+}
+
+/// The candidates nearest to `name`: at most three edits and at most half
+/// the characters of `name` from it, as PostgreSQL's
+/// `updateFuzzyAttrMatchState` decides, and nearer than every other.
+///
+/// Each is kept once, in the order of `candidates`, and `name` itself is
+/// never one.
+///
+/// ```
+/// use pgtk_sql::explanation::nearest;
+///
+/// let columns = ["relname", "relnamespace", "relkind"];
+/// assert_eq!(nearest("relnmae", columns), ["relname"]);
+/// assert!(nearest("xyz", columns).is_empty());
+/// ```
+pub fn nearest<'a>(name: &str, candidates: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
+    const MAX_DISTANCE: usize = 3;
+    let limit = MAX_DISTANCE.min(name.chars().count() / 2);
+    let mut best = limit + 1;
+    let mut found: Vec<&'a str> = Vec::new();
+    for candidate in candidates {
+        if candidate.is_empty() || candidate == name {
+            continue;
+        }
+        let d = distance(name, candidate);
+        if d < best {
+            best = d;
+            found.clear();
+        }
+        if d == best && !found.contains(&candidate) {
+            found.push(candidate);
+        }
+    }
+    found
+}
+
+/// The Levenshtein distance between two names, in characters.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut previous: Vec<usize> = (0..=b.len()).collect();
+    let mut current = vec![0; b.len() + 1];
+    for (i, ca) in a.chars().enumerate() {
+        current[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let substitution = previous[j] + usize::from(ca != *cb);
+            current[j + 1] = substitution.min(previous[j + 1] + 1).min(current[j] + 1);
+        }
+        std::mem::swap(&mut previous, &mut current);
+    }
+    previous[b.len()]
+}
+
+/// Names, each in backticks, joined with `conjunction` as English joins
+/// them: `` `a` ``, `` `a` or `b` ``, `` `a`, `b` or `c` ``.
+///
+/// ```
+/// use pgtk_sql::explanation::quoted_list;
+///
+/// assert_eq!(quoted_list(&["a", "b", "c"], "or"), "`a`, `b` or `c`");
+/// ```
+pub fn quoted_list(names: &[&str], conjunction: &str) -> String {
+    let quoted: Vec<String> = names.iter().map(|name| format!("`{name}`")).collect();
+    match quoted.as_slice() {
+        [] => String::new(),
+        [only] => only.clone(),
+        [init @ .., last] => format!("{} {conjunction} {last}", init.join(", ")),
+    }
 }

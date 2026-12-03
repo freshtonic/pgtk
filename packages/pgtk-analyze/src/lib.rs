@@ -15,7 +15,6 @@ mod coerce;
 mod consts;
 mod diagnostic;
 mod func;
-mod fuzzy;
 mod oper;
 mod relation;
 mod session;

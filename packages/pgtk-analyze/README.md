@@ -98,10 +98,34 @@ the text first. The result is an `Analysis`: Annotation Tables keyed by the
 Statement's own node handles (expression types, coercions, resolved columns,
 operators and functions, star expansions, range tables and target lists),
 the Result Descriptor and the Session Effect. An error is `Rejected` when
-PostgreSQL's parser would reject the text (the SQLSTATE, message and cursor
-position of `pgtk-sql`'s Rejection), a `Diagnostic` when PostgreSQL would
-reject the Statement, or an `Unsupported` when this crate cannot analyse it
-yet; an Unsupported is never a wrong answer.
+PostgreSQL's parser would reject the text (`pgtk-sql`'s Rejection: the
+SQLSTATE, message and cursor position, and an Explanation), a `Diagnostic`
+when PostgreSQL would reject the Statement, or an `Unsupported` when this
+crate cannot analyse it yet; an Unsupported is never a wrong answer.
+
+A Rejection and a Diagnostic each have a PostgreSQL part, which agrees with
+PostgreSQL exactly, and an Explanation, which adds what PostgreSQL does not
+say: labels on spans of the text, notes and help. The Explanation of an
+undefined column suggests the nearest column in scope and names the tables in
+scope; that of an undefined table suggests the nearest table in the Search
+Path.
+
+```rust
+use pgtk_analyze::{AnalyzeError, Analyzer, Session, Settings, TargetVersion};
+
+let catalog = pgtk_catalog::fixture::pg17();
+let settings = Settings::new(&catalog, TargetVersion::Pg17, ["public"])
+    .expect("the build parses PostgreSQL 17 or newer");
+let analyzer = Analyzer::new(&catalog, settings);
+
+let sql = "SELECT relnmae FROM pg_class";
+let Err(AnalyzeError::Diagnostic(error)) = analyzer.analyze_sql(sql, &[], &Session::new()) else {
+    panic!("PostgreSQL rejects it");
+};
+assert_eq!(error.message, r#"column "relnmae" does not exist"#);
+assert_eq!(error.explanation.help, ["did you mean `relname`?"]);
+assert_eq!(error.explanation.notes, ["the only table in scope is `pg_class`"]);
+```
 
 The `Session` is the state a Describe reads: the prepared statements, the
 open cursors and the custom configuration placeholders a SET made. EXECUTE

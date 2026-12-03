@@ -133,7 +133,9 @@ fn name_extent(text: &str, location: usize) -> Option<Range<usize>> {
         .tokens()
         .skip_while(|token| (token.span().start() as usize) < location)
         .peekable();
-    let first = tokens.next().filter(|token| token.span().start() as usize == location)?;
+    let first = tokens
+        .next()
+        .filter(|token| token.span().start() as usize == location)?;
     let mut end = first.span().end() as usize;
     while let Some(dot) = tokens.next_if(|token| token.kind() == TokenKind::DOT) {
         let Some(next) = tokens.next() else {
@@ -179,8 +181,9 @@ impl std::error::Error for Unsupported {}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AnalyzeError {
     /// PostgreSQL's parser would reject the text, and `pgtk-sql` rejects
-    /// it: the PostgreSQL part of the `pgtk-sql` Rejection, with no change.
-    Rejected(Box<pgtk_sql::PostgresError>),
+    /// it: the `pgtk-sql` Rejection, its PostgreSQL part with no change and
+    /// its Explanation.
+    Rejected(Box<pgtk_sql::Rejection>),
     /// PostgreSQL would reject the Statement with this Diagnostic.
     Diagnostic(Box<Diagnostic>),
     /// This crate cannot analyse the Statement yet.
@@ -205,8 +208,8 @@ impl From<Diagnostic> for AnalyzeError {
     }
 }
 
-impl From<pgtk_sql::PostgresError> for AnalyzeError {
-    fn from(r: pgtk_sql::PostgresError) -> Self {
+impl From<pgtk_sql::Rejection> for AnalyzeError {
+    fn from(r: pgtk_sql::Rejection) -> Self {
         Self::Rejected(Box::new(r))
     }
 }
