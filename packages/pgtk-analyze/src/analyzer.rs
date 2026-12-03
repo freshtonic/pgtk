@@ -23,6 +23,7 @@ use pgtk_sql::ast::dml::values::{FlatSelectClause, FlatSetQuantifier};
 use pgtk_sql::ast::session::set_reset::{FlatShowStmt, FlatShowTarget};
 
 mod collate;
+mod utility_check;
 use crate::analysis::{CollContext, Strength};
 use collate::SublinkInfo;
 use pgtk_catalog::Collation;
@@ -406,6 +407,63 @@ impl<'c> Analyzer<'c> {
         self.parsed(sql, |statement| {
             self.analyze(sql, statement, declared_params, session)
         })
+    }
+
+    /// The Utility Check of one parsed Statement: the error that PostgreSQL
+    /// raises when the Statement runs because an object it names does not
+    /// exist or is of the wrong kind, with the span of the name. `source` is
+    /// the text the Statement was parsed from.
+    ///
+    /// Analysis leaves a Utility Statement unanalysed, as `parse_analyze`
+    /// does, so it reports no Diagnostic for `ALTER DOMAIN token DROP
+    /// DEFAULT` when `token` does not exist. PostgreSQL raises that error
+    /// when the Statement runs, and with no cursor position. The Utility
+    /// Check finds it before then: the SQLSTATE and the message are
+    /// PostgreSQL's, the `position` is `None` as PostgreSQL's is, and the
+    /// `span` is the name's.
+    ///
+    /// It checks ALTER DOMAIN, DROP DOMAIN and DROP TYPE, and the column
+    /// that a single DROP COLUMN, ALTER COLUMN or RENAME COLUMN of an ALTER
+    /// TABLE names. It answers `None` for every other Statement, and
+    /// whenever it cannot be sure that the error it would report is the
+    /// first one PostgreSQL raises. It assumes that the role may run the
+    /// Statement: privileges are not in the Catalog.
+    pub fn check_utility(&self, source: &str, statement: &Statement<'_>) -> Option<Diagnostic> {
+        let walker = self.walker(source, statement, &crate::session::EMPTY_SESSION);
+        match walker.utility_check() {
+            Err(AnalyzeError::Diagnostic(d)) => Some(*d),
+            Ok(()) | Err(AnalyzeError::Unsupported(_)) => None,
+        }
+    }
+
+    /// Lex, parse and run the Utility Check on one statement's text, as
+    /// [`Self::check_utility`] does. `None` also for a text that does not
+    /// parse, or that the Target Version cannot parse: Analysis reports
+    /// those.
+    ///
+    /// ```
+    /// use pgtk_analyze::{Analyzer, GRAMMAR_VERSION, Session, Settings};
+    ///
+    /// let catalog = pgtk_catalog::fixture::pg17();
+    /// let settings = Settings::new(&catalog, GRAMMAR_VERSION, ["public"]).unwrap();
+    /// let analyzer = Analyzer::new(&catalog, settings);
+    ///
+    /// let sql = "ALTER DOMAIN token DROP DEFAULT";
+    /// // Analysis leaves a Utility Statement unanalysed.
+    /// let analysis = analyzer.analyze_sql(sql, &[], &Session::new()).unwrap();
+    /// assert!(analysis.utility);
+    ///
+    /// // The Utility Check finds the error PostgreSQL raises when it runs.
+    /// let error = analyzer.check_utility_sql(sql).expect("token does not exist");
+    /// assert_eq!(error.sqlstate, "42704");
+    /// assert_eq!(error.message, r#"type "token" does not exist"#);
+    /// assert_eq!(error.position, None); // PostgreSQL gives none
+    /// assert_eq!(error.span, Some(13..18)); // `token`
+    /// ```
+    pub fn check_utility_sql(&self, sql: &str) -> Option<Diagnostic> {
+        self.parsed(sql, |statement| Ok(self.check_utility(sql, statement)))
+            .ok()
+            .flatten()
     }
 
     /// The Result Descriptor of the query of a PREPARE, from the text of
