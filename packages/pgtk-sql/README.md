@@ -74,8 +74,8 @@ The design gives three results:
   PostgreSQL agree on all **43,474** statements, for each of the six versions. The test suite
   links the real PostgreSQL parser and compares again on each run.
 - **Pure Rust.** No C library to build or link, unlike the bindings to PostgreSQL's parser.
-- **Fast.** On the same statements, pgtk-sql parses at **35 MiB/s**, more than **2×** the speed
-  of `sqlparser`. The flat AST is faster again, at **40 MiB/s**.
+- **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
+  the whole regression corpus. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
 - **Spans.** With the `spans` feature, each node knows its location in the source text.
 - **A flat AST.** One contiguous store for each parse, with handles in place of pointers. It is
   fast to make and fast to drop.
@@ -297,6 +297,10 @@ cargo test -p pgtk-sql --features spans --test flat_parity
 The design lives in Recursa's `docs/flat-ast-design.md`.
 
 ## Benchmarks
+
+[The latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/) compares pgtk-sql and its flat AST with
+PostgreSQL's raw parser, `pg_query` and `sqlparser` on the whole regression corpus. It comes from
+the `pgtk-sql-bench` crate of the repository, which runs on each release.
 
 The `parse` bench measures pgtk-sql parser throughput and compares it against
 its own Flat AST (the `pgtk-sql-flat` engine), `sqlparser-rs`

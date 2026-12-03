@@ -6,7 +6,10 @@ members = [
   "packages/pgtk-proto/pgtk-proto-fsm",
 ]
 # The cargo-fuzz crate of pgtk-proto builds with nightly (cargo fuzz), and has its own Cargo.lock.
-exclude = ["packages/pgtk-proto/fuzz"]
+# The parser benchmark links pg_query (libpg_query, C), so it is a workspace of its own and stays
+# out of the root Cargo.lock, the vendored third-party crates and the Buck build
+# (packages/pgtk-sql-bench/README.md).
+exclude = ["packages/pgtk-proto/fuzz", "packages/pgtk-sql-bench"]
 
 [workspace.package]
 edition = "2024"
