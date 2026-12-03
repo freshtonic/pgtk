@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pgtk parser benchmarks</title>
+<style>
+body { margin: 0; background: #fff; color: #111827; font: 15px/1.55 -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+a { color: #1d4ed8; }
+li { margin: 10px 0; }
+span, small { color: #4b5563; }
+</style>
+</head>
+<body>
+<main>
+<h1>pgtk parser benchmarks</h1>
+<p>pgtk-sql, its flat AST, PostgreSQL's raw parser, pg_query.rs and sqlparser-rs on the whole
+PostgreSQL regression corpus. <a href="latest/">The latest release</a>. Each report compares the
+engines of one run; the absolute numbers of two runs do not compare.
+<a href="index.json">index.json</a> lists every report and its data.json.</p>
+<ul>
+<li><a href="runs/2026-12-03T10-50-11Z-2065e3c0/">commit 2065e3c0</a> <span>2026-12-03T10:50:11Z</span><br><small>pgtk-sql 23.2 MiB/s, PostgreSQL 47.8 MiB/s, pg_query 9.2 MiB/s, sqlparser 13.1 MiB/s</small></li>
+</ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "reports": [
+    {
+      "path": "runs/2026-12-03T10-50-11Z-2065e3c0",
+      "release": null,
+      "timestamp": "2026-12-03T10:50:11Z",
+      "commit": "2065e3c09da0b87059e27125d6c97714dc004d25",
+      "data": "runs/2026-12-03T10-50-11Z-2065e3c0/data.json",
+      "headline": "pgtk-sql 23.2 MiB/s, PostgreSQL 47.8 MiB/s, pg_query 9.2 MiB/s, sqlparser 13.1 MiB/s"
+    }
+  ]
+}

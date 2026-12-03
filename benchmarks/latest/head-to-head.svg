@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="344" viewBox="0 0 820 344" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Throughput head to head (higher is better)">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs>
+<pattern id="hatch-legend" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#4b5563" fill-opacity="0.18"/><line x1="0" y1="0" x2="0" y2="6" stroke="#4b5563" stroke-width="2.5"/></pattern>
+</defs>
+<text x="10" y="24" font-size="15" font-weight="600" fill="#111827">Throughput head to head (higher is better)</text>
+<text x="10" y="44" font-size="12" fill="#4b5563">39,587 statements that every engine accepts: 91.8% of the corpus</text>
+<line x1="200.0" y1="62.0" x2="200.0" y2="266.0" stroke="#e5e7eb"/><text x="200.0" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">0</text>
+<line x1="333.3" y1="62.0" x2="333.3" y2="266.0" stroke="#e5e7eb"/><text x="333.3" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">20</text>
+<line x1="466.7" y1="62.0" x2="466.7" y2="266.0" stroke="#e5e7eb"/><text x="466.7" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">40</text>
+<line x1="600.0" y1="62.0" x2="600.0" y2="266.0" stroke="#e5e7eb"/><text x="600.0" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">60</text>
+<text x="400.0" y="297.0" font-size="11" fill="#4b5563" text-anchor="middle">MiB/s</text>
+<text x="190.0" y="83.0" font-size="12" fill="#111827" text-anchor="end">pgtk-sql</text>
+<rect x="200.0" y="69.0" width="153.8" height="20" fill="#2563eb"/>
+<path d="M353.3 79.0H354.4M353.3 75.0V83.0M354.4 75.0V83.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="360.4" y="83.0" font-size="12" fill="#111827">23.1 MiB/s</text>
+<text x="190.0" y="117.0" font-size="12" fill="#111827" text-anchor="end">pgtk-sql (flat AST)</text>
+<rect x="200.0" y="103.0" width="146.4" height="20" fill="#7c3aed"/>
+<path d="M346.0 113.0H346.5M346.0 109.0V117.0M346.5 109.0V117.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="352.5" y="117.0" font-size="12" fill="#111827">22.0 MiB/s</text>
+<text x="190.0" y="151.0" font-size="12" fill="#111827" text-anchor="end">PostgreSQL 18.6</text>
+<rect x="200.0" y="137.0" width="317.2" height="20" fill="#059669"/>
+<path d="M516.4 147.0H517.7M516.4 143.0V151.0M517.7 143.0V151.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="523.7" y="151.0" font-size="12" fill="#111827">47.6 MiB/s</text>
+<text x="190.0" y="185.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs</text>
+<rect x="200.0" y="171.0" width="59.8" height="20" fill="#db2777"/>
+<path d="M259.8 181.0H259.9M259.8 177.0V185.0M259.9 177.0V185.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="265.9" y="185.0" font-size="12" fill="#111827">9.0 MiB/s</text>
+<text x="190.0" y="219.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs (raw parse)</text>
+<rect x="200.0" y="205.0" width="336.4" height="20" fill="#0891b2"/>
+<path d="M535.2 215.0H536.9M535.2 211.0V219.0M536.9 211.0V219.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="542.9" y="219.0" font-size="12" fill="#111827">50.5 MiB/s</text>
+<text x="190.0" y="253.0" font-size="12" fill="#111827" text-anchor="end">sqlparser-rs</text>
+<rect x="200.0" y="239.0" width="87.3" height="20" fill="#d97706"/>
+<path d="M287.1 249.0H287.6M287.1 245.0V253.0M287.6 245.0V253.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="293.6" y="253.0" font-size="12" fill="#111827">13.1 MiB/s</text>
+<text x="10" y="318.0" font-size="12" fill="#111827">Every bar covers the same statements.</text>
+<text x="10" y="336.0" font-size="11" fill="#4b5563">Whiskers: the p25–p75 spread of 31 rounds. Commit 2065e3c0.</text>
+</svg>
