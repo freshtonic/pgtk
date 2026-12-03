@@ -120,6 +120,34 @@ To make the build of `pgtk-sql` faster, you can set the build-override profile
 in your workspace (see "Build time" in the
 [`pgtk-sql` README](https://crates.io/crates/pgtk-sql)).
 
+### Check the names in a utility statement
+
+Analysis leaves a utility statement such as DDL unanalysed, as PostgreSQL's
+`parse_analyze` does: PostgreSQL looks up the objects it names only when it
+runs, and then its error has no position. The Utility Check does that lookup
+before the statement runs, and gives the error PostgreSQL would raise with the
+span of the name:
+
+```rust
+use pgtk_analyze::{Analyzer, Settings, TargetVersion};
+
+let catalog = pgtk_catalog::fixture::pg17();
+let settings = Settings::new(&catalog, TargetVersion::Pg17, ["public"])
+    .expect("the build parses PostgreSQL 17 or newer");
+let analyzer = Analyzer::new(&catalog, settings);
+
+let sql = "ALTER DOMAIN token DROP DEFAULT";
+if let Some(error) = analyzer.check_utility_sql(sql) {
+    // 42704 type "token" does not exist, at `token`
+    println!("{} {} at {:?}", error.sqlstate, error.message, error.span);
+}
+```
+
+It checks ALTER DOMAIN, DROP DOMAIN and DROP TYPE, and the column that a
+single DROP COLUMN, ALTER COLUMN or RENAME COLUMN of an ALTER TABLE names. It
+answers `None` for the other statements, and whenever it cannot be sure that
+its error is the first one PostgreSQL raises.
+
 ## Examples
 
 The `examples/` folder has programs that you can copy and change. They use the built-in

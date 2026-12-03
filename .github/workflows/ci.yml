@@ -109,6 +109,32 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
+  # The parser benchmark (packages/pgtk-sql-bench) is a Cargo workspace of its own, outside the
+  # root workspace, so the jobs above do not see it. This job keeps it building against pgtk-sql;
+  # the Benchmarks workflow runs it.
+  bench:
+    name: Parser benchmark builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --manifest-path packages/pgtk-sql-bench/Cargo.toml --all --check
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      # libclang for the bindgen of pg_query.
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev libclang-dev
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
+      - run: cargo clippy --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace --all-targets -j 1 -- -D warnings
+      - run: cargo test --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace -j 1
+
   commits:
     name: Conventional commits
     # Only a pull request has a range of new commits. Merge commits are not checked.
@@ -144,6 +170,17 @@ jobs:
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-catalog --lib --all-features
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-analyze --lib
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-psql --lib
+
+  wasm32:
+    name: pgtk-catalog Fixtures build for wasm32
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add wasm32-unknown-unknown
+      # The WebAssembly playground (#43) embeds the Fixtures. CC=false fails the build if a
+      # dependency of the `fixture` feature needs a C compiler.
+      - run: CC=false cargo check --locked -p pgtk-catalog --lib --features fixture --target wasm32-unknown-unknown
 
   licenses:
     name: Licences of the published dependencies

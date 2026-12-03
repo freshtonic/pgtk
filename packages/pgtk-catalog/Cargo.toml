@@ -22,7 +22,7 @@ default = []
 # Serialize and deserialize a Catalog.
 serde = ["dep:serde"]
 # Embed a stock Catalog of each supported version as a Fixture. Implies `serde`.
-fixture = ["serde", "dep:serde_json", "dep:zstd"]
+fixture = ["serde", "dep:serde_json", "dep:ruzstd"]
 # Every build loads PostgreSQL 14 to 19, so `pg19` changes nothing. It keeps
 # the name of the version feature of the other pgtk crates.
 pg19 = []
@@ -40,7 +40,7 @@ tokio-postgres = ["async", "dep:tokio-postgres"]
 thiserror.workspace = true
 serde = { workspace = true, features = ["derive"], optional = true }
 serde_json = { workspace = true, optional = true }
-zstd = { workspace = true, optional = true }
+ruzstd = { workspace = true, optional = true }
 postgres = { workspace = true, optional = true }
 tokio-postgres = { workspace = true, optional = true }
 

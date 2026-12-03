@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Builds the parser benchmark and runs it: one command for the whole report.
+#
+#   packages/pgtk-sql-bench/scripts/run [--rounds N] [--out DIR] [--release TAG]
+#
+# It needs the vendor/postgres submodule with its history and the pinned PostgreSQL releases
+# (packages/pgtk-sql/scripts/fetch-postgres-pins), a C toolchain with bison, flex and libxml2 for
+# the PostgreSQL build of pgtk-oracle, and libclang for pg_query's bindgen.
+set -euo pipefail
+
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cargo build --locked --release --manifest-path "$dir/Cargo.toml" --workspace
+exec "${CARGO_TARGET_DIR:-$dir/target}/release/pgtk-sql-bench" "$@"

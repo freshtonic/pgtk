@@ -33,3 +33,9 @@ jobs:
           manifest-path: packages/pgtk-proto/fuzz/Cargo.toml
           command: check advisories
           arguments: --all-features
+      # The parser benchmark is outside the workspace too, with a Cargo.lock of its own.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: packages/pgtk-sql-bench/Cargo.toml
+          command: check advisories
+          arguments: --workspace --all-features
