@@ -443,7 +443,7 @@ impl<'c> Analyzer<'c> {
         let walker = self.walker(source, statement, &crate::session::EMPTY_SESSION);
         match walker.utility_check() {
             Err(AnalyzeError::Diagnostic(d)) => Some(*d),
-            Ok(()) | Err(AnalyzeError::Unsupported(_)) => None,
+            Ok(()) | Err(AnalyzeError::Rejected(_) | AnalyzeError::Unsupported(_)) => None,
         }
     }
 
