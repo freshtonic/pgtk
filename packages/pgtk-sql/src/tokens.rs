@@ -19,10 +19,9 @@
 // `literal::DollarStringLit`, etc.
 
 recursa::tokens! {
-    // Ignored content: ASCII whitespace and `-- line comments`. Both are
-    // regular, so the generated lexer handles them directly. Nested `/* block
-    // comments */` use the closed matcher declared with the trivia kinds below.
-    ignore = r"[ \t\r\n\f]+",
+    // Whitespace, `-- line comments` and nested `/* block comments */` are
+    // retained trivia (the `trivia` block below): they never reach the
+    // parser, and provenance-aware Pretty writes each comment exactly once.
     // Postgres keyword categories, mirroring `kwlist.h`'s four-way
     // partition. Every `keywords` / `soft_keywords` entry carries an
     // `in <CATEGORY>` clause; classifications come from PG 17 kwlist.h
@@ -1045,12 +1044,16 @@ recursa::tokens! {
             priority = 1
         ),
     }
-    ignore {
+    trivia {
+        // The whitespace that the lexer skipped before comments were retained.
+        Whitespace => r"[ \t\r\n\f]+",
         // A physical-line matcher avoids making the global regular-pattern
         // ambiguity DFA carry an unbounded `--[^\n]*` search state while
         // preserving PostgreSQL's line-comment extent through the newline.
+        // Pretty does not write the line ending as part of the comment.
+        #[comment(line)]
         LineComment => physical_line(prefix = r"--", priority = 2),
-        // Nested comments remain non-emitting until classified trivia lands in #93.
+        #[comment(block)]
         BlockComment => nested(opener = "/*", closer = "*/", priority = 2),
     }
     admissions {

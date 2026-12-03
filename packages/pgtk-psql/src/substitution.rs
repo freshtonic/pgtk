@@ -1086,7 +1086,7 @@ pub(crate) fn quote_identifier(value: &str) -> String {
 /// capture is per node and reached through generated views; a token's source
 /// slice carries the same fact directly and without a traversal, and the
 /// assertion keeps the two honest.
-fn span_of(source: &str, part: &str) -> Range<usize> {
+pub(crate) fn span_of(source: &str, part: &str) -> Range<usize> {
     let base = source.as_ptr() as usize;
     let start = part.as_ptr() as usize;
     assert!(
