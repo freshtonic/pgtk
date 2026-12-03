@@ -128,6 +128,21 @@ assert_eq!(document.statements().len(), 2);
 assert_eq!(document.rejections().count(), 1);
 ```
 
+Each rejection carries the error that PostgreSQL reports for it: the SQLSTATE, the message and the
+cursor position, exactly as PostgreSQL gives them.
+
+```rust
+use pgtk_sql::document::{SqlParseError, parse_sql};
+
+let Err(SqlParseError::Rejected(rejection)) = parse_sql("SELECT a, FROM t") else {
+    panic!("PostgreSQL rejects it");
+};
+let error = rejection.postgres();
+assert_eq!(error.sqlstate(), "42601");
+assert_eq!(error.message(), r#"syntax error at or near "FROM""#);
+assert_eq!(error.position(), Some(11));
+```
+
 Find the oldest PostgreSQL version that accepts a statement:
 
 ```rust

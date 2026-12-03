@@ -262,7 +262,8 @@ fn flat_is_output<R: recursa::__private::FlatNode>(
 
 /// gram.y `mergeTableFuncParameters`: a function that `RETURNS TABLE`
 /// refuses an `OUT` or `INOUT` argument (REL_17_11 gram.y 19115-19132). The
-/// error has no position.
+/// error has no position before 18, and from 18 it is at the argument
+/// (REL_18_6 gram.y 19296), which `crate::rejection` finds.
 pub fn table_function_arguments(stmt: &CreateFunctionStmt<'_>) -> Result<(), Refusal> {
     let table = stmt
         .returns
@@ -330,7 +331,9 @@ fn flat_aggregate_arg<R: recursa::__private::FlatNode>(
 
 /// gram.y `makeOrderedSetArgs`: when the last direct argument is `VARIADIC`,
 /// the aggregated arguments must be one `VARIADIC` argument of the same type
-/// (REL_17_11 gram.y 18822-18852). The error is at the aggregated arguments.
+/// (REL_17_11 gram.y 18822-18852). The error has no position before 18, and
+/// from 18 it is at the first aggregated argument (REL_18_6 gram.y 19007),
+/// which `crate::rejection` finds.
 ///
 /// Two types are the same when Pretty renders them the same way. PostgreSQL
 /// compares the parsed type names, so a pair of synonyms such as `int` and
