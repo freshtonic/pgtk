@@ -17,9 +17,10 @@ publish = true
 [lib]
 test = false
 
-# docs.rs builds the default version (pg19). `spans` adds the document interface.
+# docs.rs builds the default version (pg19). `spans` adds the document interface, and `miette`
+# the miette Diagnostic of a Rejection.
 [package.metadata.docs.rs]
-features = ["spans"]
+features = ["miette", "spans"]
 
 [features]
 # Target version (ADR 0009). Enable exactly one version feature; the build
@@ -53,6 +54,8 @@ since-pg19 = []
 arbitrary = ["dep:arbitrary", "recursa/arbitrary"]
 postgres-oracle = ["pgtk-oracle/parser"]
 spans = ["recursa/spans", "recursa-codegen/spans"]
+# A Rejection implements `miette::Diagnostic`, so a terminal can render its Explanation.
+miette = ["dep:miette"]
 
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
@@ -61,6 +64,7 @@ regex.workspace = true
 derive_more = { workspace = true, features = ["deref"] }
 arbitrary = { workspace = true, features = ["derive"], optional = true }
 vec1.workspace = true
+miette = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The oracle is a dev-dependency, so a published pgtk-sql does not need it. The version features

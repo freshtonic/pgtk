@@ -3432,6 +3432,59 @@ cargo.rust_library(
     visibility = [],
 )
 
+alias(
+    name = "miette",
+    actual = ":miette-7.6.0",
+    visibility = ["PUBLIC"],
+)
+
+cargo.rust_library(
+    name = "miette-7.6.0",
+    srcs = [
+        "vendor/miette-7.6.0/src/chain.rs",
+        "vendor/miette-7.6.0/src/diagnostic_chain.rs",
+        "vendor/miette-7.6.0/src/diagnostic_impls.rs",
+        "vendor/miette-7.6.0/src/error.rs",
+        "vendor/miette-7.6.0/src/eyreish/context.rs",
+        "vendor/miette-7.6.0/src/eyreish/error.rs",
+        "vendor/miette-7.6.0/src/eyreish/fmt.rs",
+        "vendor/miette-7.6.0/src/eyreish/into_diagnostic.rs",
+        "vendor/miette-7.6.0/src/eyreish/kind.rs",
+        "vendor/miette-7.6.0/src/eyreish/macros.rs",
+        "vendor/miette-7.6.0/src/eyreish/mod.rs",
+        "vendor/miette-7.6.0/src/eyreish/ptr.rs",
+        "vendor/miette-7.6.0/src/eyreish/wrapper.rs",
+        "vendor/miette-7.6.0/src/handler.rs",
+        "vendor/miette-7.6.0/src/handlers/debug.rs",
+        "vendor/miette-7.6.0/src/handlers/graphical.rs",
+        "vendor/miette-7.6.0/src/handlers/json.rs",
+        "vendor/miette-7.6.0/src/handlers/mod.rs",
+        "vendor/miette-7.6.0/src/handlers/narratable.rs",
+        "vendor/miette-7.6.0/src/handlers/theme.rs",
+        "vendor/miette-7.6.0/src/highlighters/blank.rs",
+        "vendor/miette-7.6.0/src/highlighters/mod.rs",
+        "vendor/miette-7.6.0/src/highlighters/syntect.rs",
+        "vendor/miette-7.6.0/src/lib.rs",
+        "vendor/miette-7.6.0/src/macro_helpers.rs",
+        "vendor/miette-7.6.0/src/miette_diagnostic.rs",
+        "vendor/miette-7.6.0/src/named_source.rs",
+        "vendor/miette-7.6.0/src/panic.rs",
+        "vendor/miette-7.6.0/src/protocol.rs",
+        "vendor/miette-7.6.0/src/source_impls.rs",
+    ],
+    crate = "miette",
+    crate_root = "vendor/miette-7.6.0/src/lib.rs",
+    edition = "2018",
+    env = {
+        "CARGO_PKG_VERSION": "7.6.0",
+    },
+    visibility = [],
+    deps = [
+        ":cfg-if-1.0.5",
+        ":unicode-width-0.1.14",
+    ],
+)
+
 cargo.rust_library(
     name = "minimal-lexical-0.2.1",
     srcs = [
@@ -8182,6 +8235,22 @@ cargo.rust_library(
         "default",
         "emoji",
         "general-category",
+    ],
+    visibility = [],
+)
+
+cargo.rust_library(
+    name = "unicode-width-0.1.14",
+    srcs = [
+        "vendor/unicode-width-0.1.14/src/lib.rs",
+        "vendor/unicode-width-0.1.14/src/tables.rs",
+    ],
+    crate = "unicode_width",
+    crate_root = "vendor/unicode-width-0.1.14/src/lib.rs",
+    edition = "2021",
+    features = [
+        "cjk",
+        "default",
     ],
     visibility = [],
 )

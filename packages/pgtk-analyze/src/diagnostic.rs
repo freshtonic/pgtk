@@ -147,17 +147,63 @@ fn name_extent(text: &str, location: usize) -> Option<Range<usize>> {
     Some(location..end)
 }
 
+/// PostgreSQL's primary message, byte for byte. The SQLSTATE and the cursor
+/// position are fields of their own.
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}", self.sqlstate, self.message)?;
-        if let Some(position) = self.position {
-            write!(f, " (at character {position})")?;
-        }
-        Ok(())
+        f.write_str(&self.message)
     }
 }
 
 impl std::error::Error for Diagnostic {}
+
+/// A Diagnostic as a miette Diagnostic, with the `miette` feature: the
+/// SQLSTATE is the code, PostgreSQL's message is the message, and the labels,
+/// notes and help are the Explanation's. PostgreSQL's HINT and DETAIL lines
+/// follow the help. The spans are byte ranges in the statement text, so give
+/// the report the statement text (`miette::Report::with_source_code`).
+#[cfg(feature = "miette")]
+impl miette::Diagnostic for Diagnostic {
+    fn code<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
+        Some(Box::new(self.sqlstate))
+    }
+
+    fn severity(&self) -> Option<miette::Severity> {
+        match self.severity {
+            Severity::Error => Some(miette::Severity::Error),
+        }
+    }
+
+    /// PostgreSQL's HINT, the help of the Explanation and PostgreSQL's
+    /// DETAIL, one on each line.
+    fn help<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
+        let lines: Vec<&str> = self
+            .hint
+            .as_deref()
+            .into_iter()
+            .chain(self.explanation.help.iter().map(String::as_str))
+            .chain(self.detail.as_deref())
+            .collect();
+        (!lines.is_empty()).then(|| Box::new(lines.join("\n")) as Box<dyn fmt::Display>)
+    }
+
+    /// The labels of the Explanation, or the primary span with no text when
+    /// the Explanation has none.
+    fn labels(&self) -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>> {
+        if self.explanation.labels.is_empty() {
+            let span = self.span.clone()?;
+            return Some(Box::new(std::iter::once(
+                miette::LabeledSpan::new_primary_with_span(None, span),
+            )));
+        }
+        Some(Box::new(self.explanation.labeled_spans()))
+    }
+
+    fn related<'a>(&'a self) -> Option<Box<dyn Iterator<Item = &'a dyn miette::Diagnostic> + 'a>> {
+        let advice = self.explanation.notes_advice()?;
+        Some(Box::new(std::iter::once(advice)))
+    }
+}
 
 /// The outcome when Analysis meets something PostgreSQL would accept but this
 /// crate cannot yet analyse.
@@ -201,6 +247,53 @@ impl fmt::Display for AnalyzeError {
 }
 
 impl std::error::Error for AnalyzeError {}
+
+/// With the `miette` feature, a Rejection and a Diagnostic are the miette
+/// Diagnostics of their own. An Unsupported outcome is a plain error.
+#[cfg(feature = "miette")]
+impl miette::Diagnostic for AnalyzeError {
+    fn code<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
+        self.inner()?.code()
+    }
+
+    fn severity(&self) -> Option<miette::Severity> {
+        self.inner()?.severity()
+    }
+
+    fn help<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
+        self.inner()?.help()
+    }
+
+    /// The labels of a Rejection or a Diagnostic, or the span of an
+    /// Unsupported outcome with no text.
+    fn labels(&self) -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>> {
+        match self {
+            Self::Unsupported(unsupported) => {
+                let span = unsupported.span.clone()?;
+                Some(Box::new(std::iter::once(
+                    miette::LabeledSpan::new_primary_with_span(None, span),
+                )))
+            }
+            _ => self.inner()?.labels(),
+        }
+    }
+
+    fn related<'a>(&'a self) -> Option<Box<dyn Iterator<Item = &'a dyn miette::Diagnostic> + 'a>> {
+        self.inner()?.related()
+    }
+}
+
+#[cfg(feature = "miette")]
+impl AnalyzeError {
+    /// The miette Diagnostic of a Rejection or a Diagnostic.
+    fn inner(&self) -> Option<&dyn miette::Diagnostic> {
+        match self {
+            Self::Rejected(rejection) => Some(rejection.as_ref()),
+            Self::Diagnostic(diagnostic) => Some(diagnostic.as_ref()),
+            Self::Unsupported(_) => None,
+        }
+    }
+}
 
 impl From<Diagnostic> for AnalyzeError {
     fn from(d: Diagnostic) -> Self {

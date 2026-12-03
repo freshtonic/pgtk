@@ -26,6 +26,9 @@ criterion = "0.8.2"
 derive_more = "2.1.1"
 futures-util = "0.3"
 hmac = "0.13.0"
+# The `miette` feature of pgtk-sql and pgtk-analyze. The library needs only the protocol, so no
+# default features: an application that renders a report turns on `fancy`.
+miette = { version = "7.6.0", default-features = false }
 postgres = "0.19"
 postgres-protocol = "0.6.12"
 proc-macro2 = "1.0.107"

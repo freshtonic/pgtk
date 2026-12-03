@@ -11,6 +11,10 @@ categories = ["database", "development-tools"]
 readme = "README.md"
 publish = true
 
+# docs.rs builds the default version (pg19) with the miette Diagnostics.
+[package.metadata.docs.rs]
+features = ["miette"]
+
 [features]
 # Grammar Version (ADR 0005). Enable exactly one version feature; pgtk-sql stops
 # a build with zero or with two or more. A crate between a consumer and
@@ -48,20 +52,36 @@ since-pg16 = []
 since-pg17 = []
 since-pg18 = []
 since-pg19 = []
+# A Rejection and a Diagnostic implement `miette::Diagnostic`, so a terminal can render their
+# Explanation.
+miette = ["dep:miette", "pgtk-sql/miette"]
 
 [dependencies]
 pgtk-sql = { version = "0.3.0", path = "../pgtk-sql", default-features = false, features = ["spans"] }
 pgtk-catalog = { version = "0.1.2", path = "../pgtk-catalog" }
 recursa.workspace = true
 thiserror.workspace = true
+miette = { workspace = true, optional = true }
 
 [dev-dependencies]
+# `fancy-no-backtrace` renders in colour without the backtrace crates.
+miette = { workspace = true, features = ["fancy-no-backtrace"] }
 pgtk-catalog = { path = "../pgtk-catalog", features = ["fixture", "postgres"] }
 pgtk-psql = { path = "../pgtk-psql", default-features = false }
 pgtk-test-server = { path = "../pgtk-test-server" }
 postgres.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
+
+# Shows a Rejection and a Diagnostic in a terminal.
+[[example]]
+name = "report"
+required-features = ["miette"]
+
+[[test]]
+name = "miette"
+path = "tests/miette.rs"
+required-features = ["miette"]
 
 [lints.rust]
 missing_docs = "deny"

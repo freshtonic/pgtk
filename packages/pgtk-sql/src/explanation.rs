@@ -329,3 +329,60 @@ pub fn quoted_list(names: &[&str], conjunction: &str) -> String {
         [init @ .., last] => format!("{} {conjunction} {last}", init.join(", ")),
     }
 }
+
+/// The Explanation as [`miette`] data, with the `miette` feature.
+///
+/// The conversion adds no text: the terminal shows the labels, notes and
+/// help that the Explanation has, and nothing else.
+#[cfg(feature = "miette")]
+mod miette_support {
+    use std::fmt;
+
+    use super::Explanation;
+
+    impl Explanation {
+        /// The labels as miette labeled spans, in order. A primary label is
+        /// a primary span.
+        pub fn labeled_spans(&self) -> impl Iterator<Item = miette::LabeledSpan> + '_ {
+            self.labels.iter().map(|label| {
+                let text = (!label.text.is_empty()).then(|| label.text.clone());
+                if label.primary {
+                    miette::LabeledSpan::new_primary_with_span(text, label.span.clone())
+                } else {
+                    miette::LabeledSpan::new_with_span(text, label.span.clone())
+                }
+            })
+        }
+
+        /// The suggested changes, one on each line, when there are any: the
+        /// help of a miette Diagnostic.
+        pub fn help_lines(&self) -> Option<String> {
+            (!self.help.is_empty()).then(|| self.help.join("\n"))
+        }
+
+        /// The Explanation as a related miette Diagnostic, when it has notes:
+        /// an advice whose message is the notes, one on each line.
+        pub fn notes_advice(&self) -> Option<&dyn miette::Diagnostic> {
+            (!self.notes.is_empty()).then_some(self as &dyn miette::Diagnostic)
+        }
+    }
+
+    /// The notes, one on each line: the message of the Explanation as a
+    /// miette advice.
+    impl fmt::Display for Explanation {
+        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str(&self.notes.join("\n"))
+        }
+    }
+
+    impl std::error::Error for Explanation {}
+
+    /// An advice whose message is the notes. A Rejection or a Diagnostic
+    /// gives it as a related Diagnostic, through
+    /// [`Explanation::notes_advice`].
+    impl miette::Diagnostic for Explanation {
+        fn severity(&self) -> Option<miette::Severity> {
+            Some(miette::Severity::Advice)
+        }
+    }
+}
