@@ -30,6 +30,9 @@ fn describe_for(catalog: &Catalog, target: TargetVersion, sql: &str) -> String {
         Err(AnalyzeError::Diagnostic(d)) => {
             format!("ERROR {} {} @{:?}", d.sqlstate, d.message, d.position)
         }
+        Err(AnalyzeError::Rejected(r)) => {
+            format!("ERROR {} {} @{:?}", r.sqlstate(), r.message(), r.position())
+        }
         Err(AnalyzeError::Unsupported(u)) => format!("UNSUPPORTED {}", u.what),
     }
 }

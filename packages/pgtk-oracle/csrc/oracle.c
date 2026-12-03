@@ -10,6 +10,9 @@
 
 /* Defined in pgo_elog_stub.c: most-recent error message, or NULL. */
 extern const char *pgo_last_error_message(void);
+/* Defined in pgo_elog_stub.c: SQLSTATE and cursor position of that error. */
+extern void pgo_last_error_sqlstate(char *out);
+extern int pgo_last_error_cursorpos(void);
 
 static void ensure_init(void) {
     static int inited = 0;
@@ -27,6 +30,11 @@ int pgo_raw_parse_check(const char *sql, char **errmsg) {
     int rc;
     sigjmp_buf jmp;
     sigjmp_buf *saved = PG_exception_stack;
+    /* An error unwinds past the code that pops its error context callback,
+     * as PG_CATCH does in the backend, so start and end with an empty stack:
+     * errfinish must never call the callback of an earlier parse. */
+    ErrorContextCallback *saved_context = error_context_stack;
+    error_context_stack = NULL;
     PG_exception_stack = &jmp;
     if (sigsetjmp(jmp, 1) == 0) {
         raw_parser(sql, RAW_PARSE_DEFAULT);
@@ -37,9 +45,23 @@ int pgo_raw_parse_check(const char *sql, char **errmsg) {
         if (errmsg && m) *errmsg = strdup(m);
     }
     PG_exception_stack = saved;
+    error_context_stack = saved_context;
 
     MemoryContextSwitchTo(old);
     MemoryContextDelete(ctx);
+    return rc;
+}
+
+/* As pgo_raw_parse_check, and on an error also the five-character SQLSTATE
+ * (into `sqlstate`, 6 bytes) and the 1-based character cursor position (0
+ * when the error reports none). */
+int pgo_raw_parse_report(const char *sql, char **errmsg, char *sqlstate,
+                         int *cursorpos) {
+    int rc = pgo_raw_parse_check(sql, errmsg);
+    if (rc != 0) {
+        pgo_last_error_sqlstate(sqlstate);
+        *cursorpos = pgo_last_error_cursorpos();
+    }
     return rc;
 }
 
@@ -66,6 +88,8 @@ int pgo_raw_parse_equal(const char *a, const char *b) {
     int rc;
     sigjmp_buf jmp;
     sigjmp_buf *saved = PG_exception_stack;
+    ErrorContextCallback *saved_context = error_context_stack;
+    error_context_stack = NULL;
     PG_exception_stack = &jmp;
     if (sigsetjmp(jmp, 1) == 0) {
         List *ta = raw_parser(a, RAW_PARSE_DEFAULT);
@@ -78,6 +102,7 @@ int pgo_raw_parse_equal(const char *a, const char *b) {
         rc = -1;
     }
     PG_exception_stack = saved;
+    error_context_stack = saved_context;
     MemoryContextSwitchTo(old);
     MemoryContextDelete(ctx);
 
@@ -97,6 +122,8 @@ char *pgo_node_to_string(const char *sql) {
     char *out = NULL;
     sigjmp_buf jmp;
     sigjmp_buf *saved = PG_exception_stack;
+    ErrorContextCallback *saved_context = error_context_stack;
+    error_context_stack = NULL;
     PG_exception_stack = &jmp;
     if (sigsetjmp(jmp, 1) == 0) {
         List *t = raw_parser(sql, RAW_PARSE_DEFAULT);
@@ -104,6 +131,7 @@ char *pgo_node_to_string(const char *sql) {
         out = strdup(s);
     }
     PG_exception_stack = saved;
+    error_context_stack = saved_context;
     MemoryContextSwitchTo(old);
     MemoryContextDelete(ctx);
     return out;

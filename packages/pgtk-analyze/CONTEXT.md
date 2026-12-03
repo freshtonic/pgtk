@@ -17,6 +17,10 @@ _Avoid_: Query (that is PostgreSQL's name for the analysed form), AST, parse tre
 **Utility Statement**:
 A Statement that PostgreSQL's `parse_analyze` does not transform, such as DDL. Analysis leaves it unanalysed, a query embedded in it included, as PostgreSQL leaves it at Parse time: the query inside CREATE VIEW, CREATE RULE, PREPARE, COPY or CREATE TABLE AS EXECUTE is analysed only when the Statement runs, so Analysis reports no Diagnostic for it and an empty Result Descriptor. EXPLAIN, DECLARE and CREATE TABLE AS with a query are not Utility Statements in this sense: `parse_analyze` transforms their query.
 
+**Utility Check**:
+A pass beside Analysis that looks up the object names of a Utility Statement in the Catalog, before the Statement runs, and reports the Diagnostic PostgreSQL raises for a name that does not exist or names an object of the wrong kind. PostgreSQL raises it only when the Statement runs, mostly with no cursor position; the Utility Check gives the same SQLSTATE and message, no position, and the span of the name. It reports an error only when it is sure PostgreSQL raises that error first, and otherwise says nothing. It assumes the role may run the Statement, because privileges are not in the Catalog. It is not Analysis: `parse_analyze` does not do it, and Analysis still reports no Diagnostic for a Utility Statement.
+_Avoid_: Utility analysis, DDL analysis, validation, lint
+
 **Rewrite**:
 The part of PostgreSQL's rewriter that runs before a Describe answers, which Analysis reproduces: a data-modifying Statement on a view is checked as the rewriter checks it and its target becomes the base relation, a rule refuses RETURNING or ON CONFLICT as the rewriter does, and generated and identity columns refuse the values the rewriter refuses. Analysis does not reproduce a rule's actions.
 _Avoid_: Query rewriting (the whole of PostgreSQL's rewriter), view expansion

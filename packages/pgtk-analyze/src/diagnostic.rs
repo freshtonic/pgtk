@@ -134,6 +134,9 @@ impl std::error::Error for Unsupported {}
 /// Why an Analysis did not produce a result.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AnalyzeError {
+    /// PostgreSQL's parser would reject the text, and `pgtk-sql` rejects
+    /// it: the PostgreSQL part of the `pgtk-sql` Rejection, with no change.
+    Rejected(Box<pgtk_sql::PostgresError>),
     /// PostgreSQL would reject the Statement with this Diagnostic.
     Diagnostic(Box<Diagnostic>),
     /// This crate cannot analyse the Statement yet.
@@ -143,6 +146,7 @@ pub enum AnalyzeError {
 impl fmt::Display for AnalyzeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Rejected(r) => r.fmt(f),
             Self::Diagnostic(d) => d.fmt(f),
             Self::Unsupported(u) => u.fmt(f),
         }
@@ -154,6 +158,12 @@ impl std::error::Error for AnalyzeError {}
 impl From<Diagnostic> for AnalyzeError {
     fn from(d: Diagnostic) -> Self {
         Self::Diagnostic(Box::new(d))
+    }
+}
+
+impl From<pgtk_sql::PostgresError> for AnalyzeError {
+    fn from(r: pgtk_sql::PostgresError) -> Self {
+        Self::Rejected(Box::new(r))
     }
 }
 

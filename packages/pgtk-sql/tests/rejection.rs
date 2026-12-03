@@ -1,0 +1,180 @@
+//! The PostgreSQL part of a Rejection agrees with the raw parser of the
+//! target version: the same SQLSTATE, message and cursor position (issue
+//! #76).
+//!
+//! `differential.rs` checks the rejections of the frozen corpus, and
+//! `arbitrary_roundtrip.rs` the declared rejections of the sampled
+//! statements. This suite checks the forms that neither meets: each lexical
+//! error of `scan.l`, the Unicode escapes, the end of input, and the
+//! statement parse that `pgtk-analyze` uses.
+
+#![cfg(feature = "spans")]
+
+use pgtk_sql::document::{SqlParseError, parse_sql};
+
+/// The PostgreSQL part of the strict document parse of `source`.
+fn ours(source: &str) -> (String, String, Option<u32>) {
+    let Err(SqlParseError::Rejected(rejection)) = parse_sql(source) else {
+        panic!("pgtk-sql must reject {source:?}");
+    };
+    let postgres = rejection.postgres();
+    (
+        postgres.sqlstate().to_owned(),
+        postgres.message().to_owned(),
+        postgres.position(),
+    )
+}
+
+fn theirs(source: &str) -> (String, String, Option<u32>) {
+    let report = pgtk_oracle::parse_report(source)
+        .unwrap_or_else(|| panic!("PostgreSQL must reject {source:?}"));
+    (report.sqlstate, report.message, report.position)
+}
+
+fn assert_agrees(sources: &[&str]) {
+    let failures = sources
+        .iter()
+        .filter_map(|source| {
+            let (ours, theirs) = (ours(source), theirs(source));
+            (ours != theirs)
+                .then(|| format!("{source:?}\n  pgtk-sql:   {ours:?}\n  PostgreSQL: {theirs:?}"))
+        })
+        .collect::<Vec<_>>();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn syntax_errors() {
+    assert_agrees(&[
+        "SELECT a, FROM t",
+        "SELECT (",
+        "SELECT (   ",
+        "SELECT ( -- a comment",
+        "SELECT 1 +;",
+        "SELECT 1; SELECT FROM WHERE;",
+        "SELECT 1 SELECT 2",
+        "SELECT ü FROM",
+        "SELECT 'é' FROM FROM",
+        "SELECT 'a' 'b'",
+        "SELECT x NULLS FIRST",
+        "SELECT a FROM t WITH ORDINALITY",
+        "SELECT \\",
+        "SELECT U&'x' UESCAPE 1",
+        "SELECT U&'x' UESCAPE",
+    ]);
+}
+
+#[test]
+fn lexical_errors() {
+    assert_agrees(&[
+        "SELECT 'abc",
+        "SELECT /* abc",
+        "SELECT /* a /* b */",
+        "SELECT \"\"",
+        "SELECT \"abc",
+        "SELECT $$abc",
+        "SELECT $tag$abc$ta",
+        "SELECT B'01",
+        "SELECT x'0",
+        "SELECT E'abc",
+        "SELECT n'abc",
+        "SELECT U&'abc",
+        "SELECT U&\"\"",
+        "SELECT u&\"abc",
+        "SELECT 'a'\n'b",
+        "SELECT 'a' -- c\n  'b",
+    ]);
+}
+
+// Added in 15: trailing junk after a number or a parameter is a lexical
+// error (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 15,
+// "Lexical and literal syntax"; commit 2549f0661).
+#[cfg(feature = "since-pg15")]
+#[test]
+fn trailing_junk() {
+    assert_agrees(&[
+        "SELECT 123abc",
+        "SELECT 1.5abc",
+        "SELECT 1e",
+        "SELECT 1e+",
+        "SELECT 1e5x",
+        "SELECT $1abc",
+    ]);
+}
+
+// Added in 16: non-decimal integers and `_` separators
+// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 16,
+// "Lexical and literal syntax"; commits 6fcda9aba, faff8f8e4).
+#[cfg(feature = "since-pg16")]
+#[test]
+fn non_decimal_integers() {
+    assert_agrees(&[
+        "SELECT 0x",
+        "SELECT 0o",
+        "SELECT 0b_",
+        "SELECT 0x1g",
+        "SELECT $0_1",
+    ]);
+}
+
+// Added in 18: "parameter number too large"
+// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 18, item
+// 13; commit d35cd061998).
+#[cfg(feature = "since-pg18")]
+#[test]
+fn parameter_number_too_large() {
+    assert_agrees(&["SELECT $99999999999"]);
+}
+
+#[test]
+fn unicode_escapes() {
+    assert_agrees(&[
+        "SELECT U&'\\d800'",
+        "SELECT U&'wrong: \\061'",
+        "SELECT U&'wrong: \\+2FFFFF'",
+        "SELECT U&'wrong: \\db99xy'",
+        "SELECT U&'it''s \\db99'",
+        "SELECT U&'d!d800' UESCAPE '!'",
+        "SELECT U&'wrong: +0061' UESCAPE '+'",
+        "SELECT U&\"\\d800\"",
+        "SELECT E'\\ud800'",
+        "SELECT E'wrong: \\u061'",
+        "SELECT E'wrong: \\udb99\\u0061'",
+        "SELECT E'wrong: \\U002FFFFF'",
+        "SELECT E'\\udc00'",
+    ]);
+}
+
+#[test]
+fn declared_rejections() {
+    assert_agrees(&[
+        "SELECT 1::float(0)",
+        "SELECT 1::float(60)",
+        "CREATE TRIGGER t BEFORE INSERT OR INSERT ON x FOR EACH ROW EXECUTE FUNCTION f()",
+        "CREATE TRIGGER t BEFORE UPDATE OR DELETE OR UPDATE ON x FOR EACH ROW EXECUTE FUNCTION f()",
+        "CREATE TRIGGER t BEFORE DELETE OR UPDATE OF a OR DELETE ON x FOR EACH ROW EXECUTE FUNCTION f()",
+        "SELECT * FROM t FETCH FIRST 1 ROW WITH TIES",
+        "CREATE TABLE p (a int) PARTITION BY MAGIC (a)",
+    ]);
+}
+
+/// The statement parse that `pgtk-analyze` uses gives the same PostgreSQL
+/// part as the document parse.
+#[test]
+fn statement_parse() {
+    for source in ["SELECT a, FROM t", "SELECT (", "SELECT 1::float(0)"] {
+        let lexed = pgtk_sql::lex(source);
+        let error =
+            pgtk_sql::ast::Statement::parse(&mut lexed.input()).expect_err("PostgreSQL rejects it");
+        let postgres = pgtk_sql::rejection::postgres_error(source, &error);
+        assert_eq!(
+            (
+                postgres.sqlstate().to_owned(),
+                postgres.message().to_owned(),
+                postgres.position()
+            ),
+            theirs(source),
+            "{source:?}"
+        );
+    }
+}

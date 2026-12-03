@@ -13,7 +13,7 @@
 //! (`#[validate(...)]`, `crate::ast::validation`), because the sampler cannot
 //! run the check. The test skips such a statement when pgtk-sql refuses its
 //! rendering with a declared rejection and PostgreSQL refuses it with the same
-//! message: both parsers agree.
+//! SQLSTATE, message and cursor position: both parsers agree.
 //!
 //! The test reports the yield: the attempts, the statements that it checked
 //! and the count of each skip reason. A yield below `MIN_YIELD_PER_MILLE`
@@ -214,15 +214,24 @@ fn tokens(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Reports whether PostgreSQL refuses `rendered` with the message of the
-/// declared rejection that refused it in pgtk-sql.
+/// Reports whether PostgreSQL refuses `rendered` with the SQLSTATE, message
+/// and cursor position of the declared rejection that refused it in
+/// pgtk-sql.
 fn agreed_rejection(rendered: &str, error: &recursa::ParseError) -> bool {
     let Some(note) = error.rejection() else {
         return false;
     };
     #[cfg(feature = "postgres-oracle")]
     {
-        pgtk_oracle::parse_error(rendered).as_deref() == Some(note.message())
+        // The PostgreSQL part of the Rejection must be PostgreSQL's own
+        // error, with its SQLSTATE and cursor position (issue #76).
+        let ours = pgtk_sql::rejection::postgres_error(rendered, error);
+        let _ = note;
+        pgtk_oracle::parse_report(rendered).is_some_and(|theirs| {
+            theirs.sqlstate == ours.sqlstate()
+                && theirs.message == ours.message()
+                && theirs.position == ours.position()
+        })
     }
     #[cfg(not(feature = "postgres-oracle"))]
     {
@@ -242,6 +251,15 @@ fn check(rendered: &str) -> Result<bool, (FailureKind, String)> {
     let parsed = match Statement::parse(&mut input) {
         Ok(parsed) => parsed,
         Err(error) if agreed_rejection(rendered, &error) => return Ok(false),
+        #[cfg(feature = "postgres-oracle")]
+        Err(error) if error.rejection().is_some() => {
+            let ours = pgtk_sql::rejection::postgres_error(rendered, &error);
+            let theirs = pgtk_oracle::parse_report(rendered);
+            return Err((
+                Parse,
+                format!("rejection {ours} disagrees with PostgreSQL {theirs:?}"),
+            ));
+        }
         Err(error) => {
             let range = error.span().range();
             let before = context(rendered, range.start, 40);

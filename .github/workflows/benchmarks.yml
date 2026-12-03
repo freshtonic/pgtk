@@ -1,0 +1,119 @@
+name: Benchmarks
+
+# The parser benchmark (packages/pgtk-sql-bench, issue #69): pgtk-sql, its flat AST, PostgreSQL,
+# pg_query and sqlparser on the whole regression corpus. It runs on each pgtk-sql release and by
+# hand, and publishes the report to GitHub Pages, on the gh-pages branch:
+#
+#   /benchmarks/latest/            the report of the latest pgtk-sql release
+#   /benchmarks/<tag>/             the report of each release, such as pgtk-sql-v0.4.0
+#   /benchmarks/runs/<time>-<sha>/ each run by hand
+#   /benchmarks/index.json         every published run, with the path of its data.json
+#
+# The branch is one site for the whole project (the WASM playground of #43 can live beside
+# /benchmarks/). Settings > Pages must deploy from the gh-pages branch, root folder.
+#
+# A release made by release-plz (release-plz.yml) uses RELEASE_PLZ_TOKEN, so its `release`
+# event starts this workflow. release-plz makes one release per crate; only pgtk-sql's runs this.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Where to publish the report
+        required: true
+        default: run
+        type: choice
+        options:
+          - run      # /benchmarks/runs/<time>-<sha>/ only
+          - latest   # also /benchmarks/latest/
+          - none     # an artifact of the run only
+      rounds:
+        description: Timed rounds
+        required: true
+        default: "31"
+
+permissions:
+  contents: write
+
+# One publication at a time, so two runs do not race on the gh-pages branch.
+concurrency:
+  group: benchmarks
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    name: Parser benchmark
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'pgtk-sql-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      CARGO_INCREMENTAL: "0"
+      PGTK_BENCH_ROUNDS: ${{ inputs.rounds || '31' }}
+      PGTK_BENCH_RELEASE: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+    steps:
+      # The frozen corpus and the pinned PostgreSQL commits come from the vendor/postgres object
+      # store, so the submodule needs its full history.
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.sha }}
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      # bison, flex and libxml2 for the PostgreSQL build of pgtk-oracle; libclang for the bindgen
+      # of pg_query.
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev libclang-dev
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      # The same cache as the CI cargo job: build-pg.sh builds each pinned release once.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
+      - run: packages/pgtk-sql-bench/scripts/run --out "$RUNNER_TEMP/report"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: ${{ runner.temp }}/report
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: bench
+    if: github.event_name == 'release' || inputs.publish != 'none'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: benchmark-report
+          path: ${{ runner.temp }}/report
+      - name: Check out gh-pages, or start it
+        run: |
+          git fetch origin gh-pages:gh-pages || true
+          if git rev-parse --verify --quiet gh-pages >/dev/null; then
+            git worktree add "$RUNNER_TEMP/site" gh-pages
+          else
+            git worktree add --detach "$RUNNER_TEMP/site"
+            git -C "$RUNNER_TEMP/site" checkout --orphan gh-pages
+            git -C "$RUNNER_TEMP/site" rm -rf --quiet .
+            touch "$RUNNER_TEMP/site/.nojekyll"
+          fi
+      - name: Add the report
+        env:
+          TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+          LATEST: ${{ github.event_name == 'release' || inputs.publish == 'latest' }}
+        run: >-
+          python3 packages/pgtk-sql-bench/site/publish.py
+          --report "$RUNNER_TEMP/report"
+          --site "$RUNNER_TEMP/site"
+          --tag "$TAG"
+          --latest "$LATEST"
+      - name: Push gh-pages
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit --quiet -m "benchmarks: publish ${GITHUB_SHA::8} (run $GITHUB_RUN_ID)"
+          git push origin gh-pages

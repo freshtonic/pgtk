@@ -4,6 +4,12 @@ use std::sync::Mutex;
 
 extern "C" {
     fn pgo_raw_parse_check(sql: *const c_char, errmsg: *mut *mut c_char) -> c_int;
+    fn pgo_raw_parse_report(
+        sql: *const c_char,
+        errmsg: *mut *mut c_char,
+        sqlstate: *mut c_char,
+        cursorpos: *mut c_int,
+    ) -> c_int;
     fn pgo_raw_parse_equal(a: *const c_char, b: *const c_char) -> c_int;
     fn pgo_node_to_string(sql: *const c_char) -> *mut c_char;
     fn pgo_free(p: *mut c_void);
@@ -45,6 +51,57 @@ pub fn parse_error(sql: &str) -> Option<String> {
             .into_owned();
         pgo_free(errmsg as *mut c_void);
         Some(s)
+    }
+}
+
+/// The error of the raw parser of the pinned PostgreSQL release: what a
+/// server reports when it refuses a query string at parse time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParseReport {
+    /// The five-character SQLSTATE, for example `42601`.
+    pub sqlstate: String,
+    /// The primary message, for example `syntax error at or near "("`.
+    pub message: String,
+    /// The cursor position: the 1-based character index into the query
+    /// string, when the error reports one.
+    pub position: Option<u32>,
+}
+
+/// The SQLSTATE, message and cursor position of the raw parser of the pinned
+/// PostgreSQL release. `None` if the parser accepts `sql`.
+pub fn parse_report(sql: &str) -> Option<ParseReport> {
+    let c = CString::new(sql).expect("NUL in SQL");
+    let _guard = LOCK.lock().unwrap();
+    unsafe {
+        let mut errmsg: *mut c_char = std::ptr::null_mut();
+        let mut sqlstate = [0 as c_char; 6];
+        let mut cursorpos: c_int = 0;
+        if pgo_raw_parse_report(
+            c.as_ptr(),
+            &mut errmsg,
+            sqlstate.as_mut_ptr(),
+            &mut cursorpos,
+        ) == 0
+        {
+            return None;
+        }
+        let message = if errmsg.is_null() {
+            String::new()
+        } else {
+            let s = std::ffi::CStr::from_ptr(errmsg)
+                .to_string_lossy()
+                .into_owned();
+            pgo_free(errmsg as *mut c_void);
+            s
+        };
+        let sqlstate = std::ffi::CStr::from_ptr(sqlstate.as_ptr())
+            .to_string_lossy()
+            .into_owned();
+        Some(ParseReport {
+            sqlstate,
+            message,
+            position: u32::try_from(cursorpos).ok().filter(|&p| p > 0),
+        })
     }
 }
 
@@ -101,6 +158,28 @@ mod tests {
     fn parse_check_outcomes() {
         assert!(parse_ok("SELECT 1"));
         assert!(!parse_ok("SELECT FROM FROM"));
+    }
+
+    #[test]
+    fn parse_report_outcomes() {
+        assert_eq!(parse_report("SELECT 1"), None);
+        assert_eq!(
+            parse_report("SELECT a, FROM t"),
+            Some(ParseReport {
+                sqlstate: "42601".to_owned(),
+                message: "syntax error at or near \"FROM\"".to_owned(),
+                position: Some(11),
+            })
+        );
+        assert_eq!(
+            parse_report("SELECT (").map(|r| (r.message, r.position)),
+            Some(("syntax error at end of input".to_owned(), Some(9)))
+        );
+        // A gram.y ereport carries its own SQLSTATE.
+        assert_eq!(
+            parse_report("SELECT 1::float(0)").map(|r| r.sqlstate),
+            Some("22023".to_owned())
+        );
     }
 
     #[test]

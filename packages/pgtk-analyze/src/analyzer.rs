@@ -23,6 +23,7 @@ use pgtk_sql::ast::dml::values::{FlatSelectClause, FlatSetQuantifier};
 use pgtk_sql::ast::session::set_reset::{FlatShowStmt, FlatShowTarget};
 
 mod collate;
+mod utility_check;
 use crate::analysis::{CollContext, Strength};
 use collate::SublinkInfo;
 use pgtk_catalog::Collation;
@@ -363,10 +364,11 @@ impl<'c> Analyzer<'c> {
         }
     }
 
-    /// Lex, parse and analyse one statement's text. A statement `pgtk-sql`
-    /// rejects is Unsupported here, because this crate does not reproduce
-    /// PostgreSQL's syntax errors. A construct newer than the Target Version
-    /// is the Diagnostic that version's parser gives.
+    /// Lex, parse and analyse one statement's text. A text that `pgtk-sql`
+    /// rejects is [`AnalyzeError::Rejected`], with the SQLSTATE, message and
+    /// cursor position that PostgreSQL's parser reports. A construct newer
+    /// than the Target Version is the Diagnostic that version's parser
+    /// gives.
     ///
     /// ```
     /// use pgtk_analyze::{AnalyzeError, Analyzer, GRAMMAR_VERSION, Session, Settings};
@@ -396,6 +398,16 @@ impl<'c> Analyzer<'c> {
     /// assert_eq!(error.sqlstate, "42703");
     /// assert_eq!(error.message, r#"column "relnmae" does not exist"#);
     /// assert_eq!(error.position, Some(8));
+    ///
+    /// // A text that PostgreSQL's parser rejects is a Rejection.
+    /// let Err(AnalyzeError::Rejected(rejection)) =
+    ///     analyzer.analyze_sql("SELECT a, FROM t", &[], &session)
+    /// else {
+    ///     panic!("PostgreSQL rejects it");
+    /// };
+    /// assert_eq!(rejection.sqlstate(), "42601");
+    /// assert_eq!(rejection.message(), r#"syntax error at or near "FROM""#);
+    /// assert_eq!(rejection.position(), Some(11));
     /// ```
     pub fn analyze_sql(
         &self,
@@ -406,6 +418,63 @@ impl<'c> Analyzer<'c> {
         self.parsed(sql, |statement| {
             self.analyze(sql, statement, declared_params, session)
         })
+    }
+
+    /// The Utility Check of one parsed Statement: the error that PostgreSQL
+    /// raises when the Statement runs because an object it names does not
+    /// exist or is of the wrong kind, with the span of the name. `source` is
+    /// the text the Statement was parsed from.
+    ///
+    /// Analysis leaves a Utility Statement unanalysed, as `parse_analyze`
+    /// does, so it reports no Diagnostic for `ALTER DOMAIN token DROP
+    /// DEFAULT` when `token` does not exist. PostgreSQL raises that error
+    /// when the Statement runs, and with no cursor position. The Utility
+    /// Check finds it before then: the SQLSTATE and the message are
+    /// PostgreSQL's, the `position` is `None` as PostgreSQL's is, and the
+    /// `span` is the name's.
+    ///
+    /// It checks ALTER DOMAIN, DROP DOMAIN and DROP TYPE, and the column
+    /// that a single DROP COLUMN, ALTER COLUMN or RENAME COLUMN of an ALTER
+    /// TABLE names. It answers `None` for every other Statement, and
+    /// whenever it cannot be sure that the error it would report is the
+    /// first one PostgreSQL raises. It assumes that the role may run the
+    /// Statement: privileges are not in the Catalog.
+    pub fn check_utility(&self, source: &str, statement: &Statement<'_>) -> Option<Diagnostic> {
+        let walker = self.walker(source, statement, &crate::session::EMPTY_SESSION);
+        match walker.utility_check() {
+            Err(AnalyzeError::Diagnostic(d)) => Some(*d),
+            Ok(()) | Err(AnalyzeError::Rejected(_) | AnalyzeError::Unsupported(_)) => None,
+        }
+    }
+
+    /// Lex, parse and run the Utility Check on one statement's text, as
+    /// [`Self::check_utility`] does. `None` also for a text that does not
+    /// parse, or that the Target Version cannot parse: Analysis reports
+    /// those.
+    ///
+    /// ```
+    /// use pgtk_analyze::{Analyzer, GRAMMAR_VERSION, Session, Settings};
+    ///
+    /// let catalog = pgtk_catalog::fixture::pg17();
+    /// let settings = Settings::new(&catalog, GRAMMAR_VERSION, ["public"]).unwrap();
+    /// let analyzer = Analyzer::new(&catalog, settings);
+    ///
+    /// let sql = "ALTER DOMAIN token DROP DEFAULT";
+    /// // Analysis leaves a Utility Statement unanalysed.
+    /// let analysis = analyzer.analyze_sql(sql, &[], &Session::new()).unwrap();
+    /// assert!(analysis.utility);
+    ///
+    /// // The Utility Check finds the error PostgreSQL raises when it runs.
+    /// let error = analyzer.check_utility_sql(sql).expect("token does not exist");
+    /// assert_eq!(error.sqlstate, "42704");
+    /// assert_eq!(error.message, r#"type "token" does not exist"#);
+    /// assert_eq!(error.position, None); // PostgreSQL gives none
+    /// assert_eq!(error.span, Some(13..18)); // `token`
+    /// ```
+    pub fn check_utility_sql(&self, sql: &str) -> Option<Diagnostic> {
+        self.parsed(sql, |statement| Ok(self.check_utility(sql, statement)))
+            .ok()
+            .flatten()
     }
 
     /// The Result Descriptor of the query of a PREPARE, from the text of
@@ -473,7 +542,7 @@ impl<'c> Analyzer<'c> {
     fn parsed<T>(&self, sql: &str, f: impl FnOnce(&Statement<'_>) -> Result<T>) -> Result<T> {
         let lexed = pgtk_sql::lex(sql);
         if lexed.errors().next().is_some() {
-            return Err(unsupported("statement does not lex", None));
+            return Err(rejected(sql, "statement does not lex"));
         }
         // A trailing semicolon is the document's terminator, not part of
         // the statement.
@@ -501,12 +570,26 @@ impl<'c> Analyzer<'c> {
         }
         let mut input = lexed.input();
         let Ok(statement) = pgtk_sql::ast::Statement::parse_flat(&mut input) else {
-            return Err(unsupported("statement does not parse", None));
+            return Err(rejected(sql, "statement does not parse"));
         };
         if !input.is_eof() {
-            return Err(unsupported("statement does not parse", None));
+            return Err(rejected(sql, "statement does not parse"));
         }
         f(&statement)
+    }
+}
+
+/// The Rejection of a text that the statement parse refuses: the PostgreSQL
+/// part of the `pgtk-sql` Rejection of the text, with no change.
+///
+/// The strict document parse of `pgtk-sql` parses the text as PostgreSQL
+/// parses a query string. When it accepts the text, the text holds more than
+/// one statement, which Analysis does not take: that is Unsupported, with
+/// `what`.
+fn rejected(sql: &str, what: &str) -> AnalyzeError {
+    match pgtk_sql::document::parse_sql(sql) {
+        Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection.postgres().into(),
+        Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
     }
 }
 

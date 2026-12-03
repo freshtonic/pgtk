@@ -32,12 +32,14 @@
 
 use std::fmt;
 
+use recursa::explorer::ParseDiagnosticKind;
 use recursa::framing::ArenaCompleteFrame;
-use recursa::{ArenaParsed, Span};
+use recursa::{ArenaParsed, RejectionNote, Span};
 
 use crate::TokenKind;
 use crate::ast::Statement;
 use crate::ast::file::SqlDocumentItem;
+use crate::rejection::{self, PostgresError};
 use crate::{CompletePart, FrameDiagnostic, FrameError, FrameFailure, FrameRejection};
 
 type SqlDocumentItemFamily =
@@ -214,6 +216,84 @@ impl std::error::Error for SqlParseError<'_> {}
 /// statement, or authored document.
 #[derive(derive_more::Deref)]
 pub struct SqlRejection<'input>(FrameRejection<'input>);
+
+impl SqlRejection<'_> {
+    /// Returns the PostgreSQL part of the rejection: the SQLSTATE, message
+    /// and cursor position that the raw parser of the target version
+    /// reports for the complete source.
+    ///
+    /// The cursor position counts characters from the start of the complete
+    /// source, as PostgreSQL counts them in the query string that it
+    /// parses. In a [`RecoveredRejection`] of a statement after the first
+    /// rejection, PostgreSQL itself stops at the first rejection, so the
+    /// part is the error that PostgreSQL reports when the rejected statement
+    /// is the first that it refuses.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pgtk_sql::document::{SqlParseError, parse_sql};
+    ///
+    /// let Err(SqlParseError::Rejected(rejection)) = parse_sql("SELECT a, FROM t") else {
+    ///     panic!("PostgreSQL rejects it");
+    /// };
+    /// let postgres = rejection.postgres();
+    /// assert_eq!(postgres.sqlstate(), "42601");
+    /// assert_eq!(postgres.message(), r#"syntax error at or near "FROM""#);
+    /// assert_eq!(postgres.position(), Some(11));
+    /// ```
+    pub fn postgres(&self) -> PostgresError {
+        let source = self.0.source();
+        let Some(diagnostic) = self.0.diagnostics().first() else {
+            // A framing cause with no diagnostic: the statement parsed and
+            // the next token does not continue it.
+            let span = self.0.span();
+            let start = span.start() as usize;
+            let token = source.get(span.range()).filter(|text| !text.is_empty());
+            return PostgresError::syntax(source, start, token);
+        };
+        let span = diagnostic.span();
+        let start = span.start() as usize;
+        match diagnostic.kind() {
+            ParseDiagnosticKind::UnexpectedEof => PostgresError::syntax(source, start, None),
+            ParseDiagnosticKind::LexicalError => rejection::lexical(source, start),
+            ParseDiagnosticKind::DeclaredRejection => {
+                let note = declared_note(source, self.0.island());
+                rejection::declared_error(
+                    source,
+                    note.and_then(RejectionNote::code)
+                        .unwrap_or(rejection::SYNTAX_ERROR),
+                    diagnostic.message(),
+                    Some(span.range()),
+                )
+            }
+            ParseDiagnosticKind::UnexpectedToken
+            | ParseDiagnosticKind::TrailingInput
+            | ParseDiagnosticKind::InvalidTokenSpan
+            | ParseDiagnosticKind::GrammarMismatch => {
+                PostgresError::syntax(source, start, Some(diagnostic.text()))
+            }
+        }
+    }
+}
+
+/// The declared rejection rule that refuses the statement at `island`.
+///
+/// A document diagnostic keeps the message of the rule but not its code, so
+/// this parses the statement again to find the rule.
+fn declared_note(source: &str, island: Span) -> Option<&'static RejectionNote> {
+    let lexed = crate::lex(source);
+    let mut statement = crate::LexBuilder::new(source);
+    for token in lexed.tokens() {
+        let span = token.span();
+        if span.start() >= island.start() && span.end() <= island.end() {
+            statement.append(token.kind(), span).ok()?;
+        }
+    }
+    let statement = statement.finish();
+    let error = Statement::parse(&mut statement.input()).err()?;
+    error.rejection()
+}
 
 // --- Recovering parse --------------------------------------------------------
 
