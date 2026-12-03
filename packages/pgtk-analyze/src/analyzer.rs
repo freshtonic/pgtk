@@ -533,7 +533,18 @@ impl<'c> Analyzer<'c> {
         if let Some(hint) = found.hint() {
             d = d.hint(hint);
         }
-        let mut d = d.at(at);
+        let needs = found.version().major();
+        let mut explanation = crate::Explanation::default().with_note(format!(
+            "the target version is PostgreSQL {}, and this needs PostgreSQL {needs} or later",
+            target.major()
+        ));
+        if let Some(span) = found.span() {
+            explanation.labels.push(crate::Label::primary(
+                span.range(),
+                format!("needs PostgreSQL {needs}"),
+            ));
+        }
+        let mut d = d.at(at).explained(explanation);
         d.resolve(sql);
         Some(d)
     }
@@ -2625,7 +2636,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             Err(AnalyzeError::Diagnostic(mut d)) => {
                 d.location = None;
                 d.span = None;
-                d.labels.clear();
+                d.explanation = crate::Explanation::default();
                 return Err(AnalyzeError::Diagnostic(d));
             }
             Err(other) => return Err(other),
@@ -5247,7 +5258,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                                 {
                                     return Err(self
                                         .relations
-                                        .error_missing_column(None, &name, infer_location)
+                                        .error_missing_column(
+                                            scope,
+                                            &self.outer,
+                                            &name,
+                                            infer_location,
+                                        )
                                         .into());
                                 }
                                 infer_location
@@ -10329,10 +10345,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let types = self.types();
         let message = if let Some((levelsup, item)) = &item {
             let level = self.scope_at(scope, *levelsup);
-            format!(
-                "column {}.{name} does not exist",
-                self.relations.item_name(level, item)
-            )
+            let table = self.relations.item_name(level, item);
+            return Err(
+                Diagnostic::new("42703", format!("column {table}.{name} does not exist"))
+                    .at(location)
+                    .label_name_at(location, format!("`{table}` has no column of this name"))
+                    .explained(
+                        self.relations
+                            .missing_item_column_explanation(level, item, name),
+                    )
+                    .into(),
+            );
         } else if types.is_complex(base.ty) {
             return Err(Diagnostic::new(
                 "42703",
@@ -15026,7 +15049,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         let Some((levelsup, item)) = item else {
                             return Err(self
                                 .relations
-                                .error_missing_column(None, colname, location)
+                                .error_missing_column(scope, &self.outer, colname, location)
                                 .into());
                         };
                         return self.whole_row(scope, levelsup, &item, Some(handle), location);

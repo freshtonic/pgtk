@@ -14,18 +14,11 @@ pub enum Severity {
     Error,
 }
 
-/// A secondary span with a note, for rendering. PostgreSQL has no equivalent,
-/// so labels are never compared with an Oracle.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Label {
-    /// Byte range in the statement text.
-    pub span: Range<usize>,
-    /// What to say about it.
-    pub text: String,
-}
+pub use pgtk_sql::explanation::{Explanation, Label};
 
 /// The error PostgreSQL would raise for a Statement, with the same SQLSTATE,
-/// message and cursor position, plus spans that PostgreSQL does not have.
+/// message and cursor position (the PostgreSQL part), plus an Explanation
+/// that PostgreSQL does not give.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     /// The five-character SQLSTATE, such as `42703`.
@@ -43,11 +36,17 @@ pub struct Diagnostic {
     pub severity: Severity,
     /// The primary span, as a byte range in the statement text, when known.
     pub span: Option<Range<usize>>,
-    /// Secondary spans with notes.
-    pub labels: Vec<Label>,
+    /// What PostgreSQL does not say: labels, notes and help. Its spans are
+    /// byte ranges in the statement text. PostgreSQL has no equivalent, so
+    /// an Explanation is never compared with an Oracle.
+    pub explanation: Explanation,
     /// The byte offset PostgreSQL would report as the cursor, before it is
     /// turned into `position` against the statement text.
     pub(crate) location: Option<usize>,
+    /// Primary labels on the name at a byte offset, with their text, which
+    /// `resolve` turns into labels of the Explanation against the statement
+    /// text.
+    pub(crate) name_labels: Vec<(usize, String)>,
 }
 
 impl Diagnostic {
@@ -61,8 +60,9 @@ impl Diagnostic {
             hint: None,
             severity: Severity::Error,
             span: None,
-            labels: Vec::new(),
+            explanation: Explanation::default(),
             location: None,
+            name_labels: Vec::new(),
         }
     }
 
@@ -88,6 +88,23 @@ impl Diagnostic {
                 self.span = Some(location..location);
             }
         }
+        let labels = std::mem::take(&mut self.name_labels)
+            .into_iter()
+            .filter_map(|(location, label)| {
+                Some(Label::primary(name_extent(text, location)?, label))
+            });
+        let rest = std::mem::take(&mut self.explanation.labels);
+        self.explanation.labels = labels.chain(rest).collect();
+    }
+
+    /// The Diagnostic with a primary label on the name at the byte offset
+    /// `location` of the statement text: the token there, with the `.` and
+    /// names that qualify it.
+    pub(crate) fn label_name_at(mut self, location: usize, text: impl Into<String>) -> Self {
+        if location != NO_LOCATION {
+            self.name_labels.push((location, text.into()));
+        }
+        self
     }
 
     pub(crate) fn hint(mut self, hint: impl Into<String>) -> Self {
@@ -95,10 +112,37 @@ impl Diagnostic {
         self
     }
 
+    /// The Diagnostic with this Explanation.
+    pub(crate) fn explained(mut self, explanation: Explanation) -> Self {
+        self.explanation = explanation;
+        self
+    }
+
     pub(crate) fn detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = Some(detail.into());
         self
     }
+}
+
+/// The byte range of the name that starts at the byte offset `location` of
+/// `text`: a token, and each `.` and token after it.
+fn name_extent(text: &str, location: usize) -> Option<Range<usize>> {
+    use pgtk_sql::TokenKind;
+    let lexed = pgtk_sql::lex(text);
+    let mut tokens = lexed
+        .tokens()
+        .skip_while(|token| (token.span().start() as usize) < location)
+        .peekable();
+    let first = tokens.next().filter(|token| token.span().start() as usize == location)?;
+    let mut end = first.span().end() as usize;
+    while let Some(dot) = tokens.next_if(|token| token.kind() == TokenKind::DOT) {
+        let Some(next) = tokens.next() else {
+            end = dot.span().end() as usize;
+            break;
+        };
+        end = next.span().end() as usize;
+    }
+    Some(location..end)
 }
 
 impl fmt::Display for Diagnostic {

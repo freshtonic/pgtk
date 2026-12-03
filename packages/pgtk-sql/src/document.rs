@@ -39,7 +39,8 @@ use recursa::{ArenaParsed, RejectionNote, Span};
 use crate::TokenKind;
 use crate::ast::Statement;
 use crate::ast::file::SqlDocumentItem;
-use crate::rejection::{self, PostgresError};
+use crate::explanation::Explanation;
+use crate::rejection::{self, Failure, PostgresError, Rejection};
 use crate::{CompletePart, FrameDiagnostic, FrameError, FrameFailure, FrameRejection};
 
 type SqlDocumentItemFamily =
@@ -274,6 +275,54 @@ impl SqlRejection<'_> {
                 PostgresError::syntax(source, start, Some(diagnostic.text()))
             }
         }
+    }
+
+    /// Returns the Explanation of the rejection: what PostgreSQL does not
+    /// say about it. Its spans are byte ranges in the complete source.
+    ///
+    /// For a syntax error, it is a label on the token at the error that names
+    /// the tokens that the grammar expects there, in words.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pgtk_sql::document::{SqlParseError, parse_sql};
+    ///
+    /// let source = "SELECT a, FROM t";
+    /// let Err(SqlParseError::Rejected(rejection)) = parse_sql(source) else {
+    ///     panic!("PostgreSQL rejects it");
+    /// };
+    /// let explanation = rejection.explanation();
+    /// let label = explanation.primary_label().expect("a label");
+    /// assert_eq!(&source[label.span.clone()], "FROM");
+    /// ```
+    pub fn explanation(&self) -> Explanation {
+        let source = self.0.source();
+        let Some(diagnostic) = self.0.diagnostics().first() else {
+            let span = self.0.span().range();
+            let failure = if span.is_empty() {
+                Failure::EndOfInput
+            } else {
+                Failure::Unexpected
+            };
+            return rejection::explain(source, failure, span, &[]);
+        };
+        let failure = match diagnostic.kind() {
+            ParseDiagnosticKind::UnexpectedEof => Failure::EndOfInput,
+            ParseDiagnosticKind::LexicalError => Failure::Lexical,
+            ParseDiagnosticKind::DeclaredRejection => Failure::Declared,
+            ParseDiagnosticKind::UnexpectedToken
+            | ParseDiagnosticKind::TrailingInput
+            | ParseDiagnosticKind::InvalidTokenSpan
+            | ParseDiagnosticKind::GrammarMismatch => Failure::Unexpected,
+        };
+        let expected = diagnostic.expected().collect::<Vec<_>>();
+        rejection::explain(source, failure, diagnostic.span().range(), &expected)
+    }
+
+    /// Returns the Rejection: the PostgreSQL part and the Explanation.
+    pub fn rejection(&self) -> Rejection {
+        Rejection::new(self.postgres(), self.explanation())
     }
 }
 
