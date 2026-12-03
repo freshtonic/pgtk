@@ -9,7 +9,7 @@
 Most SQL parsers speak "approximately PostgreSQL". pgtk-sql speaks the PostgreSQL of one exact
 release. It accepts each statement that PostgreSQL's `gram.y` accepts, and it rejects each
 statement that `gram.y` rejects. You select the release with a Cargo feature: PostgreSQL 14, 15,
-16, 17, 18 or 19 beta.
+16, 17, 18 or 19.
 
 pgtk-sql is part of [pgtk](https://github.com/freshtonic/pgtk), the PostgreSQL toolkit for Rust.
 
@@ -74,8 +74,8 @@ The design gives three results:
   PostgreSQL agree on all **43,474** statements, for each of the six versions. The test suite
   links the real PostgreSQL parser and compares again on each run.
 - **Pure Rust.** No C library to build or link, unlike the bindings to PostgreSQL's parser.
-- **Fast.** On the same statements, pgtk-sql parses at **35 MiB/s**, more than **2×** the speed
-  of `sqlparser`. The flat AST is faster again, at **40 MiB/s**.
+- **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
+  the whole regression corpus. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
 - **Spans.** With the `spans` feature, each node knows its location in the source text.
 - **A flat AST.** One contiguous store for each parse, with handles in place of pointers. It is
   fast to make and fast to drop.
@@ -128,6 +128,44 @@ assert_eq!(document.statements().len(), 2);
 assert_eq!(document.rejections().count(), 1);
 ```
 
+Each rejection carries the error that PostgreSQL reports for it: the SQLSTATE, the message and the
+cursor position, exactly as PostgreSQL gives them.
+
+```rust
+use pgtk_sql::document::{SqlParseError, parse_sql};
+
+let Err(SqlParseError::Rejected(rejection)) = parse_sql("SELECT a, FROM t") else {
+    panic!("PostgreSQL rejects it");
+};
+let error = rejection.postgres();
+assert_eq!(error.sqlstate(), "42601");
+assert_eq!(error.message(), r#"syntax error at or near "FROM""#);
+assert_eq!(error.position(), Some(11));
+```
+
+It also carries an Explanation: what PostgreSQL does not say. An Explanation is labels (a span of
+the source with a short text), notes and help, as data with no colours, for a renderer to draw. The
+Explanation of a syntax error names the tokens that PostgreSQL expects, in words, and suggests the
+keyword near a misspelled one.
+
+```rust
+use pgtk_sql::document::{SqlParseError, parse_sql};
+
+let source = "SELECT a, FROM t";
+let Err(SqlParseError::Rejected(rejection)) = parse_sql(source) else {
+    panic!("PostgreSQL rejects it");
+};
+let explanation = rejection.explanation();
+let label = explanation.primary_label().expect("a label at the error");
+assert_eq!(&source[label.span.clone()], "FROM");
+assert_eq!(label.text, "expected an expression or `*`");
+
+let Err(SqlParseError::Rejected(rejection)) = parse_sql("SELEC 1") else {
+    panic!("PostgreSQL rejects it");
+};
+assert_eq!(rejection.explanation().help, ["did you mean `SELECT`?"]);
+```
+
 Find the oldest PostgreSQL version that accepts a statement:
 
 ```rust
@@ -168,9 +206,10 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 
 | Feature | What it does |
 |---|---|
-| `pg14` ... `pg19-beta` | Selects the PostgreSQL version. Use exactly one. The default is `pg17`. |
+| `pg14` ... `pg19` | Selects the PostgreSQL version. Use exactly one. The default is `pg19`. `pg19-beta` is an alias of `pg19`. |
 | `spans` | Keeps the source span of each node. The generated `parse_without_spans` entry points skip that cost in any build. |
 | `arbitrary` | Derives `arbitrary::Arbitrary` for the AST. |
+| `miette` | A `Rejection` implements `miette::Diagnostic`: the SQLSTATE is the code, PostgreSQL's message is the message, and the labels, notes and help are the Explanation's. |
 | `postgres-oracle` | Development only: builds PostgreSQL's raw parser for the differential tests. |
 
 ## Build time
@@ -203,9 +242,9 @@ target version. Select it with exactly one Cargo feature:
 | `pg14` | 14.24 |
 | `pg15` | 15.19 |
 | `pg16` | 16.15 |
-| `pg17` (default) | 17.11 |
+| `pg17` | 17.11 |
 | `pg18` | 18.6 |
-| `pg19-beta` | `REL_19_STABLE` at `b73d13c` |
+| `pg19` (default) | 19.0 |
 
 ```toml
 pgtk-sql = { version = "0.1", default-features = false, features = ["pg16", "spans"] }
@@ -298,39 +337,62 @@ The design lives in Recursa's `docs/flat-ast-design.md`.
 
 ## Benchmarks
 
+[The latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/) compares pgtk-sql and its flat AST with
+PostgreSQL's raw parser, `pg_query` and `sqlparser` on the whole regression corpus. It comes from
+the `pgtk-sql-bench` crate of the repository, which runs on each release.
+
 The `parse` bench measures pgtk-sql parser throughput and compares it against
 its own Flat AST (the `pgtk-sql-flat` engine), `sqlparser-rs`
 (`PostgreSqlDialect`), and the raw parser of the target version's pinned
-PostgreSQL release (17.11 by default). `pgtk-sql` and
+PostgreSQL release (19.0 by default). `pgtk-sql` and
 `pgtk-sql-flat` share the lex pass and the automaton, so the pair isolates the
 representation; the harness refuses to report timings unless the two accept
 exactly the same statements.
 
-Run everything:
+Both bench targets need the `postgres-oracle` feature. Without it, Cargo skips
+the target and does not report an error. The first run builds the PostgreSQL
+oracle, so it is slow.
+
+Run the `parse` bench:
 
 ```bash
-cargo bench -p pgtk-sql --features postgres-oracle
+cargo bench -p pgtk-sql --features postgres-oracle --bench parse
 ```
 
-Filter to one group:
+The bench has no filter. It always runs all of these benchmarks:
+
+- `corpus/<file>`: one benchmark for each file of the frozen PostgreSQL 17.9
+  regression corpus (`src/test/regress/sql`). The bench reads the files from
+  the `vendor/postgres` submodule, so that submodule must be checked out. It
+  times only the statements that all four engines accept. The report counts
+  the statements that it removes.
+- `stress/<file>`: one benchmark for each file in `fixtures/stress/`. The
+  shapes are `insert_values`, `bool_chain`, `select_list`, `nested_subquery`
+  and `in_list`, each at a number of sizes.
+
+For each engine, the bench warms up for 100 ms. Then it takes samples until it
+has a minimum of 5 samples and 500 ms of time, and it reports the median. It
+stops a benchmark after 3 s or 500 samples.
+
+Each run writes `report.md`, `time.svg`, `throughput.svg` and `data.json` to
+`docs/benchmarks/<timestamp>-<commit>/`, and prints the path of the report.
+Set `PG_SQL_PARITY_MAX` to a ratio to make the run fail when the geomean of the
+pgtk-sql/sqlparser times is more than that ratio. The release gate uses this.
+
+### Profiling
+
+The `flame` bench parses one workload in a loop for a fixed time, so that a
+sampling profiler sees only the parser frames:
 
 ```bash
-cargo bench -p pgtk-sql --features postgres-oracle -- corpus/head-to-head
-cargo bench -p pgtk-sql --features postgres-oracle -- stress/insert_values
+cargo bench -p pgtk-sql --features postgres-oracle --bench flame -- --list
+cargo bench -p pgtk-sql --features postgres-oracle --bench flame -- corpus --duration 10
 ```
 
-Groups:
-
-- `corpus/pgtk-sql-full` — parse every file under `fixtures/sql/`, reports MB/s.
-- `corpus/head-to-head` — parse the set of files accepted by *both* parsers;
-  compares pgtk-sql vs sqlparser directly.
-- `stress/<shape>` — per-shape scaling curves over generated stress inputs
-  (`insert_values`, `bool_chain`, `select_list`, `nested_subquery`, `in_list`).
-- `stress/aggregate` — single regression-check measurement across all stress
-  files.
-
-Every group is capped at 1 s of measurement time and 10 samples so a single
-slow case can't stall the suite.
+`--engine pgtk-sql-flat`, `--engine sqlparser` or `--engine postgres` times a
+different engine. `--count-allocs` counts the allocations of one pass, and
+does not time the loop. `scripts/flame-profile discovery` profiles each
+workload of the discovery suite.
 
 ### Regenerating stress fixtures
 

@@ -54,13 +54,16 @@ cargo test --workspace
 ```
 
 `cargo test --workspace` runs every test of the repository for the default Target Version
-(pg17):
+(pg19):
 
 - The tests against the oracles (`differential`, `accepted_legacy_gaps`, `arbitrary_roundtrip`,
   `psql_oracle`).
 - The pgtk-catalog tests of all features, and the live loader tests against PostgreSQL 14, 15,
-  16 and 17.
-- The pgtk-analyze oracle harness, which replays the regression corpus against PostgreSQL 17.
+  16, 17, 18 and 19.
+
+The tests of the PostgreSQL 17.9 regression corpus artefacts (`pgtk-psql/tests/submissions.rs`
+and the pgtk-analyze oracle harness, which replays the corpus against PostgreSQL 17) need the
+`pg17` feature. They run in the `pg17` build of the release gate, not in the default build.
 
 The `pgtk-test-features` member turns on the features that these tests need. Cargo unifies the
 features of a package across the packages of one build, so only a workspace build gets them.
@@ -92,8 +95,9 @@ To run one test target, add `--test <name>`, for example
 
 ### Other Target Versions
 
-The version features (`pg14`, `pg15`, `pg16`, `pg17`, `pg18`, `pg19-beta`) are mutually
-exclusive. To build another version, turn off the default features:
+The version features (`pg14`, `pg15`, `pg16`, `pg17`, `pg18`, `pg19`) are mutually
+exclusive. `pg19-beta` is an alias of `pg19`, kept from before PostgreSQL 19.0. To build
+another version, turn off the default features:
 
 ```sh
 cargo test -p pgtk-sql --no-default-features --features pg16
@@ -106,7 +110,7 @@ start them from any directory.
 
 | Script | What it proves |
 | --- | --- |
-| `packages/pgtk-sql/scripts/merge-gate` | pg17 with `spans`, `arbitrary` and both oracles, and the `Arbitrary` round trip with 100,000 statements. Run it before a merge. |
+| `packages/pgtk-sql/scripts/merge-gate` | pg19, the default, with `spans`, `arbitrary` and both oracles, and the `Arbitrary` round trip with 100,000 statements. Run it before a merge. |
 | `packages/pgtk-sql/scripts/release-gate [pgN...]` | Each Target Version (all six if you give none), and the `Arbitrary` round trip with 1,000,000 statements for each version. Run it before a release, and for the oldest affected version when you change a version gate. |
 | `packages/pgtk-analyze/scripts/gate-versions [pgN...]` | clippy and the tests of pgtk-analyze for each Grammar Version. |
 
@@ -231,7 +235,7 @@ The builds go in `${XDG_CACHE_HOME:-~/.cache}/pgtk-sql/postgres`. To use another
 moved, is made again.
 
 If a build fails, run the script directly to see the full output:
-`packages/pgtk-oracle/scripts/build-pg.sh pg17`.
+`packages/pgtk-oracle/scripts/build-pg.sh pg19`.
 
 ## llms.txt
 

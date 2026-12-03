@@ -33,7 +33,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct UsingMethod {
         #[tok(USING, this)]
-        pub method: literal::AliasName,
+        pub method: crate::tokens::ColId,
     }
 }
 
@@ -144,8 +144,12 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(INCLUDE, LPAREN, this, RPAREN)]
     pub struct IncludeClause {
+        /// gram.y `opt_include: INCLUDE '(' index_including_params ')'`, a
+        /// list of `index_elem` (REL_17_11 gram.y 8223-8228), so a bare
+        /// `current_schema` is its `func_expr_windowless` arm. DefineIndex,
+        /// not the parser, refuses an expression here.
         #[sep(COMMA)]
-        pub columns: one_or_many!(crate::tokens::ColId),
+        pub columns: one_or_many!(IndexElem),
     }
 }
 

@@ -5,7 +5,6 @@
 ///   [CYCLE col, ... SET col [TO val DEFAULT val] USING col]
 ///   [, ...] SELECT|INSERT|UPDATE|DELETE|MERGE`
 use crate::ast::shared::expr::Expr;
-use crate::tokens::literal;
 
 recursa::ast_node! {
     /// Materialization option: `MATERIALIZED` or `NOT MATERIALIZED`.
@@ -68,11 +67,11 @@ recursa::ast_node! {
     #[tok(CYCLE, this)]
     pub struct CycleClause {
         #[sep(COMMA)]
-        pub columns: one_or_many!(literal::AliasName),
+        pub columns: one_or_many!(crate::tokens::ColId),
         #[tok(SET, this)]
         pub set_column: CycleSetColumn,
         #[tok(USING, this)]
-        pub using_column: literal::AliasName,
+        pub using_column: crate::tokens::ColId,
     }
 }
 
@@ -80,7 +79,7 @@ recursa::ast_node! {
     /// SET column with optional TO/DEFAULT values.
     #[derive(Debug)]
     pub struct CycleSetColumn {
-        pub name: literal::AliasName,
+        pub name: crate::tokens::ColId,
         pub to_default: Option<CycleToDefault>,
     }
 }
@@ -153,11 +152,11 @@ recursa::ast_node! {
     /// Optional parenthesized output-column list on a CTE definition.
     #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this, RPAREN)]
-    #[validate(crate::ast::validation::current_schema_cte_columns, flat = crate::ast::validation::current_schema_cte_columns_flat)]
     pub struct CteColumnList(
+        /// gram.y `opt_name_list`: a `name_list` of `ColId` (REL_17_11 gram.y 11908, 17164).
         #[sep(COMMA)]
         #[deref]
-        pub one_or_many!(literal::AliasName),
+        pub one_or_many!(crate::tokens::ColId),
     );
 }
 
@@ -165,7 +164,6 @@ recursa::ast_node! {
     /// A single CTE definition: `name [(col, ...)] AS [MATERIALIZED|NOT MATERIALIZED] (query)
     ///   [SEARCH ...] [CYCLE ...]`
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_cte_definition, flat = crate::ast::validation::current_schema_cte_definition_flat)]
     pub struct CteDefinition {
         pub name: crate::tokens::ColId,
         pub columns: Option<CteColumnList>,
@@ -238,6 +236,7 @@ recursa::ast_node! {
     )]
     pub struct WithStatement {
         pub with_clause: WithClause,
+        #[pretty(break_before = soft)]
         pub body: WithBody,
     }
 }

@@ -15,8 +15,6 @@ Run the tasks in `packages/pgtk-catalog`, where `.cargo/config.toml` defines the
 cargo xtask gen-builtins 14=<pg_type.dat> 15=<pg_type.dat> ... 19=<pg_type.dat>
 
 # Make the built-in catalog of the version of a live server (fixtures/pg<N>.json.zst).
-# For a PostgreSQL 19 server, turn on the pg19-beta feature:
-#   cargo run -p pgtk-catalog-xtask --features pg19-beta -- fixture <postgres-url>
 cargo xtask fixture <postgres-url> [--out <file>]
 ```
 

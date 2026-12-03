@@ -13,6 +13,7 @@ published.
 
 - `parse_ok(sql)`: does PostgreSQL's raw parser accept this SQL?
 - `parse_error(sql)`: the error message of the raw parser, or `None` if it accepts the SQL.
+- `parse_report(sql)`: the SQLSTATE, message and cursor position of that error.
 - `parse_equal(a, b)`: do two SQL texts give the same parse tree?
 - `node_to_string(sql)`: the parse tree, as PostgreSQL prints it.
 - `POSTGRES_REF` and `POSTGRES_COMMIT`: the release that this build linked.
@@ -27,9 +28,9 @@ version feature. The build script, `scripts/build-pg.sh`, CI and the tests all r
 | `pg14` | `REL_14_24` |
 | `pg15` | `REL_15_19` |
 | `pg16` | `REL_16_15` |
-| `pg17` (default) | `REL_17_11` |
+| `pg17` | `REL_17_11` |
 | `pg18` | `REL_18_6` |
-| `pg19-beta` | `REL_19_STABLE` at `b73d13c` |
+| `pg19` (default) | `REL_19_0` |
 
 The parser is behind the `parser` feature, which is on by default. Without it, the crate has only
 the pin constants, and the build script builds no PostgreSQL.

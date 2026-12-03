@@ -48,6 +48,102 @@ jobs:
       - run: cargo build --locked --workspace --examples
       - run: cargo test --locked --workspace
 
+  # The pgtk-proto burn-in tests that build the LTO `burn-in` profile. They are #[ignore] so that
+  # `cargo test --workspace` (the cargo job) builds no LTO profile (issue #132). Some of them start
+  # PostgreSQL servers of every version, so this job needs the PostgreSQL builds too.
+  burn-in:
+    name: pgtk-proto burn-in tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev
+      # A build links the shared libraries of the runner image, such as libxml2. The key names the
+      # image release, so a new image does not restore a build that it cannot run.
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
+      # The build that src/performance_delegate.rs makes before each performance command, with the
+      # same profile and environment. The tests then find it built, and do not build it at the same
+      # time.
+      - run: cargo build --locked --profile burn-in -p pgtk-proto-burn-in --bin pgtk-proto-burn-in-performance
+        env:
+          PGTK_PROTO_REQUESTED_PROFILE: burn-in
+      - run: cargo test --locked -p pgtk-proto-burn-in -- --ignored
+
+  # pgtk-proto against the older PostgreSQL releases that it supports. The cargo job runs the same
+  # tests against PostgreSQL 18, the default of PGTK_PROTO_POSTGRES_VERSION. The burn-in job runs
+  # the burn-in conformance smoke against each of 14 to 18.
+  proto-postgres:
+    name: pgtk-proto PostgreSQL ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [14, 15, 16, 17]
+    env:
+      PGTK_PROTO_POSTGRES_VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      # Restore only. This job builds one PostgreSQL release, so a cache that it saved would not
+      # have the builds of the other releases.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
+      - run: cargo test --locked -p pgtk-proto --lib internal_tests::postgres_container
+
+  # The pgtk-proto tests that need local networking. They are #[ignore], so the cargo job does not
+  # run them.
+  proto-networking:
+    name: pgtk-proto networking tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo test --locked -p pgtk-proto --test logging_proxy_example -- --ignored --test-threads=1
+
+  # The cargo-fuzz crate of pgtk-proto is outside the workspace, builds with nightly and has a
+  # Cargo.lock of its own. Each target runs for a minute. pgtk-proto's tests/workflow_audit.rs
+  # checks that the matrix names every target in packages/pgtk-proto/fuzz/fuzz_targets.
+  fuzz:
+    name: Fuzz pgtk-proto ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    env:
+      FUZZ_TOOLCHAIN: nightly-2026-08-12
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - frontend_codec
+          - backend_codec
+          - pre_startup
+          - scram
+          - runtime_fsm
+    defaults:
+      run:
+        working-directory: packages/pgtk-proto
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
+      - run: cargo +"$FUZZ_TOOLCHAIN" install cargo-fuzz --locked
+      - run: cargo +"$FUZZ_TOOLCHAIN" fuzz run --fuzz-dir fuzz ${{ matrix.target }} -- -max_total_time=60
+
   lint:
     name: Cargo fmt and clippy
     runs-on: ubuntu-latest
@@ -73,9 +169,37 @@ jobs:
       # One job at a time: two checks of the generated grammar crates at the same time use all of
       # the 8 GB of the runner, and the runner stops.
       - run: cargo clippy --locked --workspace --all-targets -j 1 -- -D warnings
+      # The pgtk-sql flame bench has `bench = false`, so `--all-targets` skips it.
+      - run: cargo clippy --locked --workspace --bench flame -j 1 -- -D warnings
       - run: cargo doc --locked --workspace --no-deps -j 1
         env:
           RUSTDOCFLAGS: -D warnings
+
+  # The parser benchmark (packages/pgtk-sql-bench) is a Cargo workspace of its own, outside the
+  # root workspace, so the jobs above do not see it. This job keeps it building against pgtk-sql;
+  # the Benchmarks workflow runs it.
+  bench:
+    name: Parser benchmark builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --manifest-path packages/pgtk-sql-bench/Cargo.toml --all --check
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      # libclang for the bindgen of pg_query.
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev libclang-dev
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
+      - run: cargo clippy --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace --all-targets -j 1 -- -D warnings
+      - run: cargo test --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace -j 1
 
   commits:
     name: Conventional commits
@@ -106,12 +230,25 @@ jobs:
       # toolchain for development, so give the version to each command.
       - run: rustup toolchain install 1.88.0 --profile minimal
       # The version features of pgtk-sql are mutually exclusive, so --all-features is not
-      # possible for it. The default version (pg17) with its other features is the check. One job
+      # possible for it. The default version (pg19) with its other features is the check. One job
       # at a time, for the memory of the runner (see the lint job).
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-sql --lib --features spans,arbitrary
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-catalog --lib --all-features
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-analyze --lib
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-psql --lib
+      # pgtk-proto is not published yet, but it declares the same rust-version.
+      - run: cargo +1.88.0 check --locked -j 1 -p pgtk-proto -p pgtk-proto-fsm --lib
+
+  wasm32:
+    name: pgtk-catalog Fixtures build for wasm32
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add wasm32-unknown-unknown
+      # The WebAssembly playground (#43) embeds the Fixtures. CC=false fails the build if a
+      # dependency of the `fixture` feature needs a C compiler.
+      - run: CC=false cargo check --locked -p pgtk-catalog --lib --features fixture --target wasm32-unknown-unknown
 
   licenses:
     name: Licences of the published dependencies
@@ -119,22 +256,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # deny.toml gives the permitted licences. pgtk-analyze includes pgtk-sql and pgtk-catalog.
+      # A consumer does not get the dev-dependencies, so --exclude-dev leaves them out.
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: packages/pgtk-catalog/Cargo.toml
           command: check licenses
-          arguments: --all-features
+          arguments: --all-features --exclude-dev
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: packages/pgtk-analyze/Cargo.toml
           command: check licenses
-          arguments: --all-features
+          arguments: --all-features --exclude-dev
       # pgtk-psql: its version features are mutually exclusive, so the default version is the
-      # check. deny.toml leaves out the dev-dependencies, the psql oracle among them.
+      # check. --exclude-dev leaves out the dev-dependencies, the psql oracle among them.
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: packages/pgtk-psql/Cargo.toml
           command: check licenses
+          arguments: --exclude-dev
 
   buck2:
     name: Buck2 build and test

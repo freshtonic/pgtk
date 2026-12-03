@@ -12,5 +12,8 @@ serde_json.workspace = true
 zstd.workspace = true
 
 [features]
-# Load a PostgreSQL 19 server, to write its fixture.
-pg19-beta = ["pgtk-catalog/pg19-beta"]
+# pgtk-catalog loads PostgreSQL 14 to 19 in every build, so `pg19` changes nothing. It keeps the
+# name of the version feature of the other pgtk crates.
+pg19 = ["pgtk-catalog/pg19"]
+# The name of `pg19` before PostgreSQL 19.0: an alias, so existing builds keep building.
+pg19-beta = ["pg19"]

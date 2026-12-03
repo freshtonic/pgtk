@@ -7,7 +7,7 @@
 # With PGTK_PG_INSTALL=1 it also installs the server (see the end of the
 # script).
 #
-#   FEATURE  a version feature from pgtk-oracle/pins.tsv (default: pg17).
+#   FEATURE  a version feature from pgtk-oracle/pins.tsv (default: pg19).
 #   TREE     the directory for the source tree and the build. The default
 #            is the shared cache (ADR 0012): <cache>/<ref>-<commit>, where
 #            <cache> is $PG_SQL_POSTGRES_CACHE, else
@@ -35,7 +35,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 PG_REPO="$REPO_ROOT/vendor/postgres"
 PINS="$SCRIPT_DIR/../pins.tsv"
 
-feature="${1:-pg17}"
+feature="${1:-pg19}"
 pin="$(awk -F'\t' -v feature="$feature" '$1 == feature { print $2 "\t" $3 }' "$PINS")"
 if [ -z "$pin" ]; then
   echo "No pin for the version feature '$feature' in $PINS" >&2
@@ -78,6 +78,13 @@ fi
 # older tree, or a tree that was moved) is built again.
 PREFIX="$PG_TREE/install"
 CONFIGURE_OPTIONS=(--prefix="$PREFIX" --with-libxml --without-icu --without-zlib --without-readline)
+# OpenSSL, when pkg-config finds it: the pgtk-proto tests of TLS and of SCRAM-SHA-256-PLUS need a
+# server with SSL. A tree built without it serves no TLS, and only those tests fail.
+if pkg-config --exists openssl 2>/dev/null; then
+  CONFIGURE_OPTIONS+=(--with-ssl=openssl)
+  CONFIGURE_OPTIONS+=(--with-includes="$(pkg-config --variable=includedir openssl)")
+  CONFIGURE_OPTIONS+=(--with-libraries="$(pkg-config --variable=libdir openssl)")
+fi
 OPTIONS_STAMP="$PG_TREE/pgtk-configure-options"
 if [ -f "$PG_TREE/src/Makefile.global" ] \
   && [ "$(cat "$OPTIONS_STAMP" 2>/dev/null || true)" != "${CONFIGURE_OPTIONS[*]}" ]; then

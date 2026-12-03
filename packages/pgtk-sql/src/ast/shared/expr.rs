@@ -547,7 +547,6 @@ recursa::ast_node! {
     ///   literal follows the dotted attribute names only
     ///   ([`QualifiedTail::Call`] and [`QualifiedTail::TypedLiteral`]).
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_qualified_ref, flat = crate::ast::validation::current_schema_qualified_ref_flat)]
     pub struct QualifiedRef {
         pub table: crate::tokens::ColId,
         pub path: QualifiedPath,
@@ -642,7 +641,6 @@ recursa::ast_node! {
     /// cast to an array type and `f(x)[1]` is rejected, as PostgreSQL has it.
     #[derive(Debug)]
     #[flat(pool)]
-    #[validate(crate::ast::validation::current_schema_column_ref, flat = crate::ast::validation::current_schema_column_ref_flat)]
     pub struct ColumnRef {
         pub name: crate::tokens::ColId,
         /// The subscript and the elements after it. A `.*` is the last
@@ -670,7 +668,6 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(OVER, this)]
     pub struct WindowSpec {
-        #[pretty(break_before = soft)]
         pub body: WindowSpecBody,
     }
 }
@@ -699,7 +696,9 @@ recursa::ast_node! {
     pub struct InlineWindowSpec {
         pub ref_name: Option<literal::WindowRefNameIdent>,
         pub partition_by: Option<WindowPartitionBy>,
+        #[pretty(break_before = soft)]
         pub order_by: Option<crate::ast::dml::select::OrderByClause>,
+        #[pretty(break_before = soft)]
         pub frame: Option<WindowFrameClause>,
     }
 }
@@ -1244,10 +1243,13 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
+    /// `.attr_name` of a dotted name: gram.y `indirection_el: '.' attr_name`
+    /// with `attr_name: ColLabel` (REL_17_11 gram.y 16783 and 17200), so it
+    /// takes every keyword: `pg_catalog.left(...)`, `s.select()`.
     #[derive(Debug)]
     pub struct FuncCallNamePart {
         #[tok(DOT, this)]
-        pub name: literal::Ident,
+        pub name: crate::tokens::ColLabel,
     }
 }
 
@@ -2135,27 +2137,42 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// Searched CASE body: `WHEN cond THEN result [...] [ELSE result]`.
+    ///
+    /// The body opens no group: a CASE too wide for one line puts each arm on
+    /// its own line, one level in ([`CaseExpr`]).
     #[derive(Debug)]
+    #[pretty(group = none)]
     pub struct CaseSearched {
+        #[pretty(indent, break_before = soft)]
         pub first_arm: CaseWhenArm,
+        #[pretty(indent, break_before = soft)]
         pub rest_arms: zero_or_many!(CaseWhenArm),
+        #[pretty(indent, break_before = soft)]
         pub else_clause: Option<CaseElse>,
     }
 }
 
 recursa::ast_node! {
     /// Simple CASE body: `operand WHEN val THEN result [...] [ELSE result]`.
+    ///
+    /// The operand stays on the line of `CASE`; the arms break as in
+    /// [`CaseSearched`].
     #[derive(Debug)]
+    #[pretty(group = none)]
     pub struct CaseSimple {
         pub operand: boxed!(Expr),
+        #[pretty(indent, break_before = soft)]
         pub first_arm: CaseWhenArm,
+        #[pretty(indent, break_before = soft)]
         pub rest_arms: zero_or_many!(CaseWhenArm),
+        #[pretty(indent, break_before = soft)]
         pub else_clause: Option<CaseElse>,
     }
 }
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[pretty(group = none)]
     pub enum CaseBody {
         Searched(CaseSearched),
         Simple(CaseSimple),
@@ -4270,6 +4287,11 @@ recursa::ast_node! {
     // fails to compile rather than silently growing the hottest typed pool.
     // Raising it is a measured decision, not a reflex.
     #[flat(pool, max_size = 16)]
+    // An expression opens no group of its own, so the breaks before `AND` and
+    // `OR` belong to the clause that holds the condition: a `WHERE` too wide for
+    // one line puts each `AND` on its own line, one level in. Each Node inside an
+    // expression, such as a function call, still has its own group.
+    #[pretty(group = none)]
     pub enum Expr {
         // --- Prefix ---
         /// gram.y:14853 `NOT a_expr` and gram.y:14855 `NOT_LA a_expr %prec NOT`:
@@ -4680,8 +4702,18 @@ recursa::ast_node! {
         /// Must come before `BitXor` (`#`).
         GeomClosest(boxed!(Self), #[tok(HASHHASH, this)] boxed!(Self)),
 
-        Or(boxed!(Self), #[tok(OR, this)] boxed!(Self)),
-        And(boxed!(Self), #[tok(AND, this)] boxed!(Self)),
+        Or(
+            boxed!(Self),
+            #[tok(OR, this)]
+            #[pretty(indent, break_before = soft)]
+            boxed!(Self),
+        ),
+        And(
+            boxed!(Self),
+            #[tok(AND, this)]
+            #[pretty(indent, break_before = soft)]
+            boxed!(Self),
+        ),
         BangEq(boxed!(Self), #[tok(BANGEQ, this)] boxed!(Self)),
         Neq(boxed!(Self), #[tok(NEQ, this)] boxed!(Self)),
         Lte(boxed!(Self), #[tok(LTE, this)] boxed!(Self)),
@@ -4894,7 +4926,8 @@ recursa::ast_node! {
         User,
         /// The rest of gram.y's `SQLValueFunction` family: `CURRENT_DATE`,
         /// `CURRENT_USER` and the others. Each leads with its own keyword,
-        /// which no other atom admits.
+        /// which no other atom admits, except that `CURRENT_SCHEMA` is also a
+        /// function name before `(` and a type name before a string.
         SqlValue(SqlValueFunction),
         /// Qualified reference: `table.column`, `schema.table.column`, or
         /// `schema.table.*` -- must come before ColumnRef.
@@ -5353,10 +5386,11 @@ recursa::ast_node! {
     /// (REL_17_11 15654-15720), less the `USER` synonym, which keeps its own
     /// [`Expr::User`] atom.
     ///
-    /// Every spelling is a reserved keyword in every target version, so none
-    /// of them is an identifier: `CREATE TABLE current_user` is a syntax
-    /// error, as PostgreSQL reports. `CURRENT_SCHEMA` is not here: see the
-    /// keyword table in `crate::tokens`.
+    /// Every spelling but `CURRENT_SCHEMA` is a reserved keyword in every
+    /// target version, so none of them is an identifier: `CREATE TABLE
+    /// current_user` is a syntax error, as PostgreSQL reports.
+    /// `CURRENT_SCHEMA` is a type-function-name keyword: no `ColId` either,
+    /// but a function name before `(` (`current_schema()`).
     ///
     /// Variant ordering: each variant leads with its own keyword.
     #[derive(Debug)]
@@ -5367,6 +5401,8 @@ recursa::ast_node! {
         CurrentDate,
         #[tok(CURRENT_ROLE)]
         CurrentRole,
+        #[tok(CURRENT_SCHEMA)]
+        CurrentSchema,
         #[tok(CURRENT_USER)]
         CurrentUser,
         #[tok(SESSION_USER)]

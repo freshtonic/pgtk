@@ -1,6 +1,6 @@
 [package]
 name = "pgtk-psql"
-version = "0.1.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.88"
 description = "psql scripts, read as psql reads them: variable interpolation, meta-commands, conditional blocks and rendering to server SQL"
@@ -16,7 +16,7 @@ build = "build.rs"
 # Target version (ADR 0009). pgtk-psql follows the pgtk-sql target version, so it
 # uses `default-features = false` on pgtk-sql and forwards these features.
 # Enable exactly one version feature.
-default = ["pg17"]
+default = ["pg19"]
 pg14 = ["pgtk-sql/pg14", "pgtk-psql-oracle/pg14"]
 pg15 = ["pgtk-sql/pg15", "since-pg15", "pgtk-psql-oracle/pg15"]
 pg16 = ["pgtk-sql/pg16", "since-pg15", "since-pg16", "pgtk-psql-oracle/pg16"]
@@ -29,15 +29,17 @@ pg18 = [
     "since-pg18",
     "pgtk-psql-oracle/pg18",
 ]
-pg19-beta = [
-    "pgtk-sql/pg19-beta",
+pg19 = [
+    "pgtk-sql/pg19",
     "since-pg15",
     "since-pg16",
     "since-pg17",
     "since-pg18",
     "since-pg19",
-    "pgtk-psql-oracle/pg19-beta",
+    "pgtk-psql-oracle/pg19",
 ]
+# The name of `pg19` before PostgreSQL 19.0: an alias, so existing builds keep building.
+pg19-beta = ["pg19"]
 since-pg15 = ["pgtk-sql/since-pg15"]
 since-pg16 = ["pgtk-sql/since-pg16"]
 since-pg17 = ["pgtk-sql/since-pg17"]
@@ -53,7 +55,7 @@ psql-oracle = ["pgtk-psql-oracle/scanner"]
 # (empty) default feature in the set, recursa is a different build unit from
 # the one pgtk-sql links, and pgtk-sql itself is compiled a second time.
 recursa = { workspace = true, features = ["diagrams", "explorer", "spans"] }
-pgtk-sql = { version = "0.1.0", path = "../pgtk-sql", default-features = false, features = ["spans"] }
+pgtk-sql = { version = "0.3.0", path = "../pgtk-sql", default-features = false, features = ["spans"] }
 derive_more = { workspace = true, features = ["deref"] }
 
 [build-dependencies]

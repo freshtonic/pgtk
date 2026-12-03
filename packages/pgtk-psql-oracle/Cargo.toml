@@ -15,14 +15,16 @@ publish = false
 # `scanner` builds the lexers of the pinned release. Without it the crate has only the pin
 # constants, and the build script builds no PostgreSQL. pgtk-psql turns it on with its
 # `psql-oracle` feature.
-default = ["pg17", "scanner"]
+default = ["pg19", "scanner"]
 scanner = []
 pg14 = []
 pg15 = ["since-pg15"]
 pg16 = ["since-pg15", "since-pg16"]
 pg17 = ["since-pg15", "since-pg16", "since-pg17"]
 pg18 = ["since-pg15", "since-pg16", "since-pg17", "since-pg18"]
-pg19-beta = ["since-pg15", "since-pg16", "since-pg17", "since-pg18", "since-pg19"]
+pg19 = ["since-pg15", "since-pg16", "since-pg17", "since-pg18", "since-pg19"]
+# The name of `pg19` before PostgreSQL 19.0: an alias, so existing builds keep building.
+pg19-beta = ["pg19"]
 since-pg15 = []
 since-pg16 = []
 since-pg17 = []

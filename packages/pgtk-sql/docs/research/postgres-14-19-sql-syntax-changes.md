@@ -9,9 +9,10 @@ Reference source: `vendor/postgres`, read from git objects only. The tags and co
 - `REL_16_0` (`c372fbbd8e9`)
 - `REL_17_0` (`d7ec59a63d7`)
 - `REL_18_0` (`3d6a828938a`)
-- PostgreSQL 19: `REL_19_STABLE` at `b73d13c` ("Stamp 19beta4", 2026-09-21), the pin of the `pg19-beta` target version. The first version of this document used `7a74e5ed92d` (2026-08-28).
+- PostgreSQL 19: `REL_19_STABLE` at `b73d13c` ("Stamp 19beta4", 2026-09-21), the pin of the 19 target version until 19.0. The first version of this document used `7a74e5ed92d` (2026-08-28).
+- `REL_19_0` (`5c839a2a08b`, "Stamp 19.0", 2026-11-16), the pin of the `pg19` target version from #142.
 
-**PostgreSQL 19 is pre-release.** The document uses `b73d13c` on `REL_19_STABLE`. It contains `REL_19_BETA3` (`3638289fb57`, 2026-08-10) and `7a74e5ed92d`. The commits after BETA3 include `3e8bcc8644f`, which reverts `ALTER TABLE ... MERGE/SPLIT PARTITION(S)`, and the commits after `7a74e5ed92d` revert SQL/PGQ, `FOR PORTION OF` and the new `CREATE SCHEMA` elements. The section "PostgreSQL 19" lists these changes. The 19 grammar can change again before release.
+**PostgreSQL 19.0 is released.** `gram.y`, `scan.l` and `kwlist.h` are the same at `b73d13c` and `REL_19_0` (#142), so each fact and line number that this document gives for `b73d13c` holds for 19.0. The document still names `b73d13c`. Before the release, the document used `b73d13c` on `REL_19_STABLE`. It contains `REL_19_BETA3` (`3638289fb57`, 2026-08-10) and `7a74e5ed92d`. The commits after BETA3 include `3e8bcc8644f`, which reverts `ALTER TABLE ... MERGE/SPLIT PARTITION(S)`, and the commits after `7a74e5ed92d` revert SQL/PGQ, `FOR PORTION OF` and the new `CREATE SCHEMA` elements. The section "PostgreSQL 19" lists these changes.
 
 For version N, the change set is `REL_(N-1)_0 .. REL_N_0`. The sources are:
 
@@ -33,7 +34,7 @@ Scope. The document includes statements, clauses, options, operator syntax, lexi
 | 16 | SQL/JSON constructors (`JSON_OBJECT`, `JSON_ARRAY`, `JSON_OBJECTAGG`, `JSON_ARRAYAGG`) and `IS JSON`. Hexadecimal, octal and binary integer literals, and `_` digit separators. A subquery in `FROM` does not need an alias. `GRANT role ... WITH INHERIT/SET`. `SYSTEM_USER`. |
 | 17 | `JSON_TABLE`, `JSON_QUERY`, `JSON_VALUE`, `JSON_EXISTS`, `JSON()`, `JSON_SCALAR`, `JSON_SERIALIZE`. `MERGE ... WHEN NOT MATCHED BY SOURCE` and `MERGE ... RETURNING` with `merge_action()`. `AT LOCAL`. `ALTER COLUMN ... SET EXPRESSION`. |
 | 18 | Virtual generated columns, which become the default. Temporal `WITHOUT OVERLAPS` and `PERIOD` keys. `[NOT] ENFORCED`. Table-level `NOT NULL` constraints. `RETURNING old/new`. `VACUUM`/`ANALYZE ONLY`. |
-| 19 (pre-release) | `ON CONFLICT DO SELECT`. `IGNORE/RESPECT NULLS`. `REPACK`. `WAIT FOR LSN`. `CHECKPOINT (options)`. Publication `ALL SEQUENCES` and `ALL TABLES EXCEPT`. `standard_conforming_strings` is always on. At `b73d13c`, SQL/PGQ and `FOR PORTION OF` are reverted. |
+| 19 | `ON CONFLICT DO SELECT`. `IGNORE/RESPECT NULLS`. `REPACK`. `WAIT FOR LSN`. `CHECKPOINT (options)`. Publication `ALL SEQUENCES` and `ALL TABLES EXCEPT`. `standard_conforming_strings` is always on. At `b73d13c`, SQL/PGQ and `FOR PORTION OF` are reverted. |
 
 Verdict on breaking changes. Each release breaks some syntax, but most breaks are small. The largest grammar breaks are the removal of postfix operators in 14 and the stricter numeric lexing in 15 (`123abc` and `0x1F` are errors). Keywords also cause breaks. `system_user` becomes reserved in 16. `json` changes from unreserved to `COL_NAME` in 17. The SQL/JSON words `json_*` and `merge_action` in 16 and 17 are new `COL_NAME` keywords, so an unqualified user function or type with one of these names stops working. In 19, `ignore` and `respect` are new keywords that need `AS` when they are column labels. Three lexical changes alter meaning: `E'\v'` (17), `FORMAT JSON` lookahead (16) and the removal of `standard_conforming_strings = off` (19). The remaining breaks are rejections at execution time or changes of meaning, with no grammar change. The consolidated table at the end lists all of them.
 
@@ -414,9 +415,9 @@ No keyword changes category.
 - **A parameter number that does not fit in `int32` is a lexer error** (item 13).
 - Data format, not SQL: in CSV mode, `COPY FROM` a file no longer treats `\.` as the end of the data (770233748, da8a4c166).
 
-## PostgreSQL 19 (pre-release)
+## PostgreSQL 19
 
-**PostgreSQL 19 is not released.** Change set `REL_18_0..b73d13c` (`REL_19_STABLE`, "Stamp 19beta4", 2026-09-21). This is the pin of the `pg19-beta` target version (`pgtk-oracle/pins.tsv`). RN19 = `b73d13c:doc/src/sgml/release-19.sgml`. gram.y, scan.l and kwlist.h = the same commit. Line numbers in this section refer to `b73d13c`, unless an item names another commit.
+Change set `REL_18_0..b73d13c` (`REL_19_STABLE`, "Stamp 19beta4", 2026-09-21). This was the pin of the 19 target version before 19.0. `b73d13c..REL_19_0` does not change `gram.y`, `scan.l` or `kwlist.h` (#142), so the change set `REL_18_0..REL_19_0` of the parser is the same. RN19 = `b73d13c:doc/src/sgml/release-19.sgml`. gram.y, scan.l and kwlist.h = the same commit. Line numbers in this section refer to `b73d13c`, unless an item names another commit.
 
 The first version of this section used the snapshot `7a74e5ed92d` (2026-08-28). The subsection "Changes from `7a74e5ed92d` to `b73d13c`" gives the differences. Five commits changed the parser in that range. Three of them are reverts, and they remove much of the 19 syntax.
 
@@ -562,7 +563,7 @@ PostgreSQL 18:
 - The removal of `RECHECK`. pgtk-sql still accepts it, as 17 does (`src/ast/ddl/operator.rs:103`, `src/tokens.rs:649`).
 - The lexer error for a parameter number that overflows `int32`. Not checked.
 
-PostgreSQL 19 (pre-release), at `b73d13c`:
+PostgreSQL 19, at `b73d13c` (the same grammar as `REL_19_0`):
 
 - `REPACK`.
 - `WAIT FOR LSN`.
@@ -578,4 +579,4 @@ PostgreSQL 19 (pre-release), at `b73d13c`:
 - The keywords `lsn`, `repack`, `wait`, `ignore` and `respect`.
 - The `standard_conforming_strings = off` removal (lexer state). pgtk-sql always lexes as if the setting is on (ADR 0009), so there is nothing to do.
 
-The snapshot `7a74e5ed92d` also had property graphs, `GRAPH_TABLE`, `FOR PORTION OF`, the new `CREATE SCHEMA` elements, the `RIGHT_ARROW` token and the single-character `|`. `b73d13c` reverts all of them, so the `pg19-beta` target version does not add them.
+The snapshot `7a74e5ed92d` also had property graphs, `GRAPH_TABLE`, `FOR PORTION OF`, the new `CREATE SCHEMA` elements, the `RIGHT_ARROW` token and the single-character `|`. `b73d13c` reverts all of them, and 19.0 does not have them, so the `pg19` target version does not add them.

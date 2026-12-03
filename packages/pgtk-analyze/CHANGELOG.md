@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.2.0...pgtk-analyze-v0.3.0) - 2026-12-02
+
+### Fixed
+
+- *(pgtk-sql)* [**breaking**] lex CURRENT_SCHEMA as a type-function-name keyword
+- *(pgtk-sql)* [**breaking**] refuse a type-function-name keyword in every ColId position
+
+## [0.2.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.1...pgtk-analyze-v0.2.0) - 2026-12-02
+
+### Added
+
+- [**breaking**] make pg19 the default version feature ([#149](https://github.com/freshtonic/pgtk/pull/149))
+- support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias ([#148](https://github.com/freshtonic/pgtk/pull/148))
+
+### Fixed
+
+- *(pgtk-sql)* reject an unquoted current_schema in every ColId position ([#147](https://github.com/freshtonic/pgtk/pull/147))
+
+## [0.1.1](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.0...pgtk-analyze-v0.1.1) - 2026-11-02
+
+### Other
+
+- update Cargo.toml dependencies
+
 ## [0.1.0](https://github.com/freshtonic/pgtk/releases/tag/pgtk-analyze-v0.1.0) - 2026-10-28
 
 ### Added

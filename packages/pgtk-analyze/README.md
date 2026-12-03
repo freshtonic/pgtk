@@ -87,6 +87,7 @@ match analyzer.analyze_sql(sql, &[], &session) {
             session.apply(effect);
         }
     }
+    Err(AnalyzeError::Rejected(r)) => println!("{} {}", r.sqlstate(), r.message()),
     Err(AnalyzeError::Diagnostic(d)) => println!("{} {}", d.sqlstate, d.message),
     Err(AnalyzeError::Unsupported(u)) => println!("unsupported: {}", u.what),
 }
@@ -96,9 +97,37 @@ match analyzer.analyze_sql(sql, &[], &session) {
 the text first. The result is an `Analysis`: Annotation Tables keyed by the
 Statement's own node handles (expression types, coercions, resolved columns,
 operators and functions, star expansions, range tables and target lists),
-the Result Descriptor and the Session Effect. A rejection is a `Diagnostic`
+the Result Descriptor and the Session Effect. An error is `Rejected` when
+PostgreSQL's parser would reject the text (`pgtk-sql`'s Rejection: the
+SQLSTATE, message and cursor position, and an Explanation), a `Diagnostic`
 when PostgreSQL would reject the Statement, or an `Unsupported` when this
 crate cannot analyse it yet; an Unsupported is never a wrong answer.
+
+A Rejection and a Diagnostic each have a PostgreSQL part, which agrees with
+PostgreSQL exactly, and an Explanation, which adds what PostgreSQL does not
+say: labels on spans of the text, notes and help. The Explanation of an
+undefined column suggests the nearest column in scope and names the tables in
+scope; that of an undefined table suggests the nearest table in the Search
+Path. An undefined function labels each argument with its type and gives the
+signatures of the name nearest to them, or the function names near it. A type
+mismatch (`42804` or `42846`) labels each side with its type.
+
+```rust
+use pgtk_analyze::{AnalyzeError, Analyzer, Session, Settings, TargetVersion};
+
+let catalog = pgtk_catalog::fixture::pg17();
+let settings = Settings::new(&catalog, TargetVersion::Pg17, ["public"])
+    .expect("the build parses PostgreSQL 17 or newer");
+let analyzer = Analyzer::new(&catalog, settings);
+
+let sql = "SELECT relnmae FROM pg_class";
+let Err(AnalyzeError::Diagnostic(error)) = analyzer.analyze_sql(sql, &[], &Session::new()) else {
+    panic!("PostgreSQL rejects it");
+};
+assert_eq!(error.message, r#"column "relnmae" does not exist"#);
+assert_eq!(error.explanation.help, ["did you mean `relname`?"]);
+assert_eq!(error.explanation.notes, ["the only table in scope is `pg_class`"]);
+```
 
 The `Session` is the state a Describe reads: the prepared statements, the
 open cursors and the custom configuration placeholders a SET made. EXECUTE
@@ -117,6 +146,34 @@ To make the build of `pgtk-sql` faster, you can set the build-override profile
 in your workspace (see "Build time" in the
 [`pgtk-sql` README](https://crates.io/crates/pgtk-sql)).
 
+### Check the names in a utility statement
+
+Analysis leaves a utility statement such as DDL unanalysed, as PostgreSQL's
+`parse_analyze` does: PostgreSQL looks up the objects it names only when it
+runs, and then its error has no position. The Utility Check does that lookup
+before the statement runs, and gives the error PostgreSQL would raise with the
+span of the name:
+
+```rust
+use pgtk_analyze::{Analyzer, Settings, TargetVersion};
+
+let catalog = pgtk_catalog::fixture::pg17();
+let settings = Settings::new(&catalog, TargetVersion::Pg17, ["public"])
+    .expect("the build parses PostgreSQL 17 or newer");
+let analyzer = Analyzer::new(&catalog, settings);
+
+let sql = "ALTER DOMAIN token DROP DEFAULT";
+if let Some(error) = analyzer.check_utility_sql(sql) {
+    // 42704 type "token" does not exist, at `token`
+    println!("{} {} at {:?}", error.sqlstate, error.message, error.span);
+}
+```
+
+It checks ALTER DOMAIN, DROP DOMAIN and DROP TYPE, and the column that a
+single DROP COLUMN, ALTER COLUMN or RENAME COLUMN of an ALTER TABLE names. It
+answers `None` for the other statements, and whenever it cannot be sure that
+its error is the first one PostgreSQL raises.
+
 ## Examples
 
 The `examples/` folder has programs that you can copy and change. They use the built-in
@@ -128,11 +185,19 @@ from your database (`--catalog catalog.json`).
 | `describe` | Prints the name, type and source column of each result column of a query, and the type of each parameter, like `\gdesc` in psql, with no server. |
 | `check_queries` | A CI check. It analyses each statement of a set of `.sql` files, and prints each error as PostgreSQL prints it, with the SQLSTATE, the message and a caret under the location. It fails when a query fails. |
 | `target_version` | Analyses the same queries for each PostgreSQL version from 14 to the version of the build, and shows the queries that only a newer server accepts. |
+| `report` | Shows the errors of statements in a terminal with [miette](https://docs.rs/miette): the SQLSTATE, the message, and the labels, notes and help of the Explanation, in colour. It needs the `miette` feature. |
 
 ```sh
 cargo run -p pgtk-analyze --example describe -- "SELECT relname FROM pg_class WHERE oid = \$1"
 cargo run -p pgtk-analyze --example check_queries -- --catalog catalog.json queries/*.sql
+cargo run -p pgtk-analyze --features miette --example report -- "SELECT relnmae FROM pg_class"
 ```
+
+With the `miette` feature, a Rejection, a Diagnostic and an `AnalyzeError` implement
+`miette::Diagnostic`. The SQLSTATE is the code and PostgreSQL's message is the message. The
+labels, notes and help are the Explanation's, and PostgreSQL's HINT and DETAIL follow the help.
+The spans are byte ranges in the statement text, so give the report the text with
+`miette::Report::with_source_code`. The feature adds no text of its own.
 
 ## The Oracle harness
 

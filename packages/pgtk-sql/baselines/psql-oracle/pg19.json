@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "corpus": { "name": "postgresql-17.9", "commit": "6d396980fc5aed4f1a525e0bd75cb16b25ed40ca" },
+  "oracle": { "feature": "pg19", "ref": "REL_19_0", "commit": "5c839a2a08b9b87a349be97371fac6c5a2873b10" },
+  "totals": { "documents": 381, "agree": 374, "gaps": 7 },
+  "gap_classes": { "unknown-command": 7 },
+  "gaps": [
+    { "document": "copyselect.sql", "class": "unknown-command", "reasons": ["text"] },
+    { "document": "psql.sql", "class": "unknown-command", "reasons": ["commands"] },
+    { "document": "strings.sql", "class": "unknown-command", "reasons": ["text", "submissions", "commands"] },
+    { "document": "shaped/name/gsetfoo", "class": "unknown-command", "reasons": ["text"] },
+    { "document": "shaped/name/gexecx", "class": "unknown-command", "reasons": ["text"] },
+    { "document": "shaped/meta/bare-backslash", "class": "unknown-command", "reasons": ["text"] },
+    { "document": "shaped/meta/unknown", "class": "unknown-command", "reasons": ["text", "commands"] }
+  ]
+}

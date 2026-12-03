@@ -60,7 +60,7 @@ PostgreSQL accepts, such as `SELECT 2147483648`. The stub now follows
 `elog.c`: with an `ErrorSaveContext` it records the error and returns false,
 and with no context the error stays hard.
 
-The `pg16`, `pg17`, `pg18` and `pg19-beta` baselines each record an accept
+The `pg16`, `pg17`, `pg18` and `pg19` baselines each record an accept
 for the same 131 statements that they recorded as a reject. All 131 hold an
 integer literal above `INT32_MAX`, in decimal (`int8.sql`, `numeric.sql`,
 `random.sql`), in a non-decimal form (`numerology.sql`) or with `_`
@@ -318,7 +318,7 @@ release of that version, from `pgtk-oracle/pins.tsv`:
 | `pg16` | `REL_16_15` | 0 | not yet (#10) |
 | `pg17` | `REL_17_11` | 0 | yes |
 | `pg18` | `REL_18_6` | 0 | yes (after `c928d997`) |
-| `pg19-beta` | `REL_19_STABLE` at `b73d13c` | 0 | not yet (#10) |
+| `pg19` | `REL_19_0` | 0 | yes (#142) |
 
 A version baseline records:
 
@@ -412,7 +412,7 @@ in this document.
 The rule needs the other target versions too. Their oracles reject statements
 that the `pg17` oracle accepts. Over the legacy statements these were 1009
 for `pg14`, 616 for `pg15` and 369 for `pg16`. Over the server submissions
-(#10) they are 1024, 631 and 374 (none for `pg18` and `pg19-beta`). Before #95 a build of an older
+(#10) they are 1024, 631 and 374 (none for `pg18` and `pg19`). Before #95 a build of an older
 version could accept such a statement and pass. Now it fails unless the
 version gates of the grammar refuse it.
 

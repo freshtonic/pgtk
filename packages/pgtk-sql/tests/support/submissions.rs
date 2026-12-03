@@ -44,8 +44,8 @@ const VERSION_BASELINES: &[(&str, &str)] = &[
         include_str!("../../baselines/target-versions/pg18.json"),
     ),
     (
-        "pg19-beta",
-        include_str!("../../baselines/target-versions/pg19-beta.json"),
+        "pg19",
+        include_str!("../../baselines/target-versions/pg19.json"),
     ),
 ];
 /// The pin table of the oracle: `feature<TAB>ref<TAB>commit`.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "pgtk",
-  "description": "Rust crates for PostgreSQL SQL: pgtk-sql parses SQL as the PostgreSQL raw parser does (versions 14 to 19 beta), pgtk-catalog models the system catalog, pgtk-analyze does parse analysis (types, result columns, errors) with no server, and pgtk-psql reads psql scripts.",
+  "description": "Rust crates for PostgreSQL SQL: pgtk-sql parses SQL as the PostgreSQL raw parser does (versions 14 to 19), pgtk-catalog models the system catalog, pgtk-analyze does parse analysis (types, result columns, errors) with no server, and pgtk-psql reads psql scripts.",
   "folders": [
     "docs",
     "packages"
@@ -28,8 +28,8 @@
     "handoff-2026-09-01.md"
   ],
   "rules": [
-    "pgtk-sql, pgtk-psql and pgtk-analyze each need exactly one PostgreSQL version feature: pg14, pg15, pg16, pg17, pg18 or pg19-beta. The default is pg17. The build stops with zero or with two or more.",
-    "To select a version other than pg17, set default-features = false and one version feature, for example: pgtk-sql = { version = \"0.1\", default-features = false, features = [\"pg16\"] }.",
+    "pgtk-sql, pgtk-psql and pgtk-analyze each need exactly one PostgreSQL version feature: pg14, pg15, pg16, pg17, pg18 or pg19 (pg19-beta is an alias of pg19). The default is pg19. The build stops with zero or with two or more.",
+    "To select a version other than pg19, set default-features = false and one version feature, for example: pgtk-sql = { version = \"0.1\", default-features = false, features = [\"pg16\"] }.",
     "A crate between your crate and pgtk-sql must use default-features = false on pgtk-sql and forward the version features. If not, Cargo feature unification can turn on two versions.",
     "pgtk_sql::document::parse_sql parses a document of many statements. It needs the spans feature of pgtk-sql.",
     "To parse one statement, use: let lexed = pgtk_sql::lex(sql); let mut input = lexed.input(); then pgtk_sql::ast::Statement::parse(&mut input).",

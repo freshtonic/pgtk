@@ -29,7 +29,10 @@ If reindeer reports a missing fixup, write `third-party/rust/fixups/<crate>/fixu
 Each crate in `packages/` needs a hand-written `BUCK` file with a `rust_library` and a `rust_test`.
 Keep its deps the same as the `[dependencies]` in its `Cargo.toml`. The Cargo-only crates
 (`pgtk-oracle`, `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`,
-`pgtk-catalog-xtask`, `pgtk-skills`) have no `BUCK` file. See the ADR.
+`pgtk-catalog-xtask`, `pgtk-skills`, `pgtk-proto-burn-in`) have no `BUCK` file. See the ADR.
+`pgtk-sql-bench` is a Cargo workspace of its own, outside the root workspace, with its own
+`Cargo.lock` (it links pg_query): build it with `--manifest-path packages/pgtk-sql-bench/Cargo.toml`.
+See its README.
 
 If the crate has a build script that uses recursa-codegen, run it with
 `first_party_build_script` from `tools/rust/build_script.bzl`. `packages/pgtk-sql/BUCK` is the
@@ -38,7 +41,12 @@ model.
 ### Tests
 
 `cargo test --workspace` runs every test. `pgtk-test-features` turns on the features that gate
-tests.
+tests. The exception: the pgtk-proto burn-in tests that build the LTO `burn-in` profile are
+`#[ignore]`, and the `burn-in` CI job runs them (`cargo test -p pgtk-proto-burn-in -- --ignored`).
+`cargo test --workspace` must build no LTO profile.
+The other pgtk-proto checks of the CI workflow: `proto-postgres` (PostgreSQL 14 to 17), `fuzz`
+(cargo-fuzz, nightly) and `proto-networking`. `.github/workflows/burn-in.yml` runs the nightly
+soak. `packages/pgtk-proto/tests/workflow_audit.rs` checks these workflows.
 
 The README of each crate is its crate documentation (`#![doc = include_str!("../README.md")]`), and
 its Rust examples are doctests. Keep them compiling. If an example needs a feature or a version,

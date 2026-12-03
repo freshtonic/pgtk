@@ -1,7 +1,5 @@
 //! DECLARE cursor — see `cursor/fetch.rs` for FETCH/MOVE/CLOSE.
 
-use crate::tokens::literal;
-
 // --- Cursor operations ---
 
 recursa::ast_node! {
@@ -47,7 +45,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct DeclareStmt {
         #[tok(DECLARE, this)]
-        pub name: literal::AliasName,
+        pub name: crate::tokens::ColId,
         pub options: zero_or_many!(CursorOption),
         pub cursor: CursorKeyword,
         pub hold: Option<CursorHold>,

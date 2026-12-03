@@ -123,7 +123,7 @@ fn this_oracle_is_built_from_the_pin_of_its_version_feature() {
         "pg16" => cfg!(feature = "pg16"),
         "pg17" => cfg!(feature = "pg17"),
         "pg18" => cfg!(feature = "pg18"),
-        "pg19-beta" => cfg!(feature = "pg19-beta"),
+        "pg19" => cfg!(feature = "pg19"),
         _ => false,
     })
     .expect("one version feature");

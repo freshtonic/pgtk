@@ -24,11 +24,10 @@ fn the_configuration_scale_names_the_six_target_versions() {
         Configuration::ALL.map(Configuration::name),
         ["pg14", "pg15", "pg16", "pg17", "pg18", "pg19"]
     );
-    assert_eq!(Configuration::BUILD.name(), {
-        // The configuration list drops the pre-release suffix of `pg19-beta`.
-        let feature = pgtk_sql::TARGET_VERSION.feature();
-        feature.strip_suffix("-beta").unwrap_or(feature)
-    });
+    assert_eq!(
+        Configuration::BUILD.name(),
+        pgtk_sql::TARGET_VERSION.feature()
+    );
 }
 
 #[test]

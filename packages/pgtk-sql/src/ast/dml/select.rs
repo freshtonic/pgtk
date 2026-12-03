@@ -94,12 +94,10 @@ recursa::ast_node! {
     /// PostgreSQL's `from_list` is nonempty: `FROM` commits to at least one
     /// `TableRef` (`SELECT FROM` must fail; only the target list may be empty).
     ///
-    /// The clause owns a fit-or-break group so that `FROM <list>` is measured on
-    /// its own. A statement that breaks its target list keeps `FROM` attached to
-    /// the last item while it still fits, and moves `FROM` onto its own line only
-    /// when the clause itself is too wide.
+    /// The statement puts the break before `FROM`. The first table stays on the
+    /// line of `FROM`, and a join too wide for the line starts a line at the
+    /// level of `FROM` ([`TableRef`]).
     #[derive(Debug)]
-    #[pretty(group = consistent)]
     #[tok(FROM, this)]
     pub struct FromClause {
         #[sep(COMMA)]
@@ -113,14 +111,13 @@ recursa::ast_node! {
     pub struct InheritedTable {
         pub name: QualifiedName,
         #[tok(STAR, this)]
-        pub alias: Option<literal::Ident>,
+        pub alias: Option<crate::tokens::ColId>,
     }
 }
 
 recursa::ast_node! {
     /// `AS name [(col1, col2)]` table alias form.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_table_alias_with_as, flat = crate::ast::validation::current_schema_table_alias_with_as_flat)]
     pub struct TableAliasWithAs {
         /// gram.y `alias_clause: AS ColId ...`.
         #[tok(AS, this)]
@@ -134,7 +131,6 @@ recursa::ast_node! {
     /// admits `ColId`; the narrower category keeps join and clause starters from
     /// being consumed as aliases.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_table_alias_bare, flat = crate::ast::validation::current_schema_table_alias_bare_flat)]
     pub struct TableAliasBare {
         pub name: crate::tokens::ColId,
         pub columns: Option<TableAliasColumnList>,
@@ -149,7 +145,6 @@ recursa::ast_node! {
     /// element after a comma.
     #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this)]
-    #[validate(crate::ast::validation::current_schema_table_alias_columns, flat = crate::ast::validation::current_schema_table_alias_columns_flat)]
     pub struct TableAliasColumnList(
         /// gram.y `name_list`.
         #[sep(COMMA)]
@@ -175,7 +170,10 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct SubqueryRef {
         pub open: SelectLParen,
+        /// Breaks as [`crate::ast::dml::values::SelectWithParens`] does.
+        #[pretty(indent, break_before = soft)]
         pub query: boxed!(Subquery),
+        #[pretty(break_before = soft)]
         pub close: SelectRParen,
         pub alias: Option<TableAlias>,
     }
@@ -262,6 +260,8 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct JoinChain {
         pub base: SimpleTableRef,
+        /// Each join starts a line when the chain is too wide for one line.
+        #[pretty(break_before = soft)]
         pub joins: one_or_many!(JoinSuffix),
     }
 }
@@ -353,7 +353,6 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `AS name [(col, ...)]` form.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_plain_table_alias_with_as, flat = crate::ast::validation::current_schema_plain_table_alias_with_as_flat)]
     pub struct PlainTableAliasWithAs {
         /// gram.y `alias_clause: AS ColId ...`.
         #[tok(AS, this)]
@@ -365,7 +364,6 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Bare `name [(col, ...)]` form using PostgreSQL's `ColId` alias category.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_plain_table_alias_bare, flat = crate::ast::validation::current_schema_plain_table_alias_bare_flat)]
     pub struct PlainTableAliasBare {
         pub name: crate::tokens::ColId,
         pub columns: Option<TableAliasColumnList>,
@@ -376,7 +374,6 @@ recursa::ast_node! {
     /// A column definition inside a function-table column-def-list:
     /// `name type` (e.g., `a int`).
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_func_table_column_def, flat = crate::ast::validation::current_schema_func_table_column_def_flat)]
     pub struct FuncTableColumnDef {
         /// gram.y `TableFuncElement: ColId Typename opt_collate_clause`.
         pub name: crate::tokens::ColId,
@@ -462,7 +459,6 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_func_table_alias_as_named, flat = crate::ast::validation::current_schema_func_table_alias_as_named_flat)]
     pub struct FuncTableAliasAsNamed {
         /// gram.y `alias_clause: AS ColId ...`.
         pub name: crate::tokens::ColId,
@@ -472,7 +468,6 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_func_table_alias_named, flat = crate::ast::validation::current_schema_func_table_alias_named_flat)]
     pub struct FuncTableAliasNamed {
         /// gram.y `alias_clause: ColId ...`; `Ident` (every non-reserved word)
         /// also admitted `left`, `join` and the other `type_func_name`
@@ -500,7 +495,6 @@ recursa::ast_node! {
     /// Both lists lead with a `ColId`, and the parser tells them apart on the
     /// token after it: a `,` or `)` ends a name, anything else starts a type.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_func_table_alias_columns, flat = crate::ast::validation::current_schema_func_table_alias_columns_flat)]
     pub enum FuncTableAliasColumnList {
         /// gram.y `name_list`.
         Names(#[sep(COMMA)] one_or_many!(crate::tokens::ColId)),
@@ -534,6 +528,23 @@ recursa::ast_node! {
     }
 }
 
+recursa::ast_node! {
+    /// `current_schema(...)` in FROM: gram.y `func_table` with a
+    /// `func_application` whose `func_name` is the type-function-name keyword
+    /// `CURRENT_SCHEMA` (REL_17_11 gram.y 17482).
+    ///
+    /// A bare `current_schema` is `SQLValueFunction` ([`SpecialFuncTableRef`])
+    /// and never a relation, so [`NamedTableRef`], which reads a relation
+    /// name and a function name through one word, does not take the keyword
+    /// (`TableFunctionName` in `crate::tokens`). The `(` after the keyword
+    /// selects this node.
+    #[derive(Debug)]
+    pub struct CurrentSchemaFuncTableRef {
+        #[tok(CURRENT_SCHEMA, this)]
+        pub tail: NamedFunctionTableTail,
+    }
+}
+
 // --- JSON_TABLE table reference ---
 //
 // `JSON_TABLE(...)` is a SQL/JSON table function: it appears in FROM (and
@@ -550,7 +561,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct JsonTablePathName {
         #[tok(AS, this)]
-        pub name: literal::AliasName,
+        pub name: crate::tokens::ColId,
     }
 }
 
@@ -677,7 +688,9 @@ recursa::ast_node! {
     /// A non-`NESTED` JSON_TABLE column: `‹name› {FOR ORDINALITY | ‹type› ...}`.
     #[derive(Debug)]
     pub struct JsonTableValuedColumn {
-        pub name: literal::AliasName,
+        /// gram.y `json_table_column_definition` names the column with a
+        /// `ColId` (REL_17_11 gram.y 14178).
+        pub name: crate::tokens::ColId,
         pub kind: JsonTableColumnKind,
     }
 }
@@ -704,9 +717,9 @@ recursa::ast_node! {
     /// One column of a JSON_TABLE `COLUMNS ( ... )` list.
     ///
     /// Variant ordering: `Nested` (leads with `NESTED`) before `Valued` — a
-    /// column literally named `nested` would also match `Valued`'s
-    /// keyword-permissive `AliasName`, so `Nested` is tried first and falls
-    /// through on non-NESTED syntax.
+    /// column literally named `nested` would also match `Valued`'s `ColId`
+    /// (`NESTED` is an unreserved keyword), so `Nested` is tried first and
+    /// falls through on non-NESTED syntax.
     // A large variant: boxing it would change the AST of a published crate.
     #[allow(clippy::large_enum_variant)]
     #[derive(Debug)]
@@ -1007,7 +1020,9 @@ recursa::ast_node! {
     /// One column of an XMLTABLE `COLUMNS` list: `‹name› ‹kind›`.
     #[derive(Debug)]
     pub struct XmlTableColumn {
-        pub name: literal::AliasName,
+        /// gram.y `xmltable_column_el` names the column with a `ColId`
+        /// (REL_17_11 gram.y 14000).
+        pub name: crate::tokens::ColId,
         pub kind: XmlTableColumnKind,
     }
 }
@@ -1149,7 +1164,6 @@ recursa::ast_node! {
     /// [`TableFunctionName`], gram.y `ColId indirection` of `qualified_name`
     /// and of `func_name`, with at most three parts.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_named_table_qualified_name, flat = crate::ast::validation::current_schema_named_table_qualified_name_flat)]
     pub struct NamedTableQualifiedName {
         pub first: crate::tokens::ColId,
         pub second: crate::ast::shared::expr::FuncCallNamePart,
@@ -1171,7 +1185,6 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A dotted `func_name` of four parts or more.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_long_func_call_name, flat = crate::ast::validation::current_schema_long_func_call_name_flat)]
     pub struct LongFuncCallName {
         pub first: crate::tokens::ColId,
         pub second: crate::ast::shared::expr::FuncCallNamePart,
@@ -1187,7 +1200,6 @@ recursa::ast_node! {
     /// once lets `(`, `*`, an alias, or the absence of a suffix select the source
     /// shape without comparing arbitrarily long dotted names.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_named_table_ref, flat = crate::ast::validation::current_schema_named_table_ref_flat)]
     pub struct NamedTableRef {
         pub name: TableFunctionName,
         pub tail: Option<NamedTableRefTail>,
@@ -1445,6 +1457,8 @@ recursa::ast_node! {
         /// special form is keyword-led, giving it distinct LR actions from
         /// `Func` and `Table`.
         SpecialFunc(boxed!(SpecialFuncTableRef)),
+        /// `current_schema(...)`: a function table whose name is the keyword.
+        CurrentSchemaFunc(boxed!(CurrentSchemaFuncTableRef)),
         Paren(ParenTableRef),
         Only(OnlyTableRef),
         ColName(ColNameTableRef),
@@ -1510,7 +1524,6 @@ recursa::ast_node! {
     /// `Ident` would admit.
     #[derive(Debug)]
     #[tok(AS, this)]
-    #[validate(crate::ast::validation::current_schema_join_using_alias, flat = crate::ast::validation::current_schema_join_using_alias_flat)]
     pub struct JoinUsingAlias {
         /// gram.y `USING '(' name_list ')' opt_alias_clause`: `AS ColId`.
         pub name: crate::tokens::ColId,
@@ -1521,7 +1534,6 @@ recursa::ast_node! {
     /// Parenthesized comma-separated column list in a JOIN USING clause.
     #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this, RPAREN)]
-    #[validate(crate::ast::validation::current_schema_join_using_columns, flat = crate::ast::validation::current_schema_join_using_columns_flat)]
     pub struct JoinUsingColumns(
         /// gram.y `name_list`: one or more `ColId`.
         #[deref]
@@ -1654,6 +1666,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct TableRef {
         pub base: SimpleTableRef,
+        /// Each join starts a line when the table reference is too wide for one
+        /// line.
+        #[pretty(break_before = soft)]
         pub joins: zero_or_many!(JoinSuffix),
     }
 }
@@ -1680,7 +1695,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct WhereCurrentOf {
         #[tok(CURRENT, OF, this)]
-        pub cursor: literal::AliasName,
+        pub cursor: crate::tokens::ColId,
     }
 }
 
@@ -1700,6 +1715,8 @@ recursa::ast_node! {
     /// is a syntax error (issue #59).
     #[derive(Debug)]
     pub struct WhereClause {
+        /// A condition too wide for one line breaks before each `AND` and `OR`
+        /// ([`Expr`]).
         #[tok(WHERE, this)]
         pub condition: Expr,
     }
@@ -1785,8 +1802,10 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(ORDER, BY, this)]
     pub struct OrderByClause {
-        /// gram.y `sortby_list`: one or more items.
+        /// gram.y `sortby_list`: one or more items. A list too wide for the
+        /// line puts each item on its own line, one level in.
         #[sep(COMMA)]
+        #[pretty(group = consistent, indent, break_before = soft)]
         pub items: one_or_many!(OrderByItem),
     }
 }
@@ -2151,8 +2170,10 @@ recursa::ast_node! {
     pub struct GroupByClause {
         /// Optional `DISTINCT` / `ALL` modifier (Postgres 16+).
         pub modifier: Option<GroupByModifier>,
-        /// gram.y `group_by_list`: one or more items.
+        /// gram.y `group_by_list`: one or more items. A list too wide for the
+        /// line puts each item on its own line, one level in.
         #[sep(COMMA)]
+        #[pretty(group = consistent, indent, break_before = soft)]
         pub items: one_or_many!(GroupByItem),
     }
 }
@@ -2252,7 +2273,6 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A single named window definition: `name AS (inline_window_spec)`.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::current_schema_window_def, flat = crate::ast::validation::current_schema_window_def_flat)]
     pub struct WindowDef {
         pub name: crate::tokens::ColId,
         #[tok(AS, LPAREN, this, RPAREN)]
@@ -2349,19 +2369,19 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// SELECT statement.
     ///
-    /// `indent` covers the whole clause body, so every break the statement is
-    /// forced to take — after `SELECT`, between target items, and before the
-    /// trailing clauses — lands one level in from column zero.
+    /// The statement opens no group of its own: its clause breaks belong to the
+    /// group of the query around it, so that `ORDER BY` and `LIMIT` break with
+    /// `FROM` and `WHERE`. A query too wide for one line puts each clause on a
+    /// line of its own, at the level of `SELECT`. The target list decides on its
+    /// own whether it breaks after `SELECT` (see [`SelectTargetList`]).
     #[derive(Debug)]
     #[flat(pool)]
-    #[pretty(group = consistent, indent)]
+    #[pretty(group = none)]
     #[tok(SELECT, this)]
     pub struct SelectStmt {
         /// gram.y `simple_select: SELECT opt_all_clause opt_target_list ...`.
         /// `opt_target_list` is nullable, so a bare `SELECT` with no targets,
         /// no `INTO` and no `FROM` is a complete `simple_select` (`select;`).
-        ///
-        #[pretty(break_before = soft)]
         pub head: Option<SelectHead>,
         #[pretty(break_before = soft)]
         pub where_clause: Option<boxed!(WhereClause)>,
@@ -2380,6 +2400,7 @@ recursa::ast_node! {
     /// Each qualified alternative owns its fixed prefix directly. This keeps the
     /// prefix nonnullable while sharing the complete target grammar after it.
     #[derive(Debug)]
+    #[pretty(group = none)]
     pub enum SelectHead {
         DistinctOn(SelectDistinctOnTargets),
         Distinct(SelectDistinctTargets),
@@ -2395,9 +2416,9 @@ recursa::ast_node! {
     /// the nullable `opt_target_list`: `SELECT ALL FROM t` and a bare `SELECT
     /// ALL` are complete.
     #[derive(Debug)]
+    #[pretty(group = none)]
     #[tok(ALL, this)]
     pub struct SelectAllTargets {
-        #[pretty(break_before = soft)]
         pub targets: Option<SelectTargets>,
     }
 }
@@ -2410,9 +2431,9 @@ recursa::ast_node! {
     /// the `opt_all_clause` form, so `SELECT DISTINCT ON (x) FROM t` is a
     /// syntax error.
     #[derive(Debug)]
+    #[pretty(group = none)]
     pub struct SelectDistinctOnTargets {
         pub qualifier: SelectDistinctOn,
-        #[pretty(break_before = soft)]
         pub targets: SelectTargetList,
     }
 }
@@ -2423,9 +2444,9 @@ recursa::ast_node! {
     /// The list is gram.y's `target_list`, as [`SelectDistinctOnTargets`]
     /// describes: `SELECT DISTINCT FROM t` is a syntax error (errors.sql).
     #[derive(Debug)]
+    #[pretty(group = none)]
     #[tok(DISTINCT, this)]
     pub struct SelectDistinctTargets {
-        #[pretty(break_before = soft)]
         pub targets: SelectTargetList,
     }
 }
@@ -2439,6 +2460,7 @@ recursa::ast_node! {
     /// a target item can never start with either keyword, so the three
     /// alternatives stay disjoint on their first token.
     #[derive(Debug)]
+    #[pretty(group = none)]
     pub enum SelectTargets {
         Into(SelectIntoTargets),
         Empty(FromClause),
@@ -2452,11 +2474,10 @@ recursa::ast_node! {
     /// gram.y reaches this through the nullable `opt_target_list` followed by a
     /// present `into_clause`; `create_am.sql` exercises the spelling.
     #[derive(Debug)]
+    #[pretty(group = none)]
     pub struct SelectIntoTargets {
         pub into: boxed!(SelectIntoClause),
-        /// No break hint here: `FromClause` owns the break before `FROM` inside
-        /// its own group, so the boundary is measured with the clause it belongs
-        /// to.
+        #[pretty(break_before = soft)]
         pub from_clause: Option<boxed!(FromClause)>,
     }
 }
@@ -2464,19 +2485,20 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A nonempty SELECT target list and the clauses that immediately follow it.
     ///
-    /// The group covers the target list together with the clauses that follow it,
-    /// so the decision to put one target per line is made against the width of
-    /// `<targets> FROM <tables>` rather than the targets alone.
+    /// The Node opens no group: the breaks before `INTO` and `FROM` belong to
+    /// the query, as the other clause breaks of [`SelectStmt`] do. The items
+    /// have their own group. When they are too wide for the line, the list
+    /// starts on the line after `SELECT` and puts each item on its own line,
+    /// one level in.
     #[derive(Debug)]
-    #[pretty(group = consistent)]
+    #[pretty(group = none)]
     pub struct SelectTargetList {
         #[sep(COMMA)]
+        #[pretty(group = consistent, indent, break_before = soft)]
         pub items: one_or_many!(SelectItem),
         #[pretty(break_before = soft)]
         pub into: Option<boxed!(SelectIntoClause)>,
-        /// No break hint here: `FromClause` owns the break before `FROM` inside
-        /// its own group, so the boundary is measured with the clause it belongs
-        /// to.
+        #[pretty(break_before = soft)]
         pub from_clause: Option<boxed!(FromClause)>,
     }
 }
@@ -2558,8 +2580,11 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct ValuesRow {
         pub open: ParenthesizedOpen,
+        /// Breaks as the column list of an INSERT does.
         #[sep(COMMA)]
+        #[pretty(indent, break_before = soft)]
         pub values: one_or_many!(Expr),
+        #[pretty(break_before = soft)]
         pub close: ParenthesizedClose,
     }
 }
@@ -2572,7 +2597,10 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(VALUES, this)]
     pub struct ValuesBody {
+        /// When the rows are too wide for one line, each further row is on its
+        /// own line, one level in.
         #[sep(COMMA)]
+        #[pretty(indent)]
         pub rows: one_or_many!(ValuesRow),
     }
 }

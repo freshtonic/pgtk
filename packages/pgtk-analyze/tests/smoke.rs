@@ -30,6 +30,9 @@ fn describe_for(catalog: &Catalog, target: TargetVersion, sql: &str) -> String {
         Err(AnalyzeError::Diagnostic(d)) => {
             format!("ERROR {} {} @{:?}", d.sqlstate, d.message, d.position)
         }
+        Err(AnalyzeError::Rejected(r)) => {
+            format!("ERROR {} {} @{:?}", r.sqlstate(), r.message(), r.position())
+        }
         Err(AnalyzeError::Unsupported(u)) => format!("UNSUPPORTED {}", u.what),
     }
 }
@@ -135,7 +138,7 @@ fn target_newer_than_grammar_is_refused() {
         TargetVersion::Pg16,
         TargetVersion::Pg17,
         TargetVersion::Pg18,
-        TargetVersion::Pg19Beta,
+        TargetVersion::Pg19,
     ];
     for target in all {
         match Settings::new(&catalog, target, ["public"]) {

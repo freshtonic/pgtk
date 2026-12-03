@@ -23,8 +23,8 @@ pgtk-catalog = { version = "0.1", features = ["fixture"] }
 - The catalog decides the answer. The built-in catalog (`pgtk_catalog::fixture::pg17()`) holds
   only the system tables, types and functions. For the tables of an application, load the
   catalog of its database: see the `pgtk-catalog-snapshot` skill.
-- pgtk-analyze parses with the default grammar of pgtk-sql, PostgreSQL 17. For a different
-  release, use `default-features = false` and one of `pg14` ... `pg19-beta` on pgtk-analyze.
+- pgtk-analyze parses with the default grammar of pgtk-sql, PostgreSQL 19. For a different
+  release, use `default-features = false` and one of `pg14` ... `pg19` on pgtk-analyze.
 
 ## Steps
 
@@ -42,9 +42,14 @@ pgtk-catalog = { version = "0.1", features = ["fixture"] }
    - `result.params`: the type of each parameter, in `$n` order.
    - Use `catalog[handle]` to read a type or a relation, and
      `catalog.qualified_name_of_type(ty)` for a name with its schema.
-6. Handle the two errors:
+6. Handle the three errors:
+   - `AnalyzeError::Rejected(r)`: PostgreSQL's parser rejects the text, for example a syntax
+     error. `r.sqlstate()`, `r.message()` and `r.position()` are what PostgreSQL reports.
+     `r.explanation()` adds what PostgreSQL does not say: labels (byte spans with a text), notes
+     and help.
    - `AnalyzeError::Diagnostic(d)`: PostgreSQL rejects the query. `d.sqlstate`, `d.message`,
      `d.position` (1-based character, as PostgreSQL reports it), `d.detail` and `d.hint`.
+     `d.explanation` adds labels, notes and help, for example "did you mean `relname`?".
    - `AnalyzeError::Unsupported(u)`: pgtk-analyze cannot analyse the query yet. This is not a
      wrong answer. Do not report it as an error of the user's SQL.
 
@@ -108,6 +113,16 @@ match analyzer.analyze_sql("SELECT relnmae FROM pg_class", &[], &session) {
         assert_eq!(d.position, Some(8));
     }
     other => panic!("expected a Diagnostic, got {other:?}"),
+}
+
+// A syntax error is a Rejection, with the error of PostgreSQL's parser.
+match analyzer.analyze_sql("SELECT a, FROM t", &[], &session) {
+    Err(AnalyzeError::Rejected(r)) => {
+        assert_eq!(r.sqlstate(), "42601");
+        assert_eq!(r.message(), "syntax error at or near \"FROM\"");
+        assert_eq!(r.position(), Some(11));
+    }
+    other => panic!("expected a Rejection, got {other:?}"),
 }
 ```
 

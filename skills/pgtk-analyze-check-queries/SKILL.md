@@ -23,8 +23,8 @@ serde_json = "1"
 
 - `pgtk-catalog/serde` reads the snapshot. `pgtk-sql/spans` gives `parse_sql`, which divides a
   file into statements.
-- Use the same version feature (`pg14` ... `pg19-beta`, default `pg17`) on pgtk-analyze and on
-  pgtk-sql. Use `default-features = false` on both to select a version other than 17.
+- Use the same version feature (`pg14` ... `pg19`, default `pg19`) on pgtk-analyze and on
+  pgtk-sql. Use `default-features = false` on both to select a version other than 19.
 
 ## Steps
 
@@ -38,7 +38,9 @@ serde_json = "1"
    changes the session (`PREPARE`, `DECLARE`, `SET`), apply `analysis.session_effect` before the
    next statement of the same file.
 5. For an `AnalyzeError::Diagnostic`, convert `d.position` (a 1-based character index in the
-   statement text) to a line and a column of the file. Print the SQLSTATE and the message.
+   statement text) to a line and a column of the file. Print the SQLSTATE and the message. An
+   `AnalyzeError::Rejected` (PostgreSQL's parser rejects the text) is an error in the same way,
+   with `r.sqlstate()`, `r.message()` and `r.position()`.
 6. For an `AnalyzeError::Unsupported`, print a warning, not an error: the SQL can be correct.
 7. Exit with a failure status if there is one or more errors.
 
@@ -93,6 +95,14 @@ fn check_file(analyzer: &Analyzer<'_>, source: &str) -> Vec<Problem> {
                 });
                 let (line, column) = line_column(source, start + in_text);
                 let text = format!("ERROR {}: {}", d.sqlstate, d.message);
+                problems.push(Problem { line, column, text, is_error: true });
+            }
+            Err(AnalyzeError::Rejected(r)) => {
+                let in_text = r.position().map_or(0, |p| {
+                    text.char_indices().nth(p as usize - 1).map_or(text.len(), |(i, _)| i)
+                });
+                let (line, column) = line_column(source, start + in_text);
+                let text = format!("ERROR {}: {}", r.sqlstate(), r.message());
                 problems.push(Problem { line, column, text, is_error: true });
             }
             Err(AnalyzeError::Unsupported(u)) => {

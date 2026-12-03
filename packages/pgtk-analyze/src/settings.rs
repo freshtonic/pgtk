@@ -50,8 +50,8 @@ impl Settings {
     /// assert_eq!(settings.target_version(), TargetVersion::Pg14);
     ///
     /// // A Target Version newer than the grammar of this build is an error.
-    /// if GRAMMAR_VERSION < TargetVersion::Pg19Beta {
-    ///     assert!(Settings::new(&catalog, TargetVersion::Pg19Beta, ["public"]).is_err());
+    /// if GRAMMAR_VERSION < TargetVersion::Pg19 {
+    ///     assert!(Settings::new(&catalog, TargetVersion::Pg19, ["public"]).is_err());
     /// }
     /// ```
     pub fn new<'a>(

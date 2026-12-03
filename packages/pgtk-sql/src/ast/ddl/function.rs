@@ -90,7 +90,10 @@ recursa::ast_node! {
     /// A single column in `RETURNS TABLE(col type, ...)`: `name type`.
     #[derive(Debug)]
     pub struct TableColumn {
-        pub name: crate::tokens::ColId,
+        /// gram.y `table_func_column: param_name func_type`, and
+        /// `param_name` is a `type_function_name`, which takes
+        /// `current_schema`.
+        pub name: crate::tokens::type_function_name,
         pub type_name: CastType,
     }
 }

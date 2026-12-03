@@ -32,8 +32,8 @@ use submissions::{
 
 /// The version feature of this build.
 fn feature() -> &'static str {
-    if cfg!(feature = "pg19-beta") {
-        "pg19-beta"
+    if cfg!(feature = "pg19") {
+        "pg19"
     } else if cfg!(feature = "pg18") {
         "pg18"
     } else if cfg!(feature = "pg17") {

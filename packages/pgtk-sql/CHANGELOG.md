@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.2.0...pgtk-sql-v0.3.0) - 2026-12-02
+
+### Fixed
+
+- *(pgtk-sql)* [**breaking**] lex CURRENT_SCHEMA as a type-function-name keyword
+- *(pgtk-sql)* [**breaking**] refuse a type-function-name keyword in every ColId position
+- *(pgtk-sql)* keep the flame bench out of a bare cargo bench
+
+### Other
+
+- *(pgtk-sql)* check more COLLATION FOR (...) COLLATE shapes against the oracle
+- *(pgtk-sql)* check every DO item form from gram.y
+- *(pgtk-sql)* add document-level flame workloads with a size sweep
+- *(pgtk-sql)* describe the parse and flame benches as they run
+
+## [0.2.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.1...pgtk-sql-v0.2.0) - 2026-12-02
+
+### Added
+
+- [**breaking**] make pg19 the default version feature ([#149](https://github.com/freshtonic/pgtk/pull/149))
+- support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias ([#148](https://github.com/freshtonic/pgtk/pull/148))
+
+### Fixed
+
+- *(pgtk-sql)* reject an unquoted current_schema in every ColId position ([#147](https://github.com/freshtonic/pgtk/pull/147))
+- *(pgtk-sql)* give DO a list of Sconst bodies and LANGUAGE items ([#146](https://github.com/freshtonic/pgtk/pull/146))
+
+### Other
+
+- *(pgtk-sql)* accept a COLLATE clause after COLLATION FOR ([#145](https://github.com/freshtonic/pgtk/pull/145))
+
+## [0.1.1](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.0...pgtk-sql-v0.1.1) - 2026-11-02
+
+### Added
+
+- *(pgtk-sql)* lay out pretty-printed SQL with one clause on each line
+
 ## [0.1.0](https://github.com/freshtonic/pgtk/releases/tag/pgtk-sql-v0.1.0) - 2026-10-28
 
 ### Added

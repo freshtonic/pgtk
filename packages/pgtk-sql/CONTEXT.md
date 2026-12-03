@@ -1,7 +1,7 @@
 # pgtk-sql Domain
 
 `pgtk-sql` is a PostgreSQL parser built with Recursa. Each build targets one
-PostgreSQL version, PostgreSQL 17 by default. The port preserves language coverage
+PostgreSQL version, PostgreSQL 19 by default. The port preserves language coverage
 and semantic information without promising compatibility with the legacy Rust
 API.
 
@@ -10,15 +10,15 @@ API.
 - **Target version**: the one PostgreSQL major version whose raw parser a
   pgtk-sql build reproduces, and whose psql client language a pgtk-psql build
   reproduces. It is pinned to one exact release: the latest minor release of
-  that major, or a named commit for a pre-release major. A build has exactly
+  that major. A build has exactly
   one target version, and the psql document and the SQL in it always come
   from that same release. `pgtk-analyze` calls it the Grammar Version; its
   own Target Version is the version of the server a Statement will run on,
   which the caller chooses for each Analysis.
 - **Version feature**: the Cargo feature that selects the target version:
-  `pg14`, `pg15`, `pg16`, `pg17`, `pg18` or `pg19-beta`. They are mutually
-  exclusive, and `pg17` is the default. `pg19-beta` becomes `pg19` when
-  PostgreSQL 19.0 is tagged.
+  `pg14`, `pg15`, `pg16`, `pg17`, `pg18` or `pg19`. They are mutually
+  exclusive, and `pg19` is the default. `pg19-beta` is an alias of `pg19`,
+  from before PostgreSQL 19.0; it is not a version feature of its own.
 - **Version parity**: a build accepts exactly what its target version's raw
   parser (`gram.y` and `scan.l`) accepts, and rejects exactly what it
   rejects. Changes that only execution, the catalog or parse analysis enforce
@@ -111,6 +111,10 @@ API.
 - **Quick profiling suite**: the three canonical profiling targets - corpus
   head-to-head, select_list_10000, bool_chain - used for fast before/after
   checks.
+- **Document profiling suite**: the three document-level profiling targets -
+  document_islands, document_island_size, document_boundary_depth - that time
+  `document::parse_sql` with framing, each sweeping one axis (island count,
+  island size, boundary-candidate depth) for a growth exponent.
 - **Discovery profiling suite**: the broader pgtk-sql/PostgreSQL corpus and its
   statement-family partitions, structural and lexical stress fixtures, and
   rejected-input paths. Each member is profiled independently; results are

@@ -40,7 +40,7 @@ const VERSIONS: &[TargetVersion] = &[
     TargetVersion::Pg16,
     TargetVersion::Pg17,
     TargetVersion::Pg18,
-    TargetVersion::Pg19Beta,
+    TargetVersion::Pg19,
 ];
 
 fn main() {
@@ -67,6 +67,9 @@ fn main() {
                 Ok(_) => "ok".to_owned(),
                 Err(AnalyzeError::Diagnostic(error)) => {
                     format!("{}: {}", error.sqlstate, error.message)
+                }
+                Err(AnalyzeError::Rejected(rejection)) => {
+                    format!("{}: {}", rejection.sqlstate(), rejection.message())
                 }
                 Err(AnalyzeError::Unsupported(unsupported)) => {
                     format!("not analysed: {}", unsupported.what)

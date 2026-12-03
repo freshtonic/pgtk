@@ -57,10 +57,7 @@ pub struct Loaded {
 pub(crate) const MIN_MAJOR: u16 = 14;
 
 /// The highest major version that this crate supports.
-///
-/// The `pg19-beta` feature adds PostgreSQL 19, because the catalog of 19 can
-/// still change before 19.0.
-const MAX_MAJOR: u16 = if cfg!(feature = "pg19-beta") { 19 } else { 18 };
+const MAX_MAJOR: u16 = 19;
 
 /// The part of the crate that turns query rows into a [`Catalog`].
 ///
@@ -87,7 +84,7 @@ impl Loader {
     ///
     /// This gives [`LoadError::Parse`] when the rows do not hold a number,
     /// and [`LoadError::UnsupportedVersion`] when the major version is not
-    /// 14 through 18. With the `pg19-beta` feature, 19 is supported too.
+    /// 14 through 19.
     pub fn new(bootstrap_rows: Rows) -> Result<Self, LoadError> {
         let empty: Vec<Option<String>> = Vec::new();
         let first = bootstrap_rows.first().unwrap_or(&empty);
@@ -191,16 +188,9 @@ mod tests {
     }
 
     #[test]
-    fn it_takes_19_only_with_the_pg19_beta_feature() {
-        let result = Loader::new(bootstrap("190000"));
-        if cfg!(feature = "pg19-beta") {
-            assert_eq!(result.unwrap().version().major, 19);
-        } else {
-            match result {
-                Err(LoadError::UnsupportedVersion(_)) => {}
-                other => panic!("expected an unsupported version, got {other:?}"),
-            }
-        }
+    fn it_takes_19_without_a_feature() {
+        let loader = Loader::new(bootstrap("190000")).expect("19 is supported");
+        assert_eq!(loader.version().major, 19);
     }
 
     #[test]

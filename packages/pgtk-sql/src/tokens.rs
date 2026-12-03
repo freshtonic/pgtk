@@ -34,7 +34,7 @@ recursa::tokens! {
     flags { bare_label }
     keywords {
         SELECT       => r"SELECT" in RESERVED + bare_label,
-        FROM         => r"FROM" in RESERVED,
+        FROM         => r"FROM" in RESERVED, spacing = around,
         WHERE        => r"WHERE" in RESERVED,
         // `AS` always renders with a space on both sides. Without this the
         // Auto word policy leaves the following `(` tight (`AS(SELECT 1)`),
@@ -43,7 +43,7 @@ recursa::tokens! {
         AS           => r"AS" in RESERVED, spacing = around,
         AND          => r"AND" in RESERVED + bare_label,
         OR           => r"OR" in RESERVED + bare_label,
-        NOT          => r"NOT" in RESERVED + bare_label,
+        NOT          => r"NOT" in RESERVED + bare_label, spacing = around,
         TRUE         => r"TRUE" in RESERVED + bare_label,
         FALSE        => r"FALSE" in RESERVED + bare_label,
         NULL         => r"NULL" in RESERVED + bare_label,
@@ -51,31 +51,31 @@ recursa::tokens! {
         CREATE       => r"CREATE" in RESERVED,
         TABLE        => r"TABLE" in RESERVED + bare_label,
         INTO         => r"INTO" in RESERVED,
-        VALUES       => r"VALUES" in COL_NAME + bare_label,
+        VALUES       => r"VALUES" in COL_NAME + bare_label, spacing = around,
         ORDER        => r"ORDER" in RESERVED,
         PRIMARY      => r"PRIMARY" in RESERVED + bare_label,
         ASC          => r"ASC" in RESERVED + bare_label,
         DESC         => r"DESC" in RESERVED + bare_label,
         NULLS        => r"NULLS" in UNRESERVED + bare_label,
-        USING        => r"USING" in RESERVED + bare_label,
+        USING        => r"USING" in RESERVED + bare_label, spacing = around,
         OFFSET       => r"OFFSET" in RESERVED,
         LIMIT        => r"LIMIT" in RESERVED,
         ANALYZE      => r"ANALYZE" in RESERVED + bare_label,
         SET          => r"SET" in UNRESERVED + bare_label,
         TO           => r"TO" in RESERVED,
-        ON           => r"ON" in RESERVED,
+        ON           => r"ON" in RESERVED, spacing = around,
         FOR          => r"FOR" in RESERVED,
         UNION        => r"UNION" in RESERVED,
         ALL          => r"ALL" in RESERVED + bare_label,
-        IN           => r"IN" in RESERVED + bare_label,
+        IN           => r"IN" in RESERVED + bare_label, spacing = around,
         DEFAULT      => r"DEFAULT" in RESERVED + bare_label,
-        LATERAL      => r"LATERAL" in RESERVED + bare_label,
+        LATERAL      => r"LATERAL" in RESERVED + bare_label, spacing = around,
         PARTITION    => r"PARTITION" in UNRESERVED + bare_label,
-        WITH         => r"WITH" in RESERVED,
+        WITH         => r"WITH" in RESERVED, spacing = around,
         EXCEPT       => r"EXCEPT" in RESERVED,
         INTERSECT    => r"INTERSECT" in RESERVED,
         DISTINCT     => r"DISTINCT" in RESERVED + bare_label,
-        JOIN         => r"JOIN" in TYPE_FUNC_NAME + bare_label,
+        JOIN         => r"JOIN" in TYPE_FUNC_NAME + bare_label, spacing = around,
         LEFT         => r"LEFT" in TYPE_FUNC_NAME + bare_label,
         RIGHT        => r"RIGHT" in TYPE_FUNC_NAME + bare_label,
         FULL         => r"FULL" in TYPE_FUNC_NAME + bare_label,
@@ -83,15 +83,15 @@ recursa::tokens! {
         CROSS        => r"CROSS" in TYPE_FUNC_NAME + bare_label,
         GROUP        => r"GROUP" in RESERVED,
         HAVING       => r"HAVING" in RESERVED,
-        RETURNING    => r"RETURNING" in RESERVED,
-        WHEN         => r"WHEN" in RESERVED + bare_label,
-        THEN         => r"THEN" in RESERVED + bare_label,
+        RETURNING    => r"RETURNING" in RESERVED, spacing = around,
+        WHEN         => r"WHEN" in RESERVED + bare_label, spacing = around,
+        THEN         => r"THEN" in RESERVED + bare_label, spacing = around,
         DO           => r"DO" in RESERVED + bare_label,
         ARRAY        => r"ARRAY" in RESERVED,
-        UNIQUE       => r"UNIQUE" in RESERVED + bare_label,
+        UNIQUE       => r"UNIQUE" in RESERVED + bare_label, spacing = around,
         REFERENCES   => r"REFERENCES" in RESERVED + bare_label,
-        ANY          => r"ANY" in RESERVED + bare_label,
-        SOME         => r"SOME" in RESERVED + bare_label,
+        ANY          => r"ANY" in RESERVED + bare_label, spacing = around,
+        SOME         => r"SOME" in RESERVED + bare_label, spacing = around,
         LIKE         => r"LIKE" in TYPE_FUNC_NAME + bare_label,
         ILIKE        => r"ILIKE" in TYPE_FUNC_NAME + bare_label,
         COLLATE      => r"COLLATE" in RESERVED + bare_label,
@@ -99,7 +99,7 @@ recursa::tokens! {
         // identifier — so it is a hard keyword.
         COLUMN       => r"COLUMN" in RESERVED + bare_label,
         CASE         => r"CASE" in RESERVED + bare_label,
-        ELSE         => r"ELSE" in RESERVED + bare_label,
+        ELSE         => r"ELSE" in RESERVED + bare_label, spacing = around,
         END          => r"END" in RESERVED + bare_label,
         VERBOSE      => r"VERBOSE" in TYPE_FUNC_NAME + bare_label,
         ONLY         => r"ONLY" in RESERVED + bare_label,
@@ -112,14 +112,6 @@ recursa::tokens! {
         // from REL_14_24 to `b73d13c`, and every word but `system_user` is
         // already there at REL_14_24.
         //
-        // `current_schema` is absent on purpose: kwlist.h makes it a
-        // `TYPE_FUNC_NAME_KEYWORD`, which `table_function_name` admits, and
-        // `ast::dml::select::NamedTableRef` reads a relation name and a
-        // function-table name through that one admission. A bare
-        // `CURRENT_SCHEMA` in `table_ref` would then reduce either to that
-        // name or to `SqlValueFunction`, which is an RCA0401 reduce/reduce
-        // conflict. Modelling it needs `NamedTableRef` split into gram.y's
-        // `qualified_name` (`ColId`) and `func_application` routes.
         CURRENT_CATALOG   => r"CURRENT_CATALOG" in RESERVED + bare_label,
         CURRENT_DATE      => r"CURRENT_DATE" in RESERVED + bare_label,
         CURRENT_ROLE      => r"CURRENT_ROLE" in RESERVED + bare_label,
@@ -135,12 +127,19 @@ recursa::tokens! {
         // identifier.
         #[config(since = pg16)]
         SYSTEM_USER       => r"SYSTEM_USER" in RESERVED + bare_label,
+        // `current_schema` is the one word of the family that is no reserved
+        // keyword: kwlist.h makes it `TYPE_FUNC_NAME_KEYWORD, BARE_LABEL`
+        // at every pin from REL_14_24 (REL_17_11 kwlist.h 115). So it is no
+        // `ColId`, and `type_function_name` takes it: `current_schema()` is a
+        // function call, and `FROM current_schema()` a function table
+        // (`ast::dml::select::CurrentSchemaFuncTableRef`).
+        CURRENT_SCHEMA    => r"CURRENT_SCHEMA" in TYPE_FUNC_NAME + bare_label,
         CAST         => r"CAST" in RESERVED + bare_label,
         COLLATION    => r"COLLATION" in TYPE_FUNC_NAME + bare_label,
         FOREIGN      => r"FOREIGN" in RESERVED + bare_label,
         CONCURRENTLY => r"CONCURRENTLY" in TYPE_FUNC_NAME + bare_label,
         CONSTRAINT   => r"CONSTRAINT" in RESERVED + bare_label,
-        CHECK        => r"CHECK" in RESERVED + bare_label,
+        CHECK        => r"CHECK" in RESERVED + bare_label, spacing = around,
         DEFERRABLE   => r"DEFERRABLE" in RESERVED + bare_label,
         INITIALLY    => r"INITIALLY" in RESERVED + bare_label,
         VARIADIC     => r"VARIADIC" in RESERVED + bare_label,
@@ -265,7 +264,7 @@ recursa::tokens! {
         INSERT          => r"INSERT" in UNRESERVED + bare_label,
         DROP            => r"DROP" in UNRESERVED + bare_label,
         DELETE          => r"DELETE" in UNRESERVED + bare_label,
-        BY              => r"BY" in UNRESERVED + bare_label,
+        BY              => r"BY" in UNRESERVED + bare_label, spacing = around,
         BOOL            => r"BOOL" in UNRESERVED + bare_label,
         BOOLEAN         => r"BOOLEAN" in COL_NAME + bare_label,
         TEXT            => r"TEXT" in UNRESERVED + bare_label,
@@ -302,19 +301,19 @@ recursa::tokens! {
         // `privilege_target: PARAMETER parameter_name_list`).
         #[config(since = pg15)]
         PARAMETER       => r"PARAMETER" in UNRESERVED + bare_label,
-        CONFLICT        => r"CONFLICT" in UNRESERVED + bare_label,
+        CONFLICT        => r"CONFLICT" in UNRESERVED + bare_label, spacing = around,
         NOTHING         => r"NOTHING" in UNRESERVED + bare_label,
         EXCLUDED        => r"EXCLUDED" in UNRESERVED + bare_label,
         VIEW            => r"VIEW" in UNRESERVED + bare_label,
         REPLACE         => r"REPLACE" in UNRESERVED + bare_label,
         TEMPORARY       => r"TEMPORARY" in UNRESERVED + bare_label,
-        EXISTS          => r"EXISTS" in COL_NAME + bare_label,
+        EXISTS          => r"EXISTS" in COL_NAME + bare_label, spacing = around,
         SEARCH          => r"SEARCH" in UNRESERVED + bare_label,
         DEPTH           => r"DEPTH" in UNRESERVED + bare_label,
         BREADTH         => r"BREADTH" in UNRESERVED + bare_label,
         CYCLE           => r"CYCLE" in UNRESERVED + bare_label,
         ROW             => r"ROW" in COL_NAME + bare_label,
-        OVER            => r"OVER" in UNRESERVED,
+        OVER            => r"OVER" in UNRESERVED, spacing = around,
         INTEGER         => r"INTEGER" in COL_NAME + bare_label,
         NUMERIC         => r"NUMERIC" in COL_NAME + bare_label,
         VARCHAR         => r"VARCHAR" in COL_NAME + bare_label,
@@ -471,7 +470,7 @@ recursa::tokens! {
         STORED          => r"STORED" in UNRESERVED + bare_label,
         UESCAPE         => r"UESCAPE" in UNRESERVED + bare_label,
         WITHIN          => r"WITHIN" in UNRESERVED,
-        FILTER          => r"FILTER" in UNRESERVED,
+        FILTER          => r"FILTER" in UNRESERVED, spacing = around,
         TRIM            => r"TRIM" in COL_NAME + bare_label,
         SUBSTRING       => r"SUBSTRING" in COL_NAME + bare_label,
         POSITION        => r"POSITION" in COL_NAME + bare_label,
@@ -860,7 +859,7 @@ recursa::tokens! {
         GTCARET    => ">^",
         LT        => "<", spacing = around,
         GT        => ">", spacing = around,
-        COLONCOLON => "::",
+        COLONCOLON => "::", spacing = tight,
         COLON      => ":",
         // A backslash is not PostgreSQL SQL outside a string literal. The
         // token exists only so that one lexes instead of failing, which lets
@@ -1067,7 +1066,11 @@ recursa::tokens! {
         ColLabel = UNRESERVED + COL_NAME + TYPE_FUNC_NAME + RESERVED,
         BareColLabel = bare_label,
         WindowRefName = ColId - { PARTITION, ORDER, ROWS, RANGE, GROUPS },
-        TableFunctionName = type_function_name - { COLLATION },
+        // The one-word name of `ast::dml::select::NamedTableRef`, which is a
+        // relation name or a function name. `COLLATION` leads `COLLATION FOR`,
+        // and a bare `CURRENT_SCHEMA` is `SQLValueFunction`, never a relation;
+        // each keyword has its own FROM route.
+        TableFunctionName = type_function_name - { COLLATION, CURRENT_SCHEMA },
         RelationAliasName = ColId - { SET },
         // gram.y `RevokeRoleStmt: REVOKE ColId OPTION FOR …` (REL_16_15 7805).
         // `ADMIN` is the one spelling REL_15_19 gram.y 7738 accepts, so it is
@@ -1461,6 +1464,15 @@ recursa::tokens! {
 // non-ASCII character, so the patterns take each such character, and `$`
 // continues an identifier: `a$$x$$` is one identifier.
 recursa::ast_node! {
+    /// gram.y `ColId`: an identifier, or an unreserved or column-name
+    /// keyword.
+    ///
+    /// kwlist.h makes `current_schema` a `TYPE_FUNC_NAME_KEYWORD` (REL_17_11
+    /// kwlist.h 115; the same class at REL_14_24), so it is no `ColId`, and
+    /// pgtk-sql lexes it as a keyword of that class: the admission set leaves
+    /// the unquoted word out at each position that gram.y writes as `ColId`,
+    /// `name`, `name_list` or `columnList` (issues #95 and #103). A quoted
+    /// `"current_schema"` is a plain name.
     #[derive(Debug, PartialEq, Eq, Hash)]
     #[validate(crate::ast::validation::ident_col_id, flat = crate::ast::validation::ident_col_id_flat)]
     pub enum ColId {

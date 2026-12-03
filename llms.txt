@@ -1,13 +1,13 @@
 # pgtk
 
-> pgtk is a set of Rust crates that do what PostgreSQL does with SQL, with no server. pgtk-sql parses SQL exactly as the raw parser of one PostgreSQL version (14 to 19 beta) does. pgtk-catalog models the system catalog of one database. pgtk-analyze does PostgreSQL parse analysis: it gives the types, the result columns and the error of a statement. pgtk-psql reads psql scripts. All crates are pure Rust, MIT licence, version 0.1, before 1.0.
+> pgtk is a set of Rust crates that do what PostgreSQL does with SQL, with no server. pgtk-sql parses SQL exactly as the raw parser of one PostgreSQL version (14 to 19) does. pgtk-catalog models the system catalog of one database. pgtk-analyze does PostgreSQL parse analysis: it gives the types, the result columns and the error of a statement. pgtk-psql reads psql scripts. All crates are pure Rust, MIT licence, version 0.1, before 1.0.
 
 Important information for the use of these crates:
 
 - The four crates are configured for crates.io (`publish = true`, version 0.1.0). pgtk-psql is not on crates.io yet (issue #42). The docs.rs pages are available only after the first release.
-- A Cargo feature selects the PostgreSQL grammar version of pgtk-sql, pgtk-analyze and pgtk-psql: `pg14`, `pg15`, `pg16`, `pg17` (the default), `pg18` or `pg19-beta`. Use exactly one. The build stops with zero or with two or more. A crate between your crate and pgtk-sql must use `default-features = false` and forward the version feature.
+- A Cargo feature selects the PostgreSQL grammar version of pgtk-sql, pgtk-analyze and pgtk-psql: `pg14`, `pg15`, `pg16`, `pg17`, `pg18` or `pg19` (the default; `pg19-beta` is an alias of `pg19`). Use exactly one. The build stops with zero or with two or more. A crate between your crate and pgtk-sql must use `default-features = false` and forward the version feature.
 - The `spans` feature of pgtk-sql keeps the source span of each node, and adds the `pgtk_sql::document` module (`parse_sql`, `SqlDocument`). pgtk-analyze always turns on `spans`.
-- pgtk-catalog has one build for all server versions, PostgreSQL 14 to 18. Its features are `postgres`, `tokio-postgres`, `async`, `serde`, `fixture` (a built-in catalog of each version, for tests and offline tools) and `pg19-beta` (accept a PostgreSQL 19 beta server, and add its built-in catalog; it changes no other version). Its enums are `#[non_exhaustive]`, so a `match` needs a `_` arm.
+- pgtk-catalog has one build for all server versions, PostgreSQL 14 to 19. Its features are `postgres`, `tokio-postgres`, `async`, `serde` and `fixture` (a built-in catalog of each version, for tests and offline tools). Its enums are `#[non_exhaustive]`, so a `match` needs a `_` arm.
 - In pgtk-analyze, the Grammar Version is the version feature of the build (`pgtk_analyze::GRAMMAR_VERSION`). The Target Version is the server that the SQL will run on. You give it at run time in `Settings`. It must not be newer than the Grammar Version.
 - The build script of pgtk-sql generates the parser with recursa. Set `opt-level = 3` in `[profile.dev.build-override]` and `[profile.release.build-override]` of your workspace, to make the first build approximately 8 times faster.
 - The minimum Rust version is 1.88.
@@ -15,7 +15,7 @@ Important information for the use of these crates:
 Main entry points:
 
 - pgtk-sql: `pgtk_sql::lex`, then `pgtk_sql::ast::Statement::parse` (also `parse_without_spans`, `parse_flat` and `parse_flat_without_spans`). `pgtk_sql::document::parse_sql` parses a document of statements (needs `spans`). The `MinimumVersion` trait (`minimum_version_above`) and `pgtk_sql::minimum_version::minimum_version` give the oldest PostgreSQL version that accepts a statement. `pgtk_sql::TARGET_VERSION` gives the version of the build. Each AST type derives `Visit` and `VisitMut`. The `arbitrary` feature derives `arbitrary::Arbitrary`.
-- pgtk-catalog: `pgtk_catalog::load` (with an `Executor`) and `pgtk_catalog::load_async` (with an `AsyncExecutor`, feature `async`) give a `Loaded` value with `catalog` and `diagnostics`. `pgtk_catalog::fixture::pg14` to `pg18` give the built-in catalog of each version, and `fixture::pg19_beta` gives the 19 beta catalog (feature `pg19-beta`). `Catalog::type_named` with a `QualifiedName`, and `Catalog::type_visible` with a `SearchPath`, find a type. `Handle<T>` is a typed handle; `catalog[handle]` gives the entity.
+- pgtk-catalog: `pgtk_catalog::load` (with an `Executor`) and `pgtk_catalog::load_async` (with an `AsyncExecutor`, feature `async`) give a `Loaded` value with `catalog` and `diagnostics`. `pgtk_catalog::fixture::pg14` to `pg19` give the built-in catalog of each version. `Catalog::type_named` with a `QualifiedName`, and `Catalog::type_visible` with a `SearchPath`, find a type. `Handle<T>` is a typed handle; `catalog[handle]` gives the entity.
 - pgtk-analyze: `Settings::new(&catalog, TargetVersion::Pg17, ["public"])`, then `Analyzer::new(&catalog, settings)`. `Analyzer::analyze_sql` parses and analyses text; `Analyzer::analyze` analyses a parsed `Statement`. Both take the declared parameter types and a `Session` (`Session::new` for an empty one). The result is an `Analysis` (`result` is the `ResultDescriptor`, `session_effect` is an optional `SessionEffect`), or an `AnalyzeError`: `Diagnostic` (the error that PostgreSQL gives, with SQLSTATE, message and position) or `Unsupported`.
 - pgtk-psql: `pgtk_psql::render(source, &variables)` with `Variables` gives a `Rendered` value. `Rendered::sql` gives the server SQL, and `Rendered::parse_sql` parses it with pgtk-sql. `pgtk_psql::parse` gives a `PsqlDocument`. Its `items` are in source order: a meta-command is a `PsqlItem::Command`, or a `PsqlItem::Terminator` when it ends the query buffer, as `\g` does. `command()` gives a `Command` with `name()`, `arguments()` (each `Argument` has `text()` and `value(&variables)`) and `separator()`. `PsqlDocument::conditionals` gives the `\if` blocks, with no evaluation. pgtk-psql runs no command.
 
@@ -43,9 +43,9 @@ Each example has its run command in its first lines. The examples that connect t
 
 ## API reference
 
-- [pgtk-sql on docs.rs](https://docs.rs/pgtk-sql): built with the default version (`pg17`) and `spans`.
+- [pgtk-sql on docs.rs](https://docs.rs/pgtk-sql): built with the default version (`pg19`) and `spans`.
 - [pgtk-catalog on docs.rs](https://docs.rs/pgtk-catalog): built with all features.
-- [pgtk-analyze on docs.rs](https://docs.rs/pgtk-analyze): built with the default version (`pg17`).
+- [pgtk-analyze on docs.rs](https://docs.rs/pgtk-analyze): built with the default version (`pg19`).
 
 ## Domain language
 

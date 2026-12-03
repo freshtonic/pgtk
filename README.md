@@ -38,7 +38,7 @@ pgtk gives a fifth way: **the answer of the server, without the server.**
 
 | | pgtk | pg_query.rs | sqlparser-rs |
 |---|---|---|---|
-| Accepts exactly what PostgreSQL accepts | ✅ for each version, 14 to 19 beta | ✅ for one version | ❌ |
+| Accepts exactly what PostgreSQL accepts | ✅ for each version, 14 to 19 | ✅ for one version | ❌ |
 | Pure Rust | ✅ | ❌ links C | ✅ |
 | AST types that match the PostgreSQL grammar | ✅ | ❌ one node enum | ❌ shared by all dialects |
 | Visitor | ✅ | ❌ a flat list of nodes | ✅ |
@@ -54,13 +54,13 @@ results with PostgreSQL itself, on PostgreSQL's own regression suite:
 
 | | Result |
 |---|---|
-| **Parser parity** | **43,474** regression-suite statements, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19 beta** |
+| **Parser parity** | **43,474** regression-suite statements, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19** |
 | **Analysis parity** | **41,732** statements get the same types, columns or error as a live PostgreSQL 17 server, with **0 disagreements** and **0 unsupported** statements. Most of the 818 known divergences are errors that PostgreSQL raises after parse analysis, for example on bad input to a type. These are out of scope. |
-| **Speed** | **35 MiB/s**: more than **2×** the speed of `sqlparser` on the same statements (40 MiB/s with the flat AST) |
+| **Speed** | Timed on each release against PostgreSQL's own parser, `pg_query` and `sqlparser`, on the whole regression corpus: [the latest report](https://freshtonic.github.io/pgtk/benchmarks/latest/) |
 
 The parser and analysis numbers come from pinned baselines that `cargo test` checks. The test
-fails if a single answer changes. The speed numbers come from the `parse` benchmark of pgtk-sql
-on the regression corpus.
+fails if a single answer changes. The speed report comes from
+[`pgtk-sql-bench`](packages/pgtk-sql-bench), which runs on each release of pgtk-sql.
 
 ## The crates
 
@@ -68,7 +68,7 @@ on the regression corpus.
 
 A PostgreSQL SQL parser that agrees with PostgreSQL on each statement. It accepts what
 `gram.y` accepts, and it rejects what `gram.y` rejects. A Cargo feature selects the PostgreSQL
-version, from 14 to 19 beta.
+version, from 14 to 19.
 
 - **The AST is the grammar.** A struct is a sequence of grammar parts, an enum is a choice
   between them, and each list says if it can be empty. `match` covers each form, and `Arbitrary`

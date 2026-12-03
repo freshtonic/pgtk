@@ -74,6 +74,10 @@ fn main() -> ExitCode {
             eprintln!("ERROR:  {}: {}", diagnostic.sqlstate, diagnostic.message);
             return ExitCode::FAILURE;
         }
+        Err(AnalyzeError::Rejected(rejection)) => {
+            eprintln!("ERROR:  {}: {}", rejection.sqlstate(), rejection.message());
+            return ExitCode::FAILURE;
+        }
         Err(AnalyzeError::Unsupported(unsupported)) => {
             eprintln!("pgtk-analyze cannot analyse this yet: {}", unsupported.what);
             return ExitCode::FAILURE;

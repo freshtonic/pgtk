@@ -1,0 +1,6 @@
+# Differences from PostgreSQL that the bench allows (src/main.rs, check_parity).
+# Each is a statement of the frozen corpus that an engine accepts and PostgreSQL rejects, so it is
+# outside the full corpus and changes no timed set. The report lists them.
+# workload	index	engines	reason
+corpus/numerology	35	pg_query::parse,pg_query::split_with_parser	libpg_query's scanner has no param_junk rule, so it accepts trailing junk after a parameter, which PostgreSQL rejects
+corpus/numerology	63	pg_query::parse,pg_query::split_with_parser	libpg_query's scanner has no param_junk rule, so it accepts trailing junk after a parameter, which PostgreSQL rejects
