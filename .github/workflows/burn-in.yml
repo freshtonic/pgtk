@@ -1,5 +1,9 @@
-name: PostgreSQL burn-in
+name: pgtk-proto burn-in
 
+# The long pgtk-proto burn-in runs (packages/pgtk-proto/docs/design/burn-in-verification.md). The
+# CI workflow runs the short burn-in profiles on each pull request (its burn-in job). This workflow
+# runs a soak each night on a hosted runner, and the performance gate on the stable self-hosted
+# runner when it is started by hand.
 on:
   schedule:
     - cron: "41 3 * * *"
@@ -40,6 +44,9 @@ concurrency:
   group: burn-in-${{ github.workflow }}-${{ github.ref }}-${{ inputs.runner || 'scheduled' }}
   cancel-in-progress: false
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   hosted-soak:
     name: Hosted advisory soak
@@ -51,49 +58,66 @@ jobs:
       BURN_IN_DURATION: ${{ github.event_name == 'schedule' && '60' || inputs.duration_seconds }}
       BURN_IN_SEED: ${{ github.event_name == 'schedule' && '8675309' || inputs.seed }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      # The soak starts a PostgreSQL 18 server (pgtk-test-server), which is built from the
+      # vendor/postgres object store, so the submodule needs its full history.
+      - uses: actions/checkout@v4
         with:
-          toolchain: 1.97.1
-      - uses: Swatinem/rust-cache@v2
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev
+      # A build links the shared libraries of the runner image, such as libxml2. The key names the
+      # image release, so a new image does not restore a build that it cannot run. Restore only:
+      # the CI workflow saves this cache.
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
       - name: Run portable diagnostic soak
         run: >-
-          cargo run --release -p pgtk-proto-burn-in --
+          cargo run --locked --release -p pgtk-proto-burn-in --
           soak --seed "$BURN_IN_SEED"
           --duration-seconds "$BURN_IN_DURATION"
           --output-dir target/burn-in/hosted
       - name: Upload hosted diagnostic evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: burn-in-hosted-${{ github.run_id }}-${{ github.run_attempt }}
           path: target/burn-in/hosted
           if-no-files-found: warn
 
+  # Only by hand. The pgtk-proto-stable runner was registered to the pg-proto repository, and a
+  # self-hosted runner belongs to one repository, so register it to this one first. A scheduled run
+  # of a job that no runner can take waits in the queue for a day and then fails.
   stable-performance:
     name: Stable Linux performance gate
-    if: github.event_name == 'schedule' || inputs.runner == 'stable'
+    if: github.event_name == 'workflow_dispatch' && inputs.runner == 'stable'
     runs-on: [self-hosted, linux, pgtk-proto-stable]
     timeout-minutes: 540
     env:
-      BURN_IN_PROFILE: ${{ github.event_name == 'schedule' && 'scheduled-soak' || inputs.profile }}
-      BURN_IN_DURATION: ${{ github.event_name == 'schedule' && '3600' || inputs.duration_seconds }}
-      BURN_IN_SEED: ${{ github.event_name == 'schedule' && '8675309' || inputs.seed }}
+      BURN_IN_PROFILE: ${{ inputs.profile }}
+      BURN_IN_DURATION: ${{ inputs.duration_seconds }}
+      BURN_IN_SEED: ${{ inputs.seed }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@v4
         with:
-          toolchain: 1.97.1
-      - uses: Swatinem/rust-cache@v2
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
       - name: Run deterministic stable-runner soak
         run: >-
-          cargo run --release -p pgtk-proto-burn-in --
+          cargo run --locked --release -p pgtk-proto-burn-in --
           soak --seed "$BURN_IN_SEED"
           --duration-seconds "$BURN_IN_DURATION"
           --output-dir target/burn-in/stable/soak
       - name: Capture controlled stable-runner performance evidence
         run: >-
-          cargo run -p pgtk-proto-burn-in --
+          cargo run --locked -p pgtk-proto-burn-in --
           performance --profile "$BURN_IN_PROFILE" --seed "$BURN_IN_SEED"
           --duration-seconds "$BURN_IN_DURATION"
           --runner "$RUNNER_NAME" --stable-runner
@@ -101,9 +125,8 @@ jobs:
           --output-dir target/burn-in/stable/performance
       - name: Upload stable performance evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: burn-in-stable-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            target/burn-in/stable
+          path: target/burn-in/stable
           if-no-files-found: warn
