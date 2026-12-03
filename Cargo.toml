@@ -36,8 +36,8 @@ quote = "1.0.47"
 railroad = { version = "0.3.6", default-features = false }
 rand = "0.10.2"
 rcgen = "0.14.8"
-recursa = { version = "0.1.9", default-features = false }
-recursa-codegen = { version = "0.1.9", default-features = false }
+recursa = { version = "0.1.10", default-features = false }
+recursa-codegen = { version = "0.1.10", default-features = false }
 regex = "1"
 rustls = "0.23.43"
 # Pure-Rust zstd decoder. pgtk-catalog decompresses its Fixtures with it, so the `fixture`
