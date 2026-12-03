@@ -71,6 +71,7 @@ recursa::grammar! {
 pub mod ast;
 pub mod conditional;
 mod copy;
+pub mod format;
 pub mod meta;
 mod scan_state;
 pub mod substitution;

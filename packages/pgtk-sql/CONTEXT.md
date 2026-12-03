@@ -124,3 +124,16 @@ API.
 
 Use **PostgreSQL parser**, not the broader **SQL parser**, when referring to
 this grammar.
+- **Source-preserving formatting**: formatting a complete, strictly parsed
+  SQL document (`formatter::format_sql`) or psql document
+  (`pgtk_psql::format::format`) with every comment kept exactly once, in
+  source order, at its comment anchor, and all other whitespace regenerated
+  with LF line endings. In a psql document only the query buffers that psql
+  sends unchanged are formatted; directives, interpolations, send commands
+  and COPY data are copied byte for byte. The candidate is reparsed and
+  checked before it is returned, and a comment that no layout can keep is an
+  error. _Avoid_: lossless formatting, comment splicing.
+- **Canonical formatting**: rendering an AST value
+  (`formatter::format_tokens_sql`). A value has no source, so it renders with
+  upper-case keywords and no comments. Taking the AST out of a parse is the
+  lossy step.
