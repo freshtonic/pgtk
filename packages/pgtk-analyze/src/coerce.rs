@@ -2,7 +2,7 @@
 
 use pgtk_catalog::{Builtin, CastContext, CastMethod, PseudoType, TypeCategory};
 
-use crate::diagnostic::{Diagnostic, Result};
+use crate::diagnostic::{Diagnostic, Explanation, Result};
 use crate::types::{TypeRef, Types, Typmod};
 use crate::value::{Coercion, CoercionContext, CoercionPath, Form, Typed};
 
@@ -53,6 +53,17 @@ impl<'c> Coercer<'c> {
                 ),
             )
             .at(node.location)
+            .label_token_at(
+                node.location,
+                format!("has type `{}`", self.types.format(node.ty)),
+                true,
+            )
+            .explained(Explanation::default().with_note(format!(
+                "{context} needs type `{}`, and no implicit cast from `{}` to `{}` is in the catalog",
+                self.types.format(target),
+                self.types.format(node.ty),
+                self.types.format(target)
+            )))
             .into())
         }
     }
@@ -593,6 +604,15 @@ impl<'c> Coercer<'c> {
                         ),
                     )
                     .at(node.location)
+                    .label_token_at(
+                        node.location,
+                        format!("has type `{}`", types.format(node.ty)),
+                        true,
+                    )
+                    .explained(
+                        Explanation::default()
+                            .with_note(format!("{construct} needs a `boolean` value")),
+                    )
                     .into());
                 }
             }

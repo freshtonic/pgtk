@@ -1,5 +1,5 @@
-//! The Explanation of a Diagnostic (issue #78): what PostgreSQL does not
-//! say. The PostgreSQL part does not change.
+//! The Explanation of a Diagnostic (issues #78 and #83): what PostgreSQL
+//! does not say. The PostgreSQL part does not change.
 
 use pgtk_analyze::{
     AnalyzeError, Analyzer, Diagnostic, Explanation, GRAMMAR_VERSION, Session, Settings,
@@ -125,6 +125,236 @@ fn a_construct_newer_than_the_target_version_is_labelled() {
         d.explanation.notes,
         ["the target version is PostgreSQL 15, and this needs PostgreSQL 16 or later"]
     );
+}
+
+/// Each label of `explanation` as the text under it, its text, and whether
+/// it is primary.
+fn labels(sql: &str, explanation: &Explanation) -> Vec<(String, String, bool)> {
+    explanation
+        .labels
+        .iter()
+        .map(|label| {
+            (
+                sql[label.span.clone()].to_owned(),
+                label.text.clone(),
+                label.primary,
+            )
+        })
+        .collect()
+}
+
+fn label(under: &str, text: &str, primary: bool) -> (String, String, bool) {
+    (under.to_owned(), text.to_owned(), primary)
+}
+
+#[test]
+fn an_undefined_function_gives_the_argument_types_and_the_nearest_signatures() {
+    let sql = "SELECT lower(1)";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42883");
+    assert_eq!(d.message, "function lower(integer) does not exist");
+    assert_eq!(d.position, Some(8));
+    assert_eq!(
+        labels(sql, &d.explanation),
+        [
+            label(
+                "lower",
+                "no function of this name takes these argument types",
+                true
+            ),
+            label("1", "has type `integer`", false),
+        ]
+    );
+    assert_eq!(
+        d.explanation.notes,
+        ["the signatures are `lower(text)`, `lower(anyrange)` and `lower(anymultirange)`"]
+    );
+}
+
+#[test]
+fn an_undefined_function_with_many_overloads_shows_the_nearest_three() {
+    let sql = "SELECT substr(1, 'a', true, 4)";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42883");
+    assert_eq!(
+        d.explanation.notes,
+        [
+            "the nearest 3 of the 4 signatures are `substr(text, integer, integer)`, \
+             `substr(bytea, integer, integer)` and `substr(text, integer)`"
+        ]
+    );
+    assert_eq!(labels(sql, &d.explanation).len(), 5);
+}
+
+#[test]
+fn an_undefined_function_name_suggests_the_nearest_name() {
+    let sql = "SELECT lowr('a')";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42883");
+    assert_eq!(d.message, "function lowr(unknown) does not exist");
+    assert_eq!(d.explanation.help, ["did you mean `lower`?"]);
+    assert_eq!(
+        labels(sql, &d.explanation),
+        [
+            label(
+                "lowr",
+                "no function of this name is in the search path",
+                true
+            ),
+            label("'a'", "has type `unknown`", false),
+        ]
+    );
+}
+
+#[test]
+fn a_qualified_undefined_function_name_suggests_a_name_of_its_schema() {
+    let sql = "SELECT pg_catalog.lowr('a')";
+    let d = diagnostic(sql);
+    assert_eq!(d.explanation.help, ["did you mean `pg_catalog.lower`?"]);
+    assert_eq!(
+        primary(sql, &d.explanation),
+        (
+            "pg_catalog.lowr".to_owned(),
+            "no function of this name is in schema `pg_catalog`".to_owned()
+        )
+    );
+}
+
+#[test]
+fn an_undefined_procedure_suggests_only_procedures() {
+    let sql = "CALL nope(1)";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42883");
+    assert_eq!(d.message, "procedure nope(integer) does not exist");
+    assert!(d.explanation.help.is_empty());
+    assert_eq!(
+        primary(sql, &d.explanation).1,
+        "no procedure of this name is in the search path"
+    );
+}
+
+#[test]
+fn a_union_type_mismatch_labels_each_side_with_its_type() {
+    let sql = "SELECT 1 UNION SELECT 'a'::text";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42804");
+    assert_eq!(d.message, "UNION types integer and text cannot be matched");
+    assert_eq!(
+        labels(sql, &d.explanation),
+        [
+            label("'a'", "has type `text`", true),
+            label("1", "has type `integer`", false),
+        ]
+    );
+    assert_eq!(
+        d.explanation.notes,
+        [
+            "`integer` is a numeric type and `text` is a string type, and a common type must be of one category"
+        ]
+    );
+    assert_eq!(
+        d.explanation.help,
+        ["cast one of them to the type of the other"]
+    );
+}
+
+#[test]
+fn a_case_type_mismatch_labels_each_side_with_its_type() {
+    let sql = "SELECT CASE WHEN true THEN 1 ELSE 'a'::text END";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42804");
+    assert_eq!(d.message, "CASE types text and integer cannot be matched");
+    assert_eq!(
+        labels(sql, &d.explanation),
+        [
+            label("1", "has type `integer`", true),
+            label("'a'::text", "has type `text`", false),
+        ]
+    );
+}
+
+#[test]
+fn common_type_mismatches_label_each_side_with_its_type() {
+    for (sql, message) in [
+        (
+            "SELECT coalesce(1, now())",
+            "COALESCE types integer and timestamp with time zone cannot be matched",
+        ),
+        (
+            "SELECT ARRAY[1, now()]",
+            "ARRAY types integer and timestamp with time zone cannot be matched",
+        ),
+        (
+            "VALUES (1), (now())",
+            "VALUES types integer and timestamp with time zone cannot be matched",
+        ),
+    ] {
+        let d = diagnostic(sql);
+        assert_eq!(d.sqlstate, "42804", "{sql}");
+        assert_eq!(d.message, message, "{sql}");
+        assert_eq!(
+            labels(sql, &d.explanation),
+            [
+                label("now()", "has type `timestamp with time zone`", true),
+                label("1", "has type `integer`", false),
+            ],
+            "{sql}"
+        );
+    }
+}
+
+#[test]
+fn an_impossible_cast_labels_the_operand_and_the_target_type() {
+    let sql = "SELECT 1::int4::date";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42846");
+    assert_eq!(d.message, "cannot cast type integer to date");
+    assert_eq!(
+        labels(sql, &d.explanation),
+        [
+            label("1::int4", "has type `integer`", true),
+            label("date", "is the type `date`", false),
+        ]
+    );
+    assert_eq!(
+        d.explanation.notes,
+        ["no cast from `integer` to `date` is in the catalog"]
+    );
+}
+
+#[test]
+fn an_assignment_type_mismatch_labels_the_value_and_the_column() {
+    let sql = "INSERT INTO pg_class (relpages) VALUES (now())";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42804");
+    assert_eq!(
+        d.message,
+        r#"column "relpages" is of type integer but expression is of type timestamp with time zone"#
+    );
+    assert_eq!(
+        labels(sql, &d.explanation),
+        [
+            label("now()", "has type `timestamp with time zone`", true),
+            label("relpages", "is of type `integer`", false),
+        ]
+    );
+    assert_eq!(d.explanation.help, ["cast the expression to `integer`"]);
+}
+
+#[test]
+fn a_condition_of_the_wrong_type_is_labelled_with_its_type() {
+    let sql = "SELECT 1 WHERE 1";
+    let d = diagnostic(sql);
+    assert_eq!(d.sqlstate, "42804");
+    assert_eq!(
+        d.message,
+        "argument of WHERE must be type boolean, not type integer"
+    );
+    assert_eq!(
+        labels(sql, &d.explanation),
+        [label("1", "has type `integer`", true)]
+    );
+    assert_eq!(d.explanation.notes, ["WHERE needs a `boolean` value"]);
 }
 
 #[test]
