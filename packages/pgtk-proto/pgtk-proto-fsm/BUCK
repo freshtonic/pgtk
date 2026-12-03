@@ -1,0 +1,50 @@
+# Hand-written. Keep the deps the same as the [dependencies] in Cargo.toml.
+#
+# The workspace `syn` is syn 3 (see the root Cargo.toml), so `//third-party/rust:syn` is syn 3.
+# See docs/adr/0001-dual-buck2-cargo-build.md.
+
+PGTK_PROTO_FSM_DEPS = [
+    "//third-party/rust:proc-macro2",
+    "//third-party/rust:quote",
+    "//third-party/rust:railroad",
+    "//third-party/rust:syn",
+]
+
+rust_library(
+    name = "pgtk-proto-fsm",
+    srcs = glob(["src/**/*.rs"]),
+    crate = "pgtk_proto_fsm",
+    crate_root = "src/lib.rs",
+    edition = "2024",
+    proc_macro = True,
+    deps = PGTK_PROTO_FSM_DEPS,
+    visibility = ["PUBLIC"],
+)
+
+# A test binary is not a proc-macro crate, so rustc does not link `proc_macro` by itself.
+rust_test(
+    name = "pgtk-proto-fsm-test",
+    srcs = glob(["src/**/*.rs"]),
+    crate = "pgtk_proto_fsm",
+    crate_root = "src/lib.rs",
+    edition = "2024",
+    rustc_flags = [
+        "--extern",
+        "proc_macro",
+    ],
+    deps = PGTK_PROTO_FSM_DEPS,
+)
+
+# tests/generate.rs reads src/lib.rs with include_str!. tests/ui.rs uses trybuild, which runs
+# Cargo, so it runs only under Cargo.
+rust_test(
+    name = "pgtk-proto-fsm-test-generate",
+    srcs = [
+        "src/lib.rs",
+        "tests/generate.rs",
+    ],
+    crate = "generate",
+    crate_root = "tests/generate.rs",
+    edition = "2024",
+    deps = [":pgtk-proto-fsm"],
+)

@@ -23,6 +23,7 @@ use pgtk_sql::ast::dml::values::{FlatSelectClause, FlatSetQuantifier};
 use pgtk_sql::ast::session::set_reset::{FlatShowStmt, FlatShowTarget};
 
 mod collate;
+mod utility_check;
 use crate::analysis::{CollContext, Strength};
 use collate::SublinkInfo;
 use pgtk_catalog::Collation;
@@ -363,10 +364,11 @@ impl<'c> Analyzer<'c> {
         }
     }
 
-    /// Lex, parse and analyse one statement's text. A statement `pgtk-sql`
-    /// rejects is Unsupported here, because this crate does not reproduce
-    /// PostgreSQL's syntax errors. A construct newer than the Target Version
-    /// is the Diagnostic that version's parser gives.
+    /// Lex, parse and analyse one statement's text. A text that `pgtk-sql`
+    /// rejects is [`AnalyzeError::Rejected`], with the SQLSTATE, message and
+    /// cursor position that PostgreSQL's parser reports. A construct newer
+    /// than the Target Version is the Diagnostic that version's parser
+    /// gives.
     ///
     /// ```
     /// use pgtk_analyze::{AnalyzeError, Analyzer, GRAMMAR_VERSION, Session, Settings};
@@ -396,6 +398,16 @@ impl<'c> Analyzer<'c> {
     /// assert_eq!(error.sqlstate, "42703");
     /// assert_eq!(error.message, r#"column "relnmae" does not exist"#);
     /// assert_eq!(error.position, Some(8));
+    ///
+    /// // A text that PostgreSQL's parser rejects is a Rejection.
+    /// let Err(AnalyzeError::Rejected(rejection)) =
+    ///     analyzer.analyze_sql("SELECT a, FROM t", &[], &session)
+    /// else {
+    ///     panic!("PostgreSQL rejects it");
+    /// };
+    /// assert_eq!(rejection.sqlstate(), "42601");
+    /// assert_eq!(rejection.message(), r#"syntax error at or near "FROM""#);
+    /// assert_eq!(rejection.position(), Some(11));
     /// ```
     pub fn analyze_sql(
         &self,
@@ -406,6 +418,63 @@ impl<'c> Analyzer<'c> {
         self.parsed(sql, |statement| {
             self.analyze(sql, statement, declared_params, session)
         })
+    }
+
+    /// The Utility Check of one parsed Statement: the error that PostgreSQL
+    /// raises when the Statement runs because an object it names does not
+    /// exist or is of the wrong kind, with the span of the name. `source` is
+    /// the text the Statement was parsed from.
+    ///
+    /// Analysis leaves a Utility Statement unanalysed, as `parse_analyze`
+    /// does, so it reports no Diagnostic for `ALTER DOMAIN token DROP
+    /// DEFAULT` when `token` does not exist. PostgreSQL raises that error
+    /// when the Statement runs, and with no cursor position. The Utility
+    /// Check finds it before then: the SQLSTATE and the message are
+    /// PostgreSQL's, the `position` is `None` as PostgreSQL's is, and the
+    /// `span` is the name's.
+    ///
+    /// It checks ALTER DOMAIN, DROP DOMAIN and DROP TYPE, and the column
+    /// that a single DROP COLUMN, ALTER COLUMN or RENAME COLUMN of an ALTER
+    /// TABLE names. It answers `None` for every other Statement, and
+    /// whenever it cannot be sure that the error it would report is the
+    /// first one PostgreSQL raises. It assumes that the role may run the
+    /// Statement: privileges are not in the Catalog.
+    pub fn check_utility(&self, source: &str, statement: &Statement<'_>) -> Option<Diagnostic> {
+        let walker = self.walker(source, statement, &crate::session::EMPTY_SESSION);
+        match walker.utility_check() {
+            Err(AnalyzeError::Diagnostic(d)) => Some(*d),
+            Ok(()) | Err(AnalyzeError::Rejected(_) | AnalyzeError::Unsupported(_)) => None,
+        }
+    }
+
+    /// Lex, parse and run the Utility Check on one statement's text, as
+    /// [`Self::check_utility`] does. `None` also for a text that does not
+    /// parse, or that the Target Version cannot parse: Analysis reports
+    /// those.
+    ///
+    /// ```
+    /// use pgtk_analyze::{Analyzer, GRAMMAR_VERSION, Session, Settings};
+    ///
+    /// let catalog = pgtk_catalog::fixture::pg17();
+    /// let settings = Settings::new(&catalog, GRAMMAR_VERSION, ["public"]).unwrap();
+    /// let analyzer = Analyzer::new(&catalog, settings);
+    ///
+    /// let sql = "ALTER DOMAIN token DROP DEFAULT";
+    /// // Analysis leaves a Utility Statement unanalysed.
+    /// let analysis = analyzer.analyze_sql(sql, &[], &Session::new()).unwrap();
+    /// assert!(analysis.utility);
+    ///
+    /// // The Utility Check finds the error PostgreSQL raises when it runs.
+    /// let error = analyzer.check_utility_sql(sql).expect("token does not exist");
+    /// assert_eq!(error.sqlstate, "42704");
+    /// assert_eq!(error.message, r#"type "token" does not exist"#);
+    /// assert_eq!(error.position, None); // PostgreSQL gives none
+    /// assert_eq!(error.span, Some(13..18)); // `token`
+    /// ```
+    pub fn check_utility_sql(&self, sql: &str) -> Option<Diagnostic> {
+        self.parsed(sql, |statement| Ok(self.check_utility(sql, statement)))
+            .ok()
+            .flatten()
     }
 
     /// The Result Descriptor of the query of a PREPARE, from the text of
@@ -464,7 +533,18 @@ impl<'c> Analyzer<'c> {
         if let Some(hint) = found.hint() {
             d = d.hint(hint);
         }
-        let mut d = d.at(at);
+        let needs = found.version().major();
+        let mut explanation = crate::Explanation::default().with_note(format!(
+            "the target version is PostgreSQL {}, and this needs PostgreSQL {needs} or later",
+            target.major()
+        ));
+        if let Some(span) = found.span() {
+            explanation.labels.push(crate::Label::primary(
+                span.range(),
+                format!("needs PostgreSQL {needs}"),
+            ));
+        }
+        let mut d = d.at(at).explained(explanation);
         d.resolve(sql);
         Some(d)
     }
@@ -473,7 +553,7 @@ impl<'c> Analyzer<'c> {
     fn parsed<T>(&self, sql: &str, f: impl FnOnce(&Statement<'_>) -> Result<T>) -> Result<T> {
         let lexed = pgtk_sql::lex(sql);
         if lexed.errors().next().is_some() {
-            return Err(unsupported("statement does not lex", None));
+            return Err(rejected(sql, "statement does not lex"));
         }
         // A trailing semicolon is the document's terminator, not part of
         // the statement.
@@ -501,12 +581,26 @@ impl<'c> Analyzer<'c> {
         }
         let mut input = lexed.input();
         let Ok(statement) = pgtk_sql::ast::Statement::parse_flat(&mut input) else {
-            return Err(unsupported("statement does not parse", None));
+            return Err(rejected(sql, "statement does not parse"));
         };
         if !input.is_eof() {
-            return Err(unsupported("statement does not parse", None));
+            return Err(rejected(sql, "statement does not parse"));
         }
         f(&statement)
+    }
+}
+
+/// The Rejection of a text that the statement parse refuses: the `pgtk-sql`
+/// Rejection of the text, with no change.
+///
+/// The strict document parse of `pgtk-sql` parses the text as PostgreSQL
+/// parses a query string. When it accepts the text, the text holds more than
+/// one statement, which Analysis does not take: that is Unsupported, with
+/// `what`.
+fn rejected(sql: &str, what: &str) -> AnalyzeError {
+    match pgtk_sql::document::parse_sql(sql) {
+        Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection.rejection().into(),
+        Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
     }
 }
 
@@ -2094,7 +2188,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         Ok(t) => t,
                         Err((p, n)) => {
                             let at = if n == rc.ty { rc.location } else { lc.location };
-                            return Err(Diagnostic::new(
+                            let d = Diagnostic::new(
                                 "42804",
                                 format!(
                                     "{context} types {} and {} cannot be matched",
@@ -2102,8 +2196,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                                     types.format(n)
                                 ),
                             )
-                            .at(at)
-                            .into());
+                            .at(at);
+                            return Err(self
+                                .explain_mismatch(
+                                    d,
+                                    (None, lc.location, lc.ty),
+                                    (None, rc.location, rc.ty),
+                                )
+                                .into());
                         }
                     };
                     for c in [lc, rc] {
@@ -2352,7 +2452,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         .iter()
                         .find(|(_, t)| t.ty == n)
                         .map_or(NO_LOCATION, |(_, t)| t.location);
-                    return Err(Diagnostic::new(
+                    let d = Diagnostic::new(
                         "42804",
                         format!(
                             "VALUES types {} and {} cannot be matched",
@@ -2360,8 +2460,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             self.types().format(n)
                         ),
                     )
-                    .at(at)
-                    .into());
+                    .at(at);
+                    let side = |ty: TypeRef| {
+                        col.iter()
+                            .find(|(_, t)| self.types().base_type(t.ty) == ty)
+                            .map(|(e, t)| (Some(self.span(*e)), t.location, t.ty))
+                    };
+                    let d = match (side(p), side(n)) {
+                        (Some(first), Some(offender)) => self.explain_mismatch(d, first, offender),
+                        _ => d,
+                    };
+                    return Err(d.into());
                 }
             };
             for (e, t) in col {
@@ -2542,7 +2651,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             Err(AnalyzeError::Diagnostic(mut d)) => {
                 d.location = None;
                 d.span = None;
-                d.labels.clear();
+                d.explanation = crate::Explanation::default();
                 return Err(AnalyzeError::Diagnostic(d));
             }
             Err(other) => return Err(other),
@@ -4385,6 +4494,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         ),
                     )
                     .at(typed.location)
+                    .label_span(self.span(expr), self.has_type(typed.ty), true)
+                    .explained(crate::Explanation::default().with_note(format!(
+                        "{construct} needs a `{}` value",
+                        self.types().format(target)
+                    )))
                     .into());
                 }
             }
@@ -4672,9 +4786,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         location,
                     ),
                 };
-                Err(Diagnostic::new("42804", message)
+                let target = self.types().format(ty);
+                let mut d = Diagnostic::new("42804", message)
                     .hint("You will need to rewrite or cast the expression.")
-                    .at(at)
+                    .at(at);
+                let text = self.has_type(typed.ty);
+                d = match handle.map(|h| self.span(h)).filter(|span| *span != (0..0)) {
+                    Some(span) => d.label_span(span, text, true),
+                    None => d.label_token_at(typed.location, text, true),
+                };
+                if location != typed.location {
+                    d = d.label_token_at(location, format!("is of type `{target}`"), false);
+                }
+                Err(d
+                    .explained(
+                        crate::Explanation::default()
+                            .with_help(format!("cast the expression to `{target}`")),
+                    )
                     .into())
             }
         }
@@ -5164,7 +5292,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                                 {
                                     return Err(self
                                         .relations
-                                        .error_missing_column(None, &name, infer_location)
+                                        .error_missing_column(
+                                            scope,
+                                            &self.outer,
+                                            &name,
+                                            infer_location,
+                                        )
                                         .into());
                                 }
                                 infer_location
@@ -6964,6 +7097,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         ),
                     )
                     .at(typed.location)
+                    .label_span(self.span(expr), self.has_type(typed.ty), true)
+                    .explained(
+                        crate::Explanation::default()
+                            .with_note(format!("{construct} needs a `bigint` value")),
+                    )
                     .into());
                 }
             }
@@ -10246,10 +10384,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let types = self.types();
         let message = if let Some((levelsup, item)) = &item {
             let level = self.scope_at(scope, *levelsup);
-            format!(
-                "column {}.{name} does not exist",
-                self.relations.item_name(level, item)
-            )
+            let table = self.relations.item_name(level, item);
+            return Err(
+                Diagnostic::new("42703", format!("column {table}.{name} does not exist"))
+                    .at(location)
+                    .label_name_at(location, format!("`{table}` has no column of this name"))
+                    .explained(
+                        self.relations
+                            .missing_item_column_explanation(level, item, name),
+                    )
+                    .into(),
+            );
         } else if types.is_complex(base.ty) {
             return Err(Diagnostic::new(
                 "42703",
@@ -14943,7 +15088,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         let Some((levelsup, item)) = item else {
                             return Err(self
                                 .relations
-                                .error_missing_column(None, colname, location)
+                                .error_missing_column(scope, &self.outer, colname, location)
                                 .into());
                         };
                         return self.whole_row(scope, levelsup, &item, Some(handle), location);
@@ -16628,6 +16773,90 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         Ok(())
     }
 
+    /// The Diagnostic with a label on each argument of a call, with the
+    /// argument's type: what the call gave a function that takes no such
+    /// types.
+    fn label_arguments(
+        &self,
+        mut d: Diagnostic,
+        arg_handles: &[Handle<FlatExpr>],
+        args: &[Typed],
+    ) -> Diagnostic {
+        if arg_handles.len() != args.len() {
+            return d;
+        }
+        for (&handle, arg) in arg_handles.iter().zip(args) {
+            d = d.label_span(self.span(handle), self.has_type(arg.ty), false);
+        }
+        d
+    }
+
+    /// The text of a label on an expression of the type `ty`.
+    fn has_type(&self, ty: TypeRef) -> String {
+        format!("has type `{}`", self.types().format(ty))
+    }
+
+    /// The Diagnostic of two expressions whose types `select_common_type`
+    /// cannot match, with a label on each: `first`, whose type the others
+    /// were matched to, and `offender`, the first that does not match it.
+    /// Each side is the expression's span, or else its location, and its
+    /// type.
+    fn explain_mismatch(
+        &self,
+        d: Diagnostic,
+        first: (Option<std::ops::Range<usize>>, usize, TypeRef),
+        offender: (Option<std::ops::Range<usize>>, usize, TypeRef),
+    ) -> Diagnostic {
+        let types = self.types();
+        let (p, n) = (first.2, offender.2);
+        let mut d = d;
+        for ((span, location, ty), primary) in [(offender, true), (first, false)] {
+            let text = self.has_type(ty);
+            d = match span.filter(|span| *span != (0..0)) {
+                Some(span) => d.label_span(span, text, primary),
+                None => d.label_token_at(location, text, primary),
+            };
+        }
+        let pc = category_name(types.category(types.base_type(p)));
+        let nc = category_name(types.category(types.base_type(n)));
+        d.explained(
+            crate::Explanation::default()
+                .with_note(format!(
+                    "`{}` is {pc} and `{}` is {nc}, and a common type must be of one category",
+                    types.format(p),
+                    types.format(n)
+                ))
+                .with_help("cast one of them to the type of the other"),
+        )
+    }
+
+    /// The Diagnostic of a cast that the Catalog has no way to make, with
+    /// a label on the operand and its type, `operand` as
+    /// [`Self::explain_mismatch`] takes a side, and on the target type
+    /// name, when it is written.
+    fn explain_cast(
+        &self,
+        d: Diagnostic,
+        operand: (Option<std::ops::Range<usize>>, usize, TypeRef),
+        target_span: Option<std::ops::Range<usize>>,
+        target: TypeRef,
+    ) -> Diagnostic {
+        let (span, location, ty) = operand;
+        let text = self.has_type(ty);
+        let mut d = match span.filter(|span| *span != (0..0)) {
+            Some(span) => d.label_span(span, text, true),
+            None => d.label_token_at(location, text, true),
+        };
+        let source = self.types().format(ty);
+        let target = self.types().format(target);
+        if let Some(span) = target_span {
+            d = d.label_span(span, format!("is the type `{target}`"), false);
+        }
+        d.explained(crate::Explanation::default().with_note(format!(
+            "no cast from `{source}` to `{target}` is in the catalog"
+        )))
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn resolve_call_decorated(
         &mut self,
@@ -16641,10 +16870,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         deco: Decoration,
         srf_before: Option<usize>,
     ) -> Result<Typed> {
-        match self
+        let resolved = match self
             .resolver
-            .parse_func(&name, args, argnames, location, projection, deco)?
+            .parse_func(&name, args, argnames, location, projection, deco)
         {
+            Ok(resolved) => resolved,
+            Err(AnalyzeError::Diagnostic(d)) if d.sqlstate == "42883" => {
+                return Err(self.label_arguments(*d, arg_handles, args).into());
+            }
+            Err(error) => return Err(error),
+        };
+        match resolved {
             ResolvedFunc::Window {
                 func,
                 rettype,
@@ -16952,7 +17188,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         Some(cast_location..cast_location),
                     ));
                 }
-                Err(Diagnostic::new(
+                let d = Diagnostic::new(
                     "42846",
                     format!(
                         "cannot cast type {} to {}",
@@ -16960,8 +17196,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         types.format(target)
                     ),
                 )
-                .at(cast_location)
-                .into())
+                .at(cast_location);
+                let operand = self.span(inner);
+                let target_span = self.span(cast_type);
+                Err(self
+                    .explain_cast(
+                        d,
+                        (Some(operand), arg.location, arg.ty),
+                        Some(target_span),
+                        target,
+                    )
+                    .into())
             }
         }
     }
@@ -17146,7 +17391,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             .iter()
                             .find(|(_, t)| self.types().base_type(t.ty) == n)
                             .map_or(location, |(_, t)| t.location);
-                        return Err(Diagnostic::new(
+                        let d = Diagnostic::new(
                             "42804",
                             format!(
                                 "ARRAY types {} and {} cannot be matched",
@@ -17154,8 +17399,20 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                                 self.types().format(n)
                             ),
                         )
-                        .at(offender)
-                        .into());
+                        .at(offender);
+                        let side = |ty: TypeRef| {
+                            typed
+                                .iter()
+                                .find(|(_, t)| self.types().base_type(t.ty) == ty)
+                                .map(|(e, t)| (e.map(|e| self.span(e)), t.location, t.ty))
+                        };
+                        let d = match (side(p), side(n)) {
+                            (Some(first), Some(offender)) => {
+                                self.explain_mismatch(d, first, offender)
+                            }
+                            _ => d,
+                        };
+                        return Err(d.into());
                     }
                 };
                 let array_type = if multidims {
@@ -17202,7 +17459,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         }
                     }
                     None => {
-                        return Err(Diagnostic::new(
+                        let d = Diagnostic::new(
                             "42846",
                             format!(
                                 "cannot cast type {} to {}",
@@ -17210,8 +17467,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                                 self.types().format(coerce_type)
                             ),
                         )
-                        .at(t.location)
-                        .into());
+                        .at(t.location);
+                        return Err(self
+                            .explain_cast(
+                                d,
+                                (h.map(|h| self.span(h)), t.location, t.ty),
+                                None,
+                                coerce_type,
+                            )
+                            .into());
                     }
                 }
             } else if t.ty != coerce_type {
@@ -17317,7 +17581,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .iter()
                     .find(|(_, t)| self.types().base_type(t.ty) == n)
                     .map_or(location, |(_, t)| t.location);
-                return Err(Diagnostic::new(
+                let d = Diagnostic::new(
                     "42804",
                     format!(
                         "CASE types {} and {} cannot be matched",
@@ -17325,8 +17589,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         self.types().format(n)
                     ),
                 )
-                .at(offender)
-                .into());
+                .at(offender);
+                let side = |ty: TypeRef| {
+                    all.iter()
+                        .find(|(_, t)| self.types().base_type(t.ty) == ty)
+                        .map(|(e, t)| (e.map(|e| self.span(e)), t.location, t.ty))
+                };
+                let d = match (side(p), side(n)) {
+                    (Some(first), Some(offender)) => self.explain_mismatch(d, first, offender),
+                    _ => d,
+                };
+                return Err(d.into());
             }
         };
         for (i, (h, t)) in all.iter().enumerate() {
@@ -17483,7 +17756,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .iter()
                     .find(|t| self.types().base_type(t.ty) == n)
                     .map_or(location, |t| t.location);
-                return Err(Diagnostic::new(
+                let d = Diagnostic::new(
                     "42804",
                     format!(
                         "{construct} types {} and {} cannot be matched",
@@ -17491,8 +17764,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         self.types().format(n)
                     ),
                 )
-                .at(offender)
-                .into());
+                .at(offender);
+                let side = |ty: TypeRef| {
+                    args.iter()
+                        .zip(&typed)
+                        .find(|(_, t)| self.types().base_type(t.ty) == ty)
+                        .map(|(e, t)| (Some(self.span(*e)), t.location, t.ty))
+                };
+                let d = match (side(p), side(n)) {
+                    (Some(first), Some(offender)) => self.explain_mismatch(d, first, offender),
+                    _ => d,
+                };
+                return Err(d.into());
             }
         };
         for (&a, t) in args.iter().zip(&typed) {
@@ -17704,4 +17987,25 @@ struct Word<'a> {
     start: usize,
     /// The `UESCAPE` clause of a `U&"..."` name, if it has one.
     uescape: Option<Handle<FlatUescapeSuffix>>,
+}
+
+/// A type category in words, with its article: `a numeric type`.
+fn category_name(category: TypeCategory) -> String {
+    match category {
+        TypeCategory::Array => "an array type",
+        TypeCategory::Boolean => "a boolean type",
+        TypeCategory::Composite => "a composite type",
+        TypeCategory::DateTime => "a date/time type",
+        TypeCategory::Enum => "an enum type",
+        TypeCategory::Geometric => "a geometric type",
+        TypeCategory::Network => "a network address type",
+        TypeCategory::Numeric => "a numeric type",
+        TypeCategory::Pseudo => "a pseudo-type",
+        TypeCategory::Range => "a range type",
+        TypeCategory::String => "a string type",
+        TypeCategory::Timespan => "a timespan type",
+        TypeCategory::BitString => "a bit-string type",
+        _ => "a type of its own category",
+    }
+    .to_owned()
 }

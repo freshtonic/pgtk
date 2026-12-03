@@ -442,3 +442,134 @@ corpus_tests! {
     unicode, union, updatable_views, update, uuid, vacuum_parallel, vacuum,
     varchar, window, with, write_parallel, xid, xml, xmlmap,
 }
+
+/// The rejected submissions whose PostgreSQL part does not yet agree with
+/// PostgreSQL, as `(file, submission index)`.
+///
+/// Each is a `gram.y` action that refuses what its rule matched with an
+/// `ereport` of its own, where pgtk-sql's grammar does not match the
+/// construct at all. pgtk-sql rejects each of them, as PostgreSQL does, but
+/// with a syntax error at a later token. Each needs the grammar to match the
+/// construct and refuse it with a declared rejection.
+const REJECTION_GAPS: &[(&str, usize, &str)] = &[
+    ("copy2.sql", 16, "WHERE clause not allowed with COPY TO"),
+    ("errors.sql", 48, "missing argument"),
+    ("errors.sql", 50, "missing argument"),
+    (
+        "foreign_key.sql",
+        227,
+        "a column list with SET NULL is only supported for ON DELETE actions",
+    ),
+    (
+        "foreign_key.sql",
+        426,
+        "constraints cannot be altered to be NOT VALID",
+    ),
+    (
+        "generated.sql",
+        20,
+        "for a generated column, GENERATED ALWAYS must be specified",
+    ),
+    (
+        "namespace.sql",
+        25,
+        "CREATE SCHEMA IF NOT EXISTS cannot include schema elements",
+    ),
+    ("publication.sql", 43, "invalid table name"),
+    ("publication.sql", 44, "invalid schema name"),
+    (
+        "publication.sql",
+        111,
+        "WHERE clause not allowed for schema",
+    ),
+    ("publication.sql", 508, "invalid publication object list"),
+    (
+        "publication.sql",
+        527,
+        "column specification not allowed for schema",
+    ),
+    ("publication.sql", 567, "invalid publication object list"),
+    (
+        "sqljson_jsontable.sql",
+        84,
+        "only string constants are supported in JSON_TABLE path specification",
+    ),
+];
+
+/// Each submission that PostgreSQL rejects and pgtk-sql rejects: the
+/// PostgreSQL part of the Rejection is the SQLSTATE, message and cursor
+/// position that the oracle reports (issue #76), except for the
+/// [`REJECTION_GAPS`].
+#[cfg(feature = "spans")]
+#[test]
+fn rejections_report_what_postgresql_reports() {
+    use pgtk_sql::document::{SqlParseError, parse_sql};
+
+    let mut checked = 0_usize;
+    let mut known_gaps = 0_usize;
+    let mut mismatches = Vec::new();
+    for name in FrozenSubmissions::pinned().file_names() {
+        let frozen = FrozenSubmissions::pinned().file(name);
+        let text = frozen.source();
+        let submissions = frozen
+            .submissions(&text)
+            .unwrap_or_else(|error| panic!("{name}: cannot load frozen submissions: {error}"));
+        for (index, submission) in submissions.iter().enumerate() {
+            if submission.kind != SubmissionKind::Server {
+                continue;
+            }
+            let Some(expected) = pgtk_oracle::parse_report(&submission.text) else {
+                continue;
+            };
+            let rejection = match parse_sql(&submission.text) {
+                Err(SqlParseError::Rejected(rejection)) => rejection,
+                // An over-acceptance is the differential's failure, not this one's.
+                Ok(_) => continue,
+                Err(SqlParseError::Fatal(fatal)) => panic!("{name} #{index}: {fatal}"),
+            };
+            checked += 1;
+            let actual = rejection.postgres();
+            let actual = (
+                actual.sqlstate().to_owned(),
+                actual.message().to_owned(),
+                actual.position(),
+            );
+            let expected = (expected.sqlstate, expected.message, expected.position);
+            let gap = REJECTION_GAPS
+                .iter()
+                .find(|(file, gap, _)| *file == name && *gap == index);
+            if let Some(gap) = gap {
+                assert_eq!(
+                    expected.1, gap.2,
+                    "{name} #{index}: the gap names PostgreSQL's message"
+                );
+                assert_ne!(
+                    actual, expected,
+                    "{name} #{index} agrees with PostgreSQL now: remove it from REJECTION_GAPS"
+                );
+                known_gaps += 1;
+                continue;
+            }
+            if actual != expected {
+                mismatches.push(format!(
+                    "{name} #{index}: {:?}\n  pgtk-sql:   {actual:?}\n  PostgreSQL: {expected:?}",
+                    submission.text
+                ));
+            }
+        }
+    }
+    eprintln!("checked {checked} rejections, {known_gaps} of them known gaps");
+    assert!(checked > 0, "the corpus has rejected submissions");
+    // Each version rejects the statements of the gaps, so each gap is met.
+    assert_eq!(
+        known_gaps,
+        REJECTION_GAPS.len(),
+        "every gap is a rejected submission"
+    );
+    assert!(
+        mismatches.is_empty(),
+        "{} of {checked} rejections disagree with PostgreSQL:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
+}
