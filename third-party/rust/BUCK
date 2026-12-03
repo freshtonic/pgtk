@@ -3475,6 +3475,9 @@ cargo.rust_library(
     crate = "miette",
     crate_root = "vendor/miette-7.6.0/src/lib.rs",
     edition = "2018",
+    env = {
+        "CARGO_PKG_VERSION": "7.6.0",
+    },
     visibility = [],
     deps = [
         ":cfg-if-1.0.5",

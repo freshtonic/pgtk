@@ -1,0 +1,2 @@
+# miette reads its version with env!("CARGO_PKG_VERSION") (src/error.rs).
+cargo_env = ["CARGO_PKG_VERSION"]
