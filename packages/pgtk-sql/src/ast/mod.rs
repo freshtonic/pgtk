@@ -109,6 +109,8 @@ recursa::ast_node! {
     ///
     /// The other entry points are `parse_without_spans`, which keeps no
     /// source spans and is faster, and `parse_flat`, which gives the Flat AST.
+    /// The Flat AST is experimental and unstable: it is not currently faster than
+    /// the normal AST, and its API may change or be removed.
     ///
     /// Variant ordering matters for disambiguation. More specific (longer leading
     /// keyword sequences) must come before less specific:
