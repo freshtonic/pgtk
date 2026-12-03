@@ -183,11 +183,19 @@ from your database (`--catalog catalog.json`).
 | `describe` | Prints the name, type and source column of each result column of a query, and the type of each parameter, like `\gdesc` in psql, with no server. |
 | `check_queries` | A CI check. It analyses each statement of a set of `.sql` files, and prints each error as PostgreSQL prints it, with the SQLSTATE, the message and a caret under the location. It fails when a query fails. |
 | `target_version` | Analyses the same queries for each PostgreSQL version from 14 to the version of the build, and shows the queries that only a newer server accepts. |
+| `report` | Shows the errors of statements in a terminal with [miette](https://docs.rs/miette): the SQLSTATE, the message, and the labels, notes and help of the Explanation, in colour. It needs the `miette` feature. |
 
 ```sh
 cargo run -p pgtk-analyze --example describe -- "SELECT relname FROM pg_class WHERE oid = \$1"
 cargo run -p pgtk-analyze --example check_queries -- --catalog catalog.json queries/*.sql
+cargo run -p pgtk-analyze --features miette --example report -- "SELECT relnmae FROM pg_class"
 ```
+
+With the `miette` feature, a Rejection, a Diagnostic and an `AnalyzeError` implement
+`miette::Diagnostic`. The SQLSTATE is the code and PostgreSQL's message is the message. The
+labels, notes and help are the Explanation's, and PostgreSQL's HINT and DETAIL follow the help.
+The spans are byte ranges in the statement text, so give the report the text with
+`miette::Report::with_source_code`. The feature adds no text of its own.
 
 ## The Oracle harness
 

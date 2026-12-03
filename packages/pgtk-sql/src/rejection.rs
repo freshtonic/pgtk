@@ -184,13 +184,64 @@ impl Rejection {
     }
 }
 
+/// PostgreSQL's primary message, byte for byte. The SQLSTATE and the cursor
+/// position are in [`PostgresError`]'s `Display`.
 impl fmt::Display for Rejection {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.postgres.fmt(formatter)
+        formatter.write_str(self.postgres.message())
     }
 }
 
 impl std::error::Error for Rejection {}
+
+/// A Rejection as a miette Diagnostic, with the `miette` feature: the
+/// SQLSTATE is the code, PostgreSQL's message is the message, and the labels,
+/// notes and help are the Explanation's. The spans are byte ranges in the
+/// source text, so give the report the source:
+///
+/// ```
+/// use pgtk_sql::rejection::Rejection;
+///
+/// let source = "SELECT a, FROM t";
+/// let lexed = pgtk_sql::lex(source);
+/// let error = pgtk_sql::ast::Statement::parse(&mut lexed.input()).expect_err("PostgreSQL rejects it");
+/// let report = miette::Report::new(Rejection::of(source, &error)).with_source_code(source);
+/// assert_eq!(report.code().map(|code| code.to_string()).as_deref(), Some("42601"));
+/// assert_eq!(report.to_string(), r#"syntax error at or near "FROM""#);
+/// ```
+#[cfg(feature = "miette")]
+impl miette::Diagnostic for Rejection {
+    fn code<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
+        Some(Box::new(self.postgres.sqlstate()))
+    }
+
+    fn severity(&self) -> Option<miette::Severity> {
+        Some(miette::Severity::Error)
+    }
+
+    fn help<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
+        self.explanation
+            .help_lines()
+            .map(|help| Box::new(help) as Box<dyn fmt::Display>)
+    }
+
+    /// The labels of the Explanation, or PostgreSQL's cursor with no text
+    /// when the Explanation has none.
+    fn labels(&self) -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>> {
+        if self.explanation.labels.is_empty() {
+            let location = self.postgres.location()?;
+            return Some(Box::new(std::iter::once(
+                miette::LabeledSpan::new_primary_with_span(None, location..location),
+            )));
+        }
+        Some(Box::new(self.explanation.labeled_spans()))
+    }
+
+    fn related<'a>(&'a self) -> Option<Box<dyn Iterator<Item = &'a dyn miette::Diagnostic> + 'a>> {
+        let advice = self.explanation.notes_advice()?;
+        Some(Box::new(std::iter::once(advice)))
+    }
+}
 
 /// Whether the two tokens before the byte offset `location` are a `U&'...'`
 /// string or a `U&"..."` identifier and `UESCAPE`.

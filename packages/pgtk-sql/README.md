@@ -209,6 +209,7 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 | `pg14` ... `pg19` | Selects the PostgreSQL version. Use exactly one. The default is `pg19`. `pg19-beta` is an alias of `pg19`. |
 | `spans` | Keeps the source span of each node. The generated `parse_without_spans` entry points skip that cost in any build. |
 | `arbitrary` | Derives `arbitrary::Arbitrary` for the AST. |
+| `miette` | A `Rejection` implements `miette::Diagnostic`: the SQLSTATE is the code, PostgreSQL's message is the message, and the labels, notes and help are the Explanation's. |
 | `postgres-oracle` | Development only: builds PostgreSQL's raw parser for the differential tests. |
 
 ## Build time
