@@ -132,6 +132,11 @@ path = "tests/arbitrary_roundtrip.rs"
 required-features = ["arbitrary"]
 
 [[test]]
+name = "plausible_sample"
+path = "tests/plausible_sample.rs"
+required-features = ["arbitrary"]
+
+[[test]]
 name = "table_parser"
 path = "tests/table_parser.rs"
 

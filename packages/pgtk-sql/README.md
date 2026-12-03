@@ -64,7 +64,9 @@ The design gives three results:
   20% shows a place where a type permits more than PostgreSQL does. A test measures this on each
   run, and issues
   [#50 to #61](https://github.com/freshtonic/pgtk/issues?q=is%3Aissue+label%3Abug+%22pgtk-sql+accepts%22)
-  record the gaps that remain.
+  record the gaps that remain. Some forms pass the parser and fail in a later PostgreSQL step,
+  such as a dotted name of four parts or more. `recursa::SampleMode::Plausible` does not sample
+  those forms, so use it when you show samples as examples.
 - **Traversal is free.** Each AST type derives `Visit` and `VisitMut`, so a lint or a rewrite
   is a visitor, not a recursive function for each node type.
 
