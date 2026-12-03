@@ -310,9 +310,15 @@ recursa::ast_node! {
     ///
     /// Variant ordering: both start with the same three parts; `Long` takes
     /// the `.` after the third.
+    ///
+    /// `Long` is `#[implausible]`: `DeconstructQualifiedName` (`namespace.c`)
+    /// refuses every name of four parts or more with `42601 improper qualified
+    /// name (too many dotted names)`, so a plausible sample does not choose it
+    /// (issue #116). The round trip still samples it.
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub enum AnyName {
         /// Four parts or more.
+        #[implausible]
         Long(boxed!(LongAnyName)),
         /// One, two or three parts.
         Short(QualifiedName),
