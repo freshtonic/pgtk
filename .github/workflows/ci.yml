@@ -145,6 +145,17 @@ jobs:
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-analyze --lib
       - run: cargo +1.88.0 check --locked -j 1 -p pgtk-psql --lib
 
+  wasm32:
+    name: pgtk-catalog Fixtures build for wasm32
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup target add wasm32-unknown-unknown
+      # The WebAssembly playground (#43) embeds the Fixtures. CC=false fails the build if a
+      # dependency of the `fixture` feature needs a C compiler.
+      - run: CC=false cargo check --locked -p pgtk-catalog --lib --features fixture --target wasm32-unknown-unknown
+
   licenses:
     name: Licences of the published dependencies
     runs-on: ubuntu-latest
