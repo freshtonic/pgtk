@@ -87,6 +87,7 @@ match analyzer.analyze_sql(sql, &[], &session) {
             session.apply(effect);
         }
     }
+    Err(AnalyzeError::Rejected(r)) => println!("{} {}", r.sqlstate(), r.message()),
     Err(AnalyzeError::Diagnostic(d)) => println!("{} {}", d.sqlstate, d.message),
     Err(AnalyzeError::Unsupported(u)) => println!("unsupported: {}", u.what),
 }
@@ -96,9 +97,11 @@ match analyzer.analyze_sql(sql, &[], &session) {
 the text first. The result is an `Analysis`: Annotation Tables keyed by the
 Statement's own node handles (expression types, coercions, resolved columns,
 operators and functions, star expansions, range tables and target lists),
-the Result Descriptor and the Session Effect. A rejection is a `Diagnostic`
-when PostgreSQL would reject the Statement, or an `Unsupported` when this
-crate cannot analyse it yet; an Unsupported is never a wrong answer.
+the Result Descriptor and the Session Effect. An error is `Rejected` when
+PostgreSQL's parser would reject the text (the SQLSTATE, message and cursor
+position of `pgtk-sql`'s Rejection), a `Diagnostic` when PostgreSQL would
+reject the Statement, or an `Unsupported` when this crate cannot analyse it
+yet; an Unsupported is never a wrong answer.
 
 The `Session` is the state a Describe reads: the prepared statements, the
 open cursors and the custom configuration placeholders a SET made. EXECUTE

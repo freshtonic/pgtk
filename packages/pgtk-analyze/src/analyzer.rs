@@ -363,10 +363,11 @@ impl<'c> Analyzer<'c> {
         }
     }
 
-    /// Lex, parse and analyse one statement's text. A statement `pgtk-sql`
-    /// rejects is Unsupported here, because this crate does not reproduce
-    /// PostgreSQL's syntax errors. A construct newer than the Target Version
-    /// is the Diagnostic that version's parser gives.
+    /// Lex, parse and analyse one statement's text. A text that `pgtk-sql`
+    /// rejects is [`AnalyzeError::Rejected`], with the SQLSTATE, message and
+    /// cursor position that PostgreSQL's parser reports. A construct newer
+    /// than the Target Version is the Diagnostic that version's parser
+    /// gives.
     ///
     /// ```
     /// use pgtk_analyze::{AnalyzeError, Analyzer, GRAMMAR_VERSION, Session, Settings};
@@ -396,6 +397,16 @@ impl<'c> Analyzer<'c> {
     /// assert_eq!(error.sqlstate, "42703");
     /// assert_eq!(error.message, r#"column "relnmae" does not exist"#);
     /// assert_eq!(error.position, Some(8));
+    ///
+    /// // A text that PostgreSQL's parser rejects is a Rejection.
+    /// let Err(AnalyzeError::Rejected(rejection)) =
+    ///     analyzer.analyze_sql("SELECT a, FROM t", &[], &session)
+    /// else {
+    ///     panic!("PostgreSQL rejects it");
+    /// };
+    /// assert_eq!(rejection.sqlstate(), "42601");
+    /// assert_eq!(rejection.message(), r#"syntax error at or near "FROM""#);
+    /// assert_eq!(rejection.position(), Some(11));
     /// ```
     pub fn analyze_sql(
         &self,
@@ -473,7 +484,7 @@ impl<'c> Analyzer<'c> {
     fn parsed<T>(&self, sql: &str, f: impl FnOnce(&Statement<'_>) -> Result<T>) -> Result<T> {
         let lexed = pgtk_sql::lex(sql);
         if lexed.errors().next().is_some() {
-            return Err(unsupported("statement does not lex", None));
+            return Err(rejected(sql, "statement does not lex"));
         }
         // A trailing semicolon is the document's terminator, not part of
         // the statement.
@@ -501,12 +512,26 @@ impl<'c> Analyzer<'c> {
         }
         let mut input = lexed.input();
         let Ok(statement) = pgtk_sql::ast::Statement::parse_flat(&mut input) else {
-            return Err(unsupported("statement does not parse", None));
+            return Err(rejected(sql, "statement does not parse"));
         };
         if !input.is_eof() {
-            return Err(unsupported("statement does not parse", None));
+            return Err(rejected(sql, "statement does not parse"));
         }
         f(&statement)
+    }
+}
+
+/// The Rejection of a text that the statement parse refuses: the PostgreSQL
+/// part of the `pgtk-sql` Rejection of the text, with no change.
+///
+/// The strict document parse of `pgtk-sql` parses the text as PostgreSQL
+/// parses a query string. When it accepts the text, the text holds more than
+/// one statement, which Analysis does not take: that is Unsupported, with
+/// `what`.
+fn rejected(sql: &str, what: &str) -> AnalyzeError {
+    match pgtk_sql::document::parse_sql(sql) {
+        Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection.postgres().into(),
+        Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
     }
 }
 
