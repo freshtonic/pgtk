@@ -8,9 +8,13 @@
 //!
 //! `cargo xtask fixture <postgres-url>` writes the embedded file of the
 //! version of the server, such as `fixtures/pg18.json.zst`. The file holds
-//! the JSON of the catalog, compressed with zstd. The database is the
+//! the JSON of the catalog, compressed with zstd. The crate decompresses it
+//! with `ruzstd`, which is pure Rust, so the feature builds for
+//! `wasm32-unknown-unknown` with no C compiler. The database is the
 //! `postgres` database of a new cluster that `initdb --locale=C -E UTF8`
 //! made, as `pgtk-test-server` makes it.
+
+use std::io::Read;
 
 use crate::catalog::Catalog;
 
@@ -21,7 +25,13 @@ use crate::catalog::Catalog;
 /// This panics when the embedded bytes are corrupt. The bytes ship with the
 /// crate, so a panic means a damaged build, not a mistake of the caller.
 fn read(bytes: &[u8]) -> Catalog {
-    let json = zstd::decode_all(bytes).expect("the embedded fixture decompresses");
+    let mut input = bytes;
+    let mut decoder = ruzstd::decoding::StreamingDecoder::new(&mut input)
+        .expect("the embedded fixture has a zstd frame header");
+    let mut json = Vec::new();
+    decoder
+        .read_to_end(&mut json)
+        .expect("the embedded fixture decompresses");
     serde_json::from_slice(&json).expect("the embedded fixture holds a catalog")
 }
 
