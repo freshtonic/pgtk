@@ -1949,7 +1949,7 @@ cargo.rust_library(
         ":futures-macro-0.3.34",
         ":futures-sink-0.3.34",
         ":futures-task-0.3.34",
-        ":pin-project-lite-0.2.17",
+        ":pin-project-lite-0.2.19",
         ":slab-0.4.12",
     ],
 )
@@ -4195,10 +4195,10 @@ cargo.rust_library(
 )
 
 cargo.rust_library(
-    name = "pin-project-lite-0.2.17",
-    srcs = ["vendor/pin-project-lite-0.2.17/src/lib.rs"],
+    name = "pin-project-lite-0.2.19",
+    srcs = ["vendor/pin-project-lite-0.2.19/src/lib.rs"],
     crate = "pin_project_lite",
-    crate_root = "vendor/pin-project-lite-0.2.17/src/lib.rs",
+    crate_root = "vendor/pin-project-lite-0.2.19/src/lib.rs",
     edition = "2018",
     visibility = [],
 )
@@ -7683,7 +7683,7 @@ cargo.rust_library(
         ":bytes-1.12.1",
         ":libc-0.2.190",
         ":mio-1.2.4",
-        ":pin-project-lite-0.2.17",
+        ":pin-project-lite-0.2.19",
         ":signal-hook-registry-1.4.8",
         ":socket2-0.6.5",
         ":tokio-macros-2.7.2",
@@ -7772,7 +7772,7 @@ cargo.rust_library(
         ":parking_lot-0.12.5",
         ":percent-encoding-2.3.2",
         ":phf-0.13.1",
-        ":pin-project-lite-0.2.17",
+        ":pin-project-lite-0.2.19",
         ":postgres-protocol-0.6.12",
         ":postgres-types-0.2.14",
         ":rand-0.10.3",
@@ -7899,7 +7899,7 @@ cargo.rust_library(
         ":futures-core-0.3.34",
         ":futures-sink-0.3.34",
         ":libc-0.2.190",
-        ":pin-project-lite-0.2.17",
+        ":pin-project-lite-0.2.19",
         ":tokio-1.53.3",
     ],
 )
