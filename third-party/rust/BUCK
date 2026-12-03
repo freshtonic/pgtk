@@ -4928,7 +4928,7 @@ cargo.rust_library(
     crate_root = "vendor/recursa-codegen-0.1.10/src/lib.rs",
     edition = "2024",
     env = {
-        "CARGO_PKG_VERSION": "0.1.9",
+        "CARGO_PKG_VERSION": "0.1.10",
         "OUT_DIR": "$(location :recursa-codegen-0.1.10-build-script-run[out_dir])",
     },
     features = [
@@ -5046,7 +5046,7 @@ cargo.rust_binary(
     crate_root = "vendor/recursa-codegen-0.1.10/build.rs",
     edition = "2024",
     env = {
-        "CARGO_PKG_VERSION": "0.1.9",
+        "CARGO_PKG_VERSION": "0.1.10",
     },
     features = [
         "diagrams",
@@ -5065,7 +5065,7 @@ buildscript_run(
         "explorer",
         "spans",
     ],
-    version = "0.1.9",
+    version = "0.1.10",
 )
 
 cargo.rust_library(
@@ -5102,7 +5102,7 @@ cargo.rust_library(
     crate_root = "vendor/recursa-core-0.1.10/src/lib.rs",
     edition = "2024",
     env = {
-        "CARGO_PKG_VERSION": "0.1.9",
+        "CARGO_PKG_VERSION": "0.1.10",
     },
     features = [
         "arbitrary",
@@ -5145,7 +5145,7 @@ cargo.rust_library(
     crate_root = "vendor/recursa-macros-0.1.10/src/lib.rs",
     edition = "2024",
     env = {
-        "CARGO_PKG_VERSION": "0.1.9",
+        "CARGO_PKG_VERSION": "0.1.10",
     },
     features = [
         "arbitrary",
