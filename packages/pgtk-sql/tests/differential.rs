@@ -535,12 +535,23 @@ fn rejections_report_what_postgresql_reports() {
                 actual.position(),
             );
             let expected = (expected.sqlstate, expected.message, expected.position);
-            let gap = REJECTION_GAPS
-                .iter()
-                .find(|(file, gap, _)| *file == name && *gap == index);
+            // The SET NULL column list is new in 15: PostgreSQL 14 reports a
+            // syntax error there, as pgtk-sql does.
+            let gap = REJECTION_GAPS.iter().find(|(file, gap, _)| {
+                *file == name
+                    && *gap == index
+                    && (cfg!(feature = "since-pg15") || (*file, *gap) != ("foreign_key.sql", 227))
+            });
             if let Some(gap) = gap {
+                // Before 18 PostgreSQL words the NOT VALID refusal otherwise.
+                let message =
+                    if !cfg!(feature = "since-pg18") && (name, index) == ("foreign_key.sql", 426) {
+                        "FOREIGN KEY constraints cannot be marked NOT VALID"
+                    } else {
+                        gap.2
+                    };
                 assert_eq!(
-                    expected.1, gap.2,
+                    expected.1, message,
                     "{name} #{index}: the gap names PostgreSQL's message"
                 );
                 assert_ne!(
