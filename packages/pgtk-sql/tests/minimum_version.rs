@@ -40,7 +40,7 @@ fn a_statement_with_no_gated_construct_needs_only_the_oldest_version() {
 }
 
 /// The span of one requirement, as `start..end`, or `None`.
-#[cfg(feature = "spans")]
+#[cfg(all(feature = "spans", feature = "since-pg16"))]
 fn span_of(source: &str) -> Option<std::ops::Range<usize>> {
     let lexed = lex(source);
     let mut input = lexed.input();

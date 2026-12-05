@@ -518,9 +518,26 @@ pub(crate) fn declared_error(
         }
         // `insertSelectOptions` reports these at `optionLoc`, the `WITH` of
         // `WITH TIES` (REL_17_11 gram.y 18913 and 18924).
+        // Before 18 the error has no position: PostgreSQL 15 and 17 report
+        // none for it.
         "WITH TIES cannot be specified without ORDER BY clause"
         | "SKIP LOCKED and WITH TIES options cannot be used together" => {
-            let location = with_ties(source, span).unwrap_or(start);
+            let location = if cfg!(feature = "since-pg18") {
+                Some(with_ties(source, span).unwrap_or(start))
+            } else {
+                None
+            };
+            return PostgresError::new(source, sqlstate, message.to_owned(), location);
+        }
+        // `insertSelectOptions` reports a second limit or offset at the
+        // clause. A locking clause or `FOR READ ONLY` can come before it in
+        // the span, so the position is that of the clause's first keyword.
+        "multiple LIMIT clauses not allowed" => {
+            let location = limit_clause(source, span, &["LIMIT", "FETCH"]).unwrap_or(start);
+            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+        }
+        "multiple OFFSET clauses not allowed" => {
+            let location = limit_clause(source, span, &["OFFSET"]).unwrap_or(start);
             return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
         }
         // `makeOrderedSetArgs` reports the first aggregated argument, from 18
@@ -532,7 +549,8 @@ pub(crate) fn declared_error(
             let location = if cfg!(feature = "since-pg18") {
                 after_order_by(source, span)
             } else {
-                None
+                // The position before 18 is the type of that argument.
+                first_ordered_type(source, span)
             };
             return PostgresError::new(source, sqlstate, message.to_owned(), location);
         }
@@ -607,6 +625,93 @@ fn tokens_in<'s>(
         .filter(|range| range.start >= span.start && range.end <= span.end)
         .map(|range| (&source[range.clone()], range))
         .collect()
+}
+
+/// The byte offset of the first top-level token of `span` that is one of
+/// `keywords`.
+fn limit_clause(source: &str, span: std::ops::Range<usize>, keywords: &[&str]) -> Option<usize> {
+    let mut depth = 0_usize;
+    tokens_in(source, &span)
+        .into_iter()
+        .find_map(|(text, range)| {
+            match text {
+                "(" => depth += 1,
+                ")" => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            (depth == 0
+                && keywords
+                    .iter()
+                    .any(|keyword| text.eq_ignore_ascii_case(keyword)))
+            .then_some(range.start)
+        })
+}
+
+/// The byte offset of the type of the first aggregated argument of an
+/// ordered-set aggregate, the position that PostgreSQL before 18 reports.
+///
+/// The argument is `[mode] [name] type` or `name mode type`. A name comes
+/// before the type when a further word follows that cannot continue a type
+/// name.
+fn first_ordered_type(source: &str, span: std::ops::Range<usize>) -> Option<usize> {
+    let tokens = tokens_in(source, &span);
+    let order = tokens.windows(2).position(|window| {
+        window[0].0.eq_ignore_ascii_case("ORDER") && window[1].0.eq_ignore_ascii_case("BY")
+    })?;
+    let mut depth = 0_usize;
+    let mut argument = Vec::new();
+    for (text, range) in &tokens[order + 2..] {
+        match *text {
+            "(" | "[" => depth += 1,
+            ")" | "]" if depth > 0 => depth -= 1,
+            "," | ")" if depth == 0 => break,
+            _ => {}
+        }
+        argument.push((*text, range.start));
+    }
+    let is_mode =
+        |text: &str| text.eq_ignore_ascii_case("IN") || text.eq_ignore_ascii_case("VARIADIC");
+    let mut rest = &argument[..];
+    if rest.len() > 1 && !is_mode(rest[0].0) && is_mode(rest[1].0) {
+        // `name mode type`.
+        return rest.get(2).map(|(_, start)| *start);
+    }
+    if rest.first().is_some_and(|(text, _)| is_mode(text)) {
+        rest = &rest[1..];
+    }
+    // `name type` or `type`: the first word is a name when the second word
+    // starts a type of its own.
+    let continues = |first: &str, second: &str| {
+        matches!(second, "(" | "." | "[" | "%")
+            || second.eq_ignore_ascii_case("ARRAY")
+            || [
+                ("DOUBLE", "PRECISION"),
+                ("NATIONAL", "CHAR"),
+                ("NATIONAL", "CHARACTER"),
+                ("CHAR", "VARYING"),
+                ("CHARACTER", "VARYING"),
+                ("BIT", "VARYING"),
+                ("TIME", "WITH"),
+                ("TIME", "WITHOUT"),
+                ("TIMESTAMP", "WITH"),
+                ("TIMESTAMP", "WITHOUT"),
+                ("INTERVAL", "YEAR"),
+                ("INTERVAL", "MONTH"),
+                ("INTERVAL", "DAY"),
+                ("INTERVAL", "HOUR"),
+                ("INTERVAL", "MINUTE"),
+                ("INTERVAL", "SECOND"),
+            ]
+            .iter()
+            .any(|(a, b)| first.eq_ignore_ascii_case(a) && second.eq_ignore_ascii_case(b))
+    };
+    match rest {
+        [(first, _), (second, _), ..] if !continues(first, second) => {
+            rest.get(1).map(|(_, start)| *start)
+        }
+        [(_, start), ..] => Some(*start),
+        [] => None,
+    }
 }
 
 /// The byte offset of the token after the first `ORDER BY` in `span`.
@@ -1137,6 +1242,7 @@ fn number(source: &str, start: usize) -> Option<PostgresError> {
     ))
 }
 
+#[cfg(feature = "since-pg15")]
 const TRAILING_JUNK: &str = "trailing junk after numeric literal";
 
 /// The number rules of scan.l, in rule order, with the message of each rule
