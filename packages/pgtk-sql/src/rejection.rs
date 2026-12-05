@@ -675,6 +675,17 @@ fn limit_position(source: &str, span: std::ops::Range<usize>, keywords: &[&str])
             return None;
         }
     }
+    // A parenthesis adds no node to the expression, so its location is that
+    // of what the parentheses hold, except for a subquery.
+    while tokens.get(index).is_some_and(|(text, _)| *text == "(")
+        && tokens.get(index + 1).is_some_and(|(text, _)| {
+            !["SELECT", "WITH", "VALUES", "TABLE"]
+                .iter()
+                .any(|query| text.eq_ignore_ascii_case(query))
+        })
+    {
+        index += 1;
+    }
     tokens.get(index).map(|(_, range)| range.start)
 }
 
