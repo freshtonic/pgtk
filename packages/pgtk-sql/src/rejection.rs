@@ -530,15 +530,15 @@ pub(crate) fn declared_error(
             return PostgresError::new(source, sqlstate, message.to_owned(), location);
         }
         // `insertSelectOptions` reports a second limit or offset at the
-        // clause. A locking clause or `FOR READ ONLY` can come before it in
-        // the span, so the position is that of the clause's first keyword.
+        // clause from 18, and at its expression before. A locking clause or
+        // `FOR READ ONLY` can come before the clause in the span.
         "multiple LIMIT clauses not allowed" => {
-            let location = limit_clause(source, span, &["LIMIT", "FETCH"]).unwrap_or(start);
-            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+            let location = limit_position(source, span, &["LIMIT", "FETCH"]);
+            return PostgresError::new(source, sqlstate, message.to_owned(), location);
         }
         "multiple OFFSET clauses not allowed" => {
-            let location = limit_clause(source, span, &["OFFSET"]).unwrap_or(start);
-            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+            let location = limit_position(source, span, &["OFFSET"]);
+            return PostgresError::new(source, sqlstate, message.to_owned(), location);
         }
         // `makeOrderedSetArgs` reports the first aggregated argument, from 18
         // at its `FunctionParameter.location` (REL_18_6 gram.y 19007). Before
@@ -627,24 +627,55 @@ fn tokens_in<'s>(
         .collect()
 }
 
-/// The byte offset of the first top-level token of `span` that is one of
+/// The tokens of `span` from the first top-level token that is one of
 /// `keywords`.
-fn limit_clause(source: &str, span: std::ops::Range<usize>, keywords: &[&str]) -> Option<usize> {
+fn clause_tokens<'s>(
+    source: &'s str,
+    span: std::ops::Range<usize>,
+    keywords: &[&str],
+) -> Vec<(&'s str, std::ops::Range<usize>)> {
     let mut depth = 0_usize;
-    tokens_in(source, &span)
-        .into_iter()
-        .find_map(|(text, range)| {
-            match text {
-                "(" => depth += 1,
-                ")" => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-            (depth == 0
-                && keywords
-                    .iter()
-                    .any(|keyword| text.eq_ignore_ascii_case(keyword)))
-            .then_some(range.start)
-        })
+    let tokens = tokens_in(source, &span);
+    let start = tokens.iter().position(|(text, _)| {
+        match *text {
+            "(" => depth += 1,
+            ")" => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        depth == 0
+            && keywords
+                .iter()
+                .any(|keyword| text.eq_ignore_ascii_case(keyword))
+    });
+    start.map_or_else(Vec::new, |start| tokens[start..].to_vec())
+}
+
+/// The position of a second `LIMIT`, `FETCH` or `OFFSET` clause that
+/// `insertSelectOptions` refuses. From 18 it is the first keyword of the
+/// clause. Before 18 it is the location of the expression of the clause, and
+/// there is none for `FETCH FIRST ROWS ONLY`. The location of an expression
+/// is its first token here, which is the location PostgreSQL gives to a
+/// constant, a prefix operator and a function call.
+fn limit_position(source: &str, span: std::ops::Range<usize>, keywords: &[&str]) -> Option<usize> {
+    let tokens = clause_tokens(source, span, keywords);
+    let first = tokens.first()?;
+    if cfg!(feature = "since-pg18") {
+        return Some(first.1.start);
+    }
+    let mut index = 1;
+    if first.0.eq_ignore_ascii_case("FETCH") {
+        if tokens.get(index).is_some_and(|(text, _)| {
+            text.eq_ignore_ascii_case("FIRST") || text.eq_ignore_ascii_case("NEXT")
+        }) {
+            index += 1;
+        }
+        if tokens.get(index).is_some_and(|(text, _)| {
+            text.eq_ignore_ascii_case("ROW") || text.eq_ignore_ascii_case("ROWS")
+        }) {
+            return None;
+        }
+    }
+    tokens.get(index).map(|(_, range)| range.start)
 }
 
 /// The byte offset of the type of the first aggregated argument of an
@@ -689,6 +720,7 @@ fn first_ordered_type(source: &str, span: std::ops::Range<usize>) -> Option<usiz
                 ("NATIONAL", "CHAR"),
                 ("NATIONAL", "CHARACTER"),
                 ("CHAR", "VARYING"),
+                ("NCHAR", "VARYING"),
                 ("CHARACTER", "VARYING"),
                 ("BIT", "VARYING"),
                 ("TIME", "WITH"),
