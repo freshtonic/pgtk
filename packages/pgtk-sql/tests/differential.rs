@@ -444,57 +444,202 @@ corpus_tests! {
 }
 
 /// The rejected submissions whose PostgreSQL part does not yet agree with
-/// PostgreSQL, as `(file, submission index)`.
+/// PostgreSQL, as `(file, submission index, PostgreSQL's message, target
+/// versions)`.
 ///
 /// Each is a `gram.y` action that refuses what its rule matched with an
 /// `ereport` of its own, where pgtk-sql's grammar does not match the
 /// construct at all. pgtk-sql rejects each of them, as PostgreSQL does, but
 /// with a syntax error at a later token. Each needs the grammar to match the
-/// construct and refuse it with a declared rejection.
-const REJECTION_GAPS: &[(&str, usize, &str)] = &[
-    ("copy2.sql", 16, "WHERE clause not allowed with COPY TO"),
-    ("errors.sql", 48, "missing argument"),
-    ("errors.sql", 50, "missing argument"),
+/// construct and refuse it with a declared rejection. A gap belongs to the
+/// versions that name it: another version accepts the construct, words the
+/// refusal otherwise, or has no such `ereport`.
+const REJECTION_GAPS: &[(&str, usize, &str, &[u8])] = &[
+    (
+        "aggregates.sql",
+        214,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "copy2.sql",
+        16,
+        "WHERE clause not allowed with COPY TO",
+        ALL,
+    ),
+    ("errors.sql", 48, "missing argument", ALL),
+    ("errors.sql", 50, "missing argument", ALL),
     (
         "foreign_key.sql",
         227,
         "a column list with SET NULL is only supported for ON DELETE actions",
+        &[15, 16, 17, 18, 19],
+    ),
+    (
+        "foreign_key.sql",
+        425,
+        "FOREIGN KEY constraints cannot be marked NO INHERIT",
+        &[14, 15, 16, 17],
+    ),
+    (
+        "foreign_key.sql",
+        426,
+        "FOREIGN KEY constraints cannot be marked NOT VALID",
+        &[14, 15, 16, 17],
     ),
     (
         "foreign_key.sql",
         426,
         "constraints cannot be altered to be NOT VALID",
+        &[18, 19],
     ),
     (
         "generated.sql",
         20,
         "for a generated column, GENERATED ALWAYS must be specified",
+        ALL,
+    ),
+    (
+        "merge.sql",
+        36,
+        "subquery in FROM must have an alias",
+        &[15],
     ),
     (
         "namespace.sql",
         25,
         "CREATE SCHEMA IF NOT EXISTS cannot include schema elements",
+        ALL,
     ),
-    ("publication.sql", 43, "invalid table name"),
-    ("publication.sql", 44, "invalid schema name"),
+    (
+        "publication.sql",
+        43,
+        "invalid table name",
+        &[15, 16, 17, 18, 19],
+    ),
+    (
+        "publication.sql",
+        44,
+        "invalid schema name",
+        &[15, 16, 17, 18, 19],
+    ),
     (
         "publication.sql",
         111,
         "WHERE clause not allowed for schema",
+        &[15, 16, 17, 18, 19],
     ),
-    ("publication.sql", 508, "invalid publication object list"),
+    (
+        "publication.sql",
+        508,
+        "invalid publication object list",
+        &[15, 16, 17, 18, 19],
+    ),
     (
         "publication.sql",
         527,
         "column specification not allowed for schema",
+        &[15, 16, 17, 18, 19],
     ),
-    ("publication.sql", 567, "invalid publication object list"),
+    (
+        "publication.sql",
+        567,
+        "invalid publication object list",
+        &[15, 16, 17, 18, 19],
+    ),
+    (
+        "random.sql",
+        27,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "random.sql",
+        28,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "random.sql",
+        29,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
     (
         "sqljson_jsontable.sql",
         84,
         "only string constants are supported in JSON_TABLE path specification",
+        &[17, 18, 19],
+    ),
+    (
+        "subselect.sql",
+        5,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "subselect.sql",
+        36,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "subselect.sql",
+        37,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "subselect.sql",
+        38,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "subselect.sql",
+        39,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "subselect.sql",
+        42,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "union.sql",
+        190,
+        "subquery in FROM must have an alias",
+        &[14, 15],
+    ),
+    (
+        "window.sql",
+        45,
+        "subquery in FROM must have an alias",
+        &[14, 15],
     ),
 ];
+
+/// Every target version, for a gap that all of them have.
+const ALL: &[u8] = &[14, 15, 16, 17, 18, 19];
+
+/// The major version of the build.
+const fn target_major() -> u8 {
+    if cfg!(feature = "since-pg19") {
+        19
+    } else if cfg!(feature = "since-pg18") {
+        18
+    } else if cfg!(feature = "since-pg17") {
+        17
+    } else if cfg!(feature = "since-pg16") {
+        16
+    } else if cfg!(feature = "since-pg15") {
+        15
+    } else {
+        14
+    }
+}
 
 /// Each submission that PostgreSQL rejects and pgtk-sql rejects: the
 /// PostgreSQL part of the Rejection is the SQLSTATE, message and cursor
@@ -505,6 +650,11 @@ const REJECTION_GAPS: &[(&str, usize, &str)] = &[
 fn rejections_report_what_postgresql_reports() {
     use pgtk_sql::document::{SqlParseError, parse_sql};
 
+    let gaps = REJECTION_GAPS
+        .iter()
+        .filter(|(_, _, _, versions)| versions.contains(&target_major()))
+        .map(|(file, index, message, _)| (*file, *index, *message))
+        .collect::<Vec<_>>();
     let mut checked = 0_usize;
     let mut known_gaps = 0_usize;
     let mut mismatches = Vec::new();
@@ -537,11 +687,9 @@ fn rejections_report_what_postgresql_reports() {
             let expected = (expected.sqlstate, expected.message, expected.position);
             // The SET NULL column list is new in 15: PostgreSQL 14 reports a
             // syntax error there, as pgtk-sql does.
-            let gap = REJECTION_GAPS.iter().find(|(file, gap, _)| {
-                *file == name
-                    && *gap == index
-                    && (cfg!(feature = "since-pg15") || (*file, *gap) != ("foreign_key.sql", 227))
-            });
+            let gap = gaps
+                .iter()
+                .find(|(file, gap, _)| *file == name && *gap == index);
             if let Some(gap) = gap {
                 // Before 18 PostgreSQL words the NOT VALID refusal otherwise.
                 let message =
@@ -572,11 +720,7 @@ fn rejections_report_what_postgresql_reports() {
     eprintln!("checked {checked} rejections, {known_gaps} of them known gaps");
     assert!(checked > 0, "the corpus has rejected submissions");
     // Each version rejects the statements of the gaps, so each gap is met.
-    assert_eq!(
-        known_gaps,
-        REJECTION_GAPS.len(),
-        "every gap is a rejected submission"
-    );
+    assert_eq!(known_gaps, gaps.len(), "every gap is a rejected submission");
     assert!(
         mismatches.is_empty(),
         "{} of {checked} rejections disagree with PostgreSQL:\n{}",

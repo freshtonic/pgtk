@@ -154,8 +154,10 @@ fn declared_rejections() {
         "CREATE TRIGGER t BEFORE UPDATE OR DELETE OR UPDATE ON x FOR EACH ROW EXECUTE FUNCTION f()",
         "CREATE TRIGGER t BEFORE DELETE OR UPDATE OF a OR DELETE ON x FOR EACH ROW EXECUTE FUNCTION f()",
         "SELECT * FROM t FETCH FIRST 1 ROW WITH TIES",
-        "CREATE TABLE p (a int) PARTITION BY MAGIC (a)",
     ]);
+    // Before 16 the raw parser accepts a partitioning strategy of any name.
+    #[cfg(feature = "since-pg16")]
+    assert_agrees(&["CREATE TABLE p (a int) PARTITION BY MAGIC (a)"]);
 }
 
 /// The statement parse that `pgtk-analyze` uses gives the same PostgreSQL

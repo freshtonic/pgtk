@@ -565,14 +565,24 @@ pub(crate) fn declared_error(
             };
             return PostgresError::new(source, sqlstate, message.to_owned(), location);
         }
+        // These `ereport`s have no position before 18 (REL_17_11 gram.y
+        // 16926 and 19361).
+        "unrecognized partitioning strategy" | "unrecognized JSON encoding" => {
+            let text = if message == "unrecognized JSON encoding" {
+                format!("{message}: {}", folded_name(source, start))
+            } else {
+                format!("{message} \"{}\"", folded_name(source, start))
+            };
+            let location = cfg!(feature = "since-pg18").then_some(start);
+            return PostgresError::new(source, sqlstate, text, location);
+        }
         // The `ereport`s that format the name that they refuse.
-        "unrecognized partitioning strategy" | "unrecognized row security option" => {
+        "unrecognized row security option" => {
             format!("{message} \"{}\"", folded_name(source, start))
         }
         "unrecognized column option" => {
             format!("{message} \"{}\"", folded_name(source, start))
         }
-        "unrecognized JSON encoding" => format!("{message}: {}", folded_name(source, start)),
         "option name cannot be used in XMLTABLE" => format!(
             "option name \"{}\" cannot be used in XMLTABLE",
             folded_name(source, start)
