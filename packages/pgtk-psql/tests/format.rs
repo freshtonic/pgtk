@@ -57,10 +57,13 @@ fn check(source: &str, style: FormatStyle) -> String {
 #[test]
 fn sql_buffers_are_formatted_and_directives_copied() {
     let source = "\\set ON_ERROR_STOP on\n\\pset   format   aligned\nselect a, -- the key\n b from t;\n\\echo   done\n";
-    assert_eq!(
-        check(source, WIDE),
-        "\\set ON_ERROR_STOP on\n\\pset   format   aligned\nselect\n  a,\n  -- the key\n  b\nfrom t;\n\\echo   done\n"
-    );
+    // Before 15 psql does not send a `--` comment, so the text it sends is
+    // not the source of the buffer and the buffer is copied.
+    #[cfg(feature = "since-pg15")]
+    let expected = "\\set ON_ERROR_STOP on\n\\pset   format   aligned\nselect\n  a,\n  -- the key\n  b\nfrom t;\n\\echo   done\n";
+    #[cfg(not(feature = "since-pg15"))]
+    let expected = source;
+    assert_eq!(check(source, WIDE), expected);
 }
 
 #[test]
