@@ -1,6 +1,14 @@
 {
   "reports": [
     {
+      "path": "pgtk-sql-v0.4.0",
+      "release": "pgtk-sql-v0.4.0",
+      "timestamp": "2026-12-07T14:53:03Z",
+      "commit": "fef76b75f5320c8e488c8225806af46ddd01bf1b",
+      "data": "pgtk-sql-v0.4.0/data.json",
+      "headline": "pgtk-sql 20.1 MiB/s, PostgreSQL 42.3 MiB/s, pg_query 8.6 MiB/s, sqlparser 11.1 MiB/s"
+    },
+    {
       "path": "runs/2026-12-03T10-50-11Z-2065e3c0",
       "release": null,
       "timestamp": "2026-12-03T10:50:11Z",

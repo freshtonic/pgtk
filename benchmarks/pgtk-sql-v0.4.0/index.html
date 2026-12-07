@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parser benchmark: pgtk-sql-v0.4.0</title>
+<style>
+:root { color-scheme: light; --ink: #111827; --muted: #4b5563; --line: #e5e7eb; --bg: #ffffff; --soft: #f9fafb; --link: #1d4ed8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 8px 0 16px; }
+h2 { font-size: 20px; margin: 36px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+a { color: var(--link); }
+code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 4px; border-radius: 4px; }
+ul { padding-left: 20px; }
+.scroll { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; white-space: nowrap; }
+th { background: var(--soft); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+figure.chart { margin: 16px 0; overflow-x: auto; }
+figure.chart svg { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+details { margin: 12px 0; }
+summary { cursor: pointer; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Parser benchmark: pgtk-sql-v0.4.0</h1>
+<ul>
+<li><strong>Run:</strong> 2026-12-07T14:53:03Z, 31 timed rounds after one warm-up round</li>
+<li><strong>Commit:</strong> <a href="https://github.com/freshtonic/pgtk/commit/fef76b75f5320c8e488c8225806af46ddd01bf1b"><code>fef76b75</code></a></li>
+<li><strong>Machine:</strong> AMD EPYC 7763 64-Core Processor, 4 cores, Ubuntu 26.04.1 LTS</li>
+<li><strong>Runner:</strong> GitHub Actions runner GitHub Actions 1000009887 (Linux/X64, image ubuntu26 20261129.15.1) (<a href="https://github.com/freshtonic/pgtk/actions/runs/47844612561">run</a>)</li>
+<li><strong>Rust:</strong> <code>rustc 1.99.0 (b940084d7 2026-09-28)</code></li>
+<li><strong>Versions:</strong> pgtk-sql 0.4.0 (target version pg18), PostgreSQL 18.6 (pgtk-oracle), pg_query 18.1.0 (libpg_query of PostgreSQL 18.6), sqlparser 0.64.0</li>
+<li><strong>Corpus:</strong> the frozen PostgreSQL 17.9 regression corpus (<code>src/test/regress/sql</code>), one statement per call: 43,474 items, of which PostgreSQL accepts <strong>43,122</strong> (3.56 MiB). This is the full corpus.</li>
+</ul>
+<p>Shared runners are noisy. Compare the engines of this run with each other, not the absolute numbers of two runs. Each round is one pass over every corpus file with every engine, in an order that rotates from round to round; a row gives the median round and the spread of the rounds.</p>
+<h2>Full corpus</h2>
+<p>pgtk-sql, its flat AST, PostgreSQL and pg_query parse <strong>all 43,122 statements</strong> that PostgreSQL accepts. Before it times anything, the bench checks that they accept exactly the same statements as PostgreSQL. sqlparser accepts only a part of the corpus, so its row is timed on its own accepted subset and does not compare with the others: the chart hatches its bar, and its relative time is left out.</p>
+<div class="scroll"><table>
+<thead><tr><th>Engine</th><th class="n">Coverage</th><th class="n">Median time</th><th class="n">Spread (p25–p75)</th><th class="n">Min–max</th><th class="n">Throughput</th><th class="n">Time vs pgtk-sql</th></tr></thead>
+<tbody>
+<tr><td>pgtk-sql</td><td class="n">100%</td><td class="n">176.90 ms</td><td class="n">176.29–178.09 ms (±0.5%)</td><td class="n">174.33–186.15 ms</td><td class="n">20.1 MiB/s</td><td class="n">1.00×</td></tr>
+<tr><td>pgtk-sql (flat AST)</td><td class="n">100%</td><td class="n">188.33 ms</td><td class="n">187.69–188.76 ms (±0.3%)</td><td class="n">186.73–196.96 ms</td><td class="n">18.9 MiB/s</td><td class="n">1.06×</td></tr>
+<tr><td>PostgreSQL 18.6</td><td class="n">100%</td><td class="n">84.19 ms</td><td class="n">84.00–84.41 ms (±0.2%)</td><td class="n">83.15–86.86 ms</td><td class="n">42.3 MiB/s</td><td class="n">0.48×</td></tr>
+<tr><td>pg_query.rs</td><td class="n">100%</td><td class="n">415.06 ms</td><td class="n">413.99–416.26 ms (±0.3%)</td><td class="n">412.72–430.85 ms</td><td class="n">8.6 MiB/s</td><td class="n">2.35×</td></tr>
+<tr><td>pg_query.rs (raw parse)</td><td class="n">100%</td><td class="n">73.04 ms</td><td class="n">72.88–73.14 ms (±0.2%)</td><td class="n">72.66–73.85 ms</td><td class="n">48.8 MiB/s</td><td class="n">0.41×</td></tr>
+<tr><td>sqlparser-rs (partial)</td><td class="n">91.8% (39,587 of 43,122)</td><td class="n">291.43 ms</td><td class="n">290.84–292.47 ms (±0.3%)</td><td class="n">289.93–323.49 ms</td><td class="n">11.1 MiB/s</td><td class="n">n/a (own subset)</td></tr>
+</tbody></table></div>
+<figure class="chart"><svg xmlns="http://www.w3.org/2000/svg" width="820" height="344" viewBox="0 0 820 344" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Throughput on the full corpus (higher is better)">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs>
+<pattern id="hatch-sqlparser" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d97706" fill-opacity="0.18"/><line x1="0" y1="0" x2="0" y2="6" stroke="#d97706" stroke-width="2.5"/></pattern>
+<pattern id="hatch-legend" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#4b5563" fill-opacity="0.18"/><line x1="0" y1="0" x2="0" y2="6" stroke="#4b5563" stroke-width="2.5"/></pattern>
+</defs>
+<text x="10" y="24" font-size="15" font-weight="600" fill="#111827">Throughput on the full corpus (higher is better)</text>
+<text x="10" y="44" font-size="12" fill="#4b5563">43,122 statements that PostgreSQL 18.6 accepts, one per call</text>
+<line x1="200.0" y1="62.0" x2="200.0" y2="266.0" stroke="#e5e7eb"/><text x="200.0" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">0</text>
+<line x1="333.3" y1="62.0" x2="333.3" y2="266.0" stroke="#e5e7eb"/><text x="333.3" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">20</text>
+<line x1="466.7" y1="62.0" x2="466.7" y2="266.0" stroke="#e5e7eb"/><text x="466.7" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">40</text>
+<line x1="600.0" y1="62.0" x2="600.0" y2="266.0" stroke="#e5e7eb"/><text x="600.0" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">60</text>
+<text x="400.0" y="297.0" font-size="11" fill="#4b5563" text-anchor="middle">MiB/s</text>
+<text x="190.0" y="83.0" font-size="12" fill="#111827" text-anchor="end">pgtk-sql</text>
+<rect x="200.0" y="69.0" width="134.3" height="20" fill="#2563eb"/>
+<path d="M333.4 79.0H334.7M333.4 75.0V83.0M334.7 75.0V83.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="340.7" y="83.0" font-size="12" fill="#111827">20.1 MiB/s</text>
+<text x="190.0" y="117.0" font-size="12" fill="#111827" text-anchor="end">pgtk-sql (flat AST)</text>
+<rect x="200.0" y="103.0" width="126.1" height="20" fill="#7c3aed"/>
+<path d="M325.8 113.0H326.5M325.8 109.0V117.0M326.5 109.0V117.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="332.5" y="117.0" font-size="12" fill="#111827">18.9 MiB/s</text>
+<text x="190.0" y="151.0" font-size="12" fill="#111827" text-anchor="end">PostgreSQL 18.6</text>
+<rect x="200.0" y="137.0" width="282.1" height="20" fill="#059669"/>
+<path d="M481.4 147.0H482.8M481.4 143.0V151.0M482.8 143.0V151.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="488.8" y="151.0" font-size="12" fill="#111827">42.3 MiB/s</text>
+<text x="190.0" y="185.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs</text>
+<rect x="200.0" y="171.0" width="57.2" height="20" fill="#db2777"/>
+<path d="M257.1 181.0H257.4M257.1 177.0V185.0M257.4 177.0V185.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="263.4" y="185.0" font-size="12" fill="#111827">8.6 MiB/s</text>
+<text x="190.0" y="219.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs (raw parse)</text>
+<rect x="200.0" y="205.0" width="325.2" height="20" fill="#0891b2"/>
+<path d="M524.7 215.0H525.9M524.7 211.0V219.0M525.9 211.0V219.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="531.9" y="219.0" font-size="12" fill="#111827">48.8 MiB/s</text>
+<text x="190.0" y="253.0" font-size="12" fill="#111827" text-anchor="end">sqlparser-rs</text>
+<rect x="200.0" y="239.0" width="74.0" height="20" fill="url(#hatch-sqlparser)" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 2"/>
+<path d="M273.7 249.0H274.1M273.7 245.0V253.0M274.1 245.0V253.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="280.1" y="253.0" font-size="12" fill="#111827" font-style="italic">11.1 MiB/s · 91.8% of corpus</text>
+<rect x="10" y="308.0" width="14" height="12" fill="#4b5563"/><text x="30" y="318.0" font-size="12" fill="#111827">Full corpus (100%)</text><rect x="170" y="308.0" width="14" height="12" fill="url(#hatch-legend)" stroke="#4b5563" stroke-dasharray="4 2"/><text x="190" y="318.0" font-size="12" fill="#111827">Partial coverage: timed on its own accepted subset only, not comparable</text>
+<text x="10" y="336.0" font-size="11" fill="#4b5563">Whiskers: the p25–p75 spread of 31 rounds. Commit fef76b75.</text>
+</svg>
+</figure>
+<h2>Head to head</h2>
+<p>All engines on the statements that every engine accepts, sqlparser among them: 39,587 of 43,122 statements (91.8%). This is the like-for-like comparison with sqlparser.</p>
+<div class="scroll"><table>
+<thead><tr><th>Engine</th><th class="n">Coverage</th><th class="n">Median time</th><th class="n">Spread (p25–p75)</th><th class="n">Min–max</th><th class="n">Throughput</th><th class="n">Time vs pgtk-sql</th></tr></thead>
+<tbody>
+<tr><td>pgtk-sql</td><td class="n">91.8% (39,587 of 43,122)</td><td class="n">160.87 ms</td><td class="n">160.24–161.47 ms (±0.4%)</td><td class="n">159.60–171.14 ms</td><td class="n">20.1 MiB/s</td><td class="n">1.00×</td></tr>
+<tr><td>pgtk-sql (flat AST)</td><td class="n">91.8% (39,587 of 43,122)</td><td class="n">171.87 ms</td><td class="n">171.56–172.86 ms (±0.4%)</td><td class="n">169.98–186.69 ms</td><td class="n">18.8 MiB/s</td><td class="n">1.07×</td></tr>
+<tr><td>PostgreSQL 18.6</td><td class="n">91.8% (39,587 of 43,122)</td><td class="n">76.92 ms</td><td class="n">76.75–77.20 ms (±0.3%)</td><td class="n">76.39–78.09 ms</td><td class="n">42.1 MiB/s</td><td class="n">0.48×</td></tr>
+<tr><td>pg_query.rs</td><td class="n">91.8% (39,587 of 43,122)</td><td class="n">385.99 ms</td><td class="n">385.23–386.76 ms (±0.2%)</td><td class="n">383.44–403.10 ms</td><td class="n">8.4 MiB/s</td><td class="n">2.40×</td></tr>
+<tr><td>pg_query.rs (raw parse)</td><td class="n">91.8% (39,587 of 43,122)</td><td class="n">68.40 ms</td><td class="n">68.25–68.68 ms (±0.3%)</td><td class="n">67.83–70.75 ms</td><td class="n">47.3 MiB/s</td><td class="n">0.43×</td></tr>
+<tr><td>sqlparser-rs</td><td class="n">91.8% (39,587 of 43,122)</td><td class="n">291.43 ms</td><td class="n">290.84–292.47 ms (±0.3%)</td><td class="n">289.93–323.49 ms</td><td class="n">11.1 MiB/s</td><td class="n">1.81×</td></tr>
+</tbody></table></div>
+<figure class="chart"><svg xmlns="http://www.w3.org/2000/svg" width="820" height="344" viewBox="0 0 820 344" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Throughput head to head (higher is better)">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs>
+<pattern id="hatch-legend" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#4b5563" fill-opacity="0.18"/><line x1="0" y1="0" x2="0" y2="6" stroke="#4b5563" stroke-width="2.5"/></pattern>
+</defs>
+<text x="10" y="24" font-size="15" font-weight="600" fill="#111827">Throughput head to head (higher is better)</text>
+<text x="10" y="44" font-size="12" fill="#4b5563">39,587 statements that every engine accepts: 91.8% of the corpus</text>
+<line x1="200.0" y1="62.0" x2="200.0" y2="266.0" stroke="#e5e7eb"/><text x="200.0" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">0</text>
+<line x1="333.3" y1="62.0" x2="333.3" y2="266.0" stroke="#e5e7eb"/><text x="333.3" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">20</text>
+<line x1="466.7" y1="62.0" x2="466.7" y2="266.0" stroke="#e5e7eb"/><text x="466.7" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">40</text>
+<line x1="600.0" y1="62.0" x2="600.0" y2="266.0" stroke="#e5e7eb"/><text x="600.0" y="281.0" font-size="11" fill="#4b5563" text-anchor="middle">60</text>
+<text x="400.0" y="297.0" font-size="11" fill="#4b5563" text-anchor="middle">MiB/s</text>
+<text x="190.0" y="83.0" font-size="12" fill="#111827" text-anchor="end">pgtk-sql</text>
+<rect x="200.0" y="69.0" width="134.0" height="20" fill="#2563eb"/>
+<path d="M333.5 79.0H334.6M333.5 75.0V83.0M334.6 75.0V83.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="340.6" y="83.0" font-size="12" fill="#111827">20.1 MiB/s</text>
+<text x="190.0" y="117.0" font-size="12" fill="#111827" text-anchor="end">pgtk-sql (flat AST)</text>
+<rect x="200.0" y="103.0" width="125.5" height="20" fill="#7c3aed"/>
+<path d="M324.7 113.0H325.7M324.7 109.0V117.0M325.7 109.0V117.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="331.7" y="117.0" font-size="12" fill="#111827">18.8 MiB/s</text>
+<text x="190.0" y="151.0" font-size="12" fill="#111827" text-anchor="end">PostgreSQL 18.6</text>
+<rect x="200.0" y="137.0" width="280.4" height="20" fill="#059669"/>
+<path d="M479.3 147.0H480.9M479.3 143.0V151.0M480.9 143.0V151.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="486.9" y="151.0" font-size="12" fill="#111827">42.1 MiB/s</text>
+<text x="190.0" y="185.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs</text>
+<rect x="200.0" y="171.0" width="55.9" height="20" fill="#db2777"/>
+<path d="M255.8 181.0H256.0M255.8 177.0V185.0M256.0 177.0V185.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="262.0" y="185.0" font-size="12" fill="#111827">8.4 MiB/s</text>
+<text x="190.0" y="219.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs (raw parse)</text>
+<rect x="200.0" y="205.0" width="315.3" height="20" fill="#0891b2"/>
+<path d="M514.0 215.0H515.9M514.0 211.0V219.0M515.9 211.0V219.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="521.9" y="219.0" font-size="12" fill="#111827">47.3 MiB/s</text>
+<text x="190.0" y="253.0" font-size="12" fill="#111827" text-anchor="end">sqlparser-rs</text>
+<rect x="200.0" y="239.0" width="74.0" height="20" fill="#d97706"/>
+<path d="M273.7 249.0H274.1M273.7 245.0V253.0M274.1 245.0V253.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="280.1" y="253.0" font-size="12" fill="#111827">11.1 MiB/s</text>
+<text x="10" y="318.0" font-size="12" fill="#111827">Every bar covers the same statements.</text>
+<text x="10" y="336.0" font-size="11" fill="#4b5563">Whiskers: the p25–p75 spread of 31 rounds. Commit fef76b75.</text>
+</svg>
+</figure>
+<h2>Where sqlparser fails</h2>
+<p>Of the 43,122 statements of the full corpus, sqlparser accepts 39,587 (91.8%), rejects 3,535 and panics on 0. It also accepts 30 statements that PostgreSQL rejects. The corpus files where it rejects or panics on a statement:</p>
+<details><summary>144 corpus files</summary>
+<div class="scroll"><table>
+<thead><tr><th>Corpus file</th><th class="n">Statements</th><th class="n">Rejected</th><th class="n">Panicked</th><th class="n">sqlparser coverage</th></tr></thead>
+<tbody>
+<tr><td><code>publication</code></td><td class="n">646</td><td class="n">279</td><td class="n">0</td><td class="n">56.8%</td></tr>
+<tr><td><code>sqljson_queryfuncs</code></td><td class="n">299</td><td class="n">182</td><td class="n">0</td><td class="n">39.1%</td></tr>
+<tr><td><code>foreign_data</code></td><td class="n">526</td><td class="n">150</td><td class="n">0</td><td class="n">71.5%</td></tr>
+<tr><td><code>stats_ext</code></td><td class="n">811</td><td class="n">144</td><td class="n">0</td><td class="n">82.2%</td></tr>
+<tr><td><code>xml</code></td><td class="n">250</td><td class="n">113</td><td class="n">0</td><td class="n">54.8%</td></tr>
+<tr><td><code>alter_table</code></td><td class="n">1,651</td><td class="n">109</td><td class="n">0</td><td class="n">93.4%</td></tr>
+<tr><td><code>domain</code></td><td class="n">461</td><td class="n">107</td><td class="n">0</td><td class="n">76.8%</td></tr>
+<tr><td><code>subscription</code></td><td class="n">155</td><td class="n">103</td><td class="n">0</td><td class="n">33.5%</td></tr>
+<tr><td><code>privileges</code></td><td class="n">1,216</td><td class="n">93</td><td class="n">0</td><td class="n">92.4%</td></tr>
+<tr><td><code>sqljson</code></td><td class="n">214</td><td class="n">90</td><td class="n">0</td><td class="n">57.9%</td></tr>
+<tr><td><code>vacuum</code></td><td class="n">291</td><td class="n">87</td><td class="n">0</td><td class="n">70.1%</td></tr>
+<tr><td><code>event_trigger</code></td><td class="n">229</td><td class="n">86</td><td class="n">0</td><td class="n">62.4%</td></tr>
+<tr><td><code>create_index</code></td><td class="n">606</td><td class="n">85</td><td class="n">0</td><td class="n">86.0%</td></tr>
+<tr><td><code>window</code></td><td class="n">378</td><td class="n">80</td><td class="n">0</td><td class="n">78.8%</td></tr>
+<tr><td><code>tablespace</code></td><td class="n">200</td><td class="n">72</td><td class="n">0</td><td class="n">64.0%</td></tr>
+<tr><td><code>sqljson_jsontable</code></td><td class="n">113</td><td class="n">61</td><td class="n">0</td><td class="n">46.0%</td></tr>
+<tr><td><code>triggers</code></td><td class="n">1,043</td><td class="n">61</td><td class="n">0</td><td class="n">94.2%</td></tr>
+<tr><td><code>alter_generic</code></td><td class="n">331</td><td class="n">60</td><td class="n">0</td><td class="n">81.9%</td></tr>
+<tr><td><code>jsonb</code></td><td class="n">855</td><td class="n">58</td><td class="n">0</td><td class="n">93.2%</td></tr>
+<tr><td><code>plpgsql</code></td><td class="n">941</td><td class="n">57</td><td class="n">0</td><td class="n">93.9%</td></tr>
+<tr><td><code>drop_if_exists</code></td><td class="n">161</td><td class="n">52</td><td class="n">0</td><td class="n">67.7%</td></tr>
+<tr><td><code>arrays</code></td><td class="n">483</td><td class="n">48</td><td class="n">0</td><td class="n">90.1%</td></tr>
+<tr><td><code>portals</code></td><td class="n">349</td><td class="n">45</td><td class="n">0</td><td class="n">87.1%</td></tr>
+<tr><td><code>indexing</code></td><td class="n">560</td><td class="n">44</td><td class="n">0</td><td class="n">92.1%</td></tr>
+<tr><td><code>with</code></td><td class="n">304</td><td class="n">42</td><td class="n">0</td><td class="n">86.2%</td></tr>
+<tr><td><code>create_am</code></td><td class="n">138</td><td class="n">41</td><td class="n">0</td><td class="n">70.3%</td></tr>
+<tr><td><code>alter_operator</code></td><td class="n">65</td><td class="n">39</td><td class="n">0</td><td class="n">40.0%</td></tr>
+<tr><td><code>conversion</code></td><td class="n">63</td><td class="n">39</td><td class="n">0</td><td class="n">38.1%</td></tr>
+<tr><td><code>create_table_like</code></td><td class="n">144</td><td class="n">36</td><td class="n">0</td><td class="n">75.0%</td></tr>
+<tr><td><code>foreign_key</code></td><td class="n">1,151</td><td class="n">36</td><td class="n">0</td><td class="n">96.9%</td></tr>
+<tr><td><code>sequence</code></td><td class="n">260</td><td class="n">35</td><td class="n">0</td><td class="n">86.5%</td></tr>
+<tr><td><code>insert</code></td><td class="n">387</td><td class="n">33</td><td class="n">0</td><td class="n">91.5%</td></tr>
+<tr><td><code>rowtypes</code></td><td class="n">237</td><td class="n">32</td><td class="n">0</td><td class="n">86.5%</td></tr>
+<tr><td><code>create_procedure</code></td><td class="n">107</td><td class="n">28</td><td class="n">0</td><td class="n">73.8%</td></tr>
+<tr><td><code>identity</code></td><td class="n">270</td><td class="n">28</td><td class="n">0</td><td class="n">89.6%</td></tr>
+<tr><td><code>rangefuncs</code></td><td class="n">428</td><td class="n">28</td><td class="n">0</td><td class="n">93.5%</td></tr>
+<tr><td><code>copy2</code></td><td class="n">198</td><td class="n">27</td><td class="n">0</td><td class="n">86.4%</td></tr>
+<tr><td><code>insert_conflict</code></td><td class="n">257</td><td class="n">27</td><td class="n">0</td><td class="n">89.5%</td></tr>
+<tr><td><code>create_operator</code></td><td class="n">88</td><td class="n">25</td><td class="n">0</td><td class="n">71.6%</td></tr>
+<tr><td><code>cluster</code></td><td class="n">204</td><td class="n">24</td><td class="n">0</td><td class="n">88.2%</td></tr>
+<tr><td><code>strings</code></td><td class="n">437</td><td class="n">24</td><td class="n">0</td><td class="n">94.5%</td></tr>
+<tr><td><code>updatable_views</code></td><td class="n">1,100</td><td class="n">23</td><td class="n">0</td><td class="n">97.9%</td></tr>
+<tr><td><code>constraints</code></td><td class="n">315</td><td class="n">22</td><td class="n">0</td><td class="n">93.0%</td></tr>
+<tr><td><code>compression</code></td><td class="n">87</td><td class="n">20</td><td class="n">0</td><td class="n">77.0%</td></tr>
+<tr><td><code>json</code></td><td class="n">406</td><td class="n">20</td><td class="n">0</td><td class="n">95.1%</td></tr>
+<tr><td><code>matview</code></td><td class="n">179</td><td class="n">19</td><td class="n">0</td><td class="n">89.4%</td></tr>
+<tr><td><code>create_schema</code></td><td class="n">27</td><td class="n">18</td><td class="n">0</td><td class="n">33.3%</td></tr>
+<tr><td><code>merge</code></td><td class="n">563</td><td class="n">18</td><td class="n">0</td><td class="n">96.8%</td></tr>
+<tr><td><code>polymorphism</code></td><td class="n">423</td><td class="n">18</td><td class="n">0</td><td class="n">95.7%</td></tr>
+<tr><td><code>create_aggregate</code></td><td class="n">59</td><td class="n">17</td><td class="n">0</td><td class="n">71.2%</td></tr>
+<tr><td><code>reindex_catalog</code></td><td class="n">20</td><td class="n">17</td><td class="n">0</td><td class="n">15.0%</td></tr>
+<tr><td><code>select_into</code></td><td class="n">67</td><td class="n">17</td><td class="n">0</td><td class="n">74.6%</td></tr>
+<tr><td><code>transactions</code></td><td class="n">433</td><td class="n">17</td><td class="n">0</td><td class="n">96.1%</td></tr>
+<tr><td><code>tuplesort</code></td><td class="n">103</td><td class="n">16</td><td class="n">0</td><td class="n">84.5%</td></tr>
+<tr><td><code>prepared_xacts</code></td><td class="n">83</td><td class="n">15</td><td class="n">0</td><td class="n">81.9%</td></tr>
+<tr><td><code>tsdicts</code></td><td class="n">126</td><td class="n">15</td><td class="n">0</td><td class="n">88.1%</td></tr>
+<tr><td><code>copy</code></td><td class="n">77</td><td class="n">14</td><td class="n">0</td><td class="n">81.8%</td></tr>
+<tr><td><code>object_address</code></td><td class="n">81</td><td class="n">14</td><td class="n">0</td><td class="n">82.7%</td></tr>
+<tr><td><code>rules</code></td><td class="n">618</td><td class="n">14</td><td class="n">0</td><td class="n">97.7%</td></tr>
+<tr><td><code>temp</code></td><td class="n">161</td><td class="n">14</td><td class="n">0</td><td class="n">91.3%</td></tr>
+<tr><td><code>test_setup</code></td><td class="n">60</td><td class="n">14</td><td class="n">0</td><td class="n">76.7%</td></tr>
+<tr><td><code>text</code></td><td class="n">73</td><td class="n">14</td><td class="n">0</td><td class="n">80.8%</td></tr>
+<tr><td><code>tsearch</code></td><td class="n">408</td><td class="n">14</td><td class="n">0</td><td class="n">96.6%</td></tr>
+<tr><td><code>create_table</code></td><td class="n">323</td><td class="n">13</td><td class="n">0</td><td class="n">96.0%</td></tr>
+<tr><td><code>misc_functions</code></td><td class="n">112</td><td class="n">12</td><td class="n">0</td><td class="n">89.3%</td></tr>
+<tr><td><code>dependency</code></td><td class="n">62</td><td class="n">11</td><td class="n">0</td><td class="n">82.3%</td></tr>
+<tr><td><code>groupingsets</code></td><td class="n">171</td><td class="n">11</td><td class="n">0</td><td class="n">93.6%</td></tr>
+<tr><td><code>partition_prune</code></td><td class="n">697</td><td class="n">11</td><td class="n">0</td><td class="n">98.4%</td></tr>
+<tr><td><code>typed_table</code></td><td class="n">28</td><td class="n">11</td><td class="n">0</td><td class="n">60.7%</td></tr>
+<tr><td><code>create_misc</code></td><td class="n">88</td><td class="n">9</td><td class="n">0</td><td class="n">89.8%</td></tr>
+<tr><td><code>partition_info</code></td><td class="n">73</td><td class="n">9</td><td class="n">0</td><td class="n">87.7%</td></tr>
+<tr><td><code>security_label</code></td><td class="n">28</td><td class="n">9</td><td class="n">0</td><td class="n">67.9%</td></tr>
+<tr><td><code>stats</code></td><td class="n">318</td><td class="n">9</td><td class="n">0</td><td class="n">97.2%</td></tr>
+<tr><td><code>create_type</code></td><td class="n">80</td><td class="n">8</td><td class="n">0</td><td class="n">90.0%</td></tr>
+<tr><td><code>create_view</code></td><td class="n">305</td><td class="n">8</td><td class="n">0</td><td class="n">97.4%</td></tr>
+<tr><td><code>database</code></td><td class="n">16</td><td class="n">8</td><td class="n">0</td><td class="n">50.0%</td></tr>
+<tr><td><code>hash_index</code></td><td class="n">96</td><td class="n">8</td><td class="n">0</td><td class="n">91.7%</td></tr>
+<tr><td><code>numeric</code></td><td class="n">1,018</td><td class="n">8</td><td class="n">0</td><td class="n">99.2%</td></tr>
+<tr><td><code>numeric_big</code></td><td class="n">552</td><td class="n">8</td><td class="n">0</td><td class="n">98.6%</td></tr>
+<tr><td><code>create_cast</code></td><td class="n">24</td><td class="n">7</td><td class="n">0</td><td class="n">70.8%</td></tr>
+<tr><td><code>hash_part</code></td><td class="n">28</td><td class="n">7</td><td class="n">0</td><td class="n">75.0%</td></tr>
+<tr><td><code>rowsecurity</code></td><td class="n">773</td><td class="n">7</td><td class="n">0</td><td class="n">99.1%</td></tr>
+<tr><td><code>brin_bloom</code></td><td class="n">38</td><td class="n">6</td><td class="n">0</td><td class="n">84.2%</td></tr>
+<tr><td><code>create_function_sql</code></td><td class="n">148</td><td class="n">6</td><td class="n">0</td><td class="n">95.9%</td></tr>
+<tr><td><code>drop_operator</code></td><td class="n">12</td><td class="n">6</td><td class="n">0</td><td class="n">50.0%</td></tr>
+<tr><td><code>horology</code></td><td class="n">330</td><td class="n">6</td><td class="n">0</td><td class="n">98.2%</td></tr>
+<tr><td><code>multirangetypes</code></td><td class="n">605</td><td class="n">6</td><td class="n">0</td><td class="n">99.0%</td></tr>
+<tr><td><code>psql</code></td><td class="n">164</td><td class="n">6</td><td class="n">0</td><td class="n">96.3%</td></tr>
+<tr><td><code>timestamptz</code></td><td class="n">361</td><td class="n">6</td><td class="n">0</td><td class="n">98.3%</td></tr>
+<tr><td><code>aggregates</code></td><td class="n">512</td><td class="n">5</td><td class="n">0</td><td class="n">99.0%</td></tr>
+<tr><td><code>brin_multi</code></td><td class="n">170</td><td class="n">5</td><td class="n">0</td><td class="n">97.1%</td></tr>
+<tr><td><code>btree_index</code></td><td class="n">92</td><td class="n">5</td><td class="n">0</td><td class="n">94.6%</td></tr>
+<tr><td><code>fast_default</code></td><td class="n">269</td><td class="n">5</td><td class="n">0</td><td class="n">98.1%</td></tr>
+<tr><td><code>index_including</code></td><td class="n">135</td><td class="n">5</td><td class="n">0</td><td class="n">96.3%</td></tr>
+<tr><td><code>namespace</code></td><td class="n">41</td><td class="n">5</td><td class="n">0</td><td class="n">87.8%</td></tr>
+<tr><td><code>reloptions</code></td><td class="n">62</td><td class="n">5</td><td class="n">0</td><td class="n">91.9%</td></tr>
+<tr><td><code>tidrangescan</code></td><td class="n">45</td><td class="n">5</td><td class="n">0</td><td class="n">88.9%</td></tr>
+<tr><td><code>brin</code></td><td class="n">66</td><td class="n">4</td><td class="n">0</td><td class="n">93.9%</td></tr>
+<tr><td><code>collate</code></td><td class="n">143</td><td class="n">4</td><td class="n">0</td><td class="n">97.2%</td></tr>
+<tr><td><code>equivclass</code></td><td class="n">79</td><td class="n">4</td><td class="n">0</td><td class="n">94.9%</td></tr>
+<tr><td><code>errors</code></td><td class="n">44</td><td class="n">4</td><td class="n">0</td><td class="n">90.9%</td></tr>
+<tr><td><code>float4</code></td><td class="n">100</td><td class="n">4</td><td class="n">0</td><td class="n">96.0%</td></tr>
+<tr><td><code>float8</code></td><td class="n">169</td><td class="n">4</td><td class="n">0</td><td class="n">97.6%</td></tr>
+<tr><td><code>gist</code></td><td class="n">62</td><td class="n">4</td><td class="n">0</td><td class="n">93.5%</td></tr>
+<tr><td><code>largeobject</code></td><td class="n">109</td><td class="n">4</td><td class="n">0</td><td class="n">96.3%</td></tr>
+<tr><td><code>subselect</code></td><td class="n">269</td><td class="n">4</td><td class="n">0</td><td class="n">98.5%</td></tr>
+<tr><td><code>create_role</code></td><td class="n">137</td><td class="n">3</td><td class="n">0</td><td class="n">97.8%</td></tr>
+<tr><td><code>event_trigger_login</code></td><td class="n">10</td><td class="n">3</td><td class="n">0</td><td class="n">70.0%</td></tr>
+<tr><td><code>inherit</code></td><td class="n">677</td><td class="n">3</td><td class="n">0</td><td class="n">99.6%</td></tr>
+<tr><td><code>join</code></td><td class="n">722</td><td class="n">3</td><td class="n">0</td><td class="n">99.6%</td></tr>
+<tr><td><code>tidscan</code></td><td class="n">49</td><td class="n">3</td><td class="n">0</td><td class="n">93.9%</td></tr>
+<tr><td><code>truncate</code></td><td class="n">193</td><td class="n">3</td><td class="n">0</td><td class="n">98.4%</td></tr>
+<tr><td><code>expressions</code></td><td class="n">71</td><td class="n">2</td><td class="n">0</td><td class="n">97.2%</td></tr>
+<tr><td><code>generated</code></td><td class="n">118</td><td class="n">2</td><td class="n">0</td><td class="n">98.3%</td></tr>
+<tr><td><code>indirect_toast</code></td><td class="n">27</td><td class="n">2</td><td class="n">0</td><td class="n">92.6%</td></tr>
+<tr><td><code>limit</code></td><td class="n">78</td><td class="n">2</td><td class="n">0</td><td class="n">97.4%</td></tr>
+<tr><td><code>partition_join</code></td><td class="n">600</td><td class="n">2</td><td class="n">0</td><td class="n">99.7%</td></tr>
+<tr><td><code>plancache</code></td><td class="n">97</td><td class="n">2</td><td class="n">0</td><td class="n">97.9%</td></tr>
+<tr><td><code>prepare</code></td><td class="n">33</td><td class="n">2</td><td class="n">0</td><td class="n">93.9%</td></tr>
+<tr><td><code>spgist</code></td><td class="n">31</td><td class="n">2</td><td class="n">0</td><td class="n">93.5%</td></tr>
+<tr><td><code>tablesample</code></td><td class="n">55</td><td class="n">2</td><td class="n">0</td><td class="n">96.4%</td></tr>
+<tr><td><code>timetz</code></td><td class="n">57</td><td class="n">2</td><td class="n">0</td><td class="n">96.5%</td></tr>
+<tr><td><code>union</code></td><td class="n">191</td><td class="n">2</td><td class="n">0</td><td class="n">99.0%</td></tr>
+<tr><td><code>update</code></td><td class="n">257</td><td class="n">2</td><td class="n">0</td><td class="n">99.2%</td></tr>
+<tr><td><code>write_parallel</code></td><td class="n">22</td><td class="n">2</td><td class="n">0</td><td class="n">90.9%</td></tr>
+<tr><td><code>bit</code></td><td class="n">132</td><td class="n">1</td><td class="n">0</td><td class="n">99.2%</td></tr>
+<tr><td><code>encoding</code></td><td class="n">59</td><td class="n">1</td><td class="n">0</td><td class="n">98.3%</td></tr>
+<tr><td><code>gin</code></td><td class="n">59</td><td class="n">1</td><td class="n">0</td><td class="n">98.3%</td></tr>
+<tr><td><code>index_including_gist</code></td><td class="n">50</td><td class="n">1</td><td class="n">0</td><td class="n">98.0%</td></tr>
+<tr><td><code>memoize</code></td><td class="n">69</td><td class="n">1</td><td class="n">0</td><td class="n">98.6%</td></tr>
+<tr><td><code>misc</code></td><td class="n">55</td><td class="n">1</td><td class="n">0</td><td class="n">98.2%</td></tr>
+<tr><td><code>mvcc</code></td><td class="n">9</td><td class="n">1</td><td class="n">0</td><td class="n">88.9%</td></tr>
+<tr><td><code>name</code></td><td class="n">40</td><td class="n">1</td><td class="n">0</td><td class="n">97.5%</td></tr>
+<tr><td><code>numerology</code></td><td class="n">62</td><td class="n">1</td><td class="n">0</td><td class="n">98.4%</td></tr>
+<tr><td><code>oidjoins</code></td><td class="n">1</td><td class="n">1</td><td class="n">0</td><td class="n">0.0%</td></tr>
+<tr><td><code>psql_crosstab</code></td><td class="n">8</td><td class="n">1</td><td class="n">0</td><td class="n">87.5%</td></tr>
+<tr><td><code>rangetypes</code></td><td class="n">407</td><td class="n">1</td><td class="n">0</td><td class="n">99.8%</td></tr>
+<tr><td><code>replica_identity</code></td><td class="n">56</td><td class="n">1</td><td class="n">0</td><td class="n">98.2%</td></tr>
+<tr><td><code>roleattributes</code></td><td class="n">80</td><td class="n">1</td><td class="n">0</td><td class="n">98.8%</td></tr>
+<tr><td><code>select_parallel</code></td><td class="n">235</td><td class="n">1</td><td class="n">0</td><td class="n">99.6%</td></tr>
+<tr><td><code>select_views</code></td><td class="n">52</td><td class="n">1</td><td class="n">0</td><td class="n">98.1%</td></tr>
+<tr><td><code>tsrf</code></td><td class="n">74</td><td class="n">1</td><td class="n">0</td><td class="n">98.6%</td></tr>
+<tr><td><code>vacuum_parallel</code></td><td class="n">14</td><td class="n">1</td><td class="n">0</td><td class="n">92.9%</td></tr>
+<tr><td><code>xmlmap</code></td><td class="n">40</td><td class="n">1</td><td class="n">0</td><td class="n">97.5%</td></tr>
+</tbody></table></div>
+</details>
+<h2>Known differences from PostgreSQL</h2>
+<p>Statements of the corpus that an engine accepts and PostgreSQL rejects. They are outside the full corpus, so no timing includes them. The bench stops on any other difference (<code>packages/pgtk-sql-bench/known-differences.tsv</code>).</p>
+<div class="scroll"><table>
+<thead><tr><th>Statement</th><th>Engines</th><th>Why</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td><code>corpus/numerology</code> #35</td><td>pg_query::parse, pg_query::split_with_parser</td><td>libpg_query's scanner has no param_junk rule, so it accepts trailing junk after a parameter, which PostgreSQL rejects</td><td><code>PREPARE p1 AS SELECT $1a;</code></td></tr>
+<tr><td><code>corpus/numerology</code> #63</td><td>pg_query::parse, pg_query::split_with_parser</td><td>libpg_query's scanner has no param_junk rule, so it accepts trailing junk after a parameter, which PostgreSQL rejects</td><td><code>PREPARE p1 AS SELECT $0_1; -- -- Test implicit type conversions -- This fails for Postgres v6.1 (and earlier?) -- so let's try explicit conversions for now - tg…</code></td></tr>
+</tbody></table></div>
+<h2>Per corpus file</h2>
+<p>The median time of one pass over each file. sqlparser's column covers its accepted subset of the file only.</p>
+<details><summary>222 corpus files</summary>
+<div class="scroll"><table>
+<thead><tr><th>Workload</th><th class="n">Stmts</th><th class="n">KiB</th><th class="n">pgtk-sql</th><th class="n">pgtk-sql (flat AST)</th><th class="n">PostgreSQL 18.6</th><th class="n">pg_query.rs</th><th class="n">pg_query.rs (raw parse)</th><th class="n">sqlparser-rs</th><th class="n">sqlparser coverage</th></tr></thead>
+<tbody>
+<tr><td><code>corpus/advisory_lock</code></td><td class="n">22</td><td class="n">2.2</td><td class="n">0.153 ms</td><td class="n">0.144 ms</td><td class="n">0.084 ms</td><td class="n">0.315 ms</td><td class="n">0.056 ms</td><td class="n">0.327 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/aggregates</code></td><td class="n">512</td><td class="n">48.1</td><td class="n">3.521 ms</td><td class="n">3.805 ms</td><td class="n">1.468 ms</td><td class="n">7.657 ms</td><td class="n">1.282 ms</td><td class="n">6.263 ms</td><td class="n">99.0%</td></tr>
+<tr><td><code>corpus/alter_generic</code></td><td class="n">331</td><td class="n">26.9</td><td class="n">1.109 ms</td><td class="n">1.195 ms</td><td class="n">0.554 ms</td><td class="n">2.303 ms</td><td class="n">0.470 ms</td><td class="n">1.225 ms</td><td class="n">81.9%</td></tr>
+<tr><td><code>corpus/alter_operator</code></td><td class="n">65</td><td class="n">7.4</td><td class="n">0.354 ms</td><td class="n">0.368 ms</td><td class="n">0.162 ms</td><td class="n">0.948 ms</td><td class="n">0.145 ms</td><td class="n">0.345 ms</td><td class="n">40.0%</td></tr>
+<tr><td><code>corpus/alter_table</code></td><td class="n">1,651</td><td class="n">110.3</td><td class="n">5.716 ms</td><td class="n">5.836 ms</td><td class="n">2.748 ms</td><td class="n">11.429 ms</td><td class="n">2.341 ms</td><td class="n">7.883 ms</td><td class="n">93.4%</td></tr>
+<tr><td><code>corpus/amutils</code></td><td class="n">10</td><td class="n">4.1</td><td class="n">0.197 ms</td><td class="n">0.210 ms</td><td class="n">0.080 ms</td><td class="n">0.464 ms</td><td class="n">0.074 ms</td><td class="n">0.408 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/arrays</code></td><td class="n">483</td><td class="n">29.4</td><td class="n">2.189 ms</td><td class="n">2.272 ms</td><td class="n">0.980 ms</td><td class="n">5.263 ms</td><td class="n">0.848 ms</td><td class="n">3.652 ms</td><td class="n">90.1%</td></tr>
+<tr><td><code>corpus/async</code></td><td class="n">11</td><td class="n">0.7</td><td class="n">0.023 ms</td><td class="n">0.024 ms</td><td class="n">0.015 ms</td><td class="n">0.055 ms</td><td class="n">0.013 ms</td><td class="n">0.048 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/bit</code></td><td class="n">132</td><td class="n">8.0</td><td class="n">0.448 ms</td><td class="n">0.475 ms</td><td class="n">0.233 ms</td><td class="n">1.246 ms</td><td class="n">0.200 ms</td><td class="n">0.883 ms</td><td class="n">99.2%</td></tr>
+<tr><td><code>corpus/bitmapops</code></td><td class="n">10</td><td class="n">0.8</td><td class="n">0.043 ms</td><td class="n">0.044 ms</td><td class="n">0.021 ms</td><td class="n">0.093 ms</td><td class="n">0.018 ms</td><td class="n">0.073 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/boolean</code></td><td class="n">98</td><td class="n">5.3</td><td class="n">0.307 ms</td><td class="n">0.339 ms</td><td class="n">0.161 ms</td><td class="n">0.817 ms</td><td class="n">0.137 ms</td><td class="n">0.547 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/box</code></td><td class="n">101</td><td class="n">7.7</td><td class="n">0.455 ms</td><td class="n">0.500 ms</td><td class="n">0.207 ms</td><td class="n">1.191 ms</td><td class="n">0.181 ms</td><td class="n">0.863 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/brin</code></td><td class="n">66</td><td class="n">10.9</td><td class="n">0.485 ms</td><td class="n">0.521 ms</td><td class="n">0.231 ms</td><td class="n">1.242 ms</td><td class="n">0.207 ms</td><td class="n">0.920 ms</td><td class="n">93.9%</td></tr>
+<tr><td><code>corpus/brin_bloom</code></td><td class="n">38</td><td class="n">8.9</td><td class="n">0.316 ms</td><td class="n">0.346 ms</td><td class="n">0.153 ms</td><td class="n">0.889 ms</td><td class="n">0.138 ms</td><td class="n">0.622 ms</td><td class="n">84.2%</td></tr>
+<tr><td><code>corpus/brin_multi</code></td><td class="n">170</td><td class="n">19.5</td><td class="n">0.834 ms</td><td class="n">0.933 ms</td><td class="n">0.401 ms</td><td class="n">2.219 ms</td><td class="n">0.351 ms</td><td class="n">1.626 ms</td><td class="n">97.1%</td></tr>
+<tr><td><code>corpus/btree_index</code></td><td class="n">92</td><td class="n">8.9</td><td class="n">0.390 ms</td><td class="n">0.422 ms</td><td class="n">0.187 ms</td><td class="n">0.902 ms</td><td class="n">0.162 ms</td><td class="n">0.668 ms</td><td class="n">94.6%</td></tr>
+<tr><td><code>corpus/case</code></td><td class="n">64</td><td class="n">6.1</td><td class="n">0.350 ms</td><td class="n">0.341 ms</td><td class="n">0.150 ms</td><td class="n">0.765 ms</td><td class="n">0.131 ms</td><td class="n">0.602 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/char</code></td><td class="n">32</td><td class="n">1.7</td><td class="n">0.099 ms</td><td class="n">0.105 ms</td><td class="n">0.050 ms</td><td class="n">0.243 ms</td><td class="n">0.043 ms</td><td class="n">0.164 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/circle</code></td><td class="n">22</td><td class="n">1.2</td><td class="n">0.077 ms</td><td class="n">0.087 ms</td><td class="n">0.038 ms</td><td class="n">0.175 ms</td><td class="n">0.032 ms</td><td class="n">0.142 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/cluster</code></td><td class="n">204</td><td class="n">12.1</td><td class="n">0.763 ms</td><td class="n">0.812 ms</td><td class="n">0.350 ms</td><td class="n">1.681 ms</td><td class="n">0.302 ms</td><td class="n">1.201 ms</td><td class="n">88.2%</td></tr>
+<tr><td><code>corpus/collate</code></td><td class="n">143</td><td class="n">10.6</td><td class="n">0.696 ms</td><td class="n">0.731 ms</td><td class="n">0.307 ms</td><td class="n">1.605 ms</td><td class="n">0.266 ms</td><td class="n">1.176 ms</td><td class="n">97.2%</td></tr>
+<tr><td><code>corpus/combocid</code></td><td class="n">62</td><td class="n">2.6</td><td class="n">0.155 ms</td><td class="n">0.165 ms</td><td class="n">0.085 ms</td><td class="n">0.379 ms</td><td class="n">0.071 ms</td><td class="n">0.268 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/comments</code></td><td class="n">6</td><td class="n">1.0</td><td class="n">0.015 ms</td><td class="n">0.016 ms</td><td class="n">0.012 ms</td><td class="n">0.030 ms</td><td class="n">0.010 ms</td><td class="n">0.029 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/compression</code></td><td class="n">87</td><td class="n">4.9</td><td class="n">0.321 ms</td><td class="n">0.329 ms</td><td class="n">0.147 ms</td><td class="n">0.626 ms</td><td class="n">0.124 ms</td><td class="n">0.425 ms</td><td class="n">77.0%</td></tr>
+<tr><td><code>corpus/constraints</code></td><td class="n">315</td><td class="n">18.0</td><td class="n">1.025 ms</td><td class="n">1.050 ms</td><td class="n">0.498 ms</td><td class="n">2.145 ms</td><td class="n">0.426 ms</td><td class="n">1.549 ms</td><td class="n">93.0%</td></tr>
+<tr><td><code>corpus/conversion</code></td><td class="n">63</td><td class="n">12.6</td><td class="n">0.461 ms</td><td class="n">0.499 ms</td><td class="n">0.214 ms</td><td class="n">1.100 ms</td><td class="n">0.192 ms</td><td class="n">0.538 ms</td><td class="n">38.1%</td></tr>
+<tr><td><code>corpus/copy</code></td><td class="n">77</td><td class="n">6.7</td><td class="n">0.314 ms</td><td class="n">0.313 ms</td><td class="n">0.148 ms</td><td class="n">0.603 ms</td><td class="n">0.129 ms</td><td class="n">0.381 ms</td><td class="n">81.8%</td></tr>
+<tr><td><code>corpus/copy2</code></td><td class="n">198</td><td class="n">8.7</td><td class="n">0.506 ms</td><td class="n">0.526 ms</td><td class="n">0.262 ms</td><td class="n">1.019 ms</td><td class="n">0.218 ms</td><td class="n">0.558 ms</td><td class="n">86.4%</td></tr>
+<tr><td><code>corpus/copydml</code></td><td class="n">59</td><td class="n">3.6</td><td class="n">0.186 ms</td><td class="n">0.195 ms</td><td class="n">0.088 ms</td><td class="n">0.338 ms</td><td class="n">0.076 ms</td><td class="n">0.279 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/copyselect</code></td><td class="n">31</td><td class="n">1.6</td><td class="n">0.111 ms</td><td class="n">0.115 ms</td><td class="n">0.050 ms</td><td class="n">0.239 ms</td><td class="n">0.043 ms</td><td class="n">0.173 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/create_aggregate</code></td><td class="n">59</td><td class="n">8.0</td><td class="n">0.385 ms</td><td class="n">0.414 ms</td><td class="n">0.163 ms</td><td class="n">0.829 ms</td><td class="n">0.149 ms</td><td class="n">0.320 ms</td><td class="n">71.2%</td></tr>
+<tr><td><code>corpus/create_am</code></td><td class="n">138</td><td class="n">13.7</td><td class="n">0.698 ms</td><td class="n">0.725 ms</td><td class="n">0.310 ms</td><td class="n">1.472 ms</td><td class="n">0.274 ms</td><td class="n">0.920 ms</td><td class="n">70.3%</td></tr>
+<tr><td><code>corpus/create_cast</code></td><td class="n">24</td><td class="n">2.2</td><td class="n">0.117 ms</td><td class="n">0.117 ms</td><td class="n">0.053 ms</td><td class="n">0.250 ms</td><td class="n">0.047 ms</td><td class="n">0.130 ms</td><td class="n">70.8%</td></tr>
+<tr><td><code>corpus/create_function_c</code></td><td class="n">2</td><td class="n">0.3</td><td class="n">0.010 ms</td><td class="n">0.010 ms</td><td class="n">0.005 ms</td><td class="n">0.024 ms</td><td class="n">0.005 ms</td><td class="n">0.012 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/create_function_sql</code></td><td class="n">148</td><td class="n">12.1</td><td class="n">0.638 ms</td><td class="n">0.651 ms</td><td class="n">0.292 ms</td><td class="n">1.552 ms</td><td class="n">0.252 ms</td><td class="n">0.929 ms</td><td class="n">95.9%</td></tr>
+<tr><td><code>corpus/create_index</code></td><td class="n">606</td><td class="n">46.3</td><td class="n">2.327 ms</td><td class="n">2.472 ms</td><td class="n">1.125 ms</td><td class="n">5.400 ms</td><td class="n">0.972 ms</td><td class="n">3.853 ms</td><td class="n">86.0%</td></tr>
+<tr><td><code>corpus/create_index_spgist</code></td><td class="n">202</td><td class="n">16.3</td><td class="n">0.878 ms</td><td class="n">0.993 ms</td><td class="n">0.404 ms</td><td class="n">2.323 ms</td><td class="n">0.352 ms</td><td class="n">1.802 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/create_misc</code></td><td class="n">88</td><td class="n">5.6</td><td class="n">0.368 ms</td><td class="n">0.413 ms</td><td class="n">0.163 ms</td><td class="n">0.798 ms</td><td class="n">0.140 ms</td><td class="n">0.542 ms</td><td class="n">89.8%</td></tr>
+<tr><td><code>corpus/create_operator</code></td><td class="n">88</td><td class="n">6.4</td><td class="n">0.294 ms</td><td class="n">0.296 ms</td><td class="n">0.145 ms</td><td class="n">0.610 ms</td><td class="n">0.125 ms</td><td class="n">0.210 ms</td><td class="n">71.6%</td></tr>
+<tr><td><code>corpus/create_procedure</code></td><td class="n">107</td><td class="n">5.3</td><td class="n">0.340 ms</td><td class="n">0.333 ms</td><td class="n">0.164 ms</td><td class="n">0.771 ms</td><td class="n">0.140 ms</td><td class="n">0.301 ms</td><td class="n">73.8%</td></tr>
+<tr><td><code>corpus/create_role</code></td><td class="n">137</td><td class="n">8.5</td><td class="n">0.273 ms</td><td class="n">0.281 ms</td><td class="n">0.173 ms</td><td class="n">0.540 ms</td><td class="n">0.145 ms</td><td class="n">0.337 ms</td><td class="n">97.8%</td></tr>
+<tr><td><code>corpus/create_schema</code></td><td class="n">27</td><td class="n">2.8</td><td class="n">0.094 ms</td><td class="n">0.098 ms</td><td class="n">0.049 ms</td><td class="n">0.145 ms</td><td class="n">0.042 ms</td><td class="n">0.017 ms</td><td class="n">33.3%</td></tr>
+<tr><td><code>corpus/create_table</code></td><td class="n">323</td><td class="n">27.6</td><td class="n">1.323 ms</td><td class="n">1.331 ms</td><td class="n">0.621 ms</td><td class="n">2.444 ms</td><td class="n">0.532 ms</td><td class="n">2.155 ms</td><td class="n">96.0%</td></tr>
+<tr><td><code>corpus/create_table_like</code></td><td class="n">144</td><td class="n">8.5</td><td class="n">0.525 ms</td><td class="n">0.540 ms</td><td class="n">0.245 ms</td><td class="n">1.054 ms</td><td class="n">0.208 ms</td><td class="n">0.587 ms</td><td class="n">75.0%</td></tr>
+<tr><td><code>corpus/create_type</code></td><td class="n">80</td><td class="n">7.3</td><td class="n">0.351 ms</td><td class="n">0.349 ms</td><td class="n">0.162 ms</td><td class="n">0.755 ms</td><td class="n">0.143 ms</td><td class="n">0.425 ms</td><td class="n">90.0%</td></tr>
+<tr><td><code>corpus/create_view</code></td><td class="n">305</td><td class="n">24.5</td><td class="n">1.626 ms</td><td class="n">1.720 ms</td><td class="n">0.714 ms</td><td class="n">3.747 ms</td><td class="n">0.625 ms</td><td class="n">2.522 ms</td><td class="n">97.4%</td></tr>
+<tr><td><code>corpus/database</code></td><td class="n">16</td><td class="n">0.9</td><td class="n">0.049 ms</td><td class="n">0.048 ms</td><td class="n">0.026 ms</td><td class="n">0.082 ms</td><td class="n">0.021 ms</td><td class="n">0.033 ms</td><td class="n">50.0%</td></tr>
+<tr><td><code>corpus/date</code></td><td class="n">270</td><td class="n">11.3</td><td class="n">0.559 ms</td><td class="n">0.634 ms</td><td class="n">0.347 ms</td><td class="n">1.802 ms</td><td class="n">0.290 ms</td><td class="n">1.092 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/dbsize</code></td><td class="n">25</td><td class="n">3.0</td><td class="n">0.139 ms</td><td class="n">0.155 ms</td><td class="n">0.069 ms</td><td class="n">0.427 ms</td><td class="n">0.062 ms</td><td class="n">0.288 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/delete</code></td><td class="n">10</td><td class="n">0.6</td><td class="n">0.049 ms</td><td class="n">0.049 ms</td><td class="n">0.021 ms</td><td class="n">0.096 ms</td><td class="n">0.018 ms</td><td class="n">0.077 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/dependency</code></td><td class="n">62</td><td class="n">3.3</td><td class="n">0.179 ms</td><td class="n">0.175 ms</td><td class="n">0.090 ms</td><td class="n">0.308 ms</td><td class="n">0.076 ms</td><td class="n">0.179 ms</td><td class="n">82.3%</td></tr>
+<tr><td><code>corpus/domain</code></td><td class="n">461</td><td class="n">24.6</td><td class="n">1.583 ms</td><td class="n">1.600 ms</td><td class="n">0.737 ms</td><td class="n">3.340 ms</td><td class="n">0.624 ms</td><td class="n">1.822 ms</td><td class="n">76.8%</td></tr>
+<tr><td><code>corpus/drop_if_exists</code></td><td class="n">161</td><td class="n">8.4</td><td class="n">0.384 ms</td><td class="n">0.392 ms</td><td class="n">0.209 ms</td><td class="n">0.796 ms</td><td class="n">0.177 ms</td><td class="n">0.297 ms</td><td class="n">67.7%</td></tr>
+<tr><td><code>corpus/drop_operator</code></td><td class="n">12</td><td class="n">1.3</td><td class="n">0.080 ms</td><td class="n">0.084 ms</td><td class="n">0.032 ms</td><td class="n">0.197 ms</td><td class="n">0.029 ms</td><td class="n">0.091 ms</td><td class="n">50.0%</td></tr>
+<tr><td><code>corpus/encoding</code></td><td class="n">59</td><td class="n">7.8</td><td class="n">0.292 ms</td><td class="n">0.292 ms</td><td class="n">0.148 ms</td><td class="n">0.711 ms</td><td class="n">0.130 ms</td><td class="n">0.643 ms</td><td class="n">98.3%</td></tr>
+<tr><td><code>corpus/enum</code></td><td class="n">170</td><td class="n">9.2</td><td class="n">0.493 ms</td><td class="n">0.513 ms</td><td class="n">0.251 ms</td><td class="n">1.067 ms</td><td class="n">0.211 ms</td><td class="n">0.773 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/equivclass</code></td><td class="n">79</td><td class="n">8.0</td><td class="n">0.478 ms</td><td class="n">0.516 ms</td><td class="n">0.200 ms</td><td class="n">1.161 ms</td><td class="n">0.180 ms</td><td class="n">0.786 ms</td><td class="n">94.9%</td></tr>
+<tr><td><code>corpus/errors</code></td><td class="n">44</td><td class="n">2.7</td><td class="n">0.128 ms</td><td class="n">0.129 ms</td><td class="n">0.067 ms</td><td class="n">0.272 ms</td><td class="n">0.058 ms</td><td class="n">0.166 ms</td><td class="n">90.9%</td></tr>
+<tr><td><code>corpus/euc_kr</code></td><td class="n">1</td><td class="n">0.1</td><td class="n">0.009 ms</td><td class="n">0.008 ms</td><td class="n">0.004 ms</td><td class="n">0.016 ms</td><td class="n">0.003 ms</td><td class="n">0.016 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/event_trigger</code></td><td class="n">229</td><td class="n">21.1</td><td class="n">0.807 ms</td><td class="n">0.797 ms</td><td class="n">0.398 ms</td><td class="n">1.413 ms</td><td class="n">0.346 ms</td><td class="n">0.728 ms</td><td class="n">62.4%</td></tr>
+<tr><td><code>corpus/event_trigger_login</code></td><td class="n">10</td><td class="n">0.6</td><td class="n">0.034 ms</td><td class="n">0.032 ms</td><td class="n">0.015 ms</td><td class="n">0.056 ms</td><td class="n">0.013 ms</td><td class="n">0.035 ms</td><td class="n">70.0%</td></tr>
+<tr><td><code>corpus/explain</code></td><td class="n">50</td><td class="n">5.2</td><td class="n">0.143 ms</td><td class="n">0.147 ms</td><td class="n">0.086 ms</td><td class="n">0.326 ms</td><td class="n">0.075 ms</td><td class="n">0.275 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/expressions</code></td><td class="n">71</td><td class="n">6.1</td><td class="n">0.380 ms</td><td class="n">0.381 ms</td><td class="n">0.168 ms</td><td class="n">0.922 ms</td><td class="n">0.149 ms</td><td class="n">0.637 ms</td><td class="n">97.2%</td></tr>
+<tr><td><code>corpus/fast_default</code></td><td class="n">269</td><td class="n">17.3</td><td class="n">1.095 ms</td><td class="n">1.098 ms</td><td class="n">0.491 ms</td><td class="n">2.357 ms</td><td class="n">0.425 ms</td><td class="n">1.686 ms</td><td class="n">98.1%</td></tr>
+<tr><td><code>corpus/float4</code></td><td class="n">100</td><td class="n">11.2</td><td class="n">0.476 ms</td><td class="n">0.498 ms</td><td class="n">0.218 ms</td><td class="n">1.260 ms</td><td class="n">0.191 ms</td><td class="n">0.897 ms</td><td class="n">96.0%</td></tr>
+<tr><td><code>corpus/float8</code></td><td class="n">169</td><td class="n">15.9</td><td class="n">0.756 ms</td><td class="n">0.836 ms</td><td class="n">0.358 ms</td><td class="n">2.065 ms</td><td class="n">0.312 ms</td><td class="n">1.479 ms</td><td class="n">97.6%</td></tr>
+<tr><td><code>corpus/foreign_data</code></td><td class="n">526</td><td class="n">32.2</td><td class="n">1.586 ms</td><td class="n">1.634 ms</td><td class="n">0.774 ms</td><td class="n">2.805 ms</td><td class="n">0.657 ms</td><td class="n">1.656 ms</td><td class="n">71.5%</td></tr>
+<tr><td><code>corpus/foreign_key</code></td><td class="n">1,151</td><td class="n">79.3</td><td class="n">3.982 ms</td><td class="n">4.175 ms</td><td class="n">1.932 ms</td><td class="n">8.352 ms</td><td class="n">1.652 ms</td><td class="n">6.051 ms</td><td class="n">96.9%</td></tr>
+<tr><td><code>corpus/functional_deps</code></td><td class="n">40</td><td class="n">5.1</td><td class="n">0.321 ms</td><td class="n">0.340 ms</td><td class="n">0.131 ms</td><td class="n">0.742 ms</td><td class="n">0.120 ms</td><td class="n">0.574 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/generated</code></td><td class="n">118</td><td class="n">7.3</td><td class="n">0.498 ms</td><td class="n">0.498 ms</td><td class="n">0.222 ms</td><td class="n">1.107 ms</td><td class="n">0.191 ms</td><td class="n">0.800 ms</td><td class="n">98.3%</td></tr>
+<tr><td><code>corpus/geometry</code></td><td class="n">162</td><td class="n">14.2</td><td class="n">0.995 ms</td><td class="n">1.179 ms</td><td class="n">0.419 ms</td><td class="n">2.547 ms</td><td class="n">0.383 ms</td><td class="n">1.924 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/gin</code></td><td class="n">59</td><td class="n">5.3</td><td class="n">0.306 ms</td><td class="n">0.308 ms</td><td class="n">0.135 ms</td><td class="n">0.685 ms</td><td class="n">0.119 ms</td><td class="n">0.521 ms</td><td class="n">98.3%</td></tr>
+<tr><td><code>corpus/gist</code></td><td class="n">62</td><td class="n">6.1</td><td class="n">0.402 ms</td><td class="n">0.434 ms</td><td class="n">0.169 ms</td><td class="n">0.943 ms</td><td class="n">0.152 ms</td><td class="n">0.839 ms</td><td class="n">93.5%</td></tr>
+<tr><td><code>corpus/groupingsets</code></td><td class="n">171</td><td class="n">20.1</td><td class="n">1.609 ms</td><td class="n">1.789 ms</td><td class="n">0.631 ms</td><td class="n">3.907 ms</td><td class="n">0.580 ms</td><td class="n">2.930 ms</td><td class="n">93.6%</td></tr>
+<tr><td><code>corpus/guc</code></td><td class="n">214</td><td class="n">9.5</td><td class="n">0.448 ms</td><td class="n">0.473 ms</td><td class="n">0.264 ms</td><td class="n">0.975 ms</td><td class="n">0.223 ms</td><td class="n">0.728 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/hash_func</code></td><td class="n">41</td><td class="n">12.0</td><td class="n">0.676 ms</td><td class="n">0.782 ms</td><td class="n">0.282 ms</td><td class="n">2.033 ms</td><td class="n">0.264 ms</td><td class="n">1.373 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/hash_index</code></td><td class="n">96</td><td class="n">7.7</td><td class="n">0.365 ms</td><td class="n">0.373 ms</td><td class="n">0.173 ms</td><td class="n">0.756 ms</td><td class="n">0.149 ms</td><td class="n">0.561 ms</td><td class="n">91.7%</td></tr>
+<tr><td><code>corpus/hash_part</code></td><td class="n">28</td><td class="n">2.8</td><td class="n">0.137 ms</td><td class="n">0.143 ms</td><td class="n">0.066 ms</td><td class="n">0.307 ms</td><td class="n">0.058 ms</td><td class="n">0.188 ms</td><td class="n">75.0%</td></tr>
+<tr><td><code>corpus/horology</code></td><td class="n">330</td><td class="n">23.5</td><td class="n">0.960 ms</td><td class="n">1.039 ms</td><td class="n">0.555 ms</td><td class="n">2.772 ms</td><td class="n">0.482 ms</td><td class="n">1.804 ms</td><td class="n">98.2%</td></tr>
+<tr><td><code>corpus/identity</code></td><td class="n">270</td><td class="n">19.0</td><td class="n">1.037 ms</td><td class="n">1.053 ms</td><td class="n">0.469 ms</td><td class="n">2.009 ms</td><td class="n">0.400 ms</td><td class="n">1.403 ms</td><td class="n">89.6%</td></tr>
+<tr><td><code>corpus/incremental_sort</code></td><td class="n">119</td><td class="n">12.4</td><td class="n">0.637 ms</td><td class="n">0.688 ms</td><td class="n">0.278 ms</td><td class="n">1.565 ms</td><td class="n">0.248 ms</td><td class="n">1.162 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/index_including</code></td><td class="n">135</td><td class="n">10.1</td><td class="n">0.704 ms</td><td class="n">0.753 ms</td><td class="n">0.300 ms</td><td class="n">1.696 ms</td><td class="n">0.262 ms</td><td class="n">1.208 ms</td><td class="n">96.3%</td></tr>
+<tr><td><code>corpus/index_including_gist</code></td><td class="n">50</td><td class="n">3.6</td><td class="n">0.288 ms</td><td class="n">0.321 ms</td><td class="n">0.122 ms</td><td class="n">0.778 ms</td><td class="n">0.107 ms</td><td class="n">0.570 ms</td><td class="n">98.0%</td></tr>
+<tr><td><code>corpus/indexing</code></td><td class="n">560</td><td class="n">43.6</td><td class="n">2.262 ms</td><td class="n">2.390 ms</td><td class="n">1.048 ms</td><td class="n">4.877 ms</td><td class="n">0.905 ms</td><td class="n">3.792 ms</td><td class="n">92.1%</td></tr>
+<tr><td><code>corpus/indirect_toast</code></td><td class="n">27</td><td class="n">2.7</td><td class="n">0.150 ms</td><td class="n">0.152 ms</td><td class="n">0.069 ms</td><td class="n">0.346 ms</td><td class="n">0.061 ms</td><td class="n">0.249 ms</td><td class="n">92.6%</td></tr>
+<tr><td><code>corpus/inet</code></td><td class="n">109</td><td class="n">6.8</td><td class="n">0.433 ms</td><td class="n">0.484 ms</td><td class="n">0.204 ms</td><td class="n">1.163 ms</td><td class="n">0.176 ms</td><td class="n">0.798 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/infinite_recurse</code></td><td class="n">2</td><td class="n">0.6</td><td class="n">0.011 ms</td><td class="n">0.010 ms</td><td class="n">0.006 ms</td><td class="n">0.018 ms</td><td class="n">0.005 ms</td><td class="n">0.014 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/inherit</code></td><td class="n">677</td><td class="n">46.3</td><td class="n">2.935 ms</td><td class="n">3.087 ms</td><td class="n">1.296 ms</td><td class="n">6.623 ms</td><td class="n">1.119 ms</td><td class="n">5.020 ms</td><td class="n">99.6%</td></tr>
+<tr><td><code>corpus/init_privs</code></td><td class="n">4</td><td class="n">0.3</td><td class="n">0.017 ms</td><td class="n">0.016 ms</td><td class="n">0.007 ms</td><td class="n">0.030 ms</td><td class="n">0.006 ms</td><td class="n">0.023 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/insert</code></td><td class="n">387</td><td class="n">27.4</td><td class="n">1.568 ms</td><td class="n">1.622 ms</td><td class="n">0.702 ms</td><td class="n">3.126 ms</td><td class="n">0.604 ms</td><td class="n">2.214 ms</td><td class="n">91.5%</td></tr>
+<tr><td><code>corpus/insert_conflict</code></td><td class="n">257</td><td class="n">27.8</td><td class="n">1.258 ms</td><td class="n">1.350 ms</td><td class="n">0.574 ms</td><td class="n">2.575 ms</td><td class="n">0.499 ms</td><td class="n">1.779 ms</td><td class="n">89.5%</td></tr>
+<tr><td><code>corpus/int2</code></td><td class="n">76</td><td class="n">3.6</td><td class="n">0.264 ms</td><td class="n">0.294 ms</td><td class="n">0.129 ms</td><td class="n">0.749 ms</td><td class="n">0.110 ms</td><td class="n">0.451 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/int4</code></td><td class="n">94</td><td class="n">5.2</td><td class="n">0.375 ms</td><td class="n">0.419 ms</td><td class="n">0.174 ms</td><td class="n">1.075 ms</td><td class="n">0.151 ms</td><td class="n">0.678 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/int8</code></td><td class="n">167</td><td class="n">10.0</td><td class="n">0.602 ms</td><td class="n">0.675 ms</td><td class="n">0.297 ms</td><td class="n">1.747 ms</td><td class="n">0.257 ms</td><td class="n">1.159 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/interval</code></td><td class="n">442</td><td class="n">29.8</td><td class="n">1.159 ms</td><td class="n">1.266 ms</td><td class="n">0.708 ms</td><td class="n">3.685 ms</td><td class="n">0.600 ms</td><td class="n">2.394 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/join</code></td><td class="n">722</td><td class="n">84.3</td><td class="n">5.937 ms</td><td class="n">6.518 ms</td><td class="n">2.286 ms</td><td class="n">13.785 ms</td><td class="n">2.065 ms</td><td class="n">10.928 ms</td><td class="n">99.6%</td></tr>
+<tr><td><code>corpus/join_hash</code></td><td class="n">279</td><td class="n">22.0</td><td class="n">1.014 ms</td><td class="n">1.116 ms</td><td class="n">0.485 ms</td><td class="n">2.296 ms</td><td class="n">0.426 ms</td><td class="n">1.830 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/json</code></td><td class="n">406</td><td class="n">29.1</td><td class="n">1.458 ms</td><td class="n">1.558 ms</td><td class="n">0.765 ms</td><td class="n">4.196 ms</td><td class="n">0.659 ms</td><td class="n">2.879 ms</td><td class="n">95.1%</td></tr>
+<tr><td><code>corpus/json_encoding</code></td><td class="n">43</td><td class="n">3.2</td><td class="n">0.098 ms</td><td class="n">0.105 ms</td><td class="n">0.066 ms</td><td class="n">0.309 ms</td><td class="n">0.056 ms</td><td class="n">0.178 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/jsonb</code></td><td class="n">855</td><td class="n">54.3</td><td class="n">2.731 ms</td><td class="n">2.955 ms</td><td class="n">1.437 ms</td><td class="n">7.463 ms</td><td class="n">1.224 ms</td><td class="n">5.066 ms</td><td class="n">93.2%</td></tr>
+<tr><td><code>corpus/jsonb_jsonpath</code></td><td class="n">766</td><td class="n">58.2</td><td class="n">1.755 ms</td><td class="n">2.016 ms</td><td class="n">1.160 ms</td><td class="n">5.308 ms</td><td class="n">0.977 ms</td><td class="n">4.639 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/jsonpath</code></td><td class="n">224</td><td class="n">8.1</td><td class="n">0.369 ms</td><td class="n">0.426 ms</td><td class="n">0.259 ms</td><td class="n">1.161 ms</td><td class="n">0.205 ms</td><td class="n">0.730 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/jsonpath_encoding</code></td><td class="n">31</td><td class="n">2.1</td><td class="n">0.060 ms</td><td class="n">0.068 ms</td><td class="n">0.042 ms</td><td class="n">0.166 ms</td><td class="n">0.035 ms</td><td class="n">0.117 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/largeobject</code></td><td class="n">109</td><td class="n">6.7</td><td class="n">0.293 ms</td><td class="n">0.305 ms</td><td class="n">0.157 ms</td><td class="n">0.688 ms</td><td class="n">0.131 ms</td><td class="n">0.569 ms</td><td class="n">96.3%</td></tr>
+<tr><td><code>corpus/limit</code></td><td class="n">78</td><td class="n">5.5</td><td class="n">0.354 ms</td><td class="n">0.383 ms</td><td class="n">0.158 ms</td><td class="n">0.791 ms</td><td class="n">0.140 ms</td><td class="n">0.607 ms</td><td class="n">97.4%</td></tr>
+<tr><td><code>corpus/line</code></td><td class="n">35</td><td class="n">1.8</td><td class="n">0.093 ms</td><td class="n">0.101 ms</td><td class="n">0.051 ms</td><td class="n">0.233 ms</td><td class="n">0.043 ms</td><td class="n">0.175 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/lock</code></td><td class="n">130</td><td class="n">6.0</td><td class="n">0.291 ms</td><td class="n">0.302 ms</td><td class="n">0.163 ms</td><td class="n">0.632 ms</td><td class="n">0.136 ms</td><td class="n">0.425 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/lseg</code></td><td class="n">16</td><td class="n">0.8</td><td class="n">0.044 ms</td><td class="n">0.046 ms</td><td class="n">0.023 ms</td><td class="n">0.098 ms</td><td class="n">0.019 ms</td><td class="n">0.083 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/macaddr</code></td><td class="n">30</td><td class="n">1.8</td><td class="n">0.093 ms</td><td class="n">0.098 ms</td><td class="n">0.047 ms</td><td class="n">0.229 ms</td><td class="n">0.040 ms</td><td class="n">0.173 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/macaddr8</code></td><td class="n">63</td><td class="n">3.8</td><td class="n">0.159 ms</td><td class="n">0.175 ms</td><td class="n">0.090 ms</td><td class="n">0.449 ms</td><td class="n">0.076 ms</td><td class="n">0.315 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/maintain_every</code></td><td class="n">16</td><td class="n">0.9</td><td class="n">0.043 ms</td><td class="n">0.042 ms</td><td class="n">0.023 ms</td><td class="n">0.080 ms</td><td class="n">0.019 ms</td><td class="n">0.061 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/matview</code></td><td class="n">179</td><td class="n">12.2</td><td class="n">0.669 ms</td><td class="n">0.683 ms</td><td class="n">0.320 ms</td><td class="n">1.341 ms</td><td class="n">0.266 ms</td><td class="n">0.845 ms</td><td class="n">89.4%</td></tr>
+<tr><td><code>corpus/md5</code></td><td class="n">14</td><td class="n">1.3</td><td class="n">0.047 ms</td><td class="n">0.053 ms</td><td class="n">0.025 ms</td><td class="n">0.127 ms</td><td class="n">0.021 ms</td><td class="n">0.095 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/memoize</code></td><td class="n">69</td><td class="n">6.7</td><td class="n">0.309 ms</td><td class="n">0.312 ms</td><td class="n">0.142 ms</td><td class="n">0.646 ms</td><td class="n">0.125 ms</td><td class="n">0.531 ms</td><td class="n">98.6%</td></tr>
+<tr><td><code>corpus/merge</code></td><td class="n">563</td><td class="n">48.2</td><td class="n">2.672 ms</td><td class="n">2.747 ms</td><td class="n">1.159 ms</td><td class="n">5.742 ms</td><td class="n">1.011 ms</td><td class="n">4.068 ms</td><td class="n">96.8%</td></tr>
+<tr><td><code>corpus/misc</code></td><td class="n">55</td><td class="n">5.9</td><td class="n">0.293 ms</td><td class="n">0.320 ms</td><td class="n">0.133 ms</td><td class="n">0.668 ms</td><td class="n">0.118 ms</td><td class="n">0.514 ms</td><td class="n">98.2%</td></tr>
+<tr><td><code>corpus/misc_functions</code></td><td class="n">112</td><td class="n">8.2</td><td class="n">0.457 ms</td><td class="n">0.472 ms</td><td class="n">0.214 ms</td><td class="n">1.076 ms</td><td class="n">0.184 ms</td><td class="n">0.755 ms</td><td class="n">89.3%</td></tr>
+<tr><td><code>corpus/misc_sanity</code></td><td class="n">5</td><td class="n">1.8</td><td class="n">0.068 ms</td><td class="n">0.070 ms</td><td class="n">0.029 ms</td><td class="n">0.182 ms</td><td class="n">0.027 ms</td><td class="n">0.127 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/money</code></td><td class="n">109</td><td class="n">4.2</td><td class="n">0.265 ms</td><td class="n">0.283 ms</td><td class="n">0.148 ms</td><td class="n">0.772 ms</td><td class="n">0.123 ms</td><td class="n">0.497 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/multirangetypes</code></td><td class="n">605</td><td class="n">40.8</td><td class="n">2.457 ms</td><td class="n">2.757 ms</td><td class="n">1.194 ms</td><td class="n">6.518 ms</td><td class="n">1.032 ms</td><td class="n">5.319 ms</td><td class="n">99.0%</td></tr>
+<tr><td><code>corpus/mvcc</code></td><td class="n">9</td><td class="n">1.2</td><td class="n">0.030 ms</td><td class="n">0.027 ms</td><td class="n">0.016 ms</td><td class="n">0.050 ms</td><td class="n">0.014 ms</td><td class="n">0.037 ms</td><td class="n">88.9%</td></tr>
+<tr><td><code>corpus/name</code></td><td class="n">40</td><td class="n">3.1</td><td class="n">0.135 ms</td><td class="n">0.147 ms</td><td class="n">0.071 ms</td><td class="n">0.337 ms</td><td class="n">0.062 ms</td><td class="n">0.257 ms</td><td class="n">97.5%</td></tr>
+<tr><td><code>corpus/namespace</code></td><td class="n">41</td><td class="n">2.7</td><td class="n">0.149 ms</td><td class="n">0.145 ms</td><td class="n">0.070 ms</td><td class="n">0.272 ms</td><td class="n">0.061 ms</td><td class="n">0.166 ms</td><td class="n">87.8%</td></tr>
+<tr><td><code>corpus/numeric</code></td><td class="n">1,018</td><td class="n">59.8</td><td class="n">3.138 ms</td><td class="n">3.442 ms</td><td class="n">1.623 ms</td><td class="n">8.321 ms</td><td class="n">1.370 ms</td><td class="n">6.274 ms</td><td class="n">99.2%</td></tr>
+<tr><td><code>corpus/numeric_big</code></td><td class="n">552</td><td class="n">297.2</td><td class="n">2.063 ms</td><td class="n">2.227 ms</td><td class="n">1.668 ms</td><td class="n">6.014 ms</td><td class="n">1.528 ms</td><td class="n">5.266 ms</td><td class="n">98.6%</td></tr>
+<tr><td><code>corpus/numerology</code></td><td class="n">62</td><td class="n">3.0</td><td class="n">0.185 ms</td><td class="n">0.198 ms</td><td class="n">0.104 ms</td><td class="n">0.446 ms</td><td class="n">0.087 ms</td><td class="n">0.361 ms</td><td class="n">98.4%</td></tr>
+<tr><td><code>corpus/object_address</code></td><td class="n">81</td><td class="n">13.0</td><td class="n">0.513 ms</td><td class="n">0.501 ms</td><td class="n">0.236 ms</td><td class="n">1.090 ms</td><td class="n">0.209 ms</td><td class="n">0.631 ms</td><td class="n">82.7%</td></tr>
+<tr><td><code>corpus/oid</code></td><td class="n">37</td><td class="n">1.7</td><td class="n">0.109 ms</td><td class="n">0.121 ms</td><td class="n">0.055 ms</td><td class="n">0.275 ms</td><td class="n">0.046 ms</td><td class="n">0.202 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/oidjoins</code></td><td class="n">1</td><td class="n">1.5</td><td class="n">0.003 ms</td><td class="n">0.003 ms</td><td class="n">0.006 ms</td><td class="n">0.010 ms</td><td class="n">0.005 ms</td><td class="n"></td><td class="n">0.0%</td></tr>
+<tr><td><code>corpus/opr_sanity</code></td><td class="n">130</td><td class="n">52.1</td><td class="n">2.071 ms</td><td class="n">2.392 ms</td><td class="n">0.908 ms</td><td class="n">6.315 ms</td><td class="n">0.858 ms</td><td class="n">4.598 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/partition_aggregate</code></td><td class="n">135</td><td class="n">16.7</td><td class="n">1.019 ms</td><td class="n">1.121 ms</td><td class="n">0.430 ms</td><td class="n">2.598 ms</td><td class="n">0.381 ms</td><td class="n">2.060 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/partition_info</code></td><td class="n">73</td><td class="n">5.3</td><td class="n">0.257 ms</td><td class="n">0.269 ms</td><td class="n">0.129 ms</td><td class="n">0.648 ms</td><td class="n">0.110 ms</td><td class="n">0.443 ms</td><td class="n">87.7%</td></tr>
+<tr><td><code>corpus/partition_join</code></td><td class="n">600</td><td class="n">64.2</td><td class="n">4.668 ms</td><td class="n">5.311 ms</td><td class="n">1.861 ms</td><td class="n">12.580 ms</td><td class="n">1.675 ms</td><td class="n">9.398 ms</td><td class="n">99.7%</td></tr>
+<tr><td><code>corpus/partition_prune</code></td><td class="n">697</td><td class="n">55.4</td><td class="n">3.191 ms</td><td class="n">3.350 ms</td><td class="n">1.418 ms</td><td class="n">7.437 ms</td><td class="n">1.230 ms</td><td class="n">5.826 ms</td><td class="n">98.4%</td></tr>
+<tr><td><code>corpus/password</code></td><td class="n">45</td><td class="n">3.5</td><td class="n">0.110 ms</td><td class="n">0.113 ms</td><td class="n">0.067 ms</td><td class="n">0.240 ms</td><td class="n">0.057 ms</td><td class="n">0.183 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/path</code></td><td class="n">23</td><td class="n">1.2</td><td class="n">0.063 ms</td><td class="n">0.069 ms</td><td class="n">0.034 ms</td><td class="n">0.146 ms</td><td class="n">0.028 ms</td><td class="n">0.116 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/pg_lsn</code></td><td class="n">31</td><td class="n">1.8</td><td class="n">0.116 ms</td><td class="n">0.122 ms</td><td class="n">0.058 ms</td><td class="n">0.335 ms</td><td class="n">0.050 ms</td><td class="n">0.207 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/plancache</code></td><td class="n">97</td><td class="n">5.5</td><td class="n">0.293 ms</td><td class="n">0.292 ms</td><td class="n">0.145 ms</td><td class="n">0.580 ms</td><td class="n">0.121 ms</td><td class="n">0.438 ms</td><td class="n">97.9%</td></tr>
+<tr><td><code>corpus/plpgsql</code></td><td class="n">941</td><td class="n">117.9</td><td class="n">3.214 ms</td><td class="n">3.362 ms</td><td class="n">1.736 ms</td><td class="n">7.423 ms</td><td class="n">1.504 ms</td><td class="n">4.856 ms</td><td class="n">93.9%</td></tr>
+<tr><td><code>corpus/point</code></td><td class="n">43</td><td class="n">3.1</td><td class="n">0.208 ms</td><td class="n">0.221 ms</td><td class="n">0.091 ms</td><td class="n">0.483 ms</td><td class="n">0.080 ms</td><td class="n">0.350 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/polygon</code></td><td class="n">62</td><td class="n">5.3</td><td class="n">0.265 ms</td><td class="n">0.292 ms</td><td class="n">0.125 ms</td><td class="n">0.697 ms</td><td class="n">0.109 ms</td><td class="n">0.504 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/polymorphism</code></td><td class="n">423</td><td class="n">36.8</td><td class="n">1.989 ms</td><td class="n">2.155 ms</td><td class="n">0.900 ms</td><td class="n">4.990 ms</td><td class="n">0.790 ms</td><td class="n">3.177 ms</td><td class="n">95.7%</td></tr>
+<tr><td><code>corpus/portals</code></td><td class="n">349</td><td class="n">13.6</td><td class="n">0.793 ms</td><td class="n">0.831 ms</td><td class="n">0.426 ms</td><td class="n">1.584 ms</td><td class="n">0.345 ms</td><td class="n">1.011 ms</td><td class="n">87.1%</td></tr>
+<tr><td><code>corpus/portals_p2</code></td><td class="n">41</td><td class="n">1.2</td><td class="n">0.066 ms</td><td class="n">0.075 ms</td><td class="n">0.042 ms</td><td class="n">0.164 ms</td><td class="n">0.033 ms</td><td class="n">0.114 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/predicate</code></td><td class="n">42</td><td class="n">5.3</td><td class="n">0.235 ms</td><td class="n">0.252 ms</td><td class="n">0.099 ms</td><td class="n">0.533 ms</td><td class="n">0.088 ms</td><td class="n">0.405 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/prepare</code></td><td class="n">33</td><td class="n">2.2</td><td class="n">0.136 ms</td><td class="n">0.134 ms</td><td class="n">0.064 ms</td><td class="n">0.316 ms</td><td class="n">0.055 ms</td><td class="n">0.208 ms</td><td class="n">93.9%</td></tr>
+<tr><td><code>corpus/prepared_xacts</code></td><td class="n">83</td><td class="n">3.8</td><td class="n">0.174 ms</td><td class="n">0.182 ms</td><td class="n">0.104 ms</td><td class="n">0.428 ms</td><td class="n">0.086 ms</td><td class="n">0.270 ms</td><td class="n">81.9%</td></tr>
+<tr><td><code>corpus/privileges</code></td><td class="n">1,216</td><td class="n">70.3</td><td class="n">3.708 ms</td><td class="n">3.840 ms</td><td class="n">1.826 ms</td><td class="n">7.825 ms</td><td class="n">1.539 ms</td><td class="n">5.508 ms</td><td class="n">92.4%</td></tr>
+<tr><td><code>corpus/psql</code></td><td class="n">164</td><td class="n">4.0</td><td class="n">0.263 ms</td><td class="n">0.284 ms</td><td class="n">0.163 ms</td><td class="n">0.546 ms</td><td class="n">0.130 ms</td><td class="n">0.352 ms</td><td class="n">96.3%</td></tr>
+<tr><td><code>corpus/psql_crosstab</code></td><td class="n">8</td><td class="n">0.8</td><td class="n">0.059 ms</td><td class="n">0.056 ms</td><td class="n">0.025 ms</td><td class="n">0.122 ms</td><td class="n">0.022 ms</td><td class="n">0.053 ms</td><td class="n">87.5%</td></tr>
+<tr><td><code>corpus/publication</code></td><td class="n">646</td><td class="n">45.8</td><td class="n">1.763 ms</td><td class="n">1.825 ms</td><td class="n">0.954 ms</td><td class="n">3.285 ms</td><td class="n">0.811 ms</td><td class="n">1.418 ms</td><td class="n">56.8%</td></tr>
+<tr><td><code>corpus/random</code></td><td class="n">48</td><td class="n">9.0</td><td class="n">0.356 ms</td><td class="n">0.374 ms</td><td class="n">0.153 ms</td><td class="n">0.832 ms</td><td class="n">0.137 ms</td><td class="n">0.703 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/rangefuncs</code></td><td class="n">428</td><td class="n">32.6</td><td class="n">2.124 ms</td><td class="n">2.201 ms</td><td class="n">0.903 ms</td><td class="n">5.074 ms</td><td class="n">0.789 ms</td><td class="n">2.935 ms</td><td class="n">93.5%</td></tr>
+<tr><td><code>corpus/rangetypes</code></td><td class="n">407</td><td class="n">26.9</td><td class="n">1.645 ms</td><td class="n">1.808 ms</td><td class="n">0.782 ms</td><td class="n">4.085 ms</td><td class="n">0.676 ms</td><td class="n">3.319 ms</td><td class="n">99.8%</td></tr>
+<tr><td><code>corpus/regex</code></td><td class="n">105</td><td class="n">5.7</td><td class="n">0.235 ms</td><td class="n">0.258 ms</td><td class="n">0.154 ms</td><td class="n">0.723 ms</td><td class="n">0.128 ms</td><td class="n">0.552 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/regproc</code></td><td class="n">105</td><td class="n">4.7</td><td class="n">0.221 ms</td><td class="n">0.254 ms</td><td class="n">0.140 ms</td><td class="n">0.658 ms</td><td class="n">0.115 ms</td><td class="n">0.522 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/reindex_catalog</code></td><td class="n">20</td><td class="n">1.4</td><td class="n">0.026 ms</td><td class="n">0.027 ms</td><td class="n">0.022 ms</td><td class="n">0.049 ms</td><td class="n">0.018 ms</td><td class="n">0.007 ms</td><td class="n">15.0%</td></tr>
+<tr><td><code>corpus/reloptions</code></td><td class="n">62</td><td class="n">5.3</td><td class="n">0.251 ms</td><td class="n">0.264 ms</td><td class="n">0.121 ms</td><td class="n">0.548 ms</td><td class="n">0.104 ms</td><td class="n">0.404 ms</td><td class="n">91.9%</td></tr>
+<tr><td><code>corpus/replica_identity</code></td><td class="n">56</td><td class="n">5.3</td><td class="n">0.186 ms</td><td class="n">0.193 ms</td><td class="n">0.097 ms</td><td class="n">0.391 ms</td><td class="n">0.084 ms</td><td class="n">0.305 ms</td><td class="n">98.2%</td></tr>
+<tr><td><code>corpus/returning</code></td><td class="n">77</td><td class="n">4.5</td><td class="n">0.380 ms</td><td class="n">0.378 ms</td><td class="n">0.154 ms</td><td class="n">0.821 ms</td><td class="n">0.134 ms</td><td class="n">0.579 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/roleattributes</code></td><td class="n">80</td><td class="n">8.8</td><td class="n">0.290 ms</td><td class="n">0.339 ms</td><td class="n">0.171 ms</td><td class="n">1.062 ms</td><td class="n">0.153 ms</td><td class="n">0.659 ms</td><td class="n">98.8%</td></tr>
+<tr><td><code>corpus/rowsecurity</code></td><td class="n">773</td><td class="n">55.9</td><td class="n">2.849 ms</td><td class="n">3.026 ms</td><td class="n">1.337 ms</td><td class="n">6.355 ms</td><td class="n">1.154 ms</td><td class="n">4.822 ms</td><td class="n">99.1%</td></tr>
+<tr><td><code>corpus/rowtypes</code></td><td class="n">237</td><td class="n">17.8</td><td class="n">1.258 ms</td><td class="n">1.298 ms</td><td class="n">0.542 ms</td><td class="n">2.882 ms</td><td class="n">0.470 ms</td><td class="n">2.149 ms</td><td class="n">86.5%</td></tr>
+<tr><td><code>corpus/rules</code></td><td class="n">618</td><td class="n">42.0</td><td class="n">2.386 ms</td><td class="n">2.520 ms</td><td class="n">1.116 ms</td><td class="n">5.228 ms</td><td class="n">0.956 ms</td><td class="n">3.945 ms</td><td class="n">97.7%</td></tr>
+<tr><td><code>corpus/sanity_check</code></td><td class="n">3</td><td class="n">0.8</td><td class="n">0.043 ms</td><td class="n">0.043 ms</td><td class="n">0.018 ms</td><td class="n">0.111 ms</td><td class="n">0.017 ms</td><td class="n">0.084 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/security_label</code></td><td class="n">28</td><td class="n">1.4</td><td class="n">0.074 ms</td><td class="n">0.071 ms</td><td class="n">0.037 ms</td><td class="n">0.124 ms</td><td class="n">0.031 ms</td><td class="n">0.057 ms</td><td class="n">67.9%</td></tr>
+<tr><td><code>corpus/select</code></td><td class="n">87</td><td class="n">7.7</td><td class="n">0.431 ms</td><td class="n">0.446 ms</td><td class="n">0.189 ms</td><td class="n">1.029 ms</td><td class="n">0.167 ms</td><td class="n">0.775 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/select_distinct</code></td><td class="n">76</td><td class="n">5.5</td><td class="n">0.265 ms</td><td class="n">0.278 ms</td><td class="n">0.131 ms</td><td class="n">0.629 ms</td><td class="n">0.114 ms</td><td class="n">0.498 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/select_distinct_on</code></td><td class="n">8</td><td class="n">1.3</td><td class="n">0.059 ms</td><td class="n">0.063 ms</td><td class="n">0.026 ms</td><td class="n">0.150 ms</td><td class="n">0.024 ms</td><td class="n">0.115 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/select_having</code></td><td class="n">23</td><td class="n">1.6</td><td class="n">0.113 ms</td><td class="n">0.122 ms</td><td class="n">0.051 ms</td><td class="n">0.280 ms</td><td class="n">0.044 ms</td><td class="n">0.215 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/select_implicit</code></td><td class="n">44</td><td class="n">5.1</td><td class="n">0.226 ms</td><td class="n">0.247 ms</td><td class="n">0.104 ms</td><td class="n">0.574 ms</td><td class="n">0.091 ms</td><td class="n">0.469 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/select_into</code></td><td class="n">67</td><td class="n">4.7</td><td class="n">0.265 ms</td><td class="n">0.275 ms</td><td class="n">0.121 ms</td><td class="n">0.514 ms</td><td class="n">0.104 ms</td><td class="n">0.268 ms</td><td class="n">74.6%</td></tr>
+<tr><td><code>corpus/select_parallel</code></td><td class="n">235</td><td class="n">17.0</td><td class="n">1.054 ms</td><td class="n">1.098 ms</td><td class="n">0.453 ms</td><td class="n">2.223 ms</td><td class="n">0.392 ms</td><td class="n">1.719 ms</td><td class="n">99.6%</td></tr>
+<tr><td><code>corpus/select_views</code></td><td class="n">52</td><td class="n">5.1</td><td class="n">0.242 ms</td><td class="n">0.251 ms</td><td class="n">0.108 ms</td><td class="n">0.541 ms</td><td class="n">0.095 ms</td><td class="n">0.408 ms</td><td class="n">98.1%</td></tr>
+<tr><td><code>corpus/sequence</code></td><td class="n">260</td><td class="n">11.5</td><td class="n">0.611 ms</td><td class="n">0.646 ms</td><td class="n">0.336 ms</td><td class="n">1.382 ms</td><td class="n">0.279 ms</td><td class="n">0.887 ms</td><td class="n">86.5%</td></tr>
+<tr><td><code>corpus/spgist</code></td><td class="n">31</td><td class="n">3.4</td><td class="n">0.209 ms</td><td class="n">0.210 ms</td><td class="n">0.086 ms</td><td class="n">0.444 ms</td><td class="n">0.076 ms</td><td class="n">0.348 ms</td><td class="n">93.5%</td></tr>
+<tr><td><code>corpus/sqljson</code></td><td class="n">214</td><td class="n">17.6</td><td class="n">1.131 ms</td><td class="n">1.144 ms</td><td class="n">0.509 ms</td><td class="n">2.563 ms</td><td class="n">0.449 ms</td><td class="n">1.166 ms</td><td class="n">57.9%</td></tr>
+<tr><td><code>corpus/sqljson_jsontable</code></td><td class="n">113</td><td class="n">17.2</td><td class="n">0.899 ms</td><td class="n">0.933 ms</td><td class="n">0.391 ms</td><td class="n">2.008 ms</td><td class="n">0.354 ms</td><td class="n">0.349 ms</td><td class="n">46.0%</td></tr>
+<tr><td><code>corpus/sqljson_queryfuncs</code></td><td class="n">299</td><td class="n">24.7</td><td class="n">1.244 ms</td><td class="n">1.247 ms</td><td class="n">0.633 ms</td><td class="n">3.005 ms</td><td class="n">0.553 ms</td><td class="n">0.794 ms</td><td class="n">39.1%</td></tr>
+<tr><td><code>corpus/stats</code></td><td class="n">318</td><td class="n">19.1</td><td class="n">0.837 ms</td><td class="n">0.860 ms</td><td class="n">0.451 ms</td><td class="n">1.846 ms</td><td class="n">0.379 ms</td><td class="n">1.372 ms</td><td class="n">97.2%</td></tr>
+<tr><td><code>corpus/stats_ext</code></td><td class="n">811</td><td class="n">76.8</td><td class="n">2.853 ms</td><td class="n">2.932 ms</td><td class="n">1.458 ms</td><td class="n">7.651 ms</td><td class="n">1.252 ms</td><td class="n">4.149 ms</td><td class="n">82.2%</td></tr>
+<tr><td><code>corpus/strings</code></td><td class="n">437</td><td class="n">28.1</td><td class="n">1.421 ms</td><td class="n">1.541 ms</td><td class="n">0.759 ms</td><td class="n">3.657 ms</td><td class="n">0.649 ms</td><td class="n">2.914 ms</td><td class="n">94.5%</td></tr>
+<tr><td><code>corpus/subscription</code></td><td class="n">155</td><td class="n">12.5</td><td class="n">0.383 ms</td><td class="n">0.409 ms</td><td class="n">0.216 ms</td><td class="n">0.689 ms</td><td class="n">0.184 ms</td><td class="n">0.147 ms</td><td class="n">33.5%</td></tr>
+<tr><td><code>corpus/subselect</code></td><td class="n">269</td><td class="n">30.2</td><td class="n">2.042 ms</td><td class="n">2.189 ms</td><td class="n">0.804 ms</td><td class="n">4.496 ms</td><td class="n">0.722 ms</td><td class="n">3.639 ms</td><td class="n">98.5%</td></tr>
+<tr><td><code>corpus/sysviews</code></td><td class="n">27</td><td class="n">3.4</td><td class="n">0.132 ms</td><td class="n">0.142 ms</td><td class="n">0.064 ms</td><td class="n">0.303 ms</td><td class="n">0.057 ms</td><td class="n">0.244 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/tablesample</code></td><td class="n">55</td><td class="n">3.9</td><td class="n">0.243 ms</td><td class="n">0.254 ms</td><td class="n">0.105 ms</td><td class="n">0.502 ms</td><td class="n">0.091 ms</td><td class="n">0.387 ms</td><td class="n">96.4%</td></tr>
+<tr><td><code>corpus/tablespace</code></td><td class="n">200</td><td class="n">17.0</td><td class="n">0.760 ms</td><td class="n">0.804 ms</td><td class="n">0.365 ms</td><td class="n">1.420 ms</td><td class="n">0.316 ms</td><td class="n">0.911 ms</td><td class="n">64.0%</td></tr>
+<tr><td><code>corpus/temp</code></td><td class="n">161</td><td class="n">7.8</td><td class="n">0.383 ms</td><td class="n">0.385 ms</td><td class="n">0.208 ms</td><td class="n">0.776 ms</td><td class="n">0.171 ms</td><td class="n">0.566 ms</td><td class="n">91.3%</td></tr>
+<tr><td><code>corpus/test_setup</code></td><td class="n">60</td><td class="n">5.0</td><td class="n">0.273 ms</td><td class="n">0.278 ms</td><td class="n">0.125 ms</td><td class="n">0.546 ms</td><td class="n">0.109 ms</td><td class="n">0.310 ms</td><td class="n">76.7%</td></tr>
+<tr><td><code>corpus/text</code></td><td class="n">73</td><td class="n">3.9</td><td class="n">0.245 ms</td><td class="n">0.261 ms</td><td class="n">0.129 ms</td><td class="n">0.619 ms</td><td class="n">0.110 ms</td><td class="n">0.450 ms</td><td class="n">80.8%</td></tr>
+<tr><td><code>corpus/tid</code></td><td class="n">41</td><td class="n">2.1</td><td class="n">0.128 ms</td><td class="n">0.134 ms</td><td class="n">0.067 ms</td><td class="n">0.293 ms</td><td class="n">0.056 ms</td><td class="n">0.219 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/tidrangescan</code></td><td class="n">45</td><td class="n">3.1</td><td class="n">0.194 ms</td><td class="n">0.204 ms</td><td class="n">0.088 ms</td><td class="n">0.495 ms</td><td class="n">0.077 ms</td><td class="n">0.344 ms</td><td class="n">88.9%</td></tr>
+<tr><td><code>corpus/tidscan</code></td><td class="n">49</td><td class="n">3.5</td><td class="n">0.241 ms</td><td class="n">0.252 ms</td><td class="n">0.100 ms</td><td class="n">0.583 ms</td><td class="n">0.087 ms</td><td class="n">0.365 ms</td><td class="n">93.9%</td></tr>
+<tr><td><code>corpus/time</code></td><td class="n">44</td><td class="n">2.9</td><td class="n">0.114 ms</td><td class="n">0.122 ms</td><td class="n">0.068 ms</td><td class="n">0.330 ms</td><td class="n">0.058 ms</td><td class="n">0.226 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/timestamp</code></td><td class="n">169</td><td class="n">15.4</td><td class="n">0.593 ms</td><td class="n">0.661 ms</td><td class="n">0.320 ms</td><td class="n">1.624 ms</td><td class="n">0.279 ms</td><td class="n">1.208 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/timestamptz</code></td><td class="n">361</td><td class="n">26.9</td><td class="n">1.003 ms</td><td class="n">1.109 ms</td><td class="n">0.578 ms</td><td class="n">2.830 ms</td><td class="n">0.488 ms</td><td class="n">2.021 ms</td><td class="n">98.3%</td></tr>
+<tr><td><code>corpus/timetz</code></td><td class="n">57</td><td class="n">4.3</td><td class="n">0.160 ms</td><td class="n">0.176 ms</td><td class="n">0.092 ms</td><td class="n">0.451 ms</td><td class="n">0.078 ms</td><td class="n">0.294 ms</td><td class="n">96.5%</td></tr>
+<tr><td><code>corpus/transactions</code></td><td class="n">433</td><td class="n">15.6</td><td class="n">0.722 ms</td><td class="n">0.754 ms</td><td class="n">0.460 ms</td><td class="n">1.642 ms</td><td class="n">0.374 ms</td><td class="n">1.057 ms</td><td class="n">96.1%</td></tr>
+<tr><td><code>corpus/triggers</code></td><td class="n">1,043</td><td class="n">94.9</td><td class="n">4.040 ms</td><td class="n">4.146 ms</td><td class="n">1.902 ms</td><td class="n">7.713 ms</td><td class="n">1.645 ms</td><td class="n">5.809 ms</td><td class="n">94.2%</td></tr>
+<tr><td><code>corpus/truncate</code></td><td class="n">193</td><td class="n">9.3</td><td class="n">0.511 ms</td><td class="n">0.521 ms</td><td class="n">0.262 ms</td><td class="n">1.067 ms</td><td class="n">0.218 ms</td><td class="n">0.755 ms</td><td class="n">98.4%</td></tr>
+<tr><td><code>corpus/tsdicts</code></td><td class="n">126</td><td class="n">9.6</td><td class="n">0.349 ms</td><td class="n">0.394 ms</td><td class="n">0.202 ms</td><td class="n">0.867 ms</td><td class="n">0.172 ms</td><td class="n">0.675 ms</td><td class="n">88.1%</td></tr>
+<tr><td><code>corpus/tsearch</code></td><td class="n">408</td><td class="n">33.9</td><td class="n">1.355 ms</td><td class="n">1.517 ms</td><td class="n">0.733 ms</td><td class="n">3.648 ms</td><td class="n">0.628 ms</td><td class="n">2.925 ms</td><td class="n">96.6%</td></tr>
+<tr><td><code>corpus/tsrf</code></td><td class="n">74</td><td class="n">7.6</td><td class="n">0.530 ms</td><td class="n">0.563 ms</td><td class="n">0.217 ms</td><td class="n">1.186 ms</td><td class="n">0.194 ms</td><td class="n">1.023 ms</td><td class="n">98.6%</td></tr>
+<tr><td><code>corpus/tstypes</code></td><td class="n">223</td><td class="n">12.8</td><td class="n">0.626 ms</td><td class="n">0.702 ms</td><td class="n">0.351 ms</td><td class="n">1.745 ms</td><td class="n">0.304 ms</td><td class="n">1.257 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/tuplesort</code></td><td class="n">103</td><td class="n">9.8</td><td class="n">0.414 ms</td><td class="n">0.444 ms</td><td class="n">0.206 ms</td><td class="n">0.972 ms</td><td class="n">0.182 ms</td><td class="n">0.788 ms</td><td class="n">84.5%</td></tr>
+<tr><td><code>corpus/txid</code></td><td class="n">34</td><td class="n">2.3</td><td class="n">0.096 ms</td><td class="n">0.100 ms</td><td class="n">0.054 ms</td><td class="n">0.231 ms</td><td class="n">0.046 ms</td><td class="n">0.175 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/type_sanity</code></td><td class="n">60</td><td class="n">17.1</td><td class="n">0.845 ms</td><td class="n">0.965 ms</td><td class="n">0.349 ms</td><td class="n">2.436 ms</td><td class="n">0.327 ms</td><td class="n">1.792 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/typed_table</code></td><td class="n">28</td><td class="n">1.6</td><td class="n">0.127 ms</td><td class="n">0.115 ms</td><td class="n">0.055 ms</td><td class="n">0.208 ms</td><td class="n">0.047 ms</td><td class="n">0.084 ms</td><td class="n">60.7%</td></tr>
+<tr><td><code>corpus/unicode</code></td><td class="n">16</td><td class="n">1.2</td><td class="n">0.077 ms</td><td class="n">0.082 ms</td><td class="n">0.037 ms</td><td class="n">0.187 ms</td><td class="n">0.032 ms</td><td class="n">0.138 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/union</code></td><td class="n">191</td><td class="n">17.6</td><td class="n">1.226 ms</td><td class="n">1.324 ms</td><td class="n">0.503 ms</td><td class="n">2.776 ms</td><td class="n">0.457 ms</td><td class="n">2.435 ms</td><td class="n">99.0%</td></tr>
+<tr><td><code>corpus/updatable_views</code></td><td class="n">1,100</td><td class="n">74.5</td><td class="n">4.768 ms</td><td class="n">5.047 ms</td><td class="n">2.061 ms</td><td class="n">10.500 ms</td><td class="n">1.765 ms</td><td class="n">7.727 ms</td><td class="n">97.9%</td></tr>
+<tr><td><code>corpus/update</code></td><td class="n">257</td><td class="n">24.2</td><td class="n">1.224 ms</td><td class="n">1.259 ms</td><td class="n">0.547 ms</td><td class="n">2.835 ms</td><td class="n">0.479 ms</td><td class="n">1.899 ms</td><td class="n">99.2%</td></tr>
+<tr><td><code>corpus/uuid</code></td><td class="n">44</td><td class="n">3.7</td><td class="n">0.166 ms</td><td class="n">0.177 ms</td><td class="n">0.081 ms</td><td class="n">0.355 ms</td><td class="n">0.069 ms</td><td class="n">0.290 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/vacuum</code></td><td class="n">291</td><td class="n">14.1</td><td class="n">0.769 ms</td><td class="n">0.799 ms</td><td class="n">0.404 ms</td><td class="n">1.647 ms</td><td class="n">0.336 ms</td><td class="n">0.844 ms</td><td class="n">70.1%</td></tr>
+<tr><td><code>corpus/vacuum_parallel</code></td><td class="n">14</td><td class="n">2.1</td><td class="n">0.067 ms</td><td class="n">0.069 ms</td><td class="n">0.034 ms</td><td class="n">0.141 ms</td><td class="n">0.030 ms</td><td class="n">0.113 ms</td><td class="n">92.9%</td></tr>
+<tr><td><code>corpus/varchar</code></td><td class="n">22</td><td class="n">1.3</td><td class="n">0.072 ms</td><td class="n">0.078 ms</td><td class="n">0.036 ms</td><td class="n">0.170 ms</td><td class="n">0.030 ms</td><td class="n">0.125 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/window</code></td><td class="n">378</td><td class="n">68.5</td><td class="n">3.542 ms</td><td class="n">3.952 ms</td><td class="n">1.477 ms</td><td class="n">8.577 ms</td><td class="n">1.361 ms</td><td class="n">5.615 ms</td><td class="n">78.8%</td></tr>
+<tr><td><code>corpus/with</code></td><td class="n">304</td><td class="n">43.3</td><td class="n">2.801 ms</td><td class="n">3.039 ms</td><td class="n">1.129 ms</td><td class="n">6.438 ms</td><td class="n">1.023 ms</td><td class="n">4.188 ms</td><td class="n">86.2%</td></tr>
+<tr><td><code>corpus/write_parallel</code></td><td class="n">22</td><td class="n">1.4</td><td class="n">0.085 ms</td><td class="n">0.088 ms</td><td class="n">0.038 ms</td><td class="n">0.157 ms</td><td class="n">0.033 ms</td><td class="n">0.134 ms</td><td class="n">90.9%</td></tr>
+<tr><td><code>corpus/xid</code></td><td class="n">68</td><td class="n">4.3</td><td class="n">0.232 ms</td><td class="n">0.242 ms</td><td class="n">0.121 ms</td><td class="n">0.615 ms</td><td class="n">0.103 ms</td><td class="n">0.407 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>corpus/xml</code></td><td class="n">250</td><td class="n">28.2</td><td class="n">1.070 ms</td><td class="n">1.116 ms</td><td class="n">0.549 ms</td><td class="n">2.447 ms</td><td class="n">0.475 ms</td><td class="n">0.815 ms</td><td class="n">54.8%</td></tr>
+<tr><td><code>corpus/xmlmap</code></td><td class="n">40</td><td class="n">2.9</td><td class="n">0.173 ms</td><td class="n">0.179 ms</td><td class="n">0.084 ms</td><td class="n">0.393 ms</td><td class="n">0.073 ms</td><td class="n">0.360 ms</td><td class="n">97.5%</td></tr>
+</tbody></table></div>
+</details>
+<h2>Stress fixtures</h2>
+<p>One generated statement each (<code>packages/pgtk-sql/fixtures/stress</code>), outside the corpus totals above. A blank time means that the engine does not accept the statement.</p>
+<div class="scroll"><table>
+<thead><tr><th>Workload</th><th class="n">Stmts</th><th class="n">KiB</th><th class="n">pgtk-sql</th><th class="n">pgtk-sql (flat AST)</th><th class="n">PostgreSQL 18.6</th><th class="n">pg_query.rs</th><th class="n">pg_query.rs (raw parse)</th><th class="n">sqlparser-rs</th><th class="n">sqlparser coverage</th></tr></thead>
+<tbody>
+<tr><td><code>stress/insert_values_100</code></td><td class="n">1</td><td class="n">2.6</td><td class="n">0.128 ms</td><td class="n">0.120 ms</td><td class="n">0.050 ms</td><td class="n">0.352 ms</td><td class="n">0.047 ms</td><td class="n">0.366 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/insert_values_1000</code></td><td class="n">1</td><td class="n">29.0</td><td class="n">1.147 ms</td><td class="n">1.111 ms</td><td class="n">0.450 ms</td><td class="n">3.409 ms</td><td class="n">0.426 ms</td><td class="n">3.517 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/insert_values_10000</code></td><td class="n">1</td><td class="n">319.0</td><td class="n">11.255 ms</td><td class="n">10.607 ms</td><td class="n">4.466 ms</td><td class="n">45.525 ms</td><td class="n">4.225 ms</td><td class="n">33.023 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/bool_chain_10</code></td><td class="n">1</td><td class="n">0.1</td><td class="n">0.021 ms</td><td class="n">0.015 ms</td><td class="n">0.005 ms</td><td class="n">0.060 ms</td><td class="n">0.004 ms</td><td class="n">0.052 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/bool_chain_100</code></td><td class="n">1</td><td class="n">0.6</td><td class="n">0.036 ms</td><td class="n">0.045 ms</td><td class="n">0.017 ms</td><td class="n">2.786 ms</td><td class="n">0.016 ms</td><td class="n">0.146 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/bool_chain_1000</code></td><td class="n">1</td><td class="n">5.9</td><td class="n">0.305 ms</td><td class="n">0.399 ms</td><td class="n">0.151 ms</td><td class="n">2.527 ms</td><td class="n">0.148 ms</td><td class="n">1.106 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/select_list_100</code></td><td class="n">1</td><td class="n">0.5</td><td class="n">0.044 ms</td><td class="n">0.049 ms</td><td class="n">0.019 ms</td><td class="n">0.213 ms</td><td class="n">0.018 ms</td><td class="n">0.112 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/select_list_1000</code></td><td class="n">1</td><td class="n">5.8</td><td class="n">0.332 ms</td><td class="n">0.426 ms</td><td class="n">0.163 ms</td><td class="n">2.236 ms</td><td class="n">0.159 ms</td><td class="n">0.978 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/select_list_10000</code></td><td class="n">1</td><td class="n">67.3</td><td class="n">3.423 ms</td><td class="n">4.237 ms</td><td class="n">1.667 ms</td><td class="n">35.903 ms</td><td class="n">1.631 ms</td><td class="n">9.694 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/nested_subquery_5</code></td><td class="n">1</td><td class="n">0.1</td><td class="n">0.019 ms</td><td class="n">0.018 ms</td><td class="n">0.005 ms</td><td class="n">0.063 ms</td><td class="n">0.004 ms</td><td class="n">0.035 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/nested_subquery_10</code></td><td class="n">1</td><td class="n">0.2</td><td class="n">0.017 ms</td><td class="n">0.020 ms</td><td class="n">0.006 ms</td><td class="n">0.050 ms</td><td class="n">0.005 ms</td><td class="n">0.042 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/nested_subquery_15</code></td><td class="n">1</td><td class="n">0.3</td><td class="n">0.022 ms</td><td class="n">0.027 ms</td><td class="n">0.008 ms</td><td class="n">3.072 ms</td><td class="n">0.007 ms</td><td class="n">0.055 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/in_list_100</code></td><td class="n">1</td><td class="n">0.4</td><td class="n">0.034 ms</td><td class="n">0.029 ms</td><td class="n">0.012 ms</td><td class="n">0.098 ms</td><td class="n">0.011 ms</td><td class="n">0.089 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/in_list_1000</code></td><td class="n">1</td><td class="n">4.8</td><td class="n">0.223 ms</td><td class="n">0.201 ms</td><td class="n">0.092 ms</td><td class="n">0.859 ms</td><td class="n">0.084 ms</td><td class="n">0.727 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/in_list_10000</code></td><td class="n">1</td><td class="n">57.5</td><td class="n">2.282 ms</td><td class="n">1.985 ms</td><td class="n">0.919 ms</td><td class="n">9.187 ms</td><td class="n">0.841 ms</td><td class="n">7.384 ms</td><td class="n">100.0%</td></tr>
+<tr><td><code>stress/lexical_mix_1000</code></td><td class="n">1</td><td class="n">49.4</td><td class="n">0.638 ms</td><td class="n">0.636 ms</td><td class="n">0.312 ms</td><td class="n">2.309 ms</td><td class="n">0.299 ms</td><td class="n">1.902 ms</td><td class="n">100.0%</td></tr>
+</tbody></table></div>
+<h2>What each row times</h2>
+<ul>
+<li><strong>pgtk-sql</strong>: <code>Statement::parse</code>: lex, parse, the nested AST</li>
+<li><strong>pgtk-sql (flat AST)</strong>: <code>Statement::parse_flat</code>: lex, parse, the flat AST</li>
+<li><strong>PostgreSQL 18.6</strong>: <code>raw_parser()</code> of the pinned release, through pgtk-oracle (no tree comes back)</li>
+<li><strong>pg_query.rs</strong>: <code>pg_query::parse</code>: the raw parser, the protobuf encoding in C and the decoding into Rust structs</li>
+<li><strong>pg_query.rs (raw parse)</strong>: <code>pg_query::split_with_parser</code>: the raw parser alone, no tree comes back</li>
+<li><strong>sqlparser-rs</strong>: <code>Parser::parse_sql</code> with <code>PostgreSqlDialect</code></li>
+</ul>
+<p>Each call parses one statement from a <code>&amp;str</code> and drops its result. pgtk-sql's time includes its lexer. The PostgreSQL and pg_query rows include the copy into a C string. pg_query runs in a process of its own, because libpg_query and pgtk-oracle compile the same PostgreSQL C symbols; its rounds run after the in-process engines' rounds. The pg_query.rs row is what a user of <code>pg_query::parse</code> pays: most of its time is the protobuf encoding and decoding, which the raw-parse row leaves out. <code>data.json</code> holds every round.</p>
+<p>Made by <code>packages/pgtk-sql-bench</code> (<a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql-bench">README</a>).</p>
+</main>
+</body>
+</html>
