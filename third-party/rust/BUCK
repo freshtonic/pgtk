@@ -6525,6 +6525,7 @@ cargo.rust_library(
     crate_root = "vendor/serde_json-1.0.157/src/lib.rs",
     edition = "2021",
     env = {
+        "CARGO_PKG_VERSION_PATCH": "157",
         "OUT_DIR": "$(location :serde_json-1.0.157-build-script-run[out_dir])",
     },
     features = [
@@ -6619,6 +6620,9 @@ cargo.rust_binary(
     crate = "build_script_build",
     crate_root = "vendor/serde_json-1.0.157/build.rs",
     edition = "2021",
+    env = {
+        "CARGO_PKG_VERSION_PATCH": "157",
+    },
     features = [
         "default",
         "std",
@@ -6630,6 +6634,9 @@ buildscript_run(
     name = "serde_json-1.0.157-build-script-run",
     package_name = "serde_json",
     buildscript_rule = ":serde_json-1.0.157-build-script-build",
+    env = {
+        "CARGO_PKG_VERSION_PATCH": "157",
+    },
     features = [
         "default",
         "std",
