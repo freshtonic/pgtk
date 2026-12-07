@@ -1,6 +1,6 @@
 [package]
 name = "pgtk-analyze"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.88"
 description = "PostgreSQL parse analysis in Rust: the types, columns and errors of a statement, with no server"
@@ -57,8 +57,8 @@ since-pg19 = []
 miette = ["dep:miette", "pgtk-sql/miette"]
 
 [dependencies]
-pgtk-sql = { version = "0.3.0", path = "../pgtk-sql", default-features = false, features = ["spans"] }
-pgtk-catalog = { version = "0.1.2", path = "../pgtk-catalog" }
+pgtk-sql = { version = "0.4.0", path = "../pgtk-sql", default-features = false, features = ["spans"] }
+pgtk-catalog = { version = "0.1.3", path = "../pgtk-catalog" }
 recursa.workspace = true
 thiserror.workspace = true
 miette = { workspace = true, optional = true }
