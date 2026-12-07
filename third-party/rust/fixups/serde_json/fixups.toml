@@ -1,1 +1,3 @@
 buildscript.run = true
+# From 1.0.157 the build script reads CARGO_PKG_VERSION_PATCH.
+cargo_env = ["CARGO_PKG_VERSION_PATCH"]
