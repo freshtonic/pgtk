@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.1...pgtk-psql-v0.2.2) - 2026-12-07
+
+### Added
+
+- *(pgtk-sql)* restore provenance-aware SQL and psql formatting ([#162](https://github.com/freshtonic/pgtk/pull/162))
+
+### Fixed
+
+- *(pgtk-sql)* fix the release gate failures ([#170](https://github.com/freshtonic/pgtk/pull/170))
+
 ## [0.2.1](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.0...pgtk-psql-v0.2.1) - 2026-12-02
 
 ### Other

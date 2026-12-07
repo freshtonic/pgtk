@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.3.0...pgtk-sql-v0.4.0) - 2026-12-07
+
+### Added
+
+- *(pgtk-sql)* restore provenance-aware SQL and psql formatting ([#162](https://github.com/freshtonic/pgtk/pull/162))
+- *(pgtk-sql)* a plausible sample does not choose a dotted name of four parts ([#159](https://github.com/freshtonic/pgtk/pull/159))
+- [**breaking**] an optional miette feature for terminal output ([#166](https://github.com/freshtonic/pgtk/pull/166))
+- [**breaking**] add the Explanation model and the first Explanations ([#164](https://github.com/freshtonic/pgtk/pull/164))
+- [**breaking**] give each Rejection PostgreSQL's SQLSTATE, message and position ([#163](https://github.com/freshtonic/pgtk/pull/163))
+- *(pgtk-sql-bench)* benchmark every parser on the full corpus and publish each release ([#161](https://github.com/freshtonic/pgtk/pull/161))
+
+### Fixed
+
+- *(pgtk-sql)* fix the release gate failures ([#170](https://github.com/freshtonic/pgtk/pull/170))
+- *(pgtk-sql)* depend on recursa 0.1.10 and drop the CREATE RULE known failure ([#112](https://github.com/freshtonic/pgtk/pull/112)) ([#165](https://github.com/freshtonic/pgtk/pull/165))
+
+### Other
+
+- *(pgtk-sql)* mark the Flat AST experimental and unstable ([#169](https://github.com/freshtonic/pgtk/pull/169))
+
 ## [0.3.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.2.0...pgtk-sql-v0.3.0) - 2026-12-02
 
 ### Fixed

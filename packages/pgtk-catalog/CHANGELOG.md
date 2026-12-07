@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.2...pgtk-catalog-v0.1.3) - 2026-12-07
+
+### Added
+
+- *(pgtk-catalog)* decompress the Fixtures with pure-Rust ruzstd ([#156](https://github.com/freshtonic/pgtk/pull/156))
+
 ## [0.1.2](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.1...pgtk-catalog-v0.1.2) - 2026-12-02
 
 ### Added
