@@ -6,8 +6,6 @@ mod intermediary_harness;
 #[path = "internal_tests/intermediary_pipeline.rs"]
 /// Integration tests for queued-request backpressure and ordering.
 mod intermediary_pipeline;
-// pgtk-test-server is Cargo-only, so the Buck build (`--cfg buck_build`) leaves these tests out.
-#[cfg(not(buck_build))]
 #[path = "internal_tests/postgres_container.rs"]
 /// Compatibility tests against PostgreSQL servers that pgtk-test-server starts.
 mod postgres_container;

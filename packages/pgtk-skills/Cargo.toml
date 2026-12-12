@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
-# Cargo-only (no BUCK file): the doctests of this crate are the Rust code blocks
+# The doctests of this crate are the Rust code blocks
 # of each skills/*/SKILL.md. `cargo test -p pgtk-skills --doc` compiles each
 # block and runs each block that is not `no_run`. When an API of a published
 # crate changes, a skill that uses the old API stops this test.

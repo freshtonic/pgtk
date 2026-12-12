@@ -4,11 +4,12 @@ pgtk is a Cargo workspace of crates related to relational databases.
 
 ## Building
 
-pgtk builds with Cargo and with Buck2. See `docs/adr/0001-dual-buck2-cargo-build.md`.
+pgtk builds with Cargo. Buck2 was removed in favour of an evaluation of Blaze. See
+`docs/adr/0002-replace-buck2-with-blaze.md`.
 
 - Cargo: `cargo build --workspace` and `cargo test --workspace`.
-- Buck2: `tools/buck2 build //...` and `tools/buck2 test //...`. `tools/buck2` needs
-  [dotslash](https://dotslash-cli.com) (`cargo install dotslash`).
+- Blaze (optional, under evaluation): `blaze check` and `blaze test`. It cannot check pgtk-sql
+  yet; see `docs/notes/blaze-vs-buck2.md`.
 
 ### CI
 
@@ -19,24 +20,13 @@ builds locally.
 
 1. Add the version to the root `[workspace.dependencies]`. Use `dep.workspace = true` in the crate.
 2. Run `cargo` to update `Cargo.lock`. Only `cargo` changes `Cargo.lock`.
-3. Run `scripts/update-third-party`. Commit `third-party/rust/` with the change.
-4. Add the dep to the crate's BUCK file as `//third-party/rust:<crate>`.
-
-If reindeer reports a missing fixup, write `third-party/rust/fixups/<crate>/fixups.toml`.
 
 ### New crates
 
-Each crate in `packages/` needs a hand-written `BUCK` file with a `rust_library` and a `rust_test`.
-Keep its deps the same as the `[dependencies]` in its `Cargo.toml`. The Cargo-only crates
-(`pgtk-oracle`, `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`,
-`pgtk-catalog-xtask`, `pgtk-skills`, `pgtk-proto-burn-in`) have no `BUCK` file. See the ADR.
+A new crate in `packages/` needs only its `Cargo.toml`.
 `pgtk-sql-bench` is a Cargo workspace of its own, outside the root workspace, with its own
 `Cargo.lock` (it links pg_query): build it with `--manifest-path packages/pgtk-sql-bench/Cargo.toml`.
 See its README.
-
-If the crate has a build script that uses recursa-codegen, run it with
-`first_party_build_script` from `tools/rust/build_script.bzl`. `packages/pgtk-sql/BUCK` is the
-model.
 
 ### Tests
 

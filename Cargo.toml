@@ -7,7 +7,7 @@ members = [
 ]
 # The cargo-fuzz crate of pgtk-proto builds with nightly (cargo fuzz), and has its own Cargo.lock.
 # The parser benchmark links pg_query (libpg_query, C), so it is a workspace of its own and stays
-# out of the root Cargo.lock, the vendored third-party crates and the Buck build
+# out of the root Cargo.lock
 # (packages/pgtk-sql-bench/README.md).
 exclude = ["packages/pgtk-proto/fuzz", "packages/pgtk-sql-bench"]
 
@@ -51,7 +51,7 @@ sqlparser = "0.52"
 stringprep = "0.1.5"
 subtle = "2.6.1"
 # syn 3. recursa and other proc-macro crates still use syn 2, as a transitive dependency only:
-# reindeer gives each direct dependency one name, so two direct syn versions cannot coexist.
+# Keep one direct syn version in the workspace.
 syn = "3.0.3"
 tempfile = "3"
 thiserror = "2"

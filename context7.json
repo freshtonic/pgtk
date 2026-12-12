@@ -8,13 +8,9 @@
   ],
   "excludeFolders": [
     "./vendor",
-    "./third-party",
     "./tools",
-    "./toolchains",
-    "./platforms",
     "./scripts",
     "target",
-    "buck-out",
     "baselines",
     "fixtures",
     "embedded-tests",

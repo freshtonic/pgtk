@@ -1,31 +1,20 @@
 # Development
 
-pgtk builds with Cargo and with Buck2. Both builds use the same `Cargo.lock`. For the design, see
-`docs/adr/0001-dual-buck2-cargo-build.md`.
+pgtk builds with Cargo. On this branch Buck2 is removed and [Blaze](https://ix.dev/blaze) is being
+evaluated as the fast incremental checker; see `docs/adr/0002-replace-buck2-with-blaze.md` and
+`docs/notes/blaze-vs-buck2.md`.
 
 ## Prerequisites
 
 - **Rust**: install [rustup](https://rustup.rs). rustup reads `rust-toolchain.toml` and installs
   the pinned toolchain when you first run `cargo`.
-- **Buck2**: install [dotslash](https://dotslash-cli.com) (`cargo install dotslash`).
-  `tools/buck2` runs the pinned buck2 (`tools/buck2.dotslash`). You do not install buck2
-  yourself. Always run buck2 through `tools/buck2`, because it also writes the build settings
-  (see [The remote cache](#the-remote-cache)).
-- **C toolchain**: `/usr/bin/clang`, `/usr/bin/clang++` and `/usr/bin/ar`. The Buck2 C++
-  toolchain uses these absolute paths. On Linux, Buck2 also links with `lld` (on Debian and
-  Ubuntu, `apt install clang lld`).
-- **Python 3.12 or later**: the Buck2 prelude runs Python tools during the build.
+- **Blaze** (optional): `curl -fsSL https://ix.dev/blaze | sh`, then `blaze check` and
+  `blaze test` from the repository root. See [Blaze](#blaze).
 - **PostgreSQL build tools**: `make`, `bison`, `flex`, `perl` and libxml2 (on Debian and Ubuntu,
   `libxml2-dev`). The tests build the pinned PostgreSQL releases (see
   [The PostgreSQL builds](#the-postgresql-builds)). They do not need a PostgreSQL server or
   Docker.
 - **jq**: the gate scripts need it.
-- **reindeer**: only when you change a third-party dependency. Install the revision that CI uses
-  (`REINDEER_REV` in `.github/workflows/ci.yml`):
-
-  ```sh
-  cargo install --locked --git https://github.com/facebookincubator/reindeer --rev <REINDEER_REV> reindeer
-  ```
 
 ## Get the source
 
@@ -157,68 +146,24 @@ recursa-codegen allows the lints that fire only on the code that it generates. A
 on an AST type that you declare, such as `clippy::large_enum_variant`, is yours: fix it, or allow
 it on that type. recursa copies the attribute to the generated type.
 
-## Buck2
+## Blaze
 
-Run these commands from the repository root.
-
-```sh
-tools/buck2 build //...
-tools/buck2 test //...
-```
-
-To build or test one crate, give its package:
+[Blaze](https://ix.dev/blaze) is a Rust compiler and build tool that reads the Cargo workspace
+directly: there is no BUCK file, no vendored third-party tree and no generated build graph to keep
+in step with `Cargo.toml`. Run it from the repository root:
 
 ```sh
-tools/buck2 test //packages/pgtk-sql/...
+blaze check      # type-check and lint the items an edit touched
+blaze test       # rerun the tests an edit affects
 ```
 
-Buck2 builds less than Cargo:
-
-- Buck2 builds the default features of each crate only. For pgtk-sql it also turns on `spans`.
-  The other Target Versions and the oracle features are Cargo-only.
-- `pgtk-oracle`, `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`,
-  `pgtk-catalog-xtask` and `pgtk-skills` are Cargo-only. They have no BUCK file. So Buck2 does not run the oracle
-  tests or the live tests.
-- The Buck2 tests are the unit tests of each crate, and the pgtk-sql integration tests that need
-  only the library (`STANDALONE_TESTS` and the embedded tests in `packages/pgtk-sql/BUCK`). The
-  other integration tests read fixtures or link an oracle, and run only under Cargo.
-
-Buck2 writes only to `buck-out/`, and Cargo writes only to `target/`. The two builds do not
-change each other's files.
-
-### The remote cache
-
-Buck2 can use the BuildBuddy remote cache. All actions still run on your machine: Buck2 reads
-the outputs of an action from the cache when the cache has them, and it uploads the outputs of
-the actions that it runs.
-
-To use the cache, set the API key before you run `tools/buck2`:
-
-```sh
-export BUILDBUDDY_API_KEY=<key>
-tools/buck2 build //...
-```
-
-Without the key, Buck2 uses no remote cache. CI gets the key from the `BUILDBUDDY_API_KEY`
-secret.
-
-Buck2 does not hash the system toolchain, so `tools/buck2` puts a toolchain ID into the key of
-each action. The ID is a hash of `rustc -vV`, the clang version, the OS and CPU, and the macOS
-SDK or the C library version. `tools/buck2` calculates it again before each command and writes it
-to `.buckconfig.pgtk`, so an update of the toolchain gets new cache keys at once.
+Blaze is under evaluation. `docs/notes/blaze-vs-buck2.md` records what it can build today and
+how its rebuild times compare with Buck2 and Cargo. `scripts/bench-builds` reruns that comparison.
 
 ## Change a dependency
 
-Only `cargo` changes `Cargo.lock`. After a change to a third-party dependency, vendor it for
-Buck2 and commit the result. AGENTS.md has the full procedure.
-
-```sh
-cargo update -w                 # or cargo add, then cargo build
-scripts/update-third-party      # vendors into third-party/rust/ and writes third-party/rust/BUCK
-```
-
-If reindeer reports a missing fixup, write `third-party/rust/fixups/<crate>/fixups.toml`. CI
-fails if `third-party/rust/` does not agree with `Cargo.lock`.
+Only `cargo` changes `Cargo.lock`. Change a dependency with `cargo update -w` or `cargo add`,
+then `cargo build`. Nothing is vendored.
 
 ## The PostgreSQL builds
 

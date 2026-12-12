@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares an Amp orb for pgtk: the system packages, the pinned Rust toolchain, dotslash and buck2,
+# Prepares an Amp orb for pgtk: the system packages, the pinned Rust toolchain,
 # the vendor/postgres submodule with the pinned PostgreSQL releases, the PostgreSQL builds and a
 # warm Cargo build. Idempotent: on a restored snapshot it only checks what it already has.
 # DEVELOPMENT.md and .github/workflows/ci.yml list the prerequisites.
@@ -17,8 +17,8 @@ step() {
 }
 
 apt_packages() {
-  # Buck2 needs /usr/bin/clang and lld. The PostgreSQL builds need bison, flex and libxml2.
-  local wanted=(build-essential clang lld bison flex libxml2-dev perl make jq) missing=()
+  # The PostgreSQL builds need bison, flex and libxml2.
+  local wanted=(build-essential clang bison flex libxml2-dev perl make jq) missing=()
   for p in "${wanted[@]}"; do
     dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p")
   done
@@ -29,11 +29,11 @@ apt_packages() {
 }
 
 profile_path() {
-  local marker="# pgtk orb setup: Rust and dotslash"
+  local marker="# pgtk orb setup: Rust"
   if ! grep -Fqx "$marker" "$HOME/.bash_profile" 2>/dev/null; then
     cat >>"$HOME/.bash_profile" <<'EOF'
 
-# pgtk orb setup: Rust and dotslash
+# pgtk orb setup: Rust
 case ":$PATH:" in *":$HOME/.cargo/bin:"*) ;; *) export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH" ;; esac
 EOF
   fi
@@ -49,16 +49,6 @@ rust_toolchain() {
   rustc --version
 }
 
-dotslash_and_buck2() {
-  if [ ! -x "$HOME/.local/bin/dotslash" ]; then
-    mkdir -p "$HOME/.local/bin"
-    curl -sSfL https://github.com/facebook/dotslash/releases/latest/download/dotslash-linux-musl.x86_64.tar.gz \
-      | tar -xz -C "$HOME/.local/bin" dotslash
-  fi
-  # dotslash downloads the pinned buck2 into its cache on first use.
-  dotslash -- fetch tools/buck2.dotslash >/dev/null
-}
-
 agent_guidance() {
   # Rewrites the pgtk section of the orb's agent guidance, so a change here replaces the old text.
   local file="$HOME/.config/amp/AGENTS.md" begin="<!-- pgtk orb notes -->" end="<!-- /pgtk orb notes -->"
@@ -69,10 +59,10 @@ agent_guidance() {
 $begin
 # pgtk orb notes
 
-- \`.agents/setup\` installed the pinned Rust toolchain, dotslash (for \`tools/buck2\`), clang and lld,
+- \`.agents/setup\` installed the pinned Rust toolchain, clang,
   the \`vendor/postgres\` submodule with its full history, and the PostgreSQL 14 to 17 builds in
   \`~/.cache/pgtk-sql/postgres\`. \`target/\` holds a debug build of the workspace and its tests.
-- Compiling pgtk-sql needs more than 6 GB of memory. Run at most one cargo or buck2 job for each
+- Compiling pgtk-sql needs more than 6 GB of memory. Run at most one cargo job for each
   7 GB of the orb's memory (\`-j 2\` on a 16 GB orb), or the kernel kills the build.
 - recursa (https://github.com/freshtonic/recursa) is checked out at \`$repo_root/../repos/recursa\`.
   pgtk uses it from crates.io. When a pgtk fix needs a recursa change, make the change there (its
@@ -130,7 +120,6 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 step "apt packages" apt_packages
 step "profile PATH" profile_path
 step "Rust toolchain" rust_toolchain
-step "dotslash and buck2" dotslash_and_buck2
 step "agent guidance" agent_guidance
 step "PostgreSQL sources" postgres_sources
 step "PostgreSQL builds" postgres_builds

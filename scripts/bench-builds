@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# scripts/bench-builds <tool> <checkout> [results.tsv]   tool: buck2 | cargo | cargo-check | blaze
+# buck2 needs a checkout from before Buck2 was removed (main at c33ab3ab). See docs/notes/blaze-vs-buck2.md.
+# Times a cold build, a no-op rebuild, and rebuilds after a one-line edit in three crates.
+set -uo pipefail
+tool=$1; repo=$2; out=$(realpath -m "${3:-bench-results.tsv}"); logs=$(dirname "$out")
+cd "$repo"
+EDITS=(packages/pgtk-sql/src/ident.rs packages/pgtk-analyze/src/analyzer.rs packages/pgtk-proto/src/lib.rs)
+J=${J:-2}
+build() {
+  case $tool in
+    buck2) tools/buck2 build -j "$J" //... ;;
+    cargo) cargo build -j "$J" -p pgtk-sql -p pgtk-analyze -p pgtk-catalog -p pgtk-psql -p pgtk-proto -p pgtk-proto-fsm ;;
+    cargo-check) cargo check -j "$J" -p pgtk-sql -p pgtk-analyze -p pgtk-catalog -p pgtk-psql -p pgtk-proto -p pgtk-proto-fsm ;;
+    blaze) blaze check --workers "$J" ;;
+  esac
+}
+clean() {
+  case $tool in
+    buck2) tools/buck2 clean >/dev/null 2>&1; tools/buck2 kill >/dev/null 2>&1 ;;
+    cargo|cargo-check) cargo clean >/dev/null 2>&1 ;;
+    blaze) blaze clean --store >/dev/null 2>&1; blaze clean >/dev/null 2>&1 ;;
+  esac
+}
+t() { # label
+  local log=$logs/$tool-$1.log s e rc
+  s=$(date +%s.%N); build >"$log" 2>&1; rc=$?; e=$(date +%s.%N)
+  printf '%s\t%s\t%.2f\t%s\n' "$tool" "$1" "$(echo "$e - $s" | bc)" "$rc" | tee -a "$out"
+}
+git checkout -q -- . ; clean
+t cold
+t noop
+n=0
+for f in "${EDITS[@]}"; do
+  n=$((n+1))
+  printf '\n#[allow(dead_code)]\nfn __bench_edit_%s() -> u32 { %s }\n' "$n" "$RANDOM" >> "$f"
+  t "edit-$(echo "$f" | cut -d/ -f2)"
+  # A second edit to the same file: the steady state an agent's edit loop sees.
+  sed -i "s/fn __bench_edit_$n() -> u32 { [0-9]* }/fn __bench_edit_$n() -> u32 { $RANDOM }/" "$f"
+  t "edit2-$(echo "$f" | cut -d/ -f2)"
+done
+git checkout -q -- .

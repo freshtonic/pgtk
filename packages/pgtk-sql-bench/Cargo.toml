@@ -3,8 +3,7 @@
 #
 # This is a Cargo workspace of its own, outside the root workspace, with its own Cargo.lock:
 # pg_query builds libpg_query from C with bindgen and prost-build, and none of that may reach the
-# library build of pgtk-sql, the root Cargo.lock, `scripts/update-third-party` (reindeer vendors
-# the root Cargo.lock only) or the Buck build. It has no BUCK file. See README.md.
+# library build of pgtk-sql or the root Cargo.lock. See README.md.
 [workspace]
 members = [".", "pg-query-timer"]
 resolver = "3"

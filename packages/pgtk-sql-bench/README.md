@@ -62,9 +62,7 @@ reports.
 
 - **A workspace of its own.** pg_query builds libpg_query from C, with bindgen and prost-build.
   This crate is excluded from the root workspace and has its own `Cargo.lock`, so pg_query is not in
-  the root `Cargo.lock`. `scripts/update-third-party` (reindeer reads the root `Cargo.lock` only)
-  does not vendor it, the Buck build does not see it, and the library build of pgtk-sql does not
-  change. It has no `BUCK` file.
+  the root `Cargo.lock`, and the library build of pgtk-sql does not change.
 - **pg_query in a separate process.** libpg_query and `pgtk-oracle` both compile PostgreSQL's
   parser, with the same unprefixed C symbols (`raw_parser`, `palloc`, ...). They cannot link into
   one binary, so `pg-query-timer` (in this workspace) times pg_query, and the bench talks to it

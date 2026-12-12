@@ -56,7 +56,8 @@ Each example has its run command in its first lines. The examples that connect t
 
 ## Design decisions
 
-- [ADR 0001: dual Buck2 and Cargo build](https://raw.githubusercontent.com/freshtonic/pgtk/main/docs/adr/0001-dual-buck2-cargo-build.md): the workspace builds with Cargo and with Buck2.
+- [ADR 0001: dual Buck2 and Cargo build](https://raw.githubusercontent.com/freshtonic/pgtk/main/docs/adr/0001-dual-buck2-cargo-build.md): superseded by ADR 0002.
+- [ADR 0002: replace Buck2 with Blaze](https://raw.githubusercontent.com/freshtonic/pgtk/main/docs/adr/0002-replace-buck2-with-blaze.md): Buck2 is removed; Blaze is evaluated as the incremental checker.
 - [pgtk-sql ADR 0009: one target version for each build](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/adr/0009-select-one-target-version-per-build.md): why the version is a Cargo feature.
 - [pgtk-sql ADR 0010: the version gate is a declaration](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/adr/0010-make-the-version-gate-a-declaration.md): how the minimum version comes from the AST.
 - [pgtk-sql ADR 0007: psql has its own grammar and crate](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/adr/0007-give-psql-its-own-grammar-and-crate.md): why pgtk-psql is a separate crate.

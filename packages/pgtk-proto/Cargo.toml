@@ -19,8 +19,6 @@ path = "src/lib.rs"
 [lints.rust]
 missing_docs = "deny"
 unsafe_code = "forbid"
-# The Buck build of the unit tests sets `--cfg buck_build`. See BUCK.
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(buck_build)"] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

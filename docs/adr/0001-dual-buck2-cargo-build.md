@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-14)
+Superseded by [ADR 0002](0002-replace-buck2-with-blaze.md) (2026-12-12). Accepted 2026-10-14.
 
 ## Context
 

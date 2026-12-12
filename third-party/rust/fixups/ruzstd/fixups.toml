@@ -1,2 +1,0 @@
-# src/lib.rs includes the Readme as the crate documentation.
-extra_srcs = ["Readme.md"]

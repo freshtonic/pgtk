@@ -190,7 +190,7 @@ each supported version. The public API can change between minor versions.
 
 ## Contributing
 
-pgtk builds with Cargo and with Buck2. [`DEVELOPMENT.md`](DEVELOPMENT.md) tells you how to get
+pgtk builds with Cargo. [`DEVELOPMENT.md`](DEVELOPMENT.md) tells you how to get
 the PostgreSQL sources, build, test and run the gates. [`CONTEXT-MAP.md`](CONTEXT-MAP.md) gives the
 domain language of each crate.
 

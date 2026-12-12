@@ -55,7 +55,7 @@ building. The alias is not a seventh version feature: a `pg19-beta` build is a
 ## Note, 2026-12-01 (default)
 
 The default target version is now `pg19`, not `pg17` (#140). A build with
-default features, under Cargo and Buck2, docs.rs, the merge gate and `cargo
+default features, under Cargo, docs.rs, the merge gate and `cargo
 loop` all use `pg19`. The `vendor/postgres` gitlink (the grammar import
 source, `REL_17_11`), the PostgreSQL 17.9 regression corpus artefacts and the
 catalog fixtures stay tied to PostgreSQL 17: the tests of the corpus artefacts
