@@ -183,6 +183,12 @@ Buck2 builds less than Cargo:
   only the library (`STANDALONE_TESTS` and the embedded tests in `packages/pgtk-sql/BUCK`). The
   other integration tests read fixtures or link an oracle, and run only under Cargo.
 
+`tools/buck2` compiles the generated grammar crates (pgtk-sql and pgtk-psql) incrementally, as
+Cargo does. A one-line edit of pgtk-sql then takes about 80 s instead of 140 s. An incremental
+compile runs locally only and never uses the remote cache, so CI (where `CI` is set) builds without
+it. To build without it locally, for example to fill the remote cache, set
+`PGTK_BUCK2_INCREMENTAL=0`.
+
 Buck2 writes only to `buck-out/`, and Cargo writes only to `target/`. The two builds do not
 change each other's files.
 
