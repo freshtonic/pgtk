@@ -95,3 +95,14 @@ rust_test(
         "//third-party/rust:recursa",
     ],
 )
+
+# The meta-command tests need only the library.
+rust_test(
+    name = "pgtk-psql-test-meta_commands",
+    srcs = ["tests/meta_commands.rs"],
+    crate = "meta_commands",
+    crate_root = "tests/meta_commands.rs",
+    edition = "2024",
+    features = PGTK_PSQL_FEATURES,
+    deps = [":pgtk-psql"],
+)
