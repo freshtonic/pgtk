@@ -40,7 +40,13 @@ jobs:
         with:
           path: ~/.cache/pgtk-sql/postgres
           key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
-      - run: cargo build --locked --workspace
+      # --timings writes target/cargo-timings/cargo-timing.html: the start, duration and
+      # parallelism of each crate's compile, to see which crates are on the critical path.
+      - run: cargo build --locked --workspace --timings
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cargo-timings
+          path: target/cargo-timings/cargo-timing.html
       # The examples. Each example names the features that it needs in `required-features`, and
       # pgtk-test-features turns all of them on in a workspace build, so this step builds each
       # example and uses the build of the step before. No example runs here: the examples that
