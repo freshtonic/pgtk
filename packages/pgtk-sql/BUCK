@@ -29,6 +29,7 @@ STANDALONE_TESTS = [
     "declared_rejections",
     "document",
     "explanation",
+    "format_document",
     "ident",
     "minimum_version",
     "strict_statement",
@@ -131,3 +132,33 @@ rust_test(
     )
     for test in STANDALONE_TESTS
 ]
+
+# The formatter golden tests. The test reads tests/fmt at run time through CARGO_MANIFEST_DIR. The
+# prelude resolves "." to its copy of the sources, so the fixtures are sources too.
+rust_test(
+    name = "pgtk-sql-test-fmt",
+    srcs = ["tests/fmt.rs"] + glob(["tests/fmt/**"]),
+    crate = "fmt",
+    crate_root = "tests/fmt.rs",
+    edition = "2024",
+    env = {"CARGO_MANIFEST_DIR": "."},
+    features = PGTK_SQL_FEATURES,
+    deps = [
+        ":pgtk-sql",
+        "//third-party/rust:recursa",
+    ],
+)
+
+# The TargetVersion tests. They include build-support/target_version.rs, as the build script does.
+rust_test(
+    name = "pgtk-sql-test-target_version",
+    srcs = [
+        "build-support/target_version.rs",
+        "tests/target_version.rs",
+    ],
+    crate = "target_version",
+    crate_root = "tests/target_version.rs",
+    edition = "2024",
+    features = PGTK_SQL_FEATURES,
+    deps = [":pgtk-sql"],
+)

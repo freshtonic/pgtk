@@ -179,9 +179,11 @@ Buck2 builds less than Cargo:
 - `pgtk-oracle`, `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`,
   `pgtk-catalog-xtask` and `pgtk-skills` are Cargo-only. They have no BUCK file. So Buck2 does not run the oracle
   tests or the live tests.
-- The Buck2 tests are the unit tests of each crate, and the pgtk-sql integration tests that need
-  only the library (`STANDALONE_TESTS` and the embedded tests in `packages/pgtk-sql/BUCK`). The
-  other integration tests read fixtures or link an oracle, and run only under Cargo.
+- The Buck2 tests are the unit tests of each crate, and the integration tests that need only the
+  library or fixtures inside their own package: in pgtk-sql `STANDALONE_TESTS`, the embedded tests,
+  `fmt` and `target_version`, in pgtk-psql `meta_commands`, and in pgtk-catalog `builder`. The
+  other integration tests read the `vendor/postgres` submodule or the catalog Fixtures, or link an
+  oracle, and run only under Cargo.
 
 `tools/buck2` compiles the generated grammar crates (pgtk-sql and pgtk-psql) incrementally, as
 Cargo does. A one-line edit of pgtk-sql then takes about 80 s instead of 140 s. An incremental
