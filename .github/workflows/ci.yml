@@ -28,6 +28,12 @@ jobs:
           fetch-depth: 0
       # rustup reads rust-toolchain.toml and installs the pinned toolchain.
       - run: rustup show active-toolchain || rustup toolchain install
+      # Caches the compiled dependencies (not the workspace crates) in target/, keyed by the job,
+      # the toolchain and Cargo.lock. Only main saves, so pull requests restore main's cache and
+      # do not fill the repository's cache quota. It also sets CARGO_INCREMENTAL=0.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The oracle crates link the pinned PostgreSQL releases, and the live tests run servers of
       # them (pgtk-test-server). build-pg.sh builds each release once into this cache.
       - run: packages/pgtk-sql/scripts/fetch-postgres-pins
@@ -66,6 +72,10 @@ jobs:
           submodules: true
           fetch-depth: 0
       - run: rustup show active-toolchain || rustup toolchain install
+      # Caches the compiled dependencies. See the cargo job.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: packages/pgtk-sql/scripts/fetch-postgres-pins
       - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev
       # A build links the shared libraries of the runner image, such as libxml2. The key names the
@@ -102,6 +112,10 @@ jobs:
           submodules: true
           fetch-depth: 0
       - run: rustup show active-toolchain || rustup toolchain install
+      # Caches the compiled dependencies. See the cargo job.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: packages/pgtk-sql/scripts/fetch-postgres-pins
       - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev
       - id: image
@@ -122,6 +136,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup show active-toolchain || rustup toolchain install
+      # Caches the compiled dependencies. See the cargo job.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --locked -p pgtk-proto --test logging_proxy_example -- --ignored --test-threads=1
 
   # The cargo-fuzz crate of pgtk-proto is outside the workspace, builds with nightly and has a
@@ -160,6 +178,10 @@ jobs:
           fetch-depth: 0
       - run: rustup show active-toolchain || rustup toolchain install
       - run: rustup component add clippy rustfmt
+      # Caches the compiled dependencies. See the cargo job.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       # clippy runs the build scripts, so the oracle crates need the PostgreSQL builds.
       - run: packages/pgtk-sql/scripts/fetch-postgres-pins
@@ -172,12 +194,12 @@ jobs:
         with:
           path: ~/.cache/pgtk-sql/postgres
           key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
-      # One job at a time: two checks of the generated grammar crates at the same time use all of
-      # the 8 GB of the runner, and the runner stops.
-      - run: cargo clippy --locked --workspace --all-targets -j 1 -- -D warnings
+      # Two jobs at a time: a check of a generated grammar crate needs more than 6 GB. The runner
+      # of a public repository has 16 GB, so two fit and four do not.
+      - run: cargo clippy --locked --workspace --all-targets -j 2 -- -D warnings
       # The pgtk-sql flame bench has `bench = false`, so `--all-targets` skips it.
-      - run: cargo clippy --locked --workspace --bench flame -j 1 -- -D warnings
-      - run: cargo doc --locked --workspace --no-deps -j 1
+      - run: cargo clippy --locked --workspace --bench flame -j 2 -- -D warnings
+      - run: cargo doc --locked --workspace --no-deps -j 2
         env:
           RUSTDOCFLAGS: -D warnings
 
@@ -193,6 +215,11 @@ jobs:
           submodules: true
           fetch-depth: 0
       - run: rustup show active-toolchain || rustup toolchain install
+      # Caches the compiled dependencies. See the cargo job.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/pgtk-sql-bench -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: rustup component add clippy rustfmt
       - run: cargo fmt --manifest-path packages/pgtk-sql-bench/Cargo.toml --all --check
       - run: packages/pgtk-sql/scripts/fetch-postgres-pins
@@ -204,8 +231,8 @@ jobs:
         with:
           path: ~/.cache/pgtk-sql/postgres
           key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
-      - run: cargo clippy --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace --all-targets -j 1 -- -D warnings
-      - run: cargo test --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace -j 1
+      - run: cargo clippy --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace --all-targets -j 2 -- -D warnings
+      - run: cargo test --locked --manifest-path packages/pgtk-sql-bench/Cargo.toml --workspace -j 2
 
   commits:
     name: Conventional commits
@@ -235,15 +262,19 @@ jobs:
       # The published crates declare rust-version = "1.88". rust-toolchain.toml pins a newer
       # toolchain for development, so give the version to each command.
       - run: rustup toolchain install 1.88.0 --profile minimal
+      # Caches the compiled dependencies. See the cargo job.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The version features of pgtk-sql are mutually exclusive, so --all-features is not
-      # possible for it. The default version (pg19) with its other features is the check. One job
+      # possible for it. The default version (pg19) with its other features is the check. Two jobs
       # at a time, for the memory of the runner (see the lint job).
-      - run: cargo +1.88.0 check --locked -j 1 -p pgtk-sql --lib --features spans,arbitrary
-      - run: cargo +1.88.0 check --locked -j 1 -p pgtk-catalog --lib --all-features
-      - run: cargo +1.88.0 check --locked -j 1 -p pgtk-analyze --lib
-      - run: cargo +1.88.0 check --locked -j 1 -p pgtk-psql --lib
+      - run: cargo +1.88.0 check --locked -j 2 -p pgtk-sql --lib --features spans,arbitrary
+      - run: cargo +1.88.0 check --locked -j 2 -p pgtk-catalog --lib --all-features
+      - run: cargo +1.88.0 check --locked -j 2 -p pgtk-analyze --lib
+      - run: cargo +1.88.0 check --locked -j 2 -p pgtk-psql --lib
       # pgtk-proto is not published yet, but it declares the same rust-version.
-      - run: cargo +1.88.0 check --locked -j 1 -p pgtk-proto -p pgtk-proto-fsm --lib
+      - run: cargo +1.88.0 check --locked -j 2 -p pgtk-proto -p pgtk-proto-fsm --lib
 
   wasm32:
     name: pgtk-catalog Fixtures build for wasm32
@@ -294,11 +325,11 @@ jobs:
       - uses: facebook/install-dotslash@v2
       # The Buck2 C++ toolchain uses /usr/bin/clang, and the prelude links with lld on Linux.
       - run: sudo apt-get update && sudo apt-get install --yes clang lld
-      # One job at a time: Buck2 compiles the large generated grammar crates more than once (for
-      # metadata, diagnostics and the rlib), and two such compiles at the same time use all of the
-      # 8 GB of the runner. The remote cache supplies most actions after the first run.
-      - run: tools/buck2 build -j 1 //...
-      - run: tools/buck2 test -j 1 //...
+      # Two jobs at a time: Buck2 compiles the large generated grammar crates more than once (for
+      # metadata, diagnostics and the rlib), and each compile needs more than 6 GB. The runner of a
+      # public repository has 16 GB. The remote cache supplies most actions after the first run.
+      - run: tools/buck2 build -j 2 //...
+      - run: tools/buck2 test -j 2 //...
 
   third-party:
     name: Third-party BUCK and vendor are up to date
