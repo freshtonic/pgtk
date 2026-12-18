@@ -7,6 +7,10 @@
 # - [pgtk] toolchain_id: a hash of the system toolchain that the build uses (rustc, clang and the
 #   SDK or C library). The execution platform (platforms/defs.bzl) puts it into the key of every
 #   action, so the remote cache never gives an output of one toolchain to another toolchain.
+# - [pgtk] incremental: incremental compilation of the generated grammar crates (pgtk-sql and
+#   pgtk-psql). On by default; off when CI is set (GitHub Actions sets it) or when
+#   PGTK_BUCK2_INCREMENTAL=0. An incremental compile runs locally only and uploads nothing to the
+#   remote cache, so a build that should fill the cache needs it off.
 # - When BUILDBUDDY_API_KEY is set: the BuildBuddy remote cache. Buck2 reads the key from the
 #   environment, so the key is never written to a file. Without the key, the build uses no remote
 #   cache.
@@ -35,9 +39,16 @@ id="$(toolchain_id | shasum -a 256 | cut -c1-16)"
 # buck2 takes the address without the `grpcs` scheme; `tls = true` turns on TLS.
 endpoint="${BUILDBUDDY_ENDPOINT:-grpc://remote.buildbuddy.io:443}"
 
+if [ -n "${CI:-}" ] || [ "${PGTK_BUCK2_INCREMENTAL:-1}" = "0" ]; then
+  incremental=false
+else
+  incremental=true
+fi
+
 config="# Written by tools/buck2. Do not edit.
 [pgtk]
-  toolchain_id = $id"
+  toolchain_id = $id
+  incremental = $incremental"
 if [ -n "${BUILDBUDDY_API_KEY:-}" ]; then
   config+="
   remote_cache = true
