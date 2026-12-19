@@ -2,7 +2,14 @@ use pgtk_sql::ast::Statement;
 use pgtk_sql::formatter::format_tokens_sql;
 use recursa::PrettyConfig;
 
-const FIXTURE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fmt");
+/// The fixture directory of a Cargo build.
+const MANIFEST_FIXTURE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fmt");
+
+/// The fixture directory: `PGTK_SQL_FMT_FIXTURES` when set (the Buck2 test sets it), otherwise
+/// the one under the package.
+fn fixture_dir() -> String {
+    std::env::var("PGTK_SQL_FMT_FIXTURES").unwrap_or_else(|_| MANIFEST_FIXTURE_DIR.to_owned())
+}
 
 fn update_mode() -> bool {
     std::env::var("RECURSA_UPDATE_FIXTURES")
@@ -62,8 +69,9 @@ fn format_sql(src: &str, style: PrettyConfig) -> String {
 }
 
 fn run_fixture(name: &str) {
-    let input_path = format!("{FIXTURE_DIR}/{name}.input.sql");
-    let golden_path = format!("{FIXTURE_DIR}/{name}.golden.sql");
+    let fixture_dir = fixture_dir();
+    let input_path = format!("{fixture_dir}/{name}.input.sql");
+    let golden_path = format!("{fixture_dir}/{name}.golden.sql");
     let input = std::fs::read_to_string(&input_path).expect("read input");
     let golden = if update_mode() {
         std::fs::read_to_string(&golden_path).unwrap_or_default()
@@ -124,7 +132,8 @@ fn all_fixtures() {
         eprintln!("RECURSA_UPDATE_FIXTURES=1 — writing goldens, not asserting");
     }
     let mut failures = Vec::new();
-    let entries = std::fs::read_dir(FIXTURE_DIR).expect("read fixture dir");
+    let fixture_dir = fixture_dir();
+    let entries = std::fs::read_dir(&fixture_dir).expect("read fixture dir");
     let mut names: Vec<String> = entries
         .filter_map(|e| {
             let path = e.ok()?.path();
@@ -133,7 +142,7 @@ fn all_fixtures() {
         })
         .collect();
     names.sort();
-    assert!(!names.is_empty(), "no fixtures in {FIXTURE_DIR}");
+    assert!(!names.is_empty(), "no fixtures in {fixture_dir}");
 
     for name in &names {
         let result = std::panic::catch_unwind(|| run_fixture(name));
