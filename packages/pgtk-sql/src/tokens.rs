@@ -1477,7 +1477,7 @@ recursa::ast_node! {
     /// `name`, `name_list` or `columnList` (issues #95 and #103). A quoted
     /// `"current_schema"` is a plain name.
     #[derive(Debug, PartialEq, Eq, Hash)]
-    #[validate(crate::ast::validation::ident_col_id, flat = crate::ast::validation::ident_col_id_flat)]
+    #[validate(crate::ast::validation::ident_col_id)]
     pub enum ColId {
         Text(
             #[lex(
@@ -1532,7 +1532,7 @@ recursa::ast_node! {
     /// is always the clause (`UNICODE_END`), as after a `U&'...'` string. The
     /// validation hook refuses an incorrect escape of the name.
     #[parse(prec = UNICODE_END)]
-    #[validate(crate::ast::validation::unicode_ident, flat = crate::ast::validation::unicode_ident_flat)]
+    #[validate(crate::ast::validation::unicode_ident)]
     // A declared classification that reads an identifier reads this form as
     // the name it decodes to (Recursa `#[classify(via ...)]`): the spelling
     // is the decoded name as a quoted identifier, which each fold reads as a
@@ -1597,7 +1597,7 @@ impl UidentName<'_> {
 // `qualified_name` and `func_name` indirection.
 recursa::ast_node! {
     #[derive(Debug, PartialEq, Eq, Hash)]
-    #[validate(crate::ast::validation::ident_col_label, flat = crate::ast::validation::ident_col_label_flat)]
+    #[validate(crate::ast::validation::ident_col_label)]
     pub enum ColLabel {
         Text(
             #[lex(
@@ -1639,7 +1639,7 @@ impl ColLabel<'_> {
 
 recursa::ast_node! {
     #[derive(Debug, PartialEq, Eq, Hash)]
-    #[validate(crate::ast::validation::ident_non_reserved_word, flat = crate::ast::validation::ident_non_reserved_word_flat)]
+    #[validate(crate::ast::validation::ident_non_reserved_word)]
     pub enum NonReservedWord {
         Text(
             #[lex(
@@ -1678,7 +1678,7 @@ recursa::ast_node! {
     /// gram.y `RoleSpec` as one word: a `NonReservedWord`, or one of the
     /// reserved keywords `CURRENT_ROLE`, `CURRENT_USER` and `SESSION_USER`.
     #[derive(Debug, PartialEq, Eq, Hash)]
-    #[validate(crate::ast::validation::ident_role_spec_word, flat = crate::ast::validation::ident_role_spec_word_flat)]
+    #[validate(crate::ast::validation::ident_role_spec_word)]
     pub enum RoleSpecWord {
         Text(
             #[lex(
@@ -1707,7 +1707,7 @@ impl RoleSpecWord<'_> {
 recursa::ast_node! {
     #[allow(non_camel_case_types)]
     #[derive(Debug)]
-    #[validate(crate::ast::validation::ident_type_function_name, flat = crate::ast::validation::ident_type_function_name_flat)]
+    #[validate(crate::ast::validation::ident_type_function_name)]
     pub enum type_function_name {
         Text(
             #[lex(
@@ -1747,7 +1747,7 @@ recursa::ast_node! {
     /// its dedicated SQL-standard table-expression production.
     #[allow(non_camel_case_types)]
     #[derive(Debug)]
-    #[validate(crate::ast::validation::ident_table_function_name, flat = crate::ast::validation::ident_table_function_name_flat)]
+    #[validate(crate::ast::validation::ident_table_function_name)]
     pub enum table_function_name {
         Text(
             #[lex(
@@ -1783,7 +1783,7 @@ recursa::ast_node! {
     /// modifiers.
     #[allow(non_camel_case_types)]
     #[derive(Debug)]
-    #[validate(crate::ast::validation::ident_type_name_ident, flat = crate::ast::validation::ident_type_name_ident_flat)]
+    #[validate(crate::ast::validation::ident_type_name_ident)]
     pub enum type_name_ident {
         Text(
             #[lex(
@@ -1811,7 +1811,7 @@ impl type_name_ident<'_> {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[validate(crate::ast::validation::ident_bare_col_label, flat = crate::ast::validation::ident_bare_col_label_flat)]
+    #[validate(crate::ast::validation::ident_bare_col_label)]
     pub enum BareColLabel {
         Text(
             #[lex(
@@ -1855,7 +1855,7 @@ recursa::ast_node! {
     /// `ADMIN` keyword, which `crate::ast::utility::grant::RevokeRoleOptionName`
     /// keeps as its own variant so the gate can name the spellings 16 adds.
     #[derive(Debug, PartialEq, Eq, Hash)]
-    #[validate(crate::ast::validation::ident_role_revoke_option_word, flat = crate::ast::validation::ident_role_revoke_option_word_flat)]
+    #[validate(crate::ast::validation::ident_role_revoke_option_word)]
     pub enum RoleRevokeOptionWord {
         Text(
             #[lex(
@@ -1891,7 +1891,7 @@ recursa::ast_node! {
     /// `ADMIN` keyword, which `crate::ast::utility::grant::GrantRoleOptionName`
     /// keeps as its own variant.
     #[derive(Debug, PartialEq, Eq, Hash)]
-    #[validate(crate::ast::validation::ident_role_grant_option_word, flat = crate::ast::validation::ident_role_grant_option_word_flat)]
+    #[validate(crate::ast::validation::ident_role_grant_option_word)]
     pub enum RoleGrantOptionWord {
         Text(
             #[lex(
@@ -2107,7 +2107,7 @@ pub mod literal {
         /// production. Quoted and unquoted spellings share one lexical base; the
         /// named admission set controls which fixed keywords may occupy it.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_ident, flat = crate::ast::validation::ident_ident_flat)]
+        #[validate(crate::ast::validation::ident_ident)]
         pub enum Ident {
             Text(
                 #[lex(
@@ -2155,7 +2155,7 @@ pub mod literal {
         /// `TEMPLATE`. Every other keyword (`WITH`, `SET`, `REFRESH`, ...) is
         /// the statement's own syntax and must not be reclaimed here.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_create_db_opt_word, flat = crate::ast::validation::ident_create_db_opt_word_flat)]
+        #[validate(crate::ast::validation::ident_create_db_opt_word)]
         pub enum CreateDbOptWord {
             Text(
                 #[lex(
@@ -2190,7 +2190,7 @@ pub mod literal {
         /// `WITH` stay the statement's own syntax, so `EXPLAIN (SELECT 1)` is a
         /// parenthesized statement and not an option list.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_utility_option_name, flat = crate::ast::validation::ident_utility_option_name_flat)]
+        #[validate(crate::ast::validation::ident_utility_option_name)]
         pub enum UtilityOptionName {
             /// `FORMAT` immediately before `JSON`, which `base_yylex` reads as
             /// `FORMAT_LA`: gram.y names the merged kind in this very rule
@@ -2240,7 +2240,7 @@ pub mod literal {
     recursa::ast_node! {
         /// gram.y `IDENT`: an identifier that is not a keyword.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_ident_only, flat = crate::ast::validation::ident_ident_only_flat)]
+        #[validate(crate::ast::validation::ident_ident_only)]
         pub enum IdentOnly {
             Text(
                 #[lex(
@@ -2274,7 +2274,7 @@ pub mod literal {
         /// keyword precedence over interpreting it as a bare alias. Quoted
         /// identifiers and every other `ColId` spelling remain available.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_relation_alias_name, flat = crate::ast::validation::ident_relation_alias_name_flat)]
+        #[validate(crate::ast::validation::ident_relation_alias_name)]
         pub enum RelationAliasName {
             Text(
                 #[lex(
@@ -2309,7 +2309,7 @@ pub mod literal {
         /// admission set encodes that precedence while explicit `AS is` and quoted
         /// `"is"` aliases remain available.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_select_bare_alias_name, flat = crate::ast::validation::ident_select_bare_alias_name_flat)]
+        #[validate(crate::ast::validation::ident_select_bare_alias_name)]
         pub enum SelectBareAliasName {
             Text(
                 #[lex(
@@ -2344,7 +2344,7 @@ pub mod literal {
         /// Modeled as a single-variant enum to preserve the legacy wrapper while
         /// the generated content matcher enforces the named admission set.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_window_ref_name_ident, flat = crate::ast::validation::ident_window_ref_name_ident_flat)]
+        #[validate(crate::ast::validation::ident_window_ref_name_ident)]
         pub enum WindowRefNameIdent {
             Text(
                 #[lex(
@@ -2377,7 +2377,7 @@ pub mod literal {
         /// Alias name, including PostgreSQL keywords admitted in bare-label
         /// positions. Quoted and unquoted spellings share the identifier base.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        #[validate(crate::ast::validation::ident_alias_name, flat = crate::ast::validation::ident_alias_name_flat)]
+        #[validate(crate::ast::validation::ident_alias_name)]
         pub enum AliasName {
             Text(
                 #[lex(

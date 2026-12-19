@@ -1,12 +1,11 @@
 # pgtk-sql-bench
 
-The parser benchmark of pgtk-sql (issue #69). It times five parsers on the **whole** PostgreSQL
+The parser benchmark of pgtk-sql (issue #69). It times four parsers on the **whole** PostgreSQL
 regression corpus, one statement per call:
 
 | Engine | What it times | Corpus |
 |---|---|---|
-| pgtk-sql | `Statement::parse`: lex, parse, the nested AST | full |
-| pgtk-sql (flat AST) | `Statement::parse_flat` | full |
+| pgtk-sql | `Statement::parse`: lex, parse, the arena AST | full |
 | PostgreSQL | `raw_parser()` of the pinned release, through `pgtk-oracle` | full |
 | pg_query.rs | `pg_query::parse`, and `pg_query::split_with_parser` for the raw parse alone | full |
 | sqlparser-rs | `Parser::parse_sql` with `PostgreSqlDialect` | partial: the statements that it accepts |
@@ -39,8 +38,8 @@ bindgen.
 
 1. **Probe.** Each engine parses each statement of the frozen corpus (`FrozenStatements::pinned()`,
    the statement list of pgtk-sql's differential suite) and each stress fixture once.
-2. **Parity check.** The **full corpus** is the statements that PostgreSQL accepts. pgtk-sql, the
-   flat AST and pg_query must accept exactly that set, or the bench stops with a list. The two
+2. **Parity check.** The **full corpus** is the statements that PostgreSQL accepts. pgtk-sql and
+   pg_query must accept exactly that set, or the bench stops with a list. The two
    exceptions are pinned in `known-differences.tsv` with their reasons, and the report lists them:
    statements that pg_query accepts and PostgreSQL rejects, so they are outside every timed set.
    A pinned line that no longer occurs stops the bench too.

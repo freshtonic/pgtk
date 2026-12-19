@@ -107,10 +107,8 @@ recursa::ast_node! {
     /// assert!(Statement::parse(&mut input).is_err());
     /// ```
     ///
-    /// The other entry points are `parse_without_spans`, which keeps no
-    /// source spans and is faster, and `parse_flat`, which gives the Flat AST.
-    /// The Flat AST is experimental and unstable: it is not currently faster than
-    /// the normal AST, and its API may change or be removed.
+    /// The other entry point is `parse_without_spans`, which keeps no
+    /// source spans and is faster.
     ///
     /// Variant ordering matters for disambiguation. More specific (longer leading
     /// keyword sequences) must come before less specific:
@@ -123,7 +121,6 @@ recursa::ast_node! {
     /// - `Query` is the single shared-prefix type for `WITH`, `SELECT`, `VALUES`,
     ///   `TABLE`, parenthesized queries, and their set-operation continuations.
     #[derive(Debug)]
-    #[flat(pool)]
     pub enum Statement {
         // --- Multi-keyword statements (longest first_pattern first) ---
         Explain(boxed!(ExplainStmt)),

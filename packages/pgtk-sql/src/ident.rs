@@ -10,8 +10,7 @@
 //! - `scan.l` `<xui>{dquote}` and `parser.c` `base_yylex` `case UIDENT`: the
 //!   same unquoting, then `str_udeescape`, then `truncate_identifier`.
 //!
-//! The functions work on token text alone, because that is all the flat AST
-//! holds. They assume a UTF-8 server encoding: `downcase_identifier`
+//! The functions work on token text alone. They assume a UTF-8 server encoding: `downcase_identifier`
 //! (`scansup.c`) downcases a byte with the high bit set only in a single-byte
 //! encoding, so here every non-ASCII character stays as written.
 //!

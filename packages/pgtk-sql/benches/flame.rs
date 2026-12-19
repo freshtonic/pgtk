@@ -54,13 +54,8 @@
 //!   over the quick suite's three-way membership. `--engine postgres` runs
 //!   PostgreSQL's raw parser over either suite for generated-parser profiles.
 //!
-//! Flat AST additions:
+//! Short-statement workload:
 //!
-//! - `--engine pgtk-sql-flat` times `Statement::parse_flat_without_spans` over
-//!   the same workloads through the same lex seam, so the pair
-//!   `--engine pgtk-sql` / `--engine pgtk-sql-flat` isolates the representation
-//!   exactly as `benches/parse.rs` does for its `pgtk-sql` / `pgtk-sql-flat`
-//!   entries. `--count-allocs` accepts either engine.
 //! - `short_statements` is a corpus-shaped workload of many short statements
 //!   read from a directory of `.sql` files named by `FLAME_SHORT_SQL_DIR`
 //!   (default `fixtures/short`). It exists so the short-statement fixed cost
@@ -633,27 +628,6 @@ fn parse_document_with_pg_sql(_sql: &str) -> bool {
     unreachable!("the document workloads are rejected without the spans feature")
 }
 
-/// Strict statement-level parse with pgtk-sql's **Flat AST**. The same lex
-/// pass, the same `Input`, and the same LR automaton as `parse_with_pg_sql`;
-/// only the reduce actions differ, building the tiered flat store instead of
-/// the nested arena tree. Byte-for-byte the seam that
-/// `parse_with_pg_sql_flat` in `benches/parse.rs` times, including dropping
-/// the whole store inside the call.
-fn parse_with_pg_sql_flat(sql: &str) -> bool {
-    let lexed = lex_statement_source(sql);
-    if lexed.errors().next().is_some() {
-        return false;
-    }
-    let mut input = lexed.input();
-    match Statement::parse_flat_without_spans(&mut input) {
-        Ok(flat) => {
-            std::hint::black_box(&flat);
-            input.is_eof()
-        }
-        Err(_) => false,
-    }
-}
-
 /// Strict statement-level parse with sqlparser 0.52, exactly as
 /// `parse_with_sqlparser` in `benches/parse.rs` does it: the parity-gate
 /// reference engine over the same statement text.
@@ -744,26 +718,14 @@ fn run_alloc_count(inputs: &[String], expected: ExpectedOutcome, engine: Engine)
             let mut input = lexed.input();
             let after_input = alloc_snapshot();
             input_setup.add(before_input, after_input);
-            // Both representations are constructed and dropped inside the
-            // counted window, so the two counts differ only by the reduce
-            // actions and the store they fill.
+            // The AST is constructed and dropped inside the counted window.
             let before_parse = alloc_snapshot();
-            let accepted = if engine == Engine::PgSqlFlat {
-                match Statement::parse_flat_without_spans(&mut input) {
-                    Ok(flat) => {
-                        std::hint::black_box(&flat);
-                        input.is_eof()
-                    }
-                    Err(_) => false,
+            let accepted = match Statement::parse_without_spans(&mut input) {
+                Ok(parsed) => {
+                    std::hint::black_box(&parsed);
+                    input.is_eof()
                 }
-            } else {
-                match Statement::parse_without_spans(&mut input) {
-                    Ok(parsed) => {
-                        std::hint::black_box(&parsed);
-                        input.is_eof()
-                    }
-                    Err(_) => false,
-                }
+                Err(_) => false,
             };
             let after_parse = alloc_snapshot();
             parse.add(before_parse, after_parse);
@@ -840,7 +802,6 @@ fn run_loop(inputs: &[String], duration: Duration, parse: fn(&str) -> bool) -> L
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Engine {
     PgSql,
-    PgSqlFlat,
     Sqlparser,
     Postgres,
 }
@@ -851,18 +812,17 @@ impl Engine {
         match (self, seam) {
             (Engine::PgSql, Seam::Statement) => Some(parse_with_pg_sql),
             (Engine::PgSql, Seam::Document) => Some(parse_document_with_pg_sql),
-            (Engine::PgSqlFlat, Seam::Statement) => Some(parse_with_pg_sql_flat),
             (Engine::Sqlparser, Seam::Statement) => Some(parse_with_sqlparser),
             // PostgreSQL's raw parser takes a multi-statement string itself.
             (Engine::Postgres, _) => Some(parse_with_postgres_engine),
-            (Engine::PgSqlFlat | Engine::Sqlparser, Seam::Document) => None,
+            (Engine::Sqlparser, Seam::Document) => None,
         }
     }
 
-    /// Whether the engine is one of pgtk-sql's two AST representations, the
-    /// only engines `--count-allocs` can attribute.
+    /// Whether the engine is pgtk-sql, the only engine `--count-allocs` can
+    /// attribute.
     fn is_pg_sql(self) -> bool {
-        matches!(self, Engine::PgSql | Engine::PgSqlFlat)
+        matches!(self, Engine::PgSql)
     }
 }
 
@@ -910,7 +870,6 @@ fn parse_args(args: &[String]) -> Result<Option<Args>, String> {
                 let v = args.get(i).ok_or("--engine needs a value")?;
                 engine = match v.as_str() {
                     "pgtk-sql" => Engine::PgSql,
-                    "pgtk-sql-flat" => Engine::PgSqlFlat,
                     "sqlparser" => Engine::Sqlparser,
                     "postgres" => {
                         if cfg!(feature = "postgres-oracle") {
@@ -938,7 +897,7 @@ fn parse_args(args: &[String]) -> Result<Option<Args>, String> {
     }
     let workload = workload.ok_or("missing workload name")?;
     if count_allocs && !engine.is_pg_sql() {
-        return Err("--count-allocs counts the pgtk-sql and pgtk-sql-flat seams only".into());
+        return Err("--count-allocs counts the pgtk-sql seam only".into());
     }
     if sweep && count_allocs {
         return Err("--sweep and --count-allocs do not combine".into());

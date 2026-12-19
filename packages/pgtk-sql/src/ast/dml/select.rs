@@ -2375,7 +2375,6 @@ recursa::ast_node! {
     /// line of its own, at the level of `SELECT`. The target list decides on its
     /// own whether it breaks after `SELECT` (see [`SelectTargetList`]).
     #[derive(Debug)]
-    #[flat(pool)]
     #[pretty(group = none)]
     #[tok(SELECT, this)]
     pub struct SelectStmt {

@@ -10,7 +10,6 @@
 recursa::grammar! {
     module = crate,
     arena_ast,
-    flat,
     // One name for each target version, in release order, mapped to the
     // cumulative `since-*` helper that already removes the element (ADR 0009,
     // ADR 0010). `pg14` is the baseline, which every build admits, so it takes
@@ -37,7 +36,6 @@ recursa::grammar! {
 recursa::grammar! {
     module = crate,
     arena_ast,
-    flat,
     // One name for each target version, in release order, mapped to the
     // cumulative `since-*` helper that already removes the element (ADR 0009,
     // ADR 0010). `pg14` is the baseline, which every build admits, so it takes
