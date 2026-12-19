@@ -41,6 +41,10 @@
 //!     select_list_10000 --duration 5
 //! ```
 //!
+//! `--passes N` runs exactly N passes with no time limit instead, for an instruction counter:
+//! `scripts/parse-instructions` runs it under callgrind and counts only the passes, which gives
+//! a number that does not move with machine load (wall time on shared runners can move 40%).
+//!
 //! Track P additions:
 //!
 //! - `--count-allocs` runs one complete pass over the accepted workload with a
@@ -796,6 +800,34 @@ fn run_loop(inputs: &[String], duration: Duration, parse: fn(&str) -> bool) -> L
     stats
 }
 
+/// Runs exactly `passes` complete passes over the workload and no clock.
+///
+/// `--passes` uses this instead of [`run_loop`] so a fixed amount of work runs, which an
+/// instruction counter measures exactly. `scripts/parse-instructions` counts only the
+/// instructions inside this function (callgrind's `--toggle-collect`), so workload loading and
+/// the one-time decode of the LR tables stay out of the number. It must stay a real function for
+/// that to work, hence `inline(never)`.
+#[inline(never)]
+fn counted_passes(inputs: &[String], passes: u64, parse: fn(&str) -> bool) -> LoopStats {
+    let start = Instant::now();
+    let mut stats = LoopStats {
+        passes,
+        statements: 0,
+        accepted: 0,
+        bytes: 0,
+        elapsed: Duration::ZERO,
+    };
+    for _ in 0..passes {
+        for sql in inputs {
+            stats.accepted += u64::from(std::hint::black_box(parse(sql)));
+            stats.statements += 1;
+            stats.bytes += sql.len() as u64;
+        }
+    }
+    stats.elapsed = start.elapsed();
+    stats
+}
+
 // --- CLI ---
 
 /// Which parser the timing loop runs.
@@ -845,6 +877,8 @@ struct Args {
     engine: Engine,
     count_allocs: bool,
     sweep: bool,
+    /// `--passes N`: run N whole passes instead of looping for `--duration`.
+    passes: Option<u64>,
 }
 
 /// Hand-rolled argv parsing, mirroring the old `flame_target`. `cargo bench`
@@ -855,6 +889,7 @@ fn parse_args(args: &[String]) -> Result<Option<Args>, String> {
     let mut engine = Engine::PgSql;
     let mut count_allocs = false;
     let mut sweep = false;
+    let mut passes = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -883,6 +918,15 @@ fn parse_args(args: &[String]) -> Result<Option<Args>, String> {
                     other => return Err(format!("bad --engine: {other}")),
                 };
             }
+            "--passes" => {
+                i += 1;
+                let v = args.get(i).ok_or("--passes needs a value")?;
+                let n: u64 = v.parse().map_err(|_| format!("bad --passes: {v}"))?;
+                if n == 0 {
+                    return Err("--passes needs at least one pass".into());
+                }
+                passes = Some(n);
+            }
             "--count-allocs" => count_allocs = true,
             "--sweep" => sweep = true,
             s if s.starts_with("--") => return Err(format!("unknown flag: {s}")),
@@ -902,12 +946,16 @@ fn parse_args(args: &[String]) -> Result<Option<Args>, String> {
     if sweep && count_allocs {
         return Err("--sweep and --count-allocs do not combine".into());
     }
+    if passes.is_some() && (sweep || count_allocs) {
+        return Err("--passes combines with neither --sweep nor --count-allocs".into());
+    }
     Ok(Some(Args {
         workload,
         duration_secs,
         engine,
         count_allocs,
         sweep,
+        passes,
     }))
 }
 
@@ -1062,7 +1110,9 @@ fn main() -> ExitCode {
         }
         Err(msg) => {
             eprintln!("flame: {msg}");
-            eprintln!("usage: flame <workload> [--duration <seconds>] [--sweep] | flame --list");
+            eprintln!(
+                "usage: flame <workload> [--duration <seconds> | --passes <n>] [--sweep] | flame --list"
+            );
             print_workloads();
             return ExitCode::from(2);
         }
@@ -1115,13 +1165,20 @@ fn main() -> ExitCode {
     }
 
     println!("engine: {:?}", args.engine);
-    println!("duration: {} s", args.duration_secs);
-
-    let stats = run_loop(
-        &loaded.inputs,
-        Duration::from_secs(args.duration_secs),
-        parse,
-    );
+    let stats = match args.passes {
+        Some(passes) => {
+            println!("passes: {passes} (no time limit)");
+            counted_passes(&loaded.inputs, passes, parse)
+        }
+        None => {
+            println!("duration: {} s", args.duration_secs);
+            run_loop(
+                &loaded.inputs,
+                Duration::from_secs(args.duration_secs),
+                parse,
+            )
+        }
+    };
     if stats.statements == 0 {
         eprintln!("flame: 0 statements parsed (empty workload?)");
         return ExitCode::from(1);

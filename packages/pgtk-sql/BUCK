@@ -133,15 +133,24 @@ rust_test(
     for test in STANDALONE_TESTS
 ]
 
-# The formatter golden tests. The test reads tests/fmt at run time through CARGO_MANIFEST_DIR. The
-# prelude resolves "." to its copy of the sources, so the fixtures are sources too.
+# The formatter golden fixtures, which the test reads at run time.
+filegroup(
+    name = "pgtk-sql-fmt-fixtures",
+    srcs = glob(["tests/fmt/**"]),
+)
+
+# The formatter golden tests. The test reads its fixtures at run time from
+# PGTK_SQL_FMT_FIXTURES. A path through CARGO_MANIFEST_DIR named the compile action's copy of the
+# sources, which Buck2 does not materialize when that action is a cache hit, so the test found no
+# fixture directory. A run_env location is an input of the test run itself.
 rust_test(
     name = "pgtk-sql-test-fmt",
-    srcs = ["tests/fmt.rs"] + glob(["tests/fmt/**"]),
+    srcs = ["tests/fmt.rs"],
     crate = "fmt",
     crate_root = "tests/fmt.rs",
     edition = "2024",
     env = {"CARGO_MANIFEST_DIR": "."},
+    run_env = {"PGTK_SQL_FMT_FIXTURES": "$(location :pgtk-sql-fmt-fixtures)/tests/fmt"},
     features = PGTK_SQL_FEATURES,
     deps = [
         ":pgtk-sql",
