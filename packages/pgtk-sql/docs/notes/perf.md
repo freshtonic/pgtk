@@ -1993,3 +1993,12 @@ container: 33,816 statements, 1,065,552,752 instructions per pass, 31,510 per
 statement. This is the reference for the parser speed-up work (lexer,
 allocation, value-stack traffic) that follows.
 
+
+## Result: 2026-12-19 — phases 1 to 3 (recursa 0.2.1)
+
+`scripts/parse-instructions corpus 1`, default features (pg19), cloud
+container: 33,816 statements, 785,016,399 instructions per pass, 23,214 per
+statement. That is 26.3% fewer than the baseline above. It combines recursa
+0.2.1 (reused parse stacks, operator-run scans only where the first byte can
+start one, an expected set computed only when an error is read) and the boxed
+AST variants of pgtk PR 185 (`Expr` 160 → 56 bytes, `TableRef` 408 → 160).
