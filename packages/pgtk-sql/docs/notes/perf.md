@@ -132,6 +132,22 @@ heap trimming and `mmap` for the process, because the allocator's page
 faults otherwise bend the exponent by a different amount on each run; it
 prints the allocator setting it ran with.
 
+### Instruction counts (any Linux machine)
+
+Wall time on shared runners and cloud containers moves by up to 40% from run to
+run, which hides a parser change of a few percent. `scripts/parse-instructions`
+runs the harness for a fixed number of passes (`--passes N`) under callgrind and
+counts only the instructions inside those passes, so the number is exact and
+repeats:
+
+```bash
+scripts/parse-instructions                  # corpus, one pass
+scripts/parse-instructions select_list_10000 3
+```
+
+It prints `instructions=... per_pass=... per_statement=...`. Compare two
+commits by running it on each. It needs valgrind and jq.
+
 ### One-command profile (macOS)
 
 `scripts/flame-profile` runs the harness, samples it with `/usr/bin/sample`,
@@ -1969,3 +1985,11 @@ framing also makes island size 1.6x slower with the same exponent, which is
 the constant-factor case: four islands re-lex the remainder four times. The
 fixtures were chosen from the three axes in the issue before the pre-fix code
 was read.
+
+## Baseline: 2026-12-19 — instruction counts (recursa 0.2.0)
+
+`scripts/parse-instructions corpus 1`, default features (pg19), cloud
+container: 33,816 statements, 1,065,552,752 instructions per pass, 31,510 per
+statement. This is the reference for the parser speed-up work (lexer,
+allocation, value-stack traffic) that follows.
+

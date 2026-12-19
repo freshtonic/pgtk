@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Count the instructions pgtk-sql spends parsing one flame workload.
+#
+# Wall time on shared runners and cloud containers moves by up to 40% from run to run, so a
+# parser change of a few percent cannot be judged from timings there. Instruction counts are
+# exact and repeatable: this script runs the flame harness for a fixed number of passes under
+# callgrind and counts only the instructions inside those passes (`counted_passes`), not the
+# workload loading or the one-time decode of the LR tables.
+#
+# Usage:
+#   scripts/parse-instructions [workload] [passes] [extra cargo flags...]
+#
+#   workload  a flame workload (default: corpus; see `flame --list`)
+#   passes    complete passes over the workload (default: 1)
+#
+# Prints `instructions=<total> per_pass=<n> per_statement=<n>`. Extra flags go to cargo, for
+# example `--features postgres-oracle` to keep the corpus to what PostgreSQL accepts as well.
+#
+# Requires: valgrind. The `corpus` workloads also need the frozen PostgreSQL corpus commit in
+# vendor/postgres (see tests/support/baseline.rs).
+
+set -euo pipefail
+
+workload="${1:-corpus}"
+passes="${2:-1}"
+shift $(( $# > 2 ? 2 : $# ))
+
+command -v valgrind >/dev/null || {
+  echo "parse-instructions: valgrind is not installed" >&2
+  exit 2
+}
+
+cd "$(dirname "$0")/.."
+
+executable=$(
+  cargo bench -p pgtk-sql --bench flame --no-run --message-format=json "$@" 2>/dev/null |
+    jq -r 'select(.reason == "compiler-artifact" and .target.name == "flame") | .executable' |
+    tail -n 1
+)
+if [[ -z "$executable" || ! -x "$executable" ]]; then
+  echo "parse-instructions: could not build the flame harness" >&2
+  cargo bench -p pgtk-sql --bench flame --no-run "$@" >&2
+  exit 1
+fi
+
+out=$(mktemp)
+log=$(mktemp)
+trap 'rm -f "$out" "$log"' EXIT
+
+valgrind --tool=callgrind --callgrind-out-file="$out" \
+  --toggle-collect='*counted_passes*' \
+  "$executable" "$workload" --passes "$passes" >"$log" 2>&1 || {
+  cat "$log" >&2
+  exit 1
+}
+
+statements=$(sed -n 's/.*statements=\([0-9]*\).*/\1/p' "$log" | tail -n 1)
+instructions=$(sed -n 's/^summary: \([0-9]*\).*/\1/p' "$out")
+if [[ -z "$instructions" || -z "$statements" || "$statements" -eq 0 ]]; then
+  cat "$log" >&2
+  echo "parse-instructions: no instruction count recorded" >&2
+  exit 1
+fi
+
+echo "workload=$workload passes=$passes statements=$statements"
+echo "instructions=$instructions per_pass=$((instructions / passes)) per_statement=$((instructions / statements))"
