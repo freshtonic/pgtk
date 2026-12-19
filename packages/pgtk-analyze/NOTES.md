@@ -32,10 +32,9 @@ When the Grammar Version is newer than the Target Version, Analysis rejects
 each construct the Target Version cannot lex or parse, from pgtk-sql's Minimum
 Version (ADR 0005). Two gaps remain, both waiting on pgtk-sql:
 
-- pgtk-sql answers the Minimum Version on its arena parse only. `analyze_sql`
-  parses the statement a second time for the check; `analyze`, which takes a
-  flat parse from the caller, does not check. When pgtk-sql answers it on the
-  flat form, check in `analyze`, drop the second parse, and drop the
-  subquery-alias check in `subquery_ref`, which the Minimum Version covers.
+- `analyze_sql` checks the Minimum Version on the parse that Analysis reads;
+  `analyze`, which takes the parse from the caller, does not check. To check
+  there too, lex `source` for the lexical part, then drop the subquery-alias
+  check in `subquery_ref`, which the Minimum Version covers.
 - pgtk-sql reports six widenings too low (ADR 0005 lists them). Analysis can
   accept them for a Target Version that rejects them.

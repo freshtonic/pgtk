@@ -1,6 +1,6 @@
 // The oracle comparison needs PostgreSQL itself; the lexing and formatting
-// helpers do not. Gating only the oracle half lets an oracle-free suite — the
-// nested/flat parity suite — mount this module for `lex_statement_source`
+// helpers do not. Gating only the oracle half lets an oracle-free suite mount
+// this module for `lex_statement_source`
 // without pulling in the `pgtk-oracle` FFI bridge.
 #[cfg(feature = "postgres-oracle")]
 use crate::support::Stmt;

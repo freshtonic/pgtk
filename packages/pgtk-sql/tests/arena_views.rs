@@ -18,12 +18,16 @@ fn an_arena_parse_reaches_child_spans_through_generic_child_access() {
     let Statement::Query(query) = root.get() else {
         panic!("a query statement");
     };
-    let query = root.child(&**query).expect("the query is a child of the statement");
+    let query = root
+        .child(&**query)
+        .expect("the query is a child of the statement");
     assert_eq!(query.node_id(), query.node_id());
     assert_ne!(query.node_id(), root.node_id());
 
     let order_by = query.get().order_by.as_deref().expect("an ORDER BY clause");
-    let order_by = query.child(order_by).expect("ORDER BY is a child of the query");
+    let order_by = query
+        .child(order_by)
+        .expect("ORDER BY is a child of the query");
     let span = order_by.span().expect("a spanned ORDER BY");
     assert_eq!(&source[span.range()], "ORDER BY 1");
 
@@ -40,7 +44,12 @@ fn an_arena_parse_reaches_child_spans_through_generic_child_access() {
     assert_eq!(index.span(clause), Some(span));
     assert_eq!(index.view(clause), Some(order_by));
     // A struct and its first field share an address but not a type.
-    assert_eq!(index.span(&query.get().clause).map(|span| &source[span.range()]), Some("SELECT 1"));
+    assert_eq!(
+        index
+            .span(&query.get().clause)
+            .map(|span| &source[span.range()]),
+        Some("SELECT 1")
+    );
 
     // A value that is not a child is not found.
     assert!(root.child(order_by.get()).is_none());

@@ -10,38 +10,32 @@
 
 use recursa::{Pretty as _, Refusal, RejectionNote};
 
-use crate::ast::ddl::aggregate::{
-    AggregateArg, AggregateArgMode, CreateAggregateArgLists, };
-use crate::ast::ddl::function::{
-    ArgMode, CreateFunctionStmt, FuncReturnType, FunctionArg,
-};
-use crate::ast::ddl::rule::{RuleQuery};
+use crate::ast::ddl::aggregate::{AggregateArg, AggregateArgMode, CreateAggregateArgLists};
+use crate::ast::ddl::function::{ArgMode, CreateFunctionStmt, FuncReturnType, FunctionArg};
+use crate::ast::ddl::rule::RuleQuery;
 use crate::ast::dml::select::{
-    FetchFirstBody, FetchMode, ForLockingClause, ForUpdateWait, LimitLockingClause, LimitOffsetClause, LimitingClause,
+    FetchFirstBody, FetchMode, ForLockingClause, ForUpdateWait, LimitLockingClause,
+    LimitOffsetClause, LimitingClause,
 };
-use crate::ast::dml::values::{
-    QueryBody, SelectClause, Subquery,
-};
+use crate::ast::dml::values::{QueryBody, SelectClause, Subquery};
 use crate::ast::shared::expr::{
-    Expr, FuncArg, FunctionCallBody, FunctionCallSuffix,
-    FunctionTypedLiteralTail, Row, Sconst, UnicodeStringLitWithEscape,
+    Expr, FuncArg, FunctionCallBody, FunctionCallSuffix, FunctionTypedLiteralTail, Row, Sconst,
+    UnicodeStringLitWithEscape,
 };
 use crate::ast::shared::with_clause::{WithBody, WithStatement};
 use crate::ident::{
     FoldError, escape_string_error, unicode_identifier_error, unicode_string_error,
 };
 use crate::tokens::literal::{
-    AliasName, CreateDbOptWord, Ident, IdentOnly, RelationAliasName, SelectBareAliasName, UtilityOptionName,
-    WindowRefNameIdent,
+    AliasName, CreateDbOptWord, Ident, IdentOnly, RelationAliasName, SelectBareAliasName,
+    UtilityOptionName, WindowRefNameIdent,
 };
 use crate::tokens::{
     BareColLabel, ColId, ColLabel, NonReservedWord, RoleSpecWord, UnicodeIdent,
     table_function_name, type_function_name, type_name_ident,
 };
 #[cfg(feature = "since-pg16")]
-use crate::tokens::{
-    RoleGrantOptionWord, RoleRevokeOptionWord,
-};
+use crate::tokens::{RoleGrantOptionWord, RoleRevokeOptionWord};
 
 /// `wrong number of parameters on left side of OVERLAPS expression`.
 pub static OVERLAPS_LEFT: RejectionNote = RejectionNote::new(

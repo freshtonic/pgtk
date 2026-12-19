@@ -16,6 +16,6 @@ pgtk-sql now selects one grammar for each build with mutually exclusive features
 
 - Analysis is sound but not complete when the Grammar Version is newer: a newer grammar can reject SQL that the Target Version accepts (lexing of `123abc` before 15, keyword category of `json` from 17).
 - Analysis is sound only as far as pgtk-sql's Minimum Version is. pgtk-sql reports six widenings too low (its `docs/minimum-version.md`, class 4): `REVOKE <name> OPTION FOR` and `GRANT … WITH <name> OPTION` (16), `ALTER OPERATOR … SET (name)` and `COPY … FORCE NOT NULL *` (17), `ANALYZE`/`VACUUM ONLY` and the foreign key `PERIOD` element (18). They are exceptions to the guarantee until pgtk-sql closes them; pgtk-analyze keeps no list of its own.
-- Minimum Version is answered on pgtk-sql's arena parse, and Analysis reads the flat form. Until pgtk-sql answers it on the flat form, `analyze_sql` parses the arena form a second time for the check, and `analyze` does not check.
+- Minimum Version is answered on the same arena parse that Analysis reads (ADR 0006). `analyze_sql` checks it; `analyze` does not.
 - Targets 18 and 19 apply the 17 rules until an audit of the analysis changes after 17 and an Oracle of each version exist. Their fidelity is not verified.
 - With Cargo feature unification, a crate between a consumer and pgtk-analyze uses `default-features = false` and forwards the version features.

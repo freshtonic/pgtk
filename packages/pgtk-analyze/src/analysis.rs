@@ -1,7 +1,9 @@
-//! What Analysis produces: Annotation Tables keyed by Node Handle, and the
+//! What Analysis produces: Annotation Tables keyed by [`NodeHandle`], and the
 //! Result Descriptor.
 
 use std::collections::HashMap;
+
+use recursa::explorer::ExplorerNode;
 use std::hash::Hash;
 
 use pgtk_catalog::{Function, Handle, Operator, Relation};
@@ -11,8 +13,32 @@ use crate::session::SessionEffect;
 use crate::types::{TypeRef, Typmod};
 use crate::value::Coercion;
 
+/// The identity of one node of a parsed Statement: its address in the parse's
+/// arena and its type.
+///
+/// Analysis keys its Annotation Tables by it. Take the key of a node with
+/// `NodeHandle::from(&node)` while the parse is alive; a key means nothing once
+/// the parse is dropped, and two parses can reuse an address. A boxed node
+/// has the key of the node it holds, and a struct and its first field, which
+/// share an address, have different keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NodeHandle(usize, &'static str);
+
+impl NodeHandle {
+    /// The node's address and type name, as its `ExplorerNode` reports them.
+    pub(crate) fn parts(self) -> (usize, &'static str) {
+        (self.0, self.1)
+    }
+}
+
+impl<T: ExplorerNode + ?Sized> From<&T> for NodeHandle {
+    fn from(node: &T) -> Self {
+        Self(node.__recursa_address(), node.__recursa_type_name())
+    }
+}
+
 /// The collection of all Annotations of one kind for one Statement, keyed
-/// by Node Handle.
+/// by node.
 #[derive(Clone, Debug)]
 pub struct AnnotationTable<K, V> {
     entries: HashMap<K, V>,
@@ -28,13 +54,13 @@ impl<K: Hash + Eq + Copy, V> Default for AnnotationTable<K, V> {
 
 impl<K: Hash + Eq + Copy, V> AnnotationTable<K, V> {
     /// The Annotation for a node, if it has one of this kind.
-    pub fn get(&self, key: K) -> Option<&V> {
-        self.entries.get(&key)
+    pub fn get(&self, key: impl Into<K>) -> Option<&V> {
+        self.entries.get(&key.into())
     }
 
     /// Record an Annotation.
-    pub fn insert(&mut self, key: K, value: V) {
-        self.entries.insert(key, value);
+    pub fn insert(&mut self, key: impl Into<K>, value: V) {
+        self.entries.insert(key.into(), value);
     }
 
     /// Every Annotation of this kind.
@@ -198,8 +224,7 @@ pub struct ResultDescriptor {
     pub params: Vec<TypeRef>,
 }
 
-/// Everything Analysis learned about one Statement, keyed by the flat AST's
-/// handles. `E` keys expressions, `S` select statements, `I` target items,
+/// Everything Analysis learned about one Statement, keyed by node. `E` keys expressions, `S` select statements, `I` target items,
 /// `F` function calls in `FROM`.
 #[derive(Clone, Debug)]
 pub struct Analysis<E, S, I, F>

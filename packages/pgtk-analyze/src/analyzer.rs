@@ -1,55 +1,54 @@
-//! The Analyzer: the walk over `pgtk-sql`'s flat AST that ties the resolution
+//! The Analyzer: the walk over `pgtk-sql`'s arena AST that ties the resolution
 //! algorithms together and records what they decide as Annotations.
 
 use pgtk_catalog::{Builtin, Catalog};
-use pgtk_sql::FlatAst;
-use pgtk_sql::ast::FlatStatement;
-use pgtk_sql::ast::ddl::table::FlatCreateTableBody;
+use pgtk_sql::ast::Statement;
+use pgtk_sql::ast::ddl::table::CreateTableBody;
 use pgtk_sql::ast::dml::select::{
-    FlatAlias, FlatColNameTableTail, FlatFromClause, FlatNamedTableRefTail, FlatPlainTableAlias,
-    FlatSelectHead, FlatSelectItem, FlatSelectStmt, FlatSelectTargets, FlatSimpleTableRef,
-    FlatTableFunctionName, FlatWhereCondition,
+    Alias, ColNameTableTail, FromClause, NamedTableRefTail, PlainTableAlias, SelectHead,
+    SelectItem, SelectStmt, SelectTargets, SimpleTableRef, TableFunctionName, WhereCondition,
 };
 use pgtk_sql::ast::dml::select::{
-    FlatFetchFirstValue, FlatGroupByItem, FlatLimitOffsetClause, FlatLimitingClause,
-    FlatOffsetClause, FlatOrderByClause,
+    FetchFirstValue, GroupByItem, LimitOffsetClause, LimitingClause, OffsetClause, OrderByClause,
 };
 #[cfg(feature = "since-pg17")]
 use pgtk_sql::ast::dml::select::{
-    FlatJsonTableColumn, FlatJsonTableColumnKind, FlatJsonTableColumnList, FlatJsonTableFormat,
-    FlatJsonTableInner, FlatJsonTableRef, FlatJsonTableTypedTail,
+    JsonTableColumn, JsonTableColumnKind, JsonTableColumnList, JsonTableFormat, JsonTableInner,
+    JsonTableRef, JsonTableTypedTail,
 };
-use pgtk_sql::ast::dml::values::{FlatSelectClause, FlatSetQuantifier};
-use pgtk_sql::ast::session::set_reset::{FlatShowStmt, FlatShowTarget};
+use pgtk_sql::ast::dml::values::{SelectClause, SetQuantifier};
+use pgtk_sql::ast::session::set_reset::{ShowStmt, ShowTarget};
 
 mod collate;
+mod node_map;
 mod utility_check;
+use crate::analysis::NodeHandle;
 use crate::analysis::{CollContext, Strength};
 use collate::SublinkInfo;
+use node_map::{NodeMap, NodeSet};
 use pgtk_catalog::Collation;
-use pgtk_sql::ast::shared::expr::FlatDecoratedOperator;
-use pgtk_sql::ast::shared::expr::FlatIsNormalizedTail;
+use pgtk_sql::ast::shared::expr::DecoratedOperator;
+use pgtk_sql::ast::shared::expr::IsNormalizedTail;
 use pgtk_sql::ast::shared::expr::{
-    FlatArrayElements, FlatArrayExpr, FlatCaseBody, FlatExtractField, FlatInContent,
-    FlatSubstringTail, FlatTrimDir, FlatTrimTail, FlatTrimValuesRest,
+    ArrayElements, ArrayExpr, CaseBody, ExtractField, InContent, SubstringTail, TrimDir, TrimTail,
+    TrimValuesRest,
 };
 use pgtk_sql::ast::shared::expr::{
-    FlatBitType, FlatBoolTestKind, FlatCastTypeHead, FlatCharacterType, FlatCharacterTypeName,
-    FlatDateTimeCastTypeName, FlatExpr, FlatFixedTypeCastFuncName, FlatFloatPrecision, FlatFuncArg,
-    FlatFunctionCallBody, FlatFunctionCallTail, FlatGenericTypeName, FlatIconstPrecision,
-    FlatIntervalCastTypeModifier, FlatIntervalQualifier, FlatNumericType,
-    FlatPrecisionSqlValueFuncName, FlatSconst, FlatSqlValueFunction, FlatStringLitSeq0,
-    FlatTimeZoneQualifier, FlatTypeCastFunc, FlatTypeModifierSign, FlatUescapeString,
-    FlatUescapeSuffix,
+    BitType, BoolTestKind, CastTypeHead, CharacterType, CharacterTypeName, DateTimeCastTypeName,
+    Expr, FixedTypeCastFuncName, FloatPrecision, FuncArg, FunctionCallBody, FunctionCallTail,
+    GenericTypeName, IconstPrecision, IntervalCastTypeModifier, IntervalQualifier, NumericType,
+    PrecisionSqlValueFuncName, Sconst, SqlValueFunction, StringLitSeq0, TimeZoneQualifier,
+    TypeCastFunc, TypeModifierSign, UescapeString, UescapeSuffix,
 };
 #[cfg(feature = "since-pg16")]
-use pgtk_sql::ast::shared::expr::{FlatCastType, FlatJsonEncoding};
-use pgtk_sql::ast::shared::expr::{FlatIntervalLitForm, FlatTypeArray};
-use pgtk_sql::ast::shared::names::FlatQualifiedOperatorName;
-use pgtk_sql::ast::shared::numbers::FlatUnsignedNumberLit;
-use pgtk_sql::tokens::literal::FlatAliasName;
-use pgtk_sql::tokens::{FlatColId, FlatNonReservedWord};
-use recursa::{Handle, List, List1, Span, Text};
+use pgtk_sql::ast::shared::expr::{CastType, JsonEncoding};
+use pgtk_sql::ast::shared::expr::{IntervalLitForm, TypeArray};
+use pgtk_sql::ast::shared::names::QualifiedOperatorName;
+use pgtk_sql::ast::shared::numbers::UnsignedNumberLit;
+use pgtk_sql::tokens::literal::AliasName;
+use pgtk_sql::tokens::{ColId, NonReservedWord};
+use recursa::Span;
+use recursa::explorer::ExplorerNode;
 
 use crate::analysis::RecordField;
 use crate::analysis::{
@@ -71,106 +70,93 @@ use crate::value::{Coercion, CoercionContext, Form, Typed};
 use pgtk_catalog::RelationKind;
 use pgtk_catalog::{ArgMode, FunctionKind, PseudoType, RuleEvent, TypeCategory, TypeKind};
 use pgtk_sql::TargetVersion;
-use pgtk_sql::ast::cursor::declare::{FlatCursorHold, FlatCursorOption, FlatDeclareStmt};
-use pgtk_sql::ast::cursor::fetch::{FlatCloseStmt, FlatCloseTarget, FlatFetchStmt, FlatMoveStmt};
-use pgtk_sql::ast::ddl::index::FlatIndexTarget;
-use pgtk_sql::ast::ddl::materialized_view::FlatCreateMaterializedViewStmt;
-use pgtk_sql::ast::ddl::procedure::FlatCallStmt;
-use pgtk_sql::ast::ddl::table::FlatCtasSource;
-use pgtk_sql::ast::dml::delete::{FlatDeleteStmt, FlatDeleteTableAlias};
-use pgtk_sql::ast::dml::insert::{FlatConflictAction, FlatConflictTarget, FlatOnConflictClause};
-use pgtk_sql::ast::dml::insert::{FlatInsertRest, FlatInsertStmt, FlatOverridingKind};
+use pgtk_sql::ast::cursor::declare::{CursorHold, CursorOption, DeclareStmt};
+use pgtk_sql::ast::cursor::fetch::{CloseStmt, CloseTarget, FetchStmt, MoveStmt};
+use pgtk_sql::ast::ddl::index::IndexTarget;
+use pgtk_sql::ast::ddl::materialized_view::CreateMaterializedViewStmt;
+use pgtk_sql::ast::ddl::procedure::CallStmt;
+use pgtk_sql::ast::ddl::table::CtasSource;
+use pgtk_sql::ast::dml::delete::{DeleteStmt, DeleteTableAlias};
+use pgtk_sql::ast::dml::insert::{ConflictAction, ConflictTarget, OnConflictClause};
+use pgtk_sql::ast::dml::insert::{InsertRest, InsertStmt, OverridingKind};
 #[cfg(feature = "since-pg15")]
 use pgtk_sql::ast::dml::merge::{
-    FlatInsertAction, FlatMatchedAction, FlatMatchedKind, FlatMergeStmt, FlatMergeTableAlias,
-    FlatNotMatchedAction, FlatUpdateAction, FlatWhenClause,
+    InsertAction, MatchedAction, MatchedKind, MergeStmt, MergeTableAlias, NotMatchedAction,
+    UpdateAction, WhenClause,
 };
 use pgtk_sql::ast::dml::select::{
-    FlatCubeItem, FlatFetchFirstBody, FlatFetchFirstClause, FlatFetchMode, FlatForUpdateWait,
-    FlatGroupByModifier, FlatOnlyRelationName, FlatRollupItem, FlatSortOrder, FlatUsingClause,
-    FlatUsingOp,
+    CubeItem, FetchFirstBody, FetchFirstClause, FetchMode, ForUpdateWait, GroupByModifier,
+    OnlyRelationName, RollupItem, SortOrder, UsingClause, UsingOp,
 };
 use pgtk_sql::ast::dml::select::{
-    FlatForLockingClause, FlatForUpdateClause, FlatLimitLockingClause, FlatLockingMode,
-    FlatTableSampleClause,
+    ForLockingClause, ForUpdateClause, LimitLockingClause, LockingMode, TableSampleClause,
 };
 use pgtk_sql::ast::dml::select::{
-    FlatFuncTableAlias, FlatFuncTableAliasAfterAs, FlatFuncTableAliasColumnList,
-    FlatFuncTableAliasColumns, FlatFuncTableColumnDef, FlatRowsFromColDef, FlatRowsFromFunc,
+    FuncTableAlias, FuncTableAliasAfterAs, FuncTableAliasColumnList, FuncTableAliasColumns,
+    FuncTableColumnDef, RowsFromColDef, RowsFromFunc,
 };
 use pgtk_sql::ast::dml::select::{
-    FlatJoinCondition, FlatJoinSuffix, FlatJoinType, FlatJoinedTable, FlatLateralBody,
-    FlatParenJoinGroup, FlatParenTableRef, FlatTableRef, FlatUnqualifiedJoinKind,
+    JoinCondition, JoinSuffix, JoinType as AstJoinType, JoinedTable, LateralBody, ParenJoinGroup,
+    ParenTableRef, TableRef, UnqualifiedJoinKind,
 };
-use pgtk_sql::ast::dml::select::{FlatSelectIntoClause, FlatValuesBody};
+use pgtk_sql::ast::dml::select::{SelectIntoClause, ValuesBody};
 use pgtk_sql::ast::dml::select::{
-    FlatTableAlias, FlatXmlNamespaceItem, FlatXmlTableColumnKind, FlatXmlTableColumnOption,
-    FlatXmlTableRef,
+    TableAlias, XmlNamespaceItem, XmlTableColumnKind, XmlTableColumnOption, XmlTableRef,
 };
-use pgtk_sql::ast::dml::select::{FlatValuesRow, FlatWhereClause, FlatWhereOrCurrentClause};
-use pgtk_sql::ast::dml::update::{
-    FlatReturningClause, FlatSetAssignment, FlatUpdateStmt, FlatUpdateTableAlias,
-};
-use pgtk_sql::ast::dml::values::{FlatQueryBody, FlatSubquery, FlatTableStmt};
+use pgtk_sql::ast::dml::select::{ValuesRow, WhereClause, WhereOrCurrentClause};
+use pgtk_sql::ast::dml::update::{ReturningClause, SetAssignment, UpdateStmt, UpdateTableAlias};
+use pgtk_sql::ast::dml::values::{QueryBody, Subquery, TableStmt};
 use pgtk_sql::ast::session::set_reset::{
-    FlatGenericSetRest, FlatGenericSetValue, FlatVariableSetRest, FlatVariableSetStmt,
+    GenericSetRest, GenericSetValue, VariableSetRest, VariableSetStmt,
 };
 use pgtk_sql::ast::shared::expr::{
-    FlatBetweenModifier, FlatIndirectionEl, FlatXmlElement, FlatXmlElementTail, FlatXmlExists,
-    FlatXmlExistsDocument, FlatXmlForest, FlatXmlNamedArg, FlatXmlParse, FlatXmlPi, FlatXmlRoot,
-    FlatXmlRootVersion, FlatXmlSerialize, FlatXmlVersionValue,
+    BetweenModifier, IndirectionEl, XmlElement, XmlElementTail, XmlExists, XmlExistsDocument,
+    XmlForest, XmlNamedArg, XmlParse, XmlPi, XmlRoot, XmlRootVersion, XmlSerialize,
+    XmlVersionValue,
 };
-use pgtk_sql::ast::shared::expr::{FlatBracketSubscript, FlatBracketSubscriptValue};
-use pgtk_sql::ast::shared::expr::{FlatFuncCallName, FlatFunctionApplicationExpr};
+use pgtk_sql::ast::shared::expr::{BracketSubscript, BracketSubscriptValue};
+use pgtk_sql::ast::shared::expr::{FuncCallName, FunctionApplicationExpr};
 use pgtk_sql::ast::shared::expr::{
-    FlatFunctionCallApplication, FlatInlineWindowSpec, FlatQuantifiedComparisonOperand,
-    FlatQuantifiedComparisonTail, FlatQuantifiedLikeOperator, FlatWindowFrameBody,
-    FlatWindowFrameClause, FlatWindowFrameUnit, FlatWindowSpec, FlatWindowSpecBody,
-    FlatWithinGroupClause,
+    FunctionCallApplication, InlineWindowSpec, QuantifiedComparisonOperand,
+    QuantifiedComparisonTail, QuantifiedLikeOperator, WindowFrameBody, WindowFrameClause,
+    WindowFrameUnit, WindowSpec, WindowSpecBody, WithinGroupClause,
 };
 #[cfg(feature = "since-pg16")]
 use pgtk_sql::ast::shared::expr::{
-    FlatJsonArray, FlatJsonArrayAgg, FlatJsonArrayArgs, FlatJsonFormat, FlatJsonKeyValue,
-    FlatJsonObject, FlatJsonObjectAgg, FlatJsonObjectLegacyArg, FlatJsonReturning,
-    FlatNullOrAbsent, FlatWithOrWithout,
+    JsonArray, JsonArrayAgg, JsonArrayArgs, JsonFormat, JsonKeyValue, JsonObject, JsonObjectAgg,
+    JsonObjectLegacyArg, JsonReturning as JsonReturningClause, NullOrAbsent, WithOrWithout,
 };
 #[cfg(feature = "since-pg17")]
 use pgtk_sql::ast::shared::expr::{
-    FlatJsonBehavior, FlatJsonBehaviorClause, FlatJsonConstructor, FlatJsonExists, FlatJsonPassing,
-    FlatJsonQuery, FlatJsonQuotes, FlatJsonScalar, FlatJsonSerialize, FlatJsonValue,
-    FlatJsonWrapper, FlatKeepOrOmit,
+    JsonBehavior, JsonBehaviorClause, JsonConstructor, JsonExists, JsonPassing, JsonQuery,
+    JsonQuotes, JsonScalar, JsonSerialize, JsonValue, JsonWrapper, KeepOrOmit,
 };
-use pgtk_sql::ast::shared::names::{FlatAnyName, FlatQualifiedName};
-use pgtk_sql::ast::shared::names::{FlatOnlyRelation, FlatRelationExpr};
+use pgtk_sql::ast::shared::names::{AnyName, QualifiedName};
+use pgtk_sql::ast::shared::names::{OnlyRelation, RelationExpr};
 use pgtk_sql::ast::shared::with_clause::{
-    FlatCteDefinition, FlatWithBody, FlatWithClause, FlatWithClauseHead, FlatWithStatement,
+    CteDefinition, WithBody, WithClause, WithClauseHead, WithStatement,
 };
-use pgtk_sql::ast::shared::with_clause::{FlatCycleClause, FlatSearchDirection};
-use pgtk_sql::ast::tcl::prepared::FlatPreparableStmt;
+use pgtk_sql::ast::shared::with_clause::{CycleClause, SearchDirection};
+use pgtk_sql::ast::tcl::prepared::PreparableStmt;
 use pgtk_sql::ast::tcl::prepared::{
-    FlatDeallocateStmt, FlatDeallocateTarget, FlatExecuteStmt, FlatPrepareStmt, FlatPrepareStmtBody,
+    DeallocateStmt, DeallocateTarget, ExecuteStmt, PrepareStmt, PrepareStmtBody,
 };
-use pgtk_sql::ast::tcl::transaction::{FlatRollbackAfterWork, FlatRollbackBody, FlatRollbackStmt};
+use pgtk_sql::ast::tcl::transaction::{RollbackAfterWork, RollbackBody, RollbackStmt};
 use pgtk_sql::ast::utility::explain::{
-    FlatExplainInput, FlatExplainOptValue, FlatExplainStmt, FlatExplainableStmt,
+    ExplainInput, ExplainOptValue, ExplainStmt, ExplainableStmt,
 };
-use pgtk_sql::tokens::Flattype_function_name;
-use pgtk_sql::tokens::literal::FlatWindowRefNameIdent;
-use pgtk_sql::tokens::literal::{FlatRelationAliasName, FlatUtilityOptionName};
+use pgtk_sql::tokens::literal::WindowRefNameIdent;
+use pgtk_sql::tokens::literal::{RelationAliasName, UtilityOptionName};
+use pgtk_sql::tokens::type_function_name;
 
-/// The Analysis of one Statement, keyed by `pgtk-sql`'s flat handles.
-pub type FlatAnalysis = Analysis<
-    Handle<FlatExpr>,
-    Handle<FlatSelectStmt>,
-    Handle<FlatSelectItem>,
-    Handle<FlatFunctionCallApplication>,
->;
+/// The Analysis of one Statement, keyed by the [`NodeHandle`] of each node.
+pub type StatementAnalysis = Analysis<NodeHandle, NodeHandle, NodeHandle, NodeHandle>;
 
 /// Where a function call is written: an expression, or a `FROM` item.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum CallSite {
-    Expr(Handle<FlatExpr>),
-    From(Handle<FlatFunctionCallApplication>),
+#[derive(Clone, Copy, Debug)]
+enum CallSite<'a> {
+    Expr(&'a Expr<'a>),
+    From(&'a FunctionCallApplication<'a>),
     /// The procedure of a CALL statement.
     Statement,
 }
@@ -189,8 +175,13 @@ macro_rules! subquery_alias {
     };
 }
 
-/// The parsed statement Analysis reads.
-pub type Statement<'input> = FlatAst<'input, FlatStatement>;
+/// The arena family of a parsed `pgtk-sql` Statement.
+type StatementFamily =
+    <Statement<'static> as recursa::__private::ArenaGeneratedParse<'static>>::Family;
+
+/// The parsed statement Analysis reads: `pgtk-sql`'s arena parse of one
+/// Statement, with spans.
+pub type ParsedStatement<'input> = recursa::ArenaParsed<'input, StatementFamily>;
 
 /// What a caller builds once and asks to analyse Statements.
 ///
@@ -248,11 +239,11 @@ impl<'c> Analyzer<'c> {
     /// let settings = Settings::new(&catalog, GRAMMAR_VERSION, ["public"]).unwrap();
     /// let analyzer = Analyzer::new(&catalog, settings);
     ///
-    /// // Analysis reads the Flat AST of pgtk-sql.
+    /// // Analysis reads pgtk-sql's arena parse of the Statement.
     /// let sql = "SELECT $1 + 1";
     /// let lexed = pgtk_sql::lex(sql);
     /// let mut input = lexed.input();
-    /// let statement = pgtk_sql::ast::Statement::parse_flat(&mut input).expect("a statement");
+    /// let statement = pgtk_sql::ast::Statement::parse(&mut input).expect("a statement");
     ///
     /// // Declare `$1` as int8. The result of `int8 + int4` is int8.
     /// let int8 = catalog.builtin(Builtin::Int8);
@@ -265,10 +256,10 @@ impl<'c> Analyzer<'c> {
     pub fn analyze(
         &self,
         source: &str,
-        statement: &Statement<'_>,
+        statement: &ParsedStatement<'_>,
         declared_params: &[Option<TypeRef>],
         session: &Session,
-    ) -> Result<FlatAnalysis> {
+    ) -> Result<StatementAnalysis> {
         let mut walker = self.walker(source, statement, session);
         *walker.resolver.coercer.params.borrow_mut() = declared_params.to_vec();
         match walker.statement() {
@@ -295,16 +286,17 @@ impl<'c> Analyzer<'c> {
     fn walker<'a, 'input: 'a>(
         &'a self,
         source: &'a str,
-        statement: &'a Statement<'input>,
+        statement: &'a ParsedStatement<'input>,
         session: &'a Session,
-    ) -> Walker<'a, 'input, 'a> {
+    ) -> Walker<'a, 'a> {
         let coercer = Coercer::new(self.catalog);
         let resolver = FuncResolver {
             coercer,
             search_path: &self.settings.search_path,
         };
         Walker {
-            ast: statement,
+            ast: statement.ast(),
+            index: statement.node_index(),
             source,
             resolver,
             relations: Relations {
@@ -317,7 +309,7 @@ impl<'c> Analyzer<'c> {
             },
             settings: &self.settings,
             session,
-            analysis: FlatAnalysis::default(),
+            analysis: StatementAnalysis::default(),
             expr_kind: ExprKind::SelectTarget,
             in_agg_args: 0,
             has_aggs: false,
@@ -325,8 +317,9 @@ impl<'c> Analyzer<'c> {
             outer: Vec::new(),
             outer_kinds: Vec::new(),
             outer_vars: Vec::new(),
-            sublinks: std::collections::HashSet::new(),
-            sublink_names: std::collections::HashMap::new(),
+            sublinks: NodeSet::new(),
+            typed_exprs: NodeSet::new(),
+            sublink_names: NodeMap::new(),
             last_srf: None,
             resolve_unknowns: true,
             last_target_exprs: Vec::new(),
@@ -350,17 +343,17 @@ impl<'c> Analyzer<'c> {
             outer_agg_levels: Vec::new(),
             agg_refs: Vec::new(),
             outer_grouping_calls: Vec::new(),
-            collate_exprs: std::collections::HashMap::new(),
-            expr_collations: std::collections::HashMap::new(),
-            sublink_info: std::collections::HashMap::new(),
+            collate_exprs: NodeMap::new(),
+            expr_collations: NodeMap::new(),
+            sublink_info: NodeMap::new(),
             clause_exprs: Vec::new(),
             expr_depth: 0,
             extra_sortgroup_refs: Vec::new(),
             cte_refs: Vec::new(),
             window_locations: Vec::new(),
-            record_fields: std::collections::HashMap::new(),
-            element_typed: std::collections::HashMap::new(),
-            whole_rows: std::collections::HashMap::new(),
+            record_fields: NodeMap::new(),
+            element_typed: NodeMap::new(),
+            whole_rows: NodeMap::new(),
         }
     }
 
@@ -414,7 +407,7 @@ impl<'c> Analyzer<'c> {
         sql: &str,
         declared_params: &[Option<TypeRef>],
         session: &Session,
-    ) -> Result<FlatAnalysis> {
+    ) -> Result<StatementAnalysis> {
         self.parsed(sql, |statement| {
             self.analyze(sql, statement, declared_params, session)
         })
@@ -439,7 +432,11 @@ impl<'c> Analyzer<'c> {
     /// whenever it cannot be sure that the error it would report is the
     /// first one PostgreSQL raises. It assumes that the role may run the
     /// Statement: privileges are not in the Catalog.
-    pub fn check_utility(&self, source: &str, statement: &Statement<'_>) -> Option<Diagnostic> {
+    pub fn check_utility(
+        &self,
+        source: &str,
+        statement: &ParsedStatement<'_>,
+    ) -> Option<Diagnostic> {
         let walker = self.walker(source, statement, &crate::session::EMPTY_SESSION);
         match walker.utility_check() {
             Err(AnalyzeError::Diagnostic(d)) => Some(*d),
@@ -501,10 +498,13 @@ impl<'c> Analyzer<'c> {
     /// The first construct, in source order, that the Target Version cannot
     /// lex or parse, with the error that server reports (ADR 0005). `None`
     /// when the Target Version is the Grammar Version.
-    ///
-    /// pgtk-sql answers the Minimum Version on its arena parse only, so this
-    /// parses the statement a second time.
-    fn too_new_for_target(&self, sql: &str, lexed: &pgtk_sql::LexResult<'_>) -> Option<Diagnostic> {
+    /// `statement` is the Grammar Version's parse, when it parses.
+    fn too_new_for_target(
+        &self,
+        sql: &str,
+        lexed: &pgtk_sql::LexResult<'_>,
+        statement: Option<&ParsedStatement<'_>>,
+    ) -> Option<Diagnostic> {
         use pgtk_sql::MinimumVersion;
         use pgtk_sql::minimum_version::lexical_minimum_version_above;
         let target = self.settings.target_version();
@@ -512,9 +512,7 @@ impl<'c> Analyzer<'c> {
             return None;
         }
         let lexical = lexical_minimum_version_above(lexed.tokens(), target);
-        let syntactic = pgtk_sql::ast::Statement::parse(&mut lexed.input())
-            .ok()
-            .and_then(|parsed| parsed.minimum_version_above(target));
+        let syntactic = statement.and_then(|parsed| parsed.minimum_version_above(target));
         let found = [lexical, syntactic]
             .into_iter()
             .flatten()
@@ -550,7 +548,7 @@ impl<'c> Analyzer<'c> {
     }
 
     /// Lex and parse one statement's text, and hand the parse to `f`.
-    fn parsed<T>(&self, sql: &str, f: impl FnOnce(&Statement<'_>) -> Result<T>) -> Result<T> {
+    fn parsed<T>(&self, sql: &str, f: impl FnOnce(&ParsedStatement<'_>) -> Result<T>) -> Result<T> {
         let lexed = pgtk_sql::lex(sql);
         if lexed.errors().next().is_some() {
             return Err(rejected(sql, "statement does not lex"));
@@ -576,16 +574,15 @@ impl<'c> Analyzer<'c> {
                 builder.finish()
             }
         };
-        if let Some(d) = self.too_new_for_target(sql, &lexed) {
+        let mut input = lexed.input();
+        let statement = pgtk_sql::ast::Statement::parse(&mut input).ok();
+        let complete = input.is_eof();
+        if let Some(d) = self.too_new_for_target(sql, &lexed, statement.as_ref()) {
             return Err(d.into());
         }
-        let mut input = lexed.input();
-        let Ok(statement) = pgtk_sql::ast::Statement::parse_flat(&mut input) else {
+        let Some(statement) = statement.filter(|_| complete) else {
             return Err(rejected(sql, "statement does not parse"));
         };
-        if !input.is_eof() {
-            return Err(rejected(sql, "statement does not parse"));
-        }
         f(&statement)
     }
 }
@@ -607,13 +604,16 @@ fn rejected(sql: &str, what: &str) -> AnalyzeError {
 /// The walk over one Statement.
 /// One element of an `ARRAY[...]` constructor or of one of its sub-lists.
 #[derive(Clone, Copy)]
-enum ArrayItem {
-    Expr(Handle<FlatExpr>),
-    Nested(Handle<pgtk_sql::ast::shared::expr::FlatNestedArrayElements>),
+enum ArrayItem<'a> {
+    Expr(&'a Expr<'a>),
+    Nested(&'a pgtk_sql::ast::shared::expr::NestedArrayElements<'a>),
 }
 
-struct Walker<'a, 'input, 'c> {
-    ast: &'a Statement<'input>,
+struct Walker<'a, 'c> {
+    /// The root of the parsed Statement.
+    ast: &'a Statement<'a>,
+    /// The span of every node of the parse.
+    index: recursa::explorer::NodeIndex<'a>,
     source: &'a str,
     resolver: FuncResolver<'c>,
     relations: Relations<'c>,
@@ -621,7 +621,7 @@ struct Walker<'a, 'input, 'c> {
     settings: &'a Settings,
     /// The Session snapshot: what EXECUTE, FETCH and SHOW read.
     session: &'a Session,
-    analysis: FlatAnalysis,
+    analysis: StatementAnalysis,
     /// `p_expr_kind`: which clause is being transformed.
     expr_kind: ExprKind,
     /// Depth of aggregate argument lists being transformed, for the
@@ -640,16 +640,18 @@ struct Walker<'a, 'input, 'c> {
     outer_vars: Vec<OuterRef>,
     /// Expressions that are `SubLink`s: the expressions of the subquery
     /// inside them belong to another level.
-    sublinks: std::collections::HashSet<Handle<FlatExpr>>,
+    sublinks: NodeSet<'a, Expr<'a>>,
+    /// Every expression with a recorded type, for `child_exprs`.
+    typed_exprs: NodeSet<'a, Expr<'a>>,
     /// The name of the first target column of each scalar `SubLink`, for
     /// `FigureColname`.
-    sublink_names: std::collections::HashMap<Handle<FlatExpr>, String>,
+    sublink_names: NodeMap<'a, Expr<'a>, String>,
     /// `p_last_srf`: the location of the last set-returning call resolved.
     last_srf: Option<usize>,
     /// `p_resolve_unknowns`: unknown-typed target entries become text.
     resolve_unknowns: bool,
     /// The expressions of the target entries of the last SELECT analysed.
-    last_target_exprs: Vec<Option<Handle<FlatExpr>>>,
+    last_target_exprs: Vec<Option<&'a Expr<'a>>>,
     /// `transformOptionalSelectInto`: the next SELECT may carry INTO, which
     /// makes the statement a CREATE TABLE AS.
     allow_into: bool,
@@ -681,7 +683,7 @@ struct Walker<'a, 'input, 'c> {
     subquery_depth: usize,
     /// `p_windowdefs`: the WINDOW clause definitions of the query level,
     /// then each `OVER (...)` written in it.
-    windows: Vec<WindowDef>,
+    windows: Vec<WindowDef<'a>>,
     /// `p_hasWindowFuncs`.
     has_window_funcs: bool,
     /// `p_hasTargetSRFs`: a set-returning call in the target list or in
@@ -689,7 +691,7 @@ struct Walker<'a, 'input, 'c> {
     has_target_srfs: bool,
     /// The `GROUPING(...)` calls of this level with their arguments, for
     /// `finalize_grouping_exprs`.
-    grouping_calls: Vec<(Handle<FlatExpr>, Vec<Handle<FlatExpr>>)>,
+    grouping_calls: Vec<(&'a Expr<'a>, Vec<&'a Expr<'a>>)>,
     /// What `CheckSelectLocking` would refuse for the query level last
     /// analysed, were a locking clause pushed down into it.
     lock_refusal: Option<&'static str>,
@@ -705,21 +707,19 @@ struct Walker<'a, 'input, 'c> {
     agg_refs: Vec<AggRef>,
     /// GROUPING calls that belong to an outer level, checked against that
     /// level's grouping expressions when it finishes.
-    outer_grouping_calls: Vec<OuterGrouping>,
+    outer_grouping_calls: Vec<OuterGrouping<'a>>,
     /// Every WITH query reference of the statement so far, with the level
     /// the query is defined at.
     cte_refs: Vec<CteRef>,
     /// Each COLLATE expression's collation and the clause's location.
-    collate_exprs:
-        std::collections::HashMap<Handle<FlatExpr>, (pgtk_catalog::Handle<Collation>, usize)>,
+    collate_exprs: NodeMap<'a, Expr<'a>, (pgtk_catalog::Handle<Collation>, usize)>,
     /// `exprCollation` of each expression once assigned.
-    expr_collations:
-        std::collections::HashMap<Handle<FlatExpr>, Option<pgtk_catalog::Handle<Collation>>>,
+    expr_collations: NodeMap<'a, Expr<'a>, Option<pgtk_catalog::Handle<Collation>>>,
     /// What each sublink contributes to collation assignment.
-    sublink_info: std::collections::HashMap<Handle<FlatExpr>, SublinkInfo>,
+    sublink_info: NodeMap<'a, Expr<'a>, SublinkInfo>,
     /// The top-level expressions of the query level's clauses, for
     /// collation assignment.
-    clause_exprs: Vec<Handle<FlatExpr>>,
+    clause_exprs: Vec<&'a Expr<'a>>,
     /// Depth of expression transformation, to know a clause's top.
     expr_depth: usize,
     /// Target entries that are sort or group keys of a window or of
@@ -729,37 +729,62 @@ struct Walker<'a, 'input, 'c> {
     window_locations: Vec<usize>,
     /// The fields of expressions of type `record` whose shape is known: a
     /// row constructor, or a whole-row reference to a non-table entry.
-    record_fields: std::collections::HashMap<Handle<FlatExpr>, Vec<RecordField>>,
+    record_fields: NodeMap<'a, Expr<'a>, Vec<RecordField>>,
     /// The analysed form of each row constructor element, for comparisons.
-    element_typed: std::collections::HashMap<Handle<FlatExpr>, Typed>,
+    element_typed: NodeMap<'a, Expr<'a>, Typed>,
     /// Whole-row references by expression, for field selection on them.
-    whole_rows: std::collections::HashMap<Handle<FlatExpr>, (usize, NamespaceItem)>,
+    whole_rows: NodeMap<'a, Expr<'a>, (usize, NamespaceItem)>,
 }
 
 /// The lower and upper expressions of one subscript, `[lower:upper]`.
-type SubscriptBounds = (Option<Handle<FlatExpr>>, Option<Handle<FlatExpr>>);
+type SubscriptBounds<'a> = (Option<&'a Expr<'a>>, Option<&'a Expr<'a>>);
 
-/// `WindowDef`: a window specification as written.
+/// `WindowDef<'a>`: a window specification as written.
 #[derive(Clone, Debug)]
-struct WindowDef {
+struct WindowDef<'a> {
     name: Option<String>,
     refname: Option<String>,
-    partition: Vec<Handle<FlatExpr>>,
-    order_by: Option<Handle<FlatOrderByClause>>,
-    frame: Option<Handle<FlatWindowFrameClause>>,
+    partition: Vec<&'a Expr<'a>>,
+    order_by: Option<&'a OrderByClause<'a>>,
+    frame: Option<&'a WindowFrameClause<'a>>,
     /// Byte offset of the specification, or of the name in `OVER name`.
     location: usize,
 }
 
 /// A frame bound as written.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum FrameBound {
+#[derive(Clone, Copy, Debug)]
+enum FrameBound<'a> {
     UnboundedPreceding,
-    OffsetPreceding(Handle<FlatExpr>),
+    OffsetPreceding(&'a Expr<'a>),
     CurrentRow,
-    OffsetFollowing(Handle<FlatExpr>),
+    OffsetFollowing(&'a Expr<'a>),
     UnboundedFollowing,
 }
+
+impl PartialEq for CallSite<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Expr(a), Self::Expr(b)) => std::ptr::eq(*a, *b),
+            (Self::From(a), Self::From(b)) => std::ptr::eq(*a, *b),
+            (Self::Statement, Self::Statement) => true,
+            _ => false,
+        }
+    }
+}
+
+impl Eq for CallSite<'_> {}
+
+impl PartialEq for FrameBound<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::OffsetPreceding(a), Self::OffsetPreceding(b))
+            | (Self::OffsetFollowing(a), Self::OffsetFollowing(b)) => std::ptr::eq(*a, *b),
+            _ => std::mem::discriminant(self) == std::mem::discriminant(other),
+        }
+    }
+}
+
+impl Eq for FrameBound<'_> {}
 
 /// `RecursionContext`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -807,31 +832,31 @@ struct RecursionState {
 /// `func_expr_windowless`, which is a `func_application` or one of the
 /// special expressions of `func_expr_common_subexpr`.
 #[derive(Clone, Copy)]
-enum FromFuncCall {
+enum FromFuncCall<'a> {
     /// A call, whose arguments and name resolve a function.
-    Application(Handle<FlatFunctionCallApplication>),
+    Application(&'a FunctionCallApplication<'a>),
     /// A special expression, which the ordinary expression walker
     /// analyses.
-    Special(Handle<FlatExpr>),
+    Special(&'a Expr<'a>),
 }
 
 /// One function of a `FROM` item before it is transformed.
-struct FromFunc {
-    call: FromFuncCall,
+struct FromFunc<'a> {
+    call: FromFuncCall<'a>,
     /// The name of a `func_application`, or the name `FigureColname`
     /// gives a special expression, which is the name of its form.
     name: ObjectName,
-    coldef: Option<Vec<(String, Handle<pgtk_sql::ast::shared::expr::FlatCastType>)>>,
+    coldef: Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
     coldef_location: Option<usize>,
     location: usize,
 }
 
 /// One function of a `FROM` item after it is transformed.
-struct ResolvedFromFunc {
+struct ResolvedFromFunc<'a> {
     ty: TypeRef,
     typmod: Typmod,
     funcname: String,
-    coldef: Option<Vec<(String, Handle<pgtk_sql::ast::shared::expr::FlatCastType>)>>,
+    coldef: Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
     coldef_location: Option<usize>,
     func: Option<pgtk_catalog::Handle<pgtk_catalog::Function>>,
     /// `get_call_expr_argtype` for each input argument: the argument's
@@ -841,15 +866,15 @@ struct ResolvedFromFunc {
 }
 
 /// The `PATH` and `DEFAULT` expressions of an XMLTABLE column.
-type XmlColumnExprs = (Option<Handle<FlatExpr>>, Option<Handle<FlatExpr>>);
+type XmlColumnExprs<'a> = (Option<&'a Expr<'a>>, Option<&'a Expr<'a>>);
 
 /// The action of one MERGE WHEN clause that assigns values.
 #[cfg(feature = "since-pg15")]
 #[derive(Clone, Copy, Debug)]
-enum MergeAction {
+enum MergeAction<'a> {
     None,
-    Update(Handle<FlatUpdateAction>),
-    Insert(Handle<FlatInsertAction>),
+    Update(&'a UpdateAction<'a>),
+    Insert(&'a InsertAction<'a>),
 }
 
 /// What the rewriter needs to know about a view's query.
@@ -897,21 +922,15 @@ enum MergeKind {
 
 /// One `rewriteTargetListIU` check: the columns a command assigns, its
 /// OVERRIDING clause, and whether it inserts.
-struct AssignedSet {
+struct AssignedSet<'a> {
     assigned: Vec<(i16, bool)>,
-    override_kind: Option<FlatOverridingKind>,
+    override_kind: Option<&'a OverridingKind>,
     insert: bool,
 }
 
 /// One INSERT target column: name, type, typmod, location, and the
 /// indirection written after the name.
-type InsertColumn = (
-    String,
-    TypeRef,
-    Typmod,
-    usize,
-    Vec<Handle<FlatIndirectionEl>>,
-);
+type InsertColumn<'a> = (String, TypeRef, Typmod, usize, Vec<&'a IndirectionEl<'a>>);
 
 /// How an assignment reached its target through indirection.
 #[derive(Clone, Debug)]
@@ -923,16 +942,16 @@ enum AssignKind {
 
 /// One value assigned to a column by INSERT or UPDATE.
 #[derive(Clone, Debug)]
-enum InsertValue {
+enum InsertValue<'a> {
     /// The `DEFAULT` keyword, at its location.
     Default(usize),
     /// An expression of the statement.
-    Expr(Handle<FlatExpr>, Typed),
+    Expr(&'a Expr<'a>, Typed),
     /// A column of the INSERT's SELECT.
     Column(Typed),
 }
 
-impl InsertValue {
+impl InsertValue<'_> {
     fn location(&self) -> usize {
         match self {
             Self::Default(at) => *at,
@@ -943,11 +962,11 @@ impl InsertValue {
 
 /// One member of a set operation chain before it is analysed.
 #[derive(Clone, Copy, Debug)]
-enum SetLeaf {
-    Select(Handle<FlatSelectStmt>),
-    Values(Handle<FlatValuesBody>),
-    Parens(Handle<FlatSubquery>),
-    Table(Handle<FlatTableStmt>),
+enum SetLeaf<'a> {
+    Select(&'a SelectStmt<'a>),
+    Values(&'a ValuesBody<'a>),
+    Parens(&'a Subquery<'a>),
+    Table(&'a TableStmt<'a>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -997,19 +1016,19 @@ enum ResultClass {
 /// A `Var` with `varlevelsup > 0`, as seen from the level it refers to.
 /// The argument items of a function call body, its ORDER BY, and whether
 /// it is `(*)`, `DISTINCT` or `VARIADIC`.
-type CallBodyItems = (
-    Vec<Handle<FlatFuncArg>>,
-    Option<Handle<FlatOrderByClause>>,
+type CallBodyItems<'a> = (
+    Vec<&'a FuncArg<'a>>,
+    Option<&'a OrderByClause<'a>>,
     (bool, bool, bool),
 );
 
 /// The ORDER BY expressions and the FILTER expression of an aggregate call.
-type AggregateClauses = (Vec<Handle<FlatExpr>>, Option<Handle<FlatExpr>>);
+type AggregateClauses<'a> = (Vec<&'a Expr<'a>>, Option<&'a Expr<'a>>);
 
 /// The text of a view or rule definition, as `pg_get_viewdef` or
 /// `pg_get_ruledef` gives it, parsed as one Statement without its
 /// terminator.
-fn parse_definition(sql: &str) -> Option<Statement<'_>> {
+fn parse_definition(sql: &str) -> Option<ParsedStatement<'_>> {
     let lexed = pgtk_sql::lex(sql);
     if lexed.errors().next().is_some() {
         return None;
@@ -1033,7 +1052,7 @@ fn parse_definition(sql: &str) -> Option<Statement<'_>> {
         }
     };
     let mut input = lexed.input();
-    let statement = pgtk_sql::ast::Statement::parse_flat(&mut input).ok()?;
+    let statement = pgtk_sql::ast::Statement::parse(&mut input).ok()?;
     if !input.is_eof() {
         return None;
     }
@@ -1042,43 +1061,32 @@ fn parse_definition(sql: &str) -> Option<Statement<'_>> {
 
 /// Whether a CREATE RULE statement has an action with a RETURNING list.
 fn rule_action_returns(statement: &Statement<'_>) -> bool {
-    use pgtk_sql::ast::ddl::rule::{FlatRuleActionStmt, FlatRuleActions, FlatRuleWithBody};
-    fn node<'s, N>(st: &'s Statement<'_>, h: Handle<N>) -> &'s N
-    where
-        N: recursa::FlatNode,
-        for<'i> Statement<'i>: recursa::FlatStorage<N>,
-    {
-        st.get(h).expect("handle came from this AST")
-    }
-    let FlatStatement::CreateRule(r) = node(statement, statement.root()) else {
+    use pgtk_sql::ast::ddl::rule::{RuleActionStmt, RuleActions, RuleWithBody};
+    let Statement::CreateRule(r) = statement else {
         return false;
     };
-    let actions = node(
-        statement,
-        node(statement, node(statement, *r).do_clause).actions,
-    );
-    let list: Vec<Handle<FlatRuleActionStmt>> = match actions {
-        FlatRuleActions::Nothing => Vec::new(),
-        FlatRuleActions::Single(a) => vec![*a],
-        FlatRuleActions::Multi(l) => statement.lists().get(node(statement, *l).actions).to_vec(),
+    let actions: &[RuleActionStmt<'_>] = match &r.do_clause.actions {
+        RuleActions::Nothing => &[],
+        RuleActions::Single(a) => std::slice::from_ref(a),
+        RuleActions::Multi(l) => &l.actions,
     };
-    list.into_iter().any(|a| match node(statement, a) {
-        FlatRuleActionStmt::Insert(i) => node(statement, *i).returning.is_some(),
-        FlatRuleActionStmt::Update(u) => node(statement, *u).returning.is_some(),
-        FlatRuleActionStmt::Delete(d) => node(statement, *d).returning.is_some(),
-        FlatRuleActionStmt::With(w) => match node(statement, node(statement, *w).body) {
-            FlatRuleWithBody::Insert(i) => node(statement, *i).returning.is_some(),
-            FlatRuleWithBody::Update(u) => node(statement, *u).returning.is_some(),
-            FlatRuleWithBody::Delete(d) => node(statement, *d).returning.is_some(),
-            FlatRuleWithBody::Query(_) => false,
+    actions.iter().any(|a| match a {
+        RuleActionStmt::Insert(i) => i.returning.is_some(),
+        RuleActionStmt::Update(u) => u.returning.is_some(),
+        RuleActionStmt::Delete(d) => d.returning.is_some(),
+        RuleActionStmt::With(w) => match &w.body {
+            RuleWithBody::Insert(i) => i.returning.is_some(),
+            RuleWithBody::Update(u) => u.returning.is_some(),
+            RuleWithBody::Delete(d) => d.returning.is_some(),
+            RuleWithBody::Query(_) => false,
         },
-        FlatRuleActionStmt::Query(_) | FlatRuleActionStmt::Notify(_) => false,
+        RuleActionStmt::Query(_) | RuleActionStmt::Notify(_) => false,
     })
 }
 
 /// The items of one WITH clause while they are analysed.
-struct WithItems {
-    defs: Vec<Handle<FlatCteDefinition>>,
+struct WithItems<'a> {
+    defs: Vec<&'a CteDefinition<'a>>,
     entries: Vec<CteEntry>,
     /// The column aliases written for each item.
     aliases: Vec<Vec<String>>,
@@ -1097,12 +1105,12 @@ struct WithItems {
 
 /// A GROUPING call inside a subquery whose arguments name an outer level.
 #[derive(Clone, Debug)]
-struct OuterGrouping {
+struct OuterGrouping<'a> {
     /// The level the call belongs to.
     level: usize,
     /// Each argument with, when it is a plain column of that level, its
     /// `Var` there.
-    args: Vec<(Handle<FlatExpr>, Option<Var>)>,
+    args: Vec<(&'a Expr<'a>, Option<Var>)>,
 }
 
 /// An aggregate call and the query level it belongs to.
@@ -1349,9 +1357,9 @@ enum JsonOp {
 
 /// The context item of a SQL/JSON query function.
 #[cfg(feature = "since-pg17")]
-enum JsonContext {
+enum JsonContext<'a> {
     /// An expression with its optional FORMAT clause.
-    Expr(Handle<FlatExpr>, Option<Handle<FlatJsonFormat>>),
+    Expr(&'a Expr<'a>, Option<&'a JsonFormat<'a>>),
     /// A JSON_TABLE column's context: the row of the document, already
     /// json or jsonb.
     Typed,
@@ -1359,27 +1367,27 @@ enum JsonContext {
 
 /// The RETURNING part of a SQL/JSON query function.
 #[cfg(feature = "since-pg17")]
-enum JsonReturningSpec {
+enum JsonReturningSpec<'a> {
     None,
-    Clause(Handle<FlatJsonReturning>),
+    Clause(&'a JsonReturningClause<'a>),
     /// A JSON_TABLE column's type and its optional FORMAT clause.
-    Column(Handle<FlatCastType>, Option<Handle<FlatJsonTableFormat>>),
+    Column(&'a CastType<'a>, Option<&'a JsonTableFormat<'a>>),
 }
 
 /// The parts of a SQL/JSON query function call.
 #[cfg(feature = "since-pg17")]
-struct JsonFuncParts {
-    context: JsonContext,
+struct JsonFuncParts<'a> {
+    context: JsonContext<'a>,
     /// The path expression; `None` for a JSON_TABLE column's constant path.
-    path: Option<Handle<FlatExpr>>,
-    passing: Option<Handle<FlatJsonPassing>>,
-    returning: JsonReturningSpec,
-    wrapper: Option<Handle<FlatJsonWrapper>>,
-    quotes: Option<Handle<FlatJsonQuotes>>,
+    path: Option<&'a Expr<'a>>,
+    passing: Option<&'a JsonPassing<'a>>,
+    returning: JsonReturningSpec<'a>,
+    wrapper: Option<&'a JsonWrapper>,
+    quotes: Option<&'a JsonQuotes>,
     /// The ON EMPTY behavior and the start of its clause.
-    on_empty: Option<(Handle<FlatJsonBehavior>, usize)>,
+    on_empty: Option<(&'a JsonBehavior<'a>, usize)>,
     /// The ON ERROR behavior and the start of its clause.
-    on_error: Option<(Handle<FlatJsonBehavior>, usize)>,
+    on_error: Option<(&'a JsonBehavior<'a>, usize)>,
     /// The JSON_TABLE column the call stands for, which changes the
     /// behavior diagnostics.
     column: Option<String>,
@@ -1388,17 +1396,17 @@ struct JsonFuncParts {
 /// The GROUP BY clause of one level: its grouping expressions and, with
 /// grouping sets, the expanded sets as lists of target indexes.
 #[derive(Default)]
-struct Grouping {
-    entries: Vec<GroupEntry>,
+struct Grouping<'a> {
+    entries: Vec<GroupEntry<'a>>,
     /// The target list index of each entry.
     refs: Vec<usize>,
     /// The expanded grouping sets, when the clause has any.
     sets: Option<Vec<Vec<usize>>>,
 }
 
-impl Grouping {
+impl<'a> Grouping<'a> {
     /// `groupClauseCommonVars`: the entries in every grouping set.
-    fn common(&self) -> Vec<GroupEntry> {
+    fn common(&self) -> Vec<GroupEntry<'a>> {
         let Some(sets) = &self.sets else {
             return self.entries.clone();
         };
@@ -1430,11 +1438,11 @@ fn cross_union(left: &[Vec<usize>], right: &[Vec<usize>]) -> Vec<Vec<usize>> {
 
 /// One GROUP BY entry, for the ungrouped-column check.
 #[derive(Clone, Copy, Debug)]
-enum GroupEntry {
+enum GroupEntry<'a> {
     /// A plain column reference.
     Var(crate::relation::Var),
     /// Any other expression, compared structurally.
-    Expr(Handle<FlatExpr>),
+    Expr(&'a Expr<'a>),
 }
 
 /// How PostgreSQL's `FigureColname` names an expression: the name and its
@@ -1444,7 +1452,7 @@ struct Colname {
     strength: u8,
 }
 
-impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
+impl<'a, 'c> Walker<'a, 'c> {
     fn types(&self) -> &Types<'c> {
         &self.resolver.coercer.types
     }
@@ -1459,69 +1467,85 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// A node's span as a byte range, or an empty range at 0 when spans are
     /// off.
-    fn span<N>(&self, handle: Handle<N>) -> std::ops::Range<usize>
+    /// A boxed node has the span of the node it holds.
+    fn span<N>(&self, node: &'a N) -> std::ops::Range<usize>
     where
-        N: recursa::FlatNode,
-        Statement<'input>: recursa::FlatStorage<N>,
+        N: ExplorerNode + ?Sized,
     {
-        self.ast.span(handle).map_or(0..0, span_range)
+        self.index.span(node).map_or(0..0, span_range)
     }
 
-    fn text<K>(&self, handle: Text<K>) -> &'a str {
-        let ast: &'a Statement<'input> = self.ast;
-        ast.text(handle).map(|t| t.as_str()).unwrap_or("")
+    /// The span of the node a [`NodeHandle`] names, as [`Self::span`] gives it.
+    fn key_span(&self, key: NodeHandle) -> std::ops::Range<usize> {
+        let (address, type_name) = key.parts();
+        self.index
+            .span_at(address, type_name)
+            .map_or(0..0, span_range)
     }
 
-    fn text_span<K>(&self, handle: Text<K>) -> std::ops::Range<usize> {
-        self.ast.text_span(handle).map_or(0..0, span_range)
+    /// The text of a content token.
+    fn text<T: recursa::TokenText + ?Sized>(&self, token: &'a T) -> &'a str {
+        token.token_text()
+    }
+
+    /// A content token's span as a byte range, or an empty range at 0 when
+    /// spans are off.
+    fn text_span<N>(&self, token: &'a N) -> std::ops::Range<usize>
+    where
+        N: ExplorerNode + ?Sized,
+    {
+        self.index.span(token).map_or(0..0, span_range)
     }
 
     /// The value and the span of a gram.y `Sconst`. A plain or a continued
     /// string gives its body; the other spellings are returned as written, as
     /// the string constants of an expression are.
-    fn sconst(&self, handle: Handle<FlatSconst>) -> (String, std::ops::Range<usize>) {
+    fn sconst(&self, handle: &'a Sconst<'a>) -> (String, std::ops::Range<usize>) {
         match self.get(handle) {
-            FlatSconst::Plain(t) => (string_literal_body(self.text(*t)), self.text_span(*t)),
-            FlatSconst::Sequence(t) => (string_literal_body(self.text(*t)), self.text_span(*t)),
-            FlatSconst::Escape(t) => (self.text(*t).to_owned(), self.text_span(*t)),
-            FlatSconst::Dollar(t) => (self.text(*t).to_owned(), self.text_span(*t)),
-            FlatSconst::Unicode(u) => {
-                let lit = self.get(*u).lit;
-                (self.text(lit).to_owned(), self.text_span(lit))
+            Sconst::Plain(t) => (string_literal_body(self.text(t)), self.text_span(t)),
+            Sconst::Sequence(t) => (string_literal_body(self.text(t)), self.text_span(t)),
+            Sconst::Escape(t) => (self.text(t).to_owned(), self.text_span(t)),
+            Sconst::Dollar(t) => (self.text(t).to_owned(), self.text_span(t)),
+            Sconst::Unicode(u) => {
+                let lit = self.get(u).lit.clone();
+                (self.text(&lit).to_owned(), self.text_span(&lit))
             }
         }
     }
 
     /// The value of the string after `UESCAPE`, in each of its spellings.
-    fn uescape_value(&self, handle: Handle<FlatUescapeSuffix>) -> String {
-        let raw = match self.get(self.get(handle).escape_char) {
-            FlatUescapeString::Escape(t) => self.text(*t),
-            FlatUescapeString::Dollar(t) => self.text(*t),
-            FlatUescapeString::Sequence(t) => self.text(*t),
-            FlatUescapeString::Plain(t) => self.text(*t),
+    fn uescape_value(&self, handle: &'a UescapeSuffix<'a>) -> String {
+        let raw = match self.get(&self.get(handle).escape_char) {
+            UescapeString::Escape(t) => self.text(t),
+            UescapeString::Dollar(t) => self.text(t),
+            UescapeString::Sequence(t) => self.text(t),
+            UescapeString::Plain(t) => self.text(t),
         };
         pgtk_sql::ident::sconst_bytes(raw)
             .map(|value| String::from_utf8_lossy(&value).into_owned())
             .unwrap_or_default()
     }
 
-    fn get<N>(&self, handle: Handle<N>) -> &'a N
-    where
-        N: recursa::FlatNode,
-        Statement<'input>: recursa::FlatStorage<N>,
-    {
-        let ast: &'a Statement<'input> = self.ast;
-        ast.get(handle).expect("handle came from this AST")
+    /// A node, as the walk reads it: the node itself, through any
+    /// `ArenaBox` that holds it.
+    fn get<N: recursa::AsNode + ?Sized>(&self, node: &'a N) -> &'a N::Node {
+        node.as_node()
     }
 
-    fn list<N: recursa::FlatNode>(&self, list: List<Handle<N>>) -> &'a [Handle<N>] {
-        let ast: &'a Statement<'input> = self.ast;
-        ast.lists().get(list)
+    /// The items of a list field.
+    fn list<N>(&self, list: &'a [N]) -> &'a [N] {
+        list
     }
 
-    fn list1<N: recursa::FlatNode>(&self, list: List1<Handle<N>>) -> &'a [Handle<N>] {
-        let ast: &'a Statement<'input> = self.ast;
-        ast.lists().get1(list)
+    /// An optional field's node, through any `ArenaBox` that holds it.
+    fn opt<N: recursa::AsNode>(&self, field: &'a Option<N>) -> Option<&'a N::Node> {
+        field.as_ref().map(N::as_node)
+    }
+
+    /// References to the items of an AST list, in order, through any
+    /// `ArenaBox` that holds them.
+    fn refs<N: recursa::AsNode>(&self, list: &'a [N]) -> Vec<&'a N::Node> {
+        list.iter().map(N::as_node).collect()
     }
 
     /// Fold an identifier's spelling.
@@ -1536,21 +1560,24 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// The word of an identifier token.
-    fn plain_word<K>(&self, handle: Text<K>) -> Word<'a> {
+    fn plain_word<T>(&self, token: &'a T) -> Word<'a>
+    where
+        T: recursa::TokenText + ExplorerNode + ?Sized,
+    {
         Word {
-            raw: self.text(handle),
-            start: self.text_span(handle).start,
+            raw: self.text(token),
+            start: self.text_span(token).start,
             uescape: None,
         }
     }
 
     /// The word of a `U&"..."` identifier, with its `UESCAPE` clause.
-    fn unicode_word(&self, handle: Handle<pgtk_sql::tokens::FlatUnicodeIdent>) -> Word<'a> {
+    fn unicode_word(&self, handle: &'a pgtk_sql::tokens::UnicodeIdent<'a>) -> Word<'a> {
         let ident = self.get(handle);
-        let pgtk_sql::tokens::FlatUidentName::Text(t) = self.get(ident.name);
+        let pgtk_sql::tokens::UidentName::Text(t) = self.get(&ident.name);
         Word {
-            uescape: ident.uescape,
-            ..self.plain_word(*t)
+            uescape: ident.uescape.as_ref(),
+            ..self.plain_word(t)
         }
     }
 
@@ -1574,57 +1601,58 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             .map_err(|message| unsupported(message, Some(location..location)))
     }
 
-    fn col_id_word(&self, handle: Handle<FlatColId>) -> Word<'a> {
+    fn col_id_word(&self, handle: &'a ColId<'a>) -> Word<'a> {
         match self.get(handle) {
-            FlatColId::Text(t) => self.plain_word(*t),
-            FlatColId::Unicode(u) => self.unicode_word(*u),
+            ColId::Text(t) => self.plain_word(t),
+            ColId::Unicode(u) => self.unicode_word(&*u),
         }
     }
 
-    fn col_id(&self, handle: Handle<FlatColId>) -> Result<(String, usize)> {
+    fn col_id(&self, handle: &'a ColId<'a>) -> Result<(String, usize)> {
         let word = self.col_id_word(handle);
         Ok((self.fold_word(word, word.start)?, word.start))
     }
 
     /// A `NonReservedWord`, folded.
-    fn non_reserved_word(&self, handle: Handle<FlatNonReservedWord>) -> Result<String> {
+    fn non_reserved_word(&self, handle: &'a NonReservedWord<'a>) -> Result<String> {
         let word = match self.get(handle) {
-            FlatNonReservedWord::Text(t) => self.plain_word(*t),
-            FlatNonReservedWord::Unicode(u) => self.unicode_word(*u),
+            NonReservedWord::Text(t) => self.plain_word(t),
+            NonReservedWord::Unicode(u) => self.unicode_word(&*u),
         };
         self.fold_word(word, word.start)
     }
 
     /// The bare alias of a DELETE, UPDATE or MERGE target.
-    fn relation_alias_name(&self, handle: Handle<FlatRelationAliasName>) -> Result<String> {
+    fn relation_alias_name(&self, handle: &'a RelationAliasName<'a>) -> Result<String> {
         let word = match self.get(handle) {
-            FlatRelationAliasName::Text(t) => self.plain_word(*t),
-            FlatRelationAliasName::Unicode(u) => self.unicode_word(*u),
+            RelationAliasName::Text(t) => self.plain_word(t),
+            RelationAliasName::Unicode(u) => self.unicode_word(&*u),
         };
         self.fold_word(word, word.start)
     }
 
-    fn alias_name_word(&self, handle: Handle<FlatAliasName>) -> Word<'a> {
+    fn alias_name_word(&self, handle: &'a AliasName<'a>) -> Word<'a> {
         match self.get(handle) {
-            FlatAliasName::Text(t) => self.plain_word(*t),
-            FlatAliasName::Unicode(u) => self.unicode_word(*u),
+            AliasName::Text(t) => self.plain_word(t),
+            AliasName::Unicode(u) => self.unicode_word(&*u),
         }
     }
 
-    fn alias_name(&self, handle: Handle<FlatAliasName>) -> Result<(String, usize)> {
+    fn alias_name(&self, handle: &'a AliasName<'a>) -> Result<(String, usize)> {
         let word = self.alias_name_word(handle);
         Ok((self.fold_word(word, word.start)?, word.start))
     }
 
     /// The word of a `type_function_name`.
-    fn type_function_word(&self, handle: Handle<Flattype_function_name>) -> Word<'a> {
+    fn type_function_word(&self, handle: &'a type_function_name<'a>) -> Word<'a> {
         match self.get(handle) {
-            Flattype_function_name::Text(t) => self.plain_word(*t),
-            Flattype_function_name::Unicode(u) => self.unicode_word(*u),
+            type_function_name::Text(t) => self.plain_word(t),
+            type_function_name::Unicode(u) => self.unicode_word(&*u),
         }
     }
 
-    fn record_type(&mut self, handle: Handle<FlatExpr>, typed: &Typed) {
+    fn record_type(&mut self, handle: &'a Expr<'a>, typed: &Typed) {
+        self.typed_exprs.insert(handle);
         self.analysis.expr_types.insert(
             handle,
             ExprType {
@@ -1635,7 +1663,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// Record coercions applied to a node's result, after any earlier ones.
-    fn record_coercions(&mut self, handle: Handle<FlatExpr>, steps: Vec<Coercion>) {
+    fn record_coercions(&mut self, handle: &'a Expr<'a>, steps: Vec<Coercion>) {
         if steps.is_empty() {
             return;
         }
@@ -1652,11 +1680,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     // ----- statements -----
 
     fn statement(&mut self) -> Result<()> {
-        let root = self.ast.root();
+        let root = self.ast;
         match self.get(root) {
-            FlatStatement::Query(body) => {
+            Statement::Query(body) => {
                 self.allow_into = true;
-                let target_list = self.query_body(*body, None, None, Vec::new())?;
+                let target_list = self.query_body(&*body, None, None, Vec::new())?;
                 self.allow_into = false;
                 if self.into_consumed {
                     // SELECT ... INTO is a CREATE TABLE AS.
@@ -1665,65 +1693,65 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     self.set_result(&target_list)
                 }
             }
-            FlatStatement::Declare(d) => self.declare(*d),
-            FlatStatement::CreateMaterializedView(m) => self.create_matview(*m),
-            FlatStatement::Insert(i) => {
-                let returning = self.insert(*i)?;
+            Statement::Declare(d) => self.declare(d),
+            Statement::CreateMaterializedView(m) => self.create_matview(&*m),
+            Statement::Insert(i) => {
+                let returning = self.insert(&*i)?;
                 self.set_result(&returning)
             }
-            FlatStatement::Update(u) => {
-                let returning = self.update(*u)?;
+            Statement::Update(u) => {
+                let returning = self.update(&*u)?;
                 self.set_result(&returning)
             }
-            FlatStatement::Delete(d) => {
-                let returning = self.delete(*d)?;
+            Statement::Delete(d) => {
+                let returning = self.delete(&*d)?;
                 self.set_result(&returning)
             }
-            FlatStatement::Explain(e) => self.explain(*e),
-            FlatStatement::With(w) => self.with_statement(*w),
+            Statement::Explain(e) => self.explain(&*e),
+            Statement::With(w) => self.with_statement(&*w),
             #[cfg(feature = "since-pg15")]
-            FlatStatement::Merge(m) => {
-                let returning = self.merge(*m)?;
+            Statement::Merge(m) => {
+                let returning = self.merge(&*m)?;
                 self.set_result(&returning)
             }
             // transformStmt rewrites these at parse analysis.
-            FlatStatement::Call(c) => self.call_statement(*c),
-            FlatStatement::CreateTable(t) => match self.get(self.get(*t).body) {
-                FlatCreateTableBody::AsQuery(a) => self.create_table_as(self.get(*a).source),
+            Statement::Call(c) => self.call_statement(&*c),
+            Statement::CreateTable(t) => match self.get(&self.get(t).body) {
+                CreateTableBody::AsQuery(a) => self.create_table_as(&self.get(a).source),
                 _ => self.utility(),
             },
             // Describe answers these from the Session.
-            FlatStatement::Execute(e) => self.execute_statement(*e),
-            FlatStatement::Fetch(f) => self.fetch_statement(*f),
-            FlatStatement::Move(m) => self.move_statement(*m),
-            FlatStatement::Show(s) => self.show_statement(*s),
+            Statement::Execute(e) => self.execute_statement(e),
+            Statement::Fetch(f) => self.fetch_statement(f),
+            Statement::Move(m) => self.move_statement(m),
+            Statement::Show(s) => self.show_statement(s),
             // Utility Statements that change the Session. Each answers with
             // an empty Result Descriptor and reports its Session Effect.
-            FlatStatement::Prepare(p) => {
+            Statement::Prepare(p) => {
                 self.utility()?;
-                self.prepare_effect(*p);
+                self.prepare_effect(p);
                 Ok(())
             }
-            FlatStatement::Deallocate(d) => {
+            Statement::Deallocate(d) => {
                 self.utility()?;
-                self.deallocate_effect(*d)
+                self.deallocate_effect(d)
             }
-            FlatStatement::Close(c) => {
+            Statement::Close(c) => {
                 self.utility()?;
-                self.close_effect(*c)
+                self.close_effect(c)
             }
-            FlatStatement::Set(v) => {
+            Statement::Set(v) => {
                 self.utility()?;
-                self.set_effect(*v)
+                self.set_effect(v)
             }
-            FlatStatement::Commit(_) | FlatStatement::End(_) | FlatStatement::Abort(_) => {
+            Statement::Commit(_) | Statement::End(_) | Statement::Abort(_) => {
                 self.utility()?;
                 self.analysis.session_effect = Some(SessionEffect::TransactionEnd);
                 Ok(())
             }
-            FlatStatement::Rollback(r) => {
+            Statement::Rollback(r) => {
                 self.utility()?;
-                if self.rollback_ends_transaction(*r) {
+                if self.rollback_ends_transaction(r) {
                     self.analysis.session_effect = Some(SessionEffect::TransactionEnd);
                 }
                 Ok(())
@@ -1741,20 +1769,20 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// pushes into the SELECT.
     fn query_body(
         &mut self,
-        body: Handle<FlatQueryBody>,
-        extra_order_by: Option<Handle<FlatOrderByClause>>,
-        extra_limit: Option<Handle<FlatLimitOffsetClause>>,
-        extra_locking: Vec<Handle<FlatForUpdateClause>>,
+        body: &'a QueryBody<'a>,
+        extra_order_by: Option<&'a OrderByClause<'a>>,
+        extra_limit: Option<&'a LimitOffsetClause<'a>>,
+        extra_locking: Vec<&'a ForUpdateClause<'a>>,
     ) -> Result<Vec<TargetEntry>> {
         let body = self.get(body);
         // The LIMIT and locking clauses, in either written order; FOR READ
         // ONLY is no locking at all.
-        let (own_limit, own_locking) = self.limit_locking(body.limit_locking);
+        let (own_limit, own_locking) = self.limit_locking(body.limit_locking.as_deref());
         // insertSelectOptions appends the outer locking clauses to the
         // inner ones.
         let mut locking = own_locking;
         locking.extend(extra_locking);
-        let order_by = match (body.order_by, extra_order_by) {
+        let order_by = match (self.opt(&body.order_by), extra_order_by) {
             (Some(_), Some(extra)) => {
                 return Err(
                     Diagnostic::new("42601", "multiple ORDER BY clauses not allowed")
@@ -1777,11 +1805,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         // insertSelectOptions: WITH TIES needs an ORDER BY and no SKIP LOCKED.
         if let Some(lo) = limit_offset
             && let Some(limit) = match self.get(lo) {
-                FlatLimitOffsetClause::LimitOffset(x) => Some(self.get(*x).limit),
-                FlatLimitOffsetClause::OffsetLimit(x) => self.get(*x).limit,
+                LimitOffsetClause::LimitOffset(x) => Some(self.get(&self.get(x).limit)),
+                LimitOffsetClause::OffsetLimit(x) => self.opt(&self.get(x).limit),
             }
-            && let FlatLimitingClause::FetchFirst(f) = self.get(limit)
-            && self.fetch_with_ties(*f)
+            && let LimitingClause::FetchFirst(f) = self.get(limit)
+            && self.fetch_with_ties(f)
         {
             if order_by.is_none() {
                 return Err(Diagnostic::new(
@@ -1794,7 +1822,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 if self
                     .get(l)
                     .wait
-                    .is_some_and(|w| matches!(self.get(w), FlatForUpdateWait::SkipLocked))
+                    .as_ref()
+                    .is_some_and(|w| matches!(self.get(w), ForUpdateWait::SkipLocked))
                 {
                     return Err(Diagnostic::new(
                         "42601",
@@ -1804,28 +1833,26 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
             }
         }
-        match self.get(body.clause) {
-            FlatSelectClause::Parens(p) => {
-                let inner = self.get(self.get(*p).inner);
-                if let Some(with) = inner.with {
+        match self.get(&body.clause) {
+            SelectClause::Parens(p) => {
+                let inner = self.get(&self.get(p).inner);
+                if let Some(with) = &inner.with {
                     self.with_clause(with)?;
                 }
-                self.query_body(inner.body, order_by, limit_offset, locking)
+                self.query_body(&inner.body, order_by, limit_offset, locking)
             }
-            FlatSelectClause::Select(select) => {
-                let select = *select;
+            SelectClause::Select(select) => {
+                let select = self.get(select);
                 let target_list = self.select(select, order_by, limit_offset, &locking)?;
                 self.analysis
                     .target_lists
                     .insert(select, target_list.clone());
                 Ok(target_list)
             }
-            FlatSelectClause::Values(v) => self.values_query(*v, order_by, limit_offset, &locking),
-            FlatSelectClause::Table(t) => self.table_query(*t, order_by, limit_offset, &locking),
-            FlatSelectClause::Union(..)
-            | FlatSelectClause::Except(..)
-            | FlatSelectClause::Intersect(..) => {
-                self.set_operation(body.clause, order_by, limit_offset, &locking)
+            SelectClause::Values(v) => self.values_query(v, order_by, limit_offset, &locking),
+            SelectClause::Table(t) => self.table_query(t, order_by, limit_offset, &locking),
+            SelectClause::Union(..) | SelectClause::Except(..) | SelectClause::Intersect(..) => {
+                self.set_operation(&body.clause, order_by, limit_offset, &locking)
             }
         }
     }
@@ -1835,7 +1862,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn subquery(
         &mut self,
         scope: &Scope,
-        sub: Handle<FlatSubquery>,
+        sub: &'a Subquery<'a>,
         lateral: bool,
     ) -> Result<Vec<TargetEntry>> {
         self.subquery_with(scope, sub, lateral, true)
@@ -1845,16 +1872,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn subquery_with(
         &mut self,
         scope: &Scope,
-        sub: Handle<FlatSubquery>,
+        sub: &'a Subquery<'a>,
         lateral: bool,
         resolve_unknowns: bool,
     ) -> Result<Vec<TargetEntry>> {
         let sub = self.get(sub);
         self.sub_level(scope, lateral, resolve_unknowns, |w| {
-            if let Some(with) = sub.with {
-                w.with_clause(with)?;
+            if let Some(ref with) = sub.with {
+                w.with_clause(&with)?;
             }
-            w.query_body(sub.body, None, None, Vec::new())
+            w.query_body(&sub.body, None, None, Vec::new())
         })
     }
 
@@ -1934,12 +1961,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `transformSetOperationStmt` over a set operation tree.
     fn set_operation(
         &mut self,
-        clause: Handle<FlatSelectClause>,
-        order_by: Option<Handle<FlatOrderByClause>>,
-        limit_offset: Option<Handle<FlatLimitOffsetClause>>,
-        locking: &[Handle<FlatForUpdateClause>],
+        clause: &'a SelectClause<'a>,
+        order_by: Option<&'a OrderByClause<'a>>,
+        limit_offset: Option<&'a LimitOffsetClause<'a>>,
+        locking: &[&'a ForUpdateClause<'a>],
     ) -> Result<Vec<TargetEntry>> {
-        let mut leaves: Vec<SetLeaf> = Vec::new();
+        let mut leaves: Vec<SetLeaf<'a>> = Vec::new();
         let tree = self.set_tree(clause, &mut leaves);
         // The set operation's own level: its WITH queries, and nothing else.
         let level_scope = self.level_scope();
@@ -1964,30 +1991,30 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             };
             let order_by_at = order_by.map(|o| {
                 let clause = self.get(o);
-                self.list1(clause.items)
+                self.list(&clause.items)
                     .first()
-                    .map_or(NO_LOCATION, |i| self.span(self.get(*i).expr).start)
+                    .map_or(NO_LOCATION, |i| self.span(&self.get(i).expr).start)
             });
             let mut limit_at = None;
             let mut offset_at = None;
             if let Some(lo) = limit_offset {
                 let (limit, offset) = match self.get(lo) {
-                    FlatLimitOffsetClause::LimitOffset(x) => {
-                        let x = self.get(*x);
-                        (Some(x.limit), x.offset)
+                    LimitOffsetClause::LimitOffset(x) => {
+                        let x = self.get(x);
+                        (Some(self.get(&x.limit)), self.opt(&x.offset))
                     }
-                    FlatLimitOffsetClause::OffsetLimit(x) => {
-                        let x = self.get(*x);
-                        (x.limit, Some(x.offset))
+                    LimitOffsetClause::OffsetLimit(x) => {
+                        let x = self.get(x);
+                        (self.opt(&x.limit), Some(self.get(&x.offset)))
                     }
                 };
                 limit_at = limit.map(|l| match self.get(l) {
-                    FlatLimitingClause::Limit(x) => self.span(self.get(*x).count).start,
-                    FlatLimitingClause::FetchFirst(_) => self.span(l).start,
+                    LimitingClause::Limit(x) => self.span(&self.get(x).count).start,
+                    LimitingClause::FetchFirst(_) => self.span(l).start,
                 });
                 offset_at = offset.map(|o| match self.get(o) {
-                    FlatOffsetClause::Count(c) => self.span(self.get(*c).count).start,
-                    FlatOffsetClause::Rows(r) => self.span(self.get(*r).count).start,
+                    OffsetClause::Count(c) => self.span(&self.get(c).count).start,
+                    OffsetClause::Rows(r) => self.span(&self.get(r).count).start,
                 });
             }
             if let Some(state) = self.recursion.as_mut() {
@@ -2035,7 +2062,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             rel_visible: false,
             ..NamespaceItem::plain(1)
         });
-        let mut target_exprs: Vec<Option<Handle<FlatExpr>>> = vec![None; count];
+        let mut target_exprs: Vec<Option<&'a Expr<'a>>> = vec![None; count];
         self.sort_clause(&scope, order_by, &mut target_list, &mut target_exprs)?;
         if target_list.len() != count {
             return Err(Diagnostic::new(
@@ -2057,69 +2084,69 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// Whether a set operation member is one query rather than a
     /// parenthesised set operation of its own.
-    fn leaf_is_plain(&self, leaf: &SetLeaf) -> bool {
+    fn leaf_is_plain(&self, leaf: &SetLeaf<'a>) -> bool {
         let SetLeaf::Parens(sub) = leaf else {
             return true;
         };
-        let mut body = self.get(*sub).body;
+        let mut body = &self.get(*sub).body;
         loop {
-            match self.get(self.get(body).clause) {
-                FlatSelectClause::Parens(p) => body = self.get(self.get(*p).inner).body,
-                FlatSelectClause::Select(_)
-                | FlatSelectClause::Values(_)
-                | FlatSelectClause::Table(_) => return true,
-                FlatSelectClause::Union(..)
-                | FlatSelectClause::Except(..)
-                | FlatSelectClause::Intersect(..) => return false,
+            match self.get(&self.get(body).clause) {
+                SelectClause::Parens(p) => body = &self.get(&self.get(p).inner).body,
+                SelectClause::Select(_) | SelectClause::Values(_) | SelectClause::Table(_) => {
+                    return true;
+                }
+                SelectClause::Union(..)
+                | SelectClause::Except(..)
+                | SelectClause::Intersect(..) => return false,
             }
         }
     }
 
     /// The tree of a set operation clause, with its member queries
     /// collected in order.
-    fn set_tree(&self, clause: Handle<FlatSelectClause>, leaves: &mut Vec<SetLeaf>) -> SetTree {
-        let leaf = |leaves: &mut Vec<SetLeaf>, l: SetLeaf| {
+    fn set_tree(&self, clause: &'a SelectClause<'a>, leaves: &mut Vec<SetLeaf<'a>>) -> SetTree {
+        let leaf = |leaves: &mut Vec<SetLeaf<'a>>, l: SetLeaf<'a>| {
             leaves.push(l);
             SetTree::Leaf(leaves.len() - 1)
         };
-        let all = |q: Option<Handle<FlatSetQuantifier>>| {
-            matches!(q.map(|q| self.get(q)), Some(FlatSetQuantifier::All))
+        let all = |q: Option<&'a SetQuantifier>| {
+            matches!(q.map(|q| self.get(q)), Some(SetQuantifier::All))
         };
         match self.get(clause) {
-            FlatSelectClause::Union(l, op, r) => {
-                let left = self.set_tree(*l, leaves);
-                let right = self.set_tree(*r, leaves);
+            SelectClause::Union(l, op, r) => {
+                let left = self.set_tree(&*l, leaves);
+                let right = self.set_tree(&*r, leaves);
                 SetTree::Op {
                     op: SetOpKind::Union,
-                    all: all(self.get(*op).quantifier),
+                    all: all(self.get(op).quantifier.as_ref()),
                     left: Box::new(left),
                     right: Box::new(right),
                 }
             }
-            FlatSelectClause::Except(l, op, r) => {
-                let left = self.set_tree(*l, leaves);
-                let right = self.set_tree(*r, leaves);
+            SelectClause::Except(l, op, r) => {
+                let left = self.set_tree(&*l, leaves);
+                let right = self.set_tree(&*r, leaves);
                 SetTree::Op {
                     op: SetOpKind::Except,
-                    all: all(self.get(*op).quantifier),
+                    all: all(self.get(op).quantifier.as_ref()),
                     left: Box::new(left),
                     right: Box::new(right),
                 }
             }
-            FlatSelectClause::Intersect(l, op, r) => {
-                let left = self.set_tree(*l, leaves);
-                let right = self.set_tree(*r, leaves);
+            SelectClause::Intersect(l, op, r) => {
+                let left = self.set_tree(&*l, leaves);
+                let right = self.set_tree(&*r, leaves);
                 SetTree::Op {
                     op: SetOpKind::Intersect,
-                    all: all(self.get(*op).quantifier),
+                    all: all(self.get(op).quantifier.as_ref()),
                     left: Box::new(left),
                     right: Box::new(right),
                 }
             }
-            FlatSelectClause::Select(h) => leaf(leaves, SetLeaf::Select(*h)),
-            FlatSelectClause::Values(v) => leaf(leaves, SetLeaf::Values(*v)),
-            FlatSelectClause::Table(t) => leaf(leaves, SetLeaf::Table(*t)),
-            FlatSelectClause::Parens(p) => leaf(leaves, SetLeaf::Parens(self.get(*p).inner)),
+            SelectClause::Select(h) => leaf(leaves, SetLeaf::Select(&*h)),
+            SelectClause::Values(v) => leaf(leaves, SetLeaf::Values(v)),
+            SelectClause::Table(t) => leaf(leaves, SetLeaf::Table(t)),
+            SelectClause::Parens(p) => leaf(leaves, SetLeaf::Parens(&self.get(p).inner)),
         }
     }
 
@@ -2128,7 +2155,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn set_node(
         &mut self,
         tree: &SetTree,
-        leaves: &[SetLeaf],
+        leaves: &[SetLeaf<'a>],
         level_scope: &Scope,
         top: bool,
     ) -> Result<Vec<SetColumn>> {
@@ -2347,7 +2374,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// its unknown literals kept.
     fn set_leaf(
         &mut self,
-        leaf: SetLeaf,
+        leaf: SetLeaf<'a>,
         first: bool,
         level_scope: &Scope,
     ) -> Result<Vec<SetColumn>> {
@@ -2362,10 +2389,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 SetLeaf::Table(t) => w.table_query(t, None, None, &[]),
                 SetLeaf::Parens(sub) => {
                     let sub = w.get(sub);
-                    if let Some(with) = sub.with {
-                        w.with_clause(with)?;
+                    if let Some(ref with) = sub.with {
+                        w.with_clause(&with)?;
                     }
-                    w.query_body(sub.body, None, None, Vec::new())
+                    w.query_body(&sub.body, None, None, Vec::new())
                 }
             }
         })?;
@@ -2387,35 +2414,35 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `transformValuesClause`.
     fn values_query(
         &mut self,
-        v: Handle<FlatValuesBody>,
-        order_by: Option<Handle<FlatOrderByClause>>,
-        limit_offset: Option<Handle<FlatLimitOffsetClause>>,
-        locking: &[Handle<FlatForUpdateClause>],
+        v: &'a ValuesBody<'a>,
+        order_by: Option<&'a OrderByClause<'a>>,
+        limit_offset: Option<&'a LimitOffsetClause<'a>>,
+        locking: &[&'a ForUpdateClause<'a>],
     ) -> Result<Vec<TargetEntry>> {
         let mut scope = self.level_scope();
         let saved_kind = self.expr_kind;
         self.expr_kind = ExprKind::Values;
-        let mut columns: Vec<Vec<(Handle<FlatExpr>, Typed)>> = Vec::new();
-        for row in self.list1(self.get(v).rows) {
-            let written = self.list1(self.get(*row).values).to_vec();
+        let mut columns: Vec<Vec<(&'a Expr<'a>, Typed)>> = Vec::new();
+        for row in self.list(&self.get(v).rows) {
+            let written = self.refs(&self.get(row).values);
             // transformExpressionList: `t.*` expands to the columns.
-            let mut exprs: Vec<(Handle<FlatExpr>, Option<TargetEntry>)> = Vec::new();
+            let mut exprs: Vec<(&'a Expr<'a>, Option<TargetEntry>)> = Vec::new();
             for e in written {
-                if let FlatExpr::QualRef(q_handle) = self.get(e) {
-                    let q_handle = *q_handle;
-                    if self.qref_star(q_handle) {
-                        for entry in self.expand_qualified_star(&scope, q_handle)? {
-                            exprs.push((e, Some(entry)));
+                if let Expr::QualRef(q_handle) = self.get(e) {
+                    let q_handle = q_handle;
+                    if self.qref_star(&q_handle) {
+                        for entry in self.expand_qualified_star(&scope, &q_handle)? {
+                            exprs.push((&e, Some(entry)));
                         }
                         continue;
                     }
                 }
-                exprs.push((e, None));
+                exprs.push((&e, None));
             }
             if !columns.is_empty() && columns.len() != exprs.len() {
                 let at = exprs
                     .first()
-                    .map_or(self.span(*row).start, |(e, _)| self.span(*e).start);
+                    .map_or(self.span(row).start, |(e, _)| self.span(e).start);
                 return Err(
                     Diagnostic::new("42601", "VALUES lists must all be the same length")
                         .at(at)
@@ -2464,7 +2491,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     let side = |ty: TypeRef| {
                         col.iter()
                             .find(|(_, t)| self.types().base_type(t.ty) == ty)
-                            .map(|(e, t)| (Some(self.span(*e)), t.location, t.ty))
+                            .map(|(e, t)| (Some(self.span(e)), t.location, t.ty))
                     };
                     let d = match (side(p), side(n)) {
                         (Some(first), Some(offender)) => self.explain_mismatch(d, first, offender),
@@ -2487,7 +2514,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 -1
             };
             coltypes.push((coltype, typmod));
-            let exprs: Vec<Handle<FlatExpr>> = col.iter().map(|(e, _)| *e).collect();
+            let exprs: Vec<&'a Expr<'a>> = col.iter().map(|(e, _)| *e).collect();
             colcollations.push(self.select_common_collation(&scope, &exprs, true)?);
         }
         let count = coltypes.len();
@@ -2521,7 +2548,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 fields: None,
             })
             .collect();
-        let mut target_exprs: Vec<Option<Handle<FlatExpr>>> = vec![None; count];
+        let mut target_exprs: Vec<Option<&'a Expr<'a>>> = vec![None; count];
         self.sort_clause(&scope, order_by, &mut target_list, &mut target_exprs)?;
         self.limit_clause(&scope, limit_offset)?;
         for &l in locking {
@@ -2534,13 +2561,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `TABLE name`: `SELECT * FROM name`.
     fn table_query(
         &mut self,
-        t: Handle<FlatTableStmt>,
-        order_by: Option<Handle<FlatOrderByClause>>,
-        limit_offset: Option<Handle<FlatLimitOffsetClause>>,
-        locking: &[Handle<FlatForUpdateClause>],
+        t: &'a TableStmt<'a>,
+        order_by: Option<&'a OrderByClause<'a>>,
+        limit_offset: Option<&'a LimitOffsetClause<'a>>,
+        locking: &[&'a ForUpdateClause<'a>],
     ) -> Result<Vec<TargetEntry>> {
         let mut scope = self.level_scope();
-        let (name, _) = self.relation_expr(self.get(t).relation);
+        let (name, _) = self.relation_expr(&self.get(t).relation);
         let location = self.span(name).start;
         let (schema, relname) = self.qualified_name(name, location)?;
         let rt_index = self.relations.add_range_table_entry(
@@ -2558,7 +2585,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         for e in &mut target_list {
             e.location = location;
         }
-        let mut target_exprs: Vec<Option<Handle<FlatExpr>>> = vec![None; target_list.len()];
+        let mut target_exprs: Vec<Option<&'a Expr<'a>>> = vec![None; target_list.len()];
         self.sort_clause(&scope, order_by, &mut target_list, &mut target_exprs)?;
         self.limit_clause(&scope, limit_offset)?;
         for &l in locking {
@@ -2569,39 +2596,39 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// The name a SHOW or a SET writes, folded and joined with dots.
-    fn parameter_name(&self, q: Handle<FlatAnyName>) -> Result<String> {
+    fn parameter_name(&self, q: &'a AnyName<'a>) -> Result<String> {
         Ok(self.any_name_parts(q)?.join("."))
     }
 
     /// The folded parts of a `qualified_name`, the first one first.
-    fn qualified_name_parts(&self, qn: Handle<FlatQualifiedName>) -> Result<Vec<String>> {
+    fn qualified_name_parts(&self, qn: &'a QualifiedName<'a>) -> Result<Vec<String>> {
         let qn = self.get(qn);
-        let (first, _) = self.col_id(qn.first)?;
+        let (first, _) = self.col_id(&qn.first)?;
         let mut parts = vec![first];
-        if let Some(rest) = qn.rest {
+        if let Some(ref rest) = qn.rest {
             let rest = self.get(rest);
-            parts.push(self.col_label(self.get(rest.second).name)?);
-            if let Some(third) = rest.third {
-                parts.push(self.col_label(self.get(third).name)?);
+            parts.push(self.col_label(&self.get(&rest.second).name)?);
+            if let Some(ref third) = rest.third {
+                parts.push(self.col_label(&self.get(third).name)?);
             }
         }
         Ok(parts)
     }
 
     /// The folded parts of an `any_name`, the first one first.
-    fn any_name_parts(&self, name: Handle<FlatAnyName>) -> Result<Vec<String>> {
+    fn any_name_parts(&self, name: &'a AnyName<'a>) -> Result<Vec<String>> {
         match self.get(name) {
-            FlatAnyName::Short(qn) => self.qualified_name_parts(*qn),
-            FlatAnyName::Long(long) => {
-                let long = self.get(*long);
-                let (first, _) = self.col_id(long.first)?;
+            AnyName::Short(qn) => self.qualified_name_parts(qn),
+            AnyName::Long(long) => {
+                let long = self.get(long);
+                let (first, _) = self.col_id(&long.first)?;
                 let mut parts = vec![
                     first,
-                    self.col_label(self.get(long.second).name)?,
-                    self.col_label(self.get(long.third).name)?,
+                    self.col_label(&self.get(&long.second).name)?,
+                    self.col_label(&self.get(&long.third).name)?,
                 ];
-                for part in self.list1(long.more) {
-                    parts.push(self.col_label(self.get(*part).name)?);
+                for part in self.list(&long.more) {
+                    parts.push(self.col_label(&self.get(part).name)?);
                 }
                 Ok(parts)
             }
@@ -2616,9 +2643,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// A name the Session does not hold answers with no columns, as
     /// `UtilityTupleDescriptor` does: raising `26000` there is "not our
     /// business", and PostgreSQL raises it when the Statement runs.
-    fn execute_statement(&mut self, e: Handle<FlatExecuteStmt>) -> Result<()> {
+    fn execute_statement(&mut self, e: &'a ExecuteStmt<'a>) -> Result<()> {
         let stmt = self.get(e);
-        let (name, _) = self.col_id(stmt.name)?;
+        let (name, _) = self.col_id(&stmt.name)?;
         let session = self.session;
         let Some(prepared) = session.prepared(&name) else {
             return self.utility();
@@ -2671,9 +2698,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `UtilityTupleDescriptor` for a FETCH: the Result Descriptor of the
     /// cursor the Session holds. The direction is not checked, because
     /// PostgreSQL checks it only when the Statement runs.
-    fn fetch_statement(&mut self, f: Handle<FlatFetchStmt>) -> Result<()> {
-        let cursor = self.get(f).cursor;
-        let columns = self.cursor_columns(cursor)?;
+    fn fetch_statement(&mut self, f: &'a FetchStmt<'a>) -> Result<()> {
+        let cursor = &self.get(f).cursor;
+        let columns = self.cursor_columns(&cursor)?;
         self.analysis.result = ResultDescriptor {
             columns,
             params: self.finish_params()?,
@@ -2682,9 +2709,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// A MOVE reads the same cursor as a FETCH and answers with no columns.
-    fn move_statement(&mut self, m: Handle<FlatMoveStmt>) -> Result<()> {
-        let cursor = self.get(m).cursor;
-        self.cursor_columns(cursor)?;
+    fn move_statement(&mut self, m: &'a MoveStmt<'a>) -> Result<()> {
+        let cursor = &self.get(m).cursor;
+        self.cursor_columns(&cursor)?;
         self.utility()
     }
 
@@ -2693,7 +2720,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// A name the Session does not hold answers with no columns, as
     /// `UtilityTupleDescriptor` does: raising `34000` there is "not our
     /// business", and PostgreSQL raises it when the Statement runs.
-    fn cursor_columns(&mut self, cursor: Handle<FlatColId>) -> Result<Vec<ResultColumn>> {
+    fn cursor_columns(&mut self, cursor: &'a ColId<'a>) -> Result<Vec<ResultColumn>> {
         let (name, _) = self.col_id(cursor)?;
         let session = self.session;
         Ok(session
@@ -2705,43 +2732,43 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// PREPARE declares. `transformStmt` does this when the Statement
     /// runs, and the plan cache does it again whenever it revalidates.
     fn prepared_query(&mut self) -> Result<()> {
-        let FlatStatement::Prepare(p) = self.get(self.ast.root()) else {
+        let Statement::Prepare(p) = self.get(self.ast) else {
             return Err(unsupported("not a PREPARE statement", None));
         };
-        let FlatPrepareStmtBody::Standard(body) = self.get(self.get(*p).body) else {
+        let PrepareStmtBody::Standard(body) = self.get(&self.get(p).body) else {
             return Err(unsupported("PREPARE TRANSACTION has no query", None));
         };
-        let body = self.get(*body);
+        let body = self.get(body);
         let mut declared: Vec<Option<TypeRef>> = Vec::new();
-        if let Some(types) = body.types {
-            for cast_type in self.list1(self.get(self.get(types).types).types) {
-                let type_name = self.type_name(*cast_type)?;
+        if let Some(ref types) = body.types {
+            for cast_type in self.list(&self.get(&self.get(types).types).types) {
+                let type_name = self.type_name(cast_type)?;
                 let (ty, _) = self.typenames.resolve(&type_name)?;
                 declared.push(Some(ty));
             }
         }
         *self.coercer().params.borrow_mut() = declared;
-        match self.get(body.body) {
-            FlatPreparableStmt::Query(b) => {
-                let target_list = self.query_body(*b, None, None, Vec::new())?;
+        match self.get(&body.body) {
+            PreparableStmt::Query(b) => {
+                let target_list = self.query_body(&*b, None, None, Vec::new())?;
                 self.set_result(&target_list)
             }
-            FlatPreparableStmt::With(w) => self.with_statement(*w),
-            FlatPreparableStmt::Insert(i) => {
-                let returning = self.insert(*i)?;
+            PreparableStmt::With(w) => self.with_statement(&*w),
+            PreparableStmt::Insert(i) => {
+                let returning = self.insert(&*i)?;
                 self.set_result(&returning)
             }
-            FlatPreparableStmt::Update(u) => {
-                let returning = self.update(*u)?;
+            PreparableStmt::Update(u) => {
+                let returning = self.update(&*u)?;
                 self.set_result(&returning)
             }
-            FlatPreparableStmt::Delete(d) => {
-                let returning = self.delete(*d)?;
+            PreparableStmt::Delete(d) => {
+                let returning = self.delete(&*d)?;
                 self.set_result(&returning)
             }
             #[cfg(feature = "since-pg15")]
-            FlatPreparableStmt::Merge(m) => {
-                let returning = self.merge(*m)?;
+            PreparableStmt::Merge(m) => {
+                let returning = self.merge(&*m)?;
                 self.set_result(&returning)
             }
         }
@@ -2755,16 +2782,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// types. A side analysis that fails reports no Effect at all, because
     /// PostgreSQL would fail when the Statement runs and the prepared
     /// statement would not exist.
-    fn prepare_effect(&mut self, handle: Handle<FlatPrepareStmt>) {
-        let FlatPrepareStmtBody::Standard(body) = self.get(self.get(handle).body) else {
+    fn prepare_effect(&mut self, handle: &'a PrepareStmt<'a>) {
+        let PrepareStmtBody::Standard(body) = self.get(&self.get(handle).body) else {
             return;
         };
-        let Ok((name, _)) = self.col_id(self.get(*body).name) else {
+        let Ok((name, _)) = self.col_id(&self.get(body).name) else {
             return;
         };
         // The Session keeps the text of the PREPARE, because a Describe of
         // an EXECUTE analyses the query again.
-        let span = self.span(self.ast.root());
+        let span = self.span(self.ast);
         let source = match self.source.get(span) {
             Some(text) if !text.is_empty() => text,
             _ => self.source,
@@ -2782,20 +2809,20 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// The Session Effect of a DEALLOCATE.
-    fn deallocate_effect(&mut self, handle: Handle<FlatDeallocateStmt>) -> Result<()> {
-        let effect = match self.get(self.get(handle).target) {
-            FlatDeallocateTarget::All => SessionEffect::DeallocateAll,
-            FlatDeallocateTarget::Name(n) => SessionEffect::Deallocate(self.col_id(*n)?.0),
+    fn deallocate_effect(&mut self, handle: &'a DeallocateStmt<'a>) -> Result<()> {
+        let effect = match self.get(&self.get(handle).target) {
+            DeallocateTarget::All => SessionEffect::DeallocateAll,
+            DeallocateTarget::Name(n) => SessionEffect::Deallocate(self.col_id(n)?.0),
         };
         self.analysis.session_effect = Some(effect);
         Ok(())
     }
 
     /// The Session Effect of a CLOSE.
-    fn close_effect(&mut self, handle: Handle<FlatCloseStmt>) -> Result<()> {
-        let effect = match self.get(self.get(handle).target) {
-            FlatCloseTarget::All => SessionEffect::CloseAll,
-            FlatCloseTarget::Cursor(c) => SessionEffect::Close(self.col_id(*c)?.0),
+    fn close_effect(&mut self, handle: &'a CloseStmt<'a>) -> Result<()> {
+        let effect = match self.get(&self.get(handle).target) {
+            CloseTarget::All => SessionEffect::CloseAll,
+            CloseTarget::Cursor(c) => SessionEffect::Close(self.col_id(c)?.0),
         };
         self.analysis.session_effect = Some(effect);
         Ok(())
@@ -2804,27 +2831,27 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The Session Effect of a SET: a placeholder, when the parameter name
     /// has a dot. SET LOCAL counts too, because SHOW answers from the
     /// placeholder it makes until the transaction ends.
-    fn set_effect(&mut self, handle: Handle<FlatVariableSetStmt>) -> Result<()> {
+    fn set_effect(&mut self, handle: &'a VariableSetStmt<'a>) -> Result<()> {
         let rest = match self.get(handle) {
-            FlatVariableSetStmt::Unscoped(x) => self.get(*x).rest,
-            FlatVariableSetStmt::Local(x) => self.get(*x).rest,
-            FlatVariableSetStmt::Session(x) => self.get(*x).rest,
+            VariableSetStmt::Unscoped(x) => &self.get(x).rest,
+            VariableSetStmt::Local(x) => &self.get(x).rest,
+            VariableSetStmt::Session(x) => &self.get(x).rest,
         };
-        let FlatVariableSetRest::Generic(g) = self.get(rest) else {
+        let VariableSetRest::Generic(g) = self.get(rest) else {
             return Ok(());
         };
-        let g: &FlatGenericSetRest = self.get(*g);
-        let name = self.parameter_name(g.param)?;
+        let g: &GenericSetRest = self.get(g);
+        let name = self.parameter_name(&g.param)?;
         if !name.contains('.') {
             return Ok(());
         }
-        let value = match self.get(g.value) {
+        let value = match self.get(&g.value) {
             // A placeholder's default is the empty string.
-            FlatGenericSetValue::Default => String::new(),
-            FlatGenericSetValue::List(list) => {
-                let values = self.list1(self.get(*list).0);
-                let from = self.span(values[0]).start;
-                let to = self.span(values[values.len() - 1]).end;
+            GenericSetValue::Default => String::new(),
+            GenericSetValue::List(list) => {
+                let values = self.list(&self.get(list).0);
+                let from = self.span(&values[0]).start;
+                let to = self.span(&values[values.len() - 1]).end;
                 self.source.get(from..to).unwrap_or_default().to_owned()
             }
         };
@@ -2834,13 +2861,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// Does this ROLLBACK end the transaction? ROLLBACK TO SAVEPOINT does
     /// not, so it closes no cursor.
-    fn rollback_ends_transaction(&self, handle: Handle<FlatRollbackStmt>) -> bool {
-        match self.get(handle).body.map(|b| self.get(b)) {
-            None | Some(FlatRollbackBody::Prepared(_)) | Some(FlatRollbackBody::Chain(_)) => true,
-            Some(FlatRollbackBody::To(_)) => false,
-            Some(FlatRollbackBody::WithWork(w)) => !matches!(
-                self.get(*w).after.map(|a| self.get(a)),
-                Some(FlatRollbackAfterWork::To(_))
+    fn rollback_ends_transaction(&self, handle: &'a RollbackStmt<'a>) -> bool {
+        match self.get(handle).body.as_ref().map(|b| self.get(b)) {
+            None | Some(RollbackBody::Prepared(_)) | Some(RollbackBody::Chain(_)) => true,
+            Some(RollbackBody::To(_)) => false,
+            Some(RollbackBody::WithWork(w)) => !matches!(
+                self.get(w).after.as_ref().map(|a| self.get(a)),
+                Some(RollbackAfterWork::To(_))
             ),
         }
     }
@@ -2848,7 +2875,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `GetPGVariableResultDesc`: SHOW ALL is three text columns, SHOW
     /// name one text column named with the parameter's canonical
     /// spelling.
-    fn show_statement(&mut self, s: Handle<FlatShowStmt>) -> Result<()> {
+    fn show_statement(&mut self, s: &'a ShowStmt<'a>) -> Result<()> {
         let text = self.types().builtin(Builtin::Text);
         let column = |name: String| TargetEntry {
             collation_state: CollContext::new(),
@@ -2861,18 +2888,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             location: 0,
             fields: None,
         };
-        let name = match self.get(self.get(s).target) {
-            FlatShowTarget::All => {
+        let name = match self.get(&self.get(s).target) {
+            ShowTarget::All => {
                 let columns: Vec<TargetEntry> = ["name", "setting", "description"]
                     .into_iter()
                     .map(|n| column(n.to_owned()))
                     .collect();
                 return self.set_result(&columns);
             }
-            FlatShowTarget::TransactionIsolationLevel => "transaction_isolation".to_owned(),
-            FlatShowTarget::SessionAuthorization => "session_authorization".to_owned(),
-            FlatShowTarget::TimeZone => "timezone".to_owned(),
-            FlatShowTarget::Param(q) => self.parameter_name(*q)?,
+            ShowTarget::TransactionIsolationLevel => "transaction_isolation".to_owned(),
+            ShowTarget::SessionAuthorization => "session_authorization".to_owned(),
+            ShowTarget::TimeZone => "timezone".to_owned(),
+            ShowTarget::Param(q) => self.parameter_name(q)?,
         };
         // A placeholder (`custom.x`) exists only when the Session set it.
         if name.contains('.') {
@@ -2915,19 +2942,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// `transformCallStmt`: the procedure and its arguments; the result
     /// columns are its OUT arguments, as `CallStmtResultDesc` describes.
-    fn call_statement(&mut self, c: Handle<FlatCallStmt>) -> Result<()> {
+    fn call_statement(&mut self, c: &'a CallStmt<'a>) -> Result<()> {
         let c = self.get(c);
-        let app = self.get(c.call);
-        let location = self.span(app.name).start;
-        let name = self.func_call_name(app.name, location)?;
-        let application = self.get(app.application);
+        let app = self.get(&c.call);
+        let location = self.span(&app.name).start;
+        let name = self.func_call_name(&app.name, location)?;
+        let application = self.get(&app.application);
         let scope = self.level_scope();
         self.expr_kind = ExprKind::CallArgument;
         self.call(
             &scope,
             CallSite::Statement,
             name,
-            application.body,
+            application.body.as_ref(),
             None,
             None,
             None,
@@ -2936,18 +2963,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         // The argument count and names, for the parameter order.
         let mut nargs = 0;
         let mut argnames: Vec<String> = Vec::new();
-        let mut arg_handles: Vec<Handle<FlatExpr>> = Vec::new();
-        if let Some(body) = application.body {
-            let (items, _, _) = self.call_body_items(body);
+        let mut arg_handles: Vec<&'a Expr<'a>> = Vec::new();
+        if let Some(ref body) = application.body {
+            let (items, _, _) = self.call_body_items(&body);
             nargs = items.len();
             for item in items {
                 match self.get(item) {
-                    FlatFuncArg::Plain(e) => arg_handles.push(*e),
-                    FlatFuncArg::Named(n) => {
-                        let n = self.get(*n);
-                        let word = self.type_function_word(n.name);
+                    FuncArg::Plain(e) => arg_handles.push(&*e),
+                    FuncArg::Named(n) => {
+                        let n = self.get(n);
+                        let word = self.type_function_word(&n.name);
                         argnames.push(self.fold_word(word, word.start)?);
-                        arg_handles.push(n.value);
+                        arg_handles.push(&n.value);
                     }
                 }
             }
@@ -3016,18 +3043,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `transformWithClause`: each WITH query is analysed one level down
     /// and becomes visible to the queries after it, or to all of them
     /// under RECURSIVE.
-    fn with_clause(&mut self, w: Handle<FlatWithClause>) -> Result<()> {
+    fn with_clause(&mut self, w: &'a WithClause<'a>) -> Result<()> {
         let clause = self.get(w);
-        let recursive = matches!(self.get(clause.head), FlatWithClauseHead::Recursive(_));
-        let defs: Vec<Handle<FlatCteDefinition>> = self.list1(clause.ctes).to_vec();
+        let recursive = matches!(self.get(&clause.head), WithClauseHead::Recursive(_));
+        let defs: Vec<&'a CteDefinition<'a>> = self.refs(&clause.ctes);
         let mut entries: Vec<CteEntry> = Vec::new();
         let mut aliases: Vec<Vec<String>> = Vec::new();
         for (i, d) in defs.iter().enumerate() {
             let def = self.get(*d);
-            let (name, location) = self.col_id(def.name)?;
+            let (name, location) = self.col_id(&def.name)?;
             for later in &defs[i + 1..] {
                 let later = self.get(*later);
-                let (other, at) = self.col_id(later.name)?;
+                let (other, at) = self.col_id(&later.name)?;
                 if other == name {
                     return Err(Diagnostic::new(
                         "42712",
@@ -3038,15 +3065,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
             }
             let mut cols = Vec::new();
-            if let Some(c) = def.columns {
-                for a in self.list1(self.get(c).0) {
-                    cols.push(self.col_id(*a)?.0);
+            if let Some(c) = &def.columns {
+                for a in self.list(&self.get(c).0) {
+                    cols.push(self.col_id(a)?.0);
                 }
             }
-            let modifying = match self.get(def.query) {
-                FlatPreparableStmt::Query(_) => false,
-                FlatPreparableStmt::With(ws) => {
-                    !matches!(self.get(self.get(*ws).body), FlatWithBody::Query(_))
+            let modifying = match self.get(&def.query) {
+                PreparableStmt::Query(_) => false,
+                PreparableStmt::With(ws) => {
+                    !matches!(self.get(&self.get(ws).body), WithBody::Query(_))
                 }
                 _ => true,
             };
@@ -3099,7 +3126,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// `TopologicalSort`: a RECURSIVE WITH item that refers to a later
     /// item is analysed after it; a cycle of such references is refused.
-    fn with_item_ordered(&mut self, items: &mut WithItems, i: usize) -> Result<()> {
+    fn with_item_ordered(&mut self, items: &mut WithItems<'a>, i: usize) -> Result<()> {
         if items.done[i] {
             return Ok(());
         }
@@ -3139,7 +3166,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// `analyzeCTE` for one WITH item.
-    fn with_item(&mut self, items: &mut WithItems, i: usize) -> Result<()> {
+    fn with_item(&mut self, items: &mut WithItems<'a>, i: usize) -> Result<()> {
         let d = items.defs[i];
         let def = self.get(d);
         let entry = items.entries[i].clone();
@@ -3180,16 +3207,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         }
         // analyzeCTE: the CYCLE mark values first, at this level.
         let cycle_mark = match def.cycle {
-            Some(c) => Some(self.cycle_mark(&with_scope, c)?),
+            Some(ref c) => Some(self.cycle_mark(&with_scope, &c)?),
             None => None,
         };
         // addRangeTableEntryForCTE adds the SEARCH and CYCLE columns to
         // every reference, the self-reference included.
         let mut extra_columns: Vec<CteColumn> = Vec::new();
-        if let Some(sc) = def.search {
+        if let Some(ref sc) = def.search {
             let sc = self.get(sc);
-            let (seq, _) = self.col_id(sc.set_column)?;
-            let depth = matches!(self.get(sc.direction), FlatSearchDirection::Depth);
+            let (seq, _) = self.col_id(&sc.set_column)?;
+            let depth = matches!(self.get(&sc.direction), SearchDirection::Depth);
             extra_columns.push(CteColumn {
                 collation: None,
                 name: seq,
@@ -3203,10 +3230,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 fields: None,
             });
         }
-        if let (Some(cc), Some((mark_ty, mark_typmod))) = (def.cycle, cycle_mark) {
+        if let (Some(cc), Some((mark_ty, mark_typmod))) = (def.cycle.as_ref(), cycle_mark) {
             let cc = self.get(cc);
-            let (mark, _) = self.col_id(self.get(cc.set_column).name)?;
-            let (path, _) = self.col_id(cc.using_column)?;
+            let (mark, _) = self.col_id(&self.get(&cc.set_column).name)?;
+            let (path, _) = self.col_id(&cc.using_column)?;
             extra_columns.push(CteColumn {
                 collation: None,
                 name: mark,
@@ -3228,33 +3255,33 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         if let Some(state) = self.recursion.as_mut() {
             state.extra_columns = extra_columns;
         }
-        let query = def.query;
-        let result = self.sub_level(&with_scope, false, true, |w| match w.get(query) {
-            FlatPreparableStmt::Query(b) => w.query_body(*b, None, None, Vec::new()),
-            FlatPreparableStmt::With(ws) => {
-                let ws = w.get(*ws);
+        let query = &def.query;
+        let result = self.sub_level(&with_scope, false, true, move |w| match w.get(query) {
+            PreparableStmt::Query(b) => w.query_body(&*b, None, None, Vec::new()),
+            PreparableStmt::With(ws) => {
+                let ws = w.get(ws);
                 if let Some(state) = w.recursion.as_mut() {
                     state.in_with = true;
                 }
-                let with = w.with_clause(ws.with_clause);
+                let with = w.with_clause(&ws.with_clause);
                 if let Some(state) = w.recursion.as_mut() {
                     state.in_with = false;
                 }
                 with?;
-                match w.get(ws.body) {
-                    FlatWithBody::Query(b) => w.query_body(*b, None, None, Vec::new()),
-                    FlatWithBody::Insert(i) => w.insert(*i),
-                    FlatWithBody::Update(u) => w.update(*u),
-                    FlatWithBody::Delete(d) => w.delete(*d),
+                match w.get(&ws.body) {
+                    WithBody::Query(b) => w.query_body(&*b, None, None, Vec::new()),
+                    WithBody::Insert(i) => w.insert(&*i),
+                    WithBody::Update(u) => w.update(&*u),
+                    WithBody::Delete(d) => w.delete(&*d),
                     #[cfg(feature = "since-pg15")]
-                    FlatWithBody::Merge(m) => w.merge(*m),
+                    WithBody::Merge(m) => w.merge(&*m),
                 }
             }
-            FlatPreparableStmt::Insert(i) => w.insert(*i),
-            FlatPreparableStmt::Update(u) => w.update(*u),
-            FlatPreparableStmt::Delete(d) => w.delete(*d),
+            PreparableStmt::Insert(i) => w.insert(&*i),
+            PreparableStmt::Update(u) => w.update(&*u),
+            PreparableStmt::Delete(d) => w.delete(&*d),
             #[cfg(feature = "since-pg15")]
-            FlatPreparableStmt::Merge(m) => w.merge(*m),
+            PreparableStmt::Merge(m) => w.merge(&*m),
         });
         self.recursive_top = saved_top;
         let state = self.recursion.take();
@@ -3364,12 +3391,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
             let colnames: Vec<String> = columns.iter().map(|c| c.name.clone()).collect();
             let mut search_seq: Option<String> = None;
-            if let Some(sc) = def.search {
-                let at = self.span(sc).start;
+            if let Some(ref sc) = def.search {
+                let at = self.span(&sc).start;
                 let sc = self.get(sc);
                 let mut seen: Vec<String> = Vec::new();
-                for c in self.list1(self.get(sc.columns).0) {
-                    let (colname, _) = self.col_id(*c)?;
+                for c in self.list(&self.get(&sc.columns).0) {
+                    let (colname, _) = self.col_id(c)?;
                     if !colnames.contains(&colname) {
                         return Err(Diagnostic::new(
                             "42601",
@@ -3388,7 +3415,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     }
                     seen.push(colname);
                 }
-                let (seq, _) = self.col_id(sc.set_column)?;
+                let (seq, _) = self.col_id(&sc.set_column)?;
                 if colnames.contains(&seq) {
                     return Err(Diagnostic::new(
                             "42601",
@@ -3400,12 +3427,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 search_seq = Some(seq);
             }
             let mut cycle_names: Option<(String, String)> = None;
-            if let Some(cc) = def.cycle {
-                let at = self.span(cc).start;
+            if let Some(ref cc) = def.cycle {
+                let at = self.span(&cc).start;
                 let cc = self.get(cc);
                 let mut seen: Vec<String> = Vec::new();
-                for c in self.list1(cc.columns) {
-                    let (colname, _) = self.col_id(*c)?;
+                for c in self.list(&cc.columns) {
+                    let (colname, _) = self.col_id(c)?;
                     if !colnames.contains(&colname) {
                         return Err(Diagnostic::new(
                             "42601",
@@ -3424,8 +3451,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     }
                     seen.push(colname);
                 }
-                let (mark, _) = self.col_id(self.get(cc.set_column).name)?;
-                let (path, _) = self.col_id(cc.using_column)?;
+                let (mark, _) = self.col_id(&self.get(&cc.set_column).name)?;
+                let (path, _) = self.col_id(&cc.using_column)?;
                 if colnames.contains(&mark) {
                     return Err(Diagnostic::new(
                             "42601",
@@ -3451,7 +3478,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .into());
                 }
                 if let Some(seq) = &search_seq {
-                    let search_at = def.search.map_or(at, |sc| self.span(sc).start);
+                    let search_at = def.search.as_ref().map_or(at, |sc| self.span(&sc).start);
                     if seq == &mark {
                         return Err(Diagnostic::new(
                             "42601",
@@ -3474,8 +3501,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             // rewriteSearchAndCycle adds the columns in this order.
             let record = self.types().builtin(Builtin::Record);
             let record_array = self.types().builtin(Builtin::RecordArray);
-            if let (Some(seq), Some(sc)) = (search_seq, def.search) {
-                let depth = matches!(self.get(self.get(sc).direction), FlatSearchDirection::Depth);
+            if let (Some(seq), Some(sc)) = (search_seq, def.search.as_ref()) {
+                let depth = matches!(self.get(&self.get(sc).direction), SearchDirection::Depth);
                 columns.push(CteColumn {
                     collation: None,
                     name: seq,
@@ -3525,12 +3552,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// node.
     fn cycle_mark_value(
         &self,
-        v: Handle<pgtk_sql::ast::shared::with_clause::FlatCycleMarkValue>,
-    ) -> Result<Handle<FlatExpr>> {
-        use pgtk_sql::ast::shared::with_clause::FlatCycleMarkValue;
+        v: &'a pgtk_sql::ast::shared::with_clause::CycleMarkValue<'a>,
+    ) -> Result<&'a Expr<'a>> {
+        use pgtk_sql::ast::shared::with_clause::CycleMarkValue;
         match self.get(v) {
-            FlatCycleMarkValue::Const(e) => Ok(*e),
-            FlatCycleMarkValue::Qualified(_) | FlatCycleMarkValue::Call(_) => {
+            CycleMarkValue::Const(e) => Ok(e),
+            CycleMarkValue::Qualified(_) | CycleMarkValue::Call(_) => {
                 let at = self.span(v).start;
                 Err(unsupported(
                     "typed literal with a function name in CYCLE",
@@ -3542,18 +3569,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// analyzeCTE for a CYCLE clause: the mark's type from its TO and
     /// DEFAULT values, which must have an equality operator.
-    fn cycle_mark(
-        &mut self,
-        scope: &Scope,
-        cc: Handle<FlatCycleClause>,
-    ) -> Result<(TypeRef, Typmod)> {
-        let set = self.get(self.get(cc).set_column);
-        let Some(td) = set.to_default else {
+    fn cycle_mark(&mut self, scope: &Scope, cc: &'a CycleClause<'a>) -> Result<(TypeRef, Typmod)> {
+        let set = self.get(&self.get(cc).set_column);
+        let Some(ref td) = set.to_default else {
             return Ok((self.types().builtin(Builtin::Bool), -1));
         };
         let td = self.get(td);
-        let to_handle = self.cycle_mark_value(td.to_value)?;
-        let default_handle = self.cycle_mark_value(td.default_value)?;
+        let to_handle = self.cycle_mark_value(&td.to_value)?;
+        let default_handle = self.cycle_mark_value(&td.default_value)?;
         let saved = self.expr_kind;
         self.expr_kind = ExprKind::CycleMark;
         let to_value = self.expr(scope, to_handle)?;
@@ -3609,13 +3632,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// A `WITH ... <statement>` at the top level.
-    fn with_statement(&mut self, w: Handle<FlatWithStatement>) -> Result<()> {
+    fn with_statement(&mut self, w: &'a WithStatement<'a>) -> Result<()> {
         let ws = self.get(w);
         #[cfg(feature = "since-pg15")]
-        if matches!(self.get(ws.body), FlatWithBody::Merge(_))
+        if matches!(self.get(&ws.body), WithBody::Merge(_))
             && matches!(
-                self.get(self.get(ws.with_clause).head),
-                FlatWithClauseHead::Recursive(_)
+                self.get(&self.get(&ws.with_clause).head),
+                WithClauseHead::Recursive(_)
             )
         {
             return Err(Diagnostic::new(
@@ -3624,11 +3647,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             )
             .into());
         }
-        self.with_clause(ws.with_clause)?;
-        match self.get(ws.body) {
-            FlatWithBody::Query(b) => {
+        self.with_clause(&ws.with_clause)?;
+        match self.get(&ws.body) {
+            WithBody::Query(b) => {
                 self.allow_into = true;
-                let target_list = self.query_body(*b, None, None, Vec::new())?;
+                let target_list = self.query_body(&*b, None, None, Vec::new())?;
                 self.allow_into = false;
                 if self.into_consumed {
                     self.set_result(&[])
@@ -3636,21 +3659,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     self.set_result(&target_list)
                 }
             }
-            FlatWithBody::Insert(i) => {
-                let returning = self.insert(*i)?;
+            WithBody::Insert(i) => {
+                let returning = self.insert(&*i)?;
                 self.set_result(&returning)
             }
-            FlatWithBody::Update(u) => {
-                let returning = self.update(*u)?;
+            WithBody::Update(u) => {
+                let returning = self.update(&*u)?;
                 self.set_result(&returning)
             }
-            FlatWithBody::Delete(d) => {
-                let returning = self.delete(*d)?;
+            WithBody::Delete(d) => {
+                let returning = self.delete(&*d)?;
                 self.set_result(&returning)
             }
             #[cfg(feature = "since-pg15")]
-            FlatWithBody::Merge(m) => {
-                let returning = self.merge(*m)?;
+            WithBody::Merge(m) => {
+                let returning = self.merge(&*m)?;
                 self.set_result(&returning)
             }
         }
@@ -3919,13 +3942,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// A SELECT's INTO clause: accepted once for the statement's own
     /// SELECT, an error anywhere else.
-    fn select_into(&mut self, into: Handle<FlatSelectIntoClause>) -> Result<()> {
+    fn select_into(&mut self, into: &'a SelectIntoClause<'a>) -> Result<()> {
         if self.allow_into {
             self.allow_into = false;
             self.into_consumed = true;
             return Ok(());
         }
-        let at = self.span(self.get(into).target).start;
+        let at = self.span(&self.get(into).target).start;
         let message = if self.set_op_member {
             "INTO is only allowed on first SELECT of UNION/INTERSECT/EXCEPT"
         } else {
@@ -3935,34 +3958,34 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// `transformDeclareCursorStmt`.
-    fn declare(&mut self, handle: Handle<FlatDeclareStmt>) -> Result<()> {
+    fn declare(&mut self, handle: &'a DeclareStmt<'a>) -> Result<()> {
         let stmt = self.get(handle);
-        let options: Vec<&FlatCursorOption> = self
-            .list(stmt.options)
+        let options: Vec<&CursorOption> = self
+            .list(&stmt.options)
             .iter()
-            .map(|o| self.get(*o))
+            .map(|o| self.get(o))
             .collect();
-        let has = |o: FlatCursorOption| {
+        let has = |o: CursorOption| {
             options
                 .iter()
                 .any(|x| std::mem::discriminant(*x) == std::mem::discriminant(&o))
         };
-        if has(FlatCursorOption::Scroll) && has(FlatCursorOption::NoScroll) {
+        if has(CursorOption::Scroll) && has(CursorOption::NoScroll) {
             return Err(
                 Diagnostic::new("42P11", "cannot specify both SCROLL and NO SCROLL").into(),
             );
         }
-        if has(FlatCursorOption::Asensitive) && has(FlatCursorOption::Insensitive) {
+        if has(CursorOption::Asensitive) && has(CursorOption::Insensitive) {
             return Err(
                 Diagnostic::new("42P11", "cannot specify both ASENSITIVE and INSENSITIVE").into(),
             );
         }
-        let sub = self.get(stmt.query);
-        if let Some(with) = sub.with {
-            self.with_clause(with)?;
+        let sub = self.get(&stmt.query);
+        if let Some(ref with) = sub.with {
+            self.with_clause(&with)?;
         }
-        let target_list = self.query_body(sub.body, None, None, Vec::new())?;
-        let (name, _) = self.col_id(stmt.name)?;
+        let target_list = self.query_body(&sub.body, None, None, Vec::new())?;
+        let (name, _) = self.col_id(&stmt.name)?;
         let result = ResultDescriptor {
             columns: result_columns(&target_list),
             params: self.finish_params()?,
@@ -3971,36 +3994,39 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         self.analysis.session_effect = Some(SessionEffect::Declare(Cursor {
             name,
             result,
-            scroll: has(FlatCursorOption::Scroll),
-            hold: matches!(stmt.hold.map(|h| self.get(h)), Some(FlatCursorHold::With)),
+            scroll: has(CursorOption::Scroll),
+            hold: matches!(
+                stmt.hold.as_ref().map(|h| self.get(h)),
+                Some(CursorHold::With)
+            ),
         }));
         Ok(())
     }
 
     /// `transformCreateTableAsStmt` for a table.
-    fn create_table_as(&mut self, source: Handle<FlatCtasSource>) -> Result<()> {
+    fn create_table_as(&mut self, source: &'a CtasSource<'a>) -> Result<()> {
         match self.get(source) {
             // The prepared statement is looked up when the Statement runs.
-            FlatCtasSource::Execute(_) => self.set_result(&[]),
-            FlatCtasSource::Query(sub) => {
-                let sub = self.get(*sub);
-                if let Some(with) = sub.with {
-                    self.with_clause(with)?;
+            CtasSource::Execute(_) => self.set_result(&[]),
+            CtasSource::Query(sub) => {
+                let sub = self.get(sub);
+                if let Some(ref with) = sub.with {
+                    self.with_clause(&with)?;
                 }
-                self.query_body(sub.body, None, None, Vec::new())?;
+                self.query_body(&sub.body, None, None, Vec::new())?;
                 self.set_result(&[])
             }
         }
     }
 
     /// `transformCreateTableAsStmt` for a materialized view.
-    fn create_matview(&mut self, handle: Handle<FlatCreateMaterializedViewStmt>) -> Result<()> {
+    fn create_matview(&mut self, handle: &'a CreateMaterializedViewStmt<'a>) -> Result<()> {
         let stmt = self.get(handle);
-        let sub = self.get(stmt.query);
-        if let Some(with) = sub.with {
-            self.with_clause(with)?;
+        let sub = self.get(&stmt.query);
+        if let Some(ref with) = sub.with {
+            self.with_clause(&with)?;
         }
-        self.query_body(sub.body, None, None, Vec::new())?;
+        self.query_body(&sub.body, None, None, Vec::new())?;
         let params = self.finish_params()?;
         if !params.is_empty() {
             return Err(Diagnostic::new(
@@ -4024,19 +4050,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn sort_clause(
         &mut self,
         scope: &Scope,
-        order_by: Option<Handle<FlatOrderByClause>>,
+        order_by: Option<&'a OrderByClause<'a>>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
     ) -> Result<Vec<usize>> {
         let mut sort_refs: Vec<usize> = Vec::new();
         self.expr_kind = ExprKind::OrderBy;
         if let Some(order_by) = order_by {
             let clause = self.get(order_by);
-            for item in self.list1(clause.items) {
-                let item = self.get(*item);
+            for item in self.list(&clause.items) {
+                let item = self.get(item);
                 let index = self.find_targetlist_entry_sql92(
                     scope,
-                    item.expr,
+                    &item.expr,
                     target_list,
                     target_exprs,
                     ExprKind::OrderBy,
@@ -4049,10 +4075,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     entry.ty = self.types().builtin(Builtin::Text);
                     entry.typmod = -1;
                 }
-                let location = self.span(item.expr).start;
-                if let Some(FlatSortOrder::Using(using)) = item.order.map(|o| self.get(o)) {
+                let location = self.span(&item.expr).start;
+                if let Some(SortOrder::Using(using)) = item.order.as_ref().map(|o| self.get(o)) {
                     let ty = entry.ty;
-                    self.using_operator(*using, ty, location)?;
+                    self.using_operator(using, ty, location)?;
                     continue;
                 }
                 if self.types().btree_ordering(entry.ty).is_none() {
@@ -4076,34 +4102,34 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn limit_clause(
         &mut self,
         scope: &Scope,
-        limit_offset: Option<Handle<FlatLimitOffsetClause>>,
+        limit_offset: Option<&'a LimitOffsetClause<'a>>,
     ) -> Result<()> {
         let Some(lo) = limit_offset else {
             return Ok(());
         };
         let (limit, offset) = match self.get(lo) {
-            FlatLimitOffsetClause::LimitOffset(x) => {
-                let x = self.get(*x);
-                (Some(x.limit), x.offset)
+            LimitOffsetClause::LimitOffset(x) => {
+                let x = self.get(x);
+                (Some(self.get(&x.limit)), self.opt(&x.offset))
             }
-            FlatLimitOffsetClause::OffsetLimit(x) => {
-                let x = self.get(*x);
-                (x.limit, Some(x.offset))
+            LimitOffsetClause::OffsetLimit(x) => {
+                let x = self.get(x);
+                (self.opt(&x.limit), Some(self.get(&x.offset)))
             }
         };
         if let Some(limit) = limit {
             match self.get(limit) {
-                FlatLimitingClause::Limit(l) => {
-                    let count = self.get(*l).count;
+                LimitingClause::Limit(l) => {
+                    let count = &self.get(l).count;
                     self.expr_kind = ExprKind::Limit;
-                    self.limit_expr(scope, count, "LIMIT")?;
+                    self.limit_expr(scope, &count, "LIMIT")?;
                 }
-                FlatLimitingClause::FetchFirst(f) => {
+                LimitingClause::FetchFirst(f) => {
                     // A count of 1 when none is written.
-                    if let FlatFetchFirstBody::WithCount(c) = self.get(self.get(*f).body) {
-                        let count = self.get(*c).count;
+                    if let FetchFirstBody::WithCount(c) = self.get(&self.get(f).body) {
+                        let count = &self.get(c).count;
                         self.expr_kind = ExprKind::Limit;
-                        self.fetch_first_value(scope, count, "LIMIT")?;
+                        self.fetch_first_value(scope, &count, "LIMIT")?;
                     }
                 }
             }
@@ -4111,13 +4137,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         if let Some(offset) = offset {
             self.expr_kind = ExprKind::Offset;
             match self.get(offset) {
-                FlatOffsetClause::Count(c) => {
-                    let count = self.get(*c).count;
-                    self.limit_expr(scope, count, "OFFSET")?;
+                OffsetClause::Count(c) => {
+                    let count = &self.get(c).count;
+                    self.limit_expr(scope, &count, "OFFSET")?;
                 }
-                FlatOffsetClause::Rows(r) => {
-                    let count = self.get(*r).count;
-                    self.fetch_first_value(scope, count, "OFFSET")?;
+                OffsetClause::Rows(r) => {
+                    let count = &self.get(r).count;
+                    self.fetch_first_value(scope, &count, "OFFSET")?;
                 }
             }
         }
@@ -4130,12 +4156,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn fetch_first_value(
         &mut self,
         scope: &Scope,
-        value: Handle<FlatFetchFirstValue>,
+        value: &'a FetchFirstValue<'a>,
         construct: &str,
     ) -> Result<()> {
         match self.get(value) {
-            FlatFetchFirstValue::Value(e) => self.limit_expr(scope, *e, construct),
-            FlatFetchFirstValue::Signed(_) => Ok(()),
+            FetchFirstValue::Value(e) => self.limit_expr(scope, e, construct),
+            FetchFirstValue::Signed(_) => Ok(()),
         }
     }
 
@@ -4204,39 +4230,39 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// Whether a FETCH FIRST clause says WITH TIES.
-    fn fetch_with_ties(&self, f: Handle<FlatFetchFirstClause>) -> bool {
-        let mode = match self.get(self.get(f).body) {
-            FlatFetchFirstBody::NoCount(n) => self.get(*n).mode,
-            FlatFetchFirstBody::WithCount(c) => self.get(*c).mode,
+    fn fetch_with_ties(&self, f: &'a FetchFirstClause<'a>) -> bool {
+        let mode = match self.get(&self.get(f).body) {
+            FetchFirstBody::NoCount(n) => &self.get(n).mode,
+            FetchFirstBody::WithCount(c) => &self.get(c).mode,
         };
-        matches!(self.get(mode), FlatFetchMode::WithTies)
+        matches!(self.get(mode), FetchMode::WithTies)
     }
 
     /// The LIMIT/OFFSET clause and the locking clauses a query body
     /// wrote, in their order.
     fn limit_locking(
         &self,
-        clause: Option<Handle<FlatLimitLockingClause>>,
+        clause: Option<&'a LimitLockingClause<'a>>,
     ) -> (
-        Option<Handle<FlatLimitOffsetClause>>,
-        Vec<Handle<FlatForUpdateClause>>,
+        Option<&'a LimitOffsetClause<'a>>,
+        Vec<&'a ForUpdateClause<'a>>,
     ) {
         let Some(c) = clause else {
             return (None, Vec::new());
         };
         let (limit, locking) = match self.get(c) {
-            FlatLimitLockingClause::LockingFirst(x) => {
-                let x = self.get(*x);
-                (x.limit_offset, Some(x.locking))
+            LimitLockingClause::LockingFirst(x) => {
+                let x = self.get(x);
+                (self.opt(&x.limit_offset), Some(&x.locking))
             }
-            FlatLimitLockingClause::LimitFirst(x) => {
-                let x = self.get(*x);
-                (Some(x.limit_offset), x.locking)
+            LimitLockingClause::LimitFirst(x) => {
+                let x = self.get(x);
+                (Some(self.get(&x.limit_offset)), x.locking.as_ref())
             }
         };
-        let items = match locking.map(|l| self.get(l)) {
-            Some(FlatForLockingClause::Items(items)) => self.list1(*items).to_vec(),
-            Some(FlatForLockingClause::ReadOnly) | None => Vec::new(),
+        let items = match locking.as_ref().map(|l| self.get(*l)) {
+            Some(ForLockingClause::Items(items)) => self.refs(&items),
+            Some(ForLockingClause::ReadOnly) | None => Vec::new(),
         };
         (limit, items)
     }
@@ -4246,15 +4272,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn locking_clause(
         &self,
         scope: &Scope,
-        clause: Handle<FlatForUpdateClause>,
+        clause: &'a ForUpdateClause<'a>,
         own: Option<&'static str>,
     ) -> Result<()> {
         let c = self.get(clause);
-        let strength = match self.get(c.mode) {
-            FlatLockingMode::Update => "FOR UPDATE",
-            FlatLockingMode::NoKeyUpdate => "FOR NO KEY UPDATE",
-            FlatLockingMode::Share => "FOR SHARE",
-            FlatLockingMode::KeyShare => "FOR KEY SHARE",
+        let strength = match self.get(&c.mode) {
+            LockingMode::Update => "FOR UPDATE",
+            LockingMode::NoKeyUpdate => "FOR NO KEY UPDATE",
+            LockingMode::Share => "FOR SHARE",
+            LockingMode::KeyShare => "FOR KEY SHARE",
         };
         let refused = |what: &str| -> Diagnostic {
             Diagnostic::new("0A000", format!("{strength} is not allowed with {what}"))
@@ -4262,7 +4288,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         if let Some(what) = own {
             return Err(refused(what).into());
         }
-        let Some(of) = c.of else {
+        let Some(ref of) = c.of else {
             // Every relation and subquery in the query, and the subqueries'
             // relations in turn.
             for rte in &scope.rtable {
@@ -4276,9 +4302,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
             return Ok(());
         };
-        for n in self.list1(self.get(of).names) {
-            let at = self.span(*n).start;
-            let (schema, name) = self.qualified_name(*n, at)?;
+        for n in self.list(&self.get(of).names) {
+            let at = self.span(n).start;
+            let (schema, name) = self.qualified_name(n, at)?;
             // For simplicity PostgreSQL insists on unqualified alias names.
             if schema.is_some() {
                 return Err(Diagnostic::new(
@@ -4359,7 +4385,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         rt_index: usize,
-        ts: Handle<FlatTableSampleClause>,
+        ts: &'a TableSampleClause<'a>,
     ) -> Result<()> {
         let rte = &scope.rtable[rt_index - 1];
         let sampleable = match &rte.kind {
@@ -4380,8 +4406,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             .into());
         }
         let clause = self.get(ts);
-        let at = self.span(clause.method).start;
-        let name = self.func_call_name(clause.method, at)?;
+        let at = self.span(&clause.method).start;
+        let name = self.func_call_name(&clause.method, at)?;
         let method = match &name.schema {
             Some(schema) => format!("{schema}.{}", name.name),
             None => name.name.clone(),
@@ -4424,7 +4450,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             "system_time" => (vec![Builtin::Float8], false),
             _ => return Err(unsupported("tablesample method", Some(at..at))),
         };
-        let args = self.list1(self.get(clause.args).0).to_vec();
+        let args = self.refs(&self.get(&clause.args).0);
         if args.len() != params.len() {
             let plural = if params.len() == 1 {
                 "argument"
@@ -4445,11 +4471,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let saved = self.expr_kind;
         self.expr_kind = ExprKind::FromFunction;
         for (arg, param) in args.into_iter().zip(params) {
-            let typed = self.expr(scope, arg)?;
+            let typed = self.expr(scope, &arg)?;
             let target = self.types().builtin(param);
-            self.coerce_to_specific_type(arg, &typed, target, "TABLESAMPLE")?;
+            self.coerce_to_specific_type(&arg, &typed, target, "TABLESAMPLE")?;
         }
-        if let Some(r) = clause.repeatable {
+        if let Some(ref r) = clause.repeatable {
             if !repeatable {
                 return Err(Diagnostic::new(
                     "0A000",
@@ -4458,10 +4484,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 .at(at)
                 .into());
             }
-            let seed = self.get(r).seed;
-            let typed = self.expr(scope, seed)?;
+            let seed = &self.get(r).seed;
+            let typed = self.expr(scope, &seed)?;
             let target = self.types().builtin(Builtin::Float8);
-            self.coerce_to_specific_type(seed, &typed, target, "REPEATABLE")?;
+            self.coerce_to_specific_type(&seed, &typed, target, "REPEATABLE")?;
         }
         self.expr_kind = saved;
         Ok(())
@@ -4471,7 +4497,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// must succeed, of a value that must not be a set.
     fn coerce_to_specific_type(
         &mut self,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
         typed: &Typed,
         target: TypeRef,
         construct: &str,
@@ -4515,11 +4541,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// `transformWhereClause` for a `WHERE`.
-    fn where_clause(
-        &mut self,
-        scope: &Scope,
-        clause: Option<Handle<FlatWhereClause>>,
-    ) -> Result<()> {
+    fn where_clause(&mut self, scope: &Scope, clause: Option<&'a WhereClause<'a>>) -> Result<()> {
         self.where_clause_kind(scope, clause, ExprKind::Where)
     }
 
@@ -4527,14 +4549,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn where_clause_kind(
         &mut self,
         scope: &Scope,
-        clause: Option<Handle<FlatWhereClause>>,
+        clause: Option<&'a WhereClause<'a>>,
         kind: ExprKind,
     ) -> Result<()> {
         let Some(where_clause) = clause else {
             return Ok(());
         };
-        let expr = self.get(where_clause).condition;
-        self.where_expr(scope, expr, kind)
+        let expr = &self.get(where_clause).condition;
+        self.where_expr(scope, &expr, kind)
     }
 
     /// `transformWhereClause` for the `WHERE` of UPDATE and DELETE, which
@@ -4542,21 +4564,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn where_or_current_clause(
         &mut self,
         scope: &Scope,
-        clause: Option<Handle<FlatWhereOrCurrentClause>>,
+        clause: Option<&'a WhereOrCurrentClause<'a>>,
     ) -> Result<()> {
         let Some(where_clause) = clause else {
             return Ok(());
         };
         let clause = self.get(where_clause);
         // transformCurrentOfExpr: the cursor is looked up at execution.
-        let FlatWhereCondition::Expr(expr) = self.get(clause.condition) else {
+        let WhereCondition::Expr(expr) = self.get(&clause.condition) else {
             return Ok(());
         };
-        self.where_expr(scope, *expr, ExprKind::Where)
+        self.where_expr(scope, expr, ExprKind::Where)
     }
 
     /// The condition of a `WHERE`, coerced to boolean.
-    fn where_expr(&mut self, scope: &Scope, expr: Handle<FlatExpr>, kind: ExprKind) -> Result<()> {
+    fn where_expr(&mut self, scope: &Scope, expr: &'a Expr<'a>, kind: ExprKind) -> Result<()> {
         self.expr_kind = kind;
         let typed = self.expr(scope, expr)?;
         let (_, steps) = self.coercer().coerce_to_boolean(&typed, "WHERE")?;
@@ -4567,7 +4589,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// A `qualified_name`: schema and relation name.
     fn qualified_name(
         &self,
-        qn: Handle<FlatQualifiedName>,
+        qn: &'a QualifiedName<'a>,
         location: usize,
     ) -> Result<(Option<String>, String)> {
         let mut parts = self.qualified_name_parts(qn)?;
@@ -4583,13 +4605,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// A `relation_expr`: the name, and whether inheritance children are
     /// included (`ONLY` excludes them; a trailing `*` is the default).
-    fn relation_expr(&self, r: Handle<FlatRelationExpr>) -> (Handle<FlatQualifiedName>, bool) {
+    fn relation_expr(&self, r: &'a RelationExpr<'a>) -> (&'a QualifiedName<'a>, bool) {
         match self.get(r) {
-            FlatRelationExpr::Only(o) => match self.get(*o) {
-                FlatOnlyRelation::Parens(p) => (self.get(*p).name, false),
-                FlatOnlyRelation::Plain(q) => (*q, false),
+            RelationExpr::Only(o) => match self.get(o) {
+                OnlyRelation::Parens(p) => (&self.get(p).name, false),
+                OnlyRelation::Plain(q) => (q, false),
             },
-            FlatRelationExpr::Named(n) => (self.get(*n).name, true),
+            RelationExpr::Named(n) => (&self.get(n).name, true),
         }
     }
 
@@ -4598,7 +4620,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn dml_target(
         &mut self,
         scope: &mut Scope,
-        table: Handle<FlatQualifiedName>,
+        table: &'a QualifiedName<'a>,
         alias: Option<String>,
         inh: bool,
         also_source: bool,
@@ -4628,7 +4650,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &self,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         assigned: &[(i16, bool)],
-        override_kind: Option<FlatOverridingKind>,
+        override_kind: Option<&'a OverridingKind>,
         insert: bool,
     ) -> Result<()> {
         let rel = &self.catalog()[relation];
@@ -4644,8 +4666,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             if insert {
                 if column.identity == Some(pgtk_catalog::Identity::Always) && !apply_default {
                     match override_kind {
-                        Some(FlatOverridingKind::User) => apply_default = true,
-                        Some(FlatOverridingKind::System) => {}
+                        Some(OverridingKind::User) => apply_default = true,
+                        Some(OverridingKind::System) => {}
                         None => {
                             return Err(Diagnostic::new(
                                 "428C9",
@@ -4660,7 +4682,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     }
                 }
                 if column.identity == Some(pgtk_catalog::Identity::ByDefault)
-                    && matches!(override_kind, Some(FlatOverridingKind::User))
+                    && matches!(override_kind, Some(OverridingKind::User))
                 {
                     apply_default = true;
                 }
@@ -4721,19 +4743,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn assign(
         &mut self,
         scope: &Scope,
-        value: &InsertValue,
+        value: &InsertValue<'a>,
         colname: &str,
         ty: TypeRef,
         typmod: Typmod,
-        parts: &[Handle<FlatIndirectionEl>],
+        parts: &[&'a IndirectionEl<'a>],
         location: usize,
     ) -> Result<()> {
         let (handle, typed) = match value {
             InsertValue::Default(_) => {
                 if let Some(first) = parts.first() {
                     let message = match self.get(*first) {
-                        FlatIndirectionEl::Subscript(_) => "cannot set an array element to DEFAULT",
-                        FlatIndirectionEl::Field(_) => "cannot set a subfield to DEFAULT",
+                        IndirectionEl::Subscript(_) => "cannot set an array element to DEFAULT",
+                        IndirectionEl::Field(_) => "cannot set a subfield to DEFAULT",
                     };
                     return Err(Diagnostic::new("0A000", message).at(location).into());
                 }
@@ -4817,23 +4839,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         colname: &str,
         ty: TypeRef,
         typmod: Typmod,
-        parts: &[Handle<FlatIndirectionEl>],
+        parts: &[&'a IndirectionEl<'a>],
         location: usize,
     ) -> Result<(TypeRef, Typmod, AssignKind)> {
         let mut ty = ty;
         let mut typmod = typmod;
         let mut name = colname.to_owned();
         let mut kind = AssignKind::Plain;
-        let mut subs: Vec<Handle<FlatBracketSubscript>> = Vec::new();
+        let mut subs: Vec<&'a BracketSubscript<'a>> = Vec::new();
         for part in parts {
             match self.get(*part) {
-                FlatIndirectionEl::Subscript(b) => subs.push(*b),
-                FlatIndirectionEl::Field(f) => {
+                IndirectionEl::Subscript(b) => subs.push(b),
+                IndirectionEl::Field(f) => {
                     if !subs.is_empty() {
                         (ty, typmod) = self.subscript_target(scope, ty, typmod, &subs, location)?;
                         subs.clear();
                     }
-                    let (fname, _) = self.alias_name(self.get(*f).name)?;
+                    let (fname, _) = self.alias_name(&self.get(f).name)?;
                     let (base, base_typmod) = self.types().base_type_and_typmod(ty, typmod);
                     let _ = base_typmod;
                     let TypeKind::Composite(detail) = &self.catalog()[base].kind else {
@@ -4890,7 +4912,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         scope: &Scope,
         ty: TypeRef,
         typmod: Typmod,
-        subs: &[Handle<FlatBracketSubscript>],
+        subs: &[&'a BracketSubscript<'a>],
         location: usize,
     ) -> Result<(TypeRef, Typmod)> {
         let base = Typed {
@@ -4908,14 +4930,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn returning(
         &mut self,
         scope: &Scope,
-        clause: Option<Handle<FlatReturningClause>>,
+        clause: Option<&'a ReturningClause<'a>>,
         kind: ExprKind,
     ) -> Result<Vec<TargetEntry>> {
         let Some(r) = clause else {
             return Ok(Vec::new());
         };
         #[cfg(feature = "since-pg18")]
-        if let Some(with) = self.get(r).with {
+        if let Some(ref with) = self.get(r).with {
             return Err(unsupported(
                 "RETURNING WITH",
                 Some(self.span(with).start..self.span(with).end),
@@ -4924,8 +4946,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let saved = self.expr_kind;
         self.expr_kind = kind;
         let mut list = Vec::new();
-        for item in self.list1(self.get(r).items) {
-            self.target_item(scope, *item, &mut list)?;
+        for item in self.list(&self.get(r).items) {
+            self.target_item(scope, item, &mut list)?;
         }
         self.expr_kind = saved;
         if list.is_empty() {
@@ -4942,40 +4964,40 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 entry.typmod = -1;
             }
         }
-        let exprs: Vec<Option<Handle<FlatExpr>>> = vec![None; list.len()];
+        let exprs: Vec<Option<&'a Expr<'a>>> = vec![None; list.len()];
         self.assign_query_collations(scope, &mut list, &exprs, &[])?;
         Ok(list)
     }
 
     /// `transformInsertStmt`, returning the RETURNING list.
-    fn insert(&mut self, handle: Handle<FlatInsertStmt>) -> Result<Vec<TargetEntry>> {
+    fn insert(&mut self, handle: &'a InsertStmt<'a>) -> Result<Vec<TargetEntry>> {
         let stmt = self.get(handle);
         let mut scope = self.level_scope();
-        let alias = match stmt.alias {
-            Some(a) => Some(self.col_id(self.get(a).name)?.0),
+        let alias = match &stmt.alias {
+            Some(a) => Some(self.col_id(&self.get(a).name)?.0),
             None => None,
         };
-        let rt_index = self.dml_target(&mut scope, stmt.table_name, alias, false, false)?;
+        let rt_index = self.dml_target(&mut scope, &stmt.table_name, alias, false, false)?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
         let relname = self.catalog()[relation].name.to_string();
         // checkInsertTargets
-        let mut icolumns: Vec<InsertColumn> = Vec::new();
+        let mut icolumns: Vec<InsertColumn<'a>> = Vec::new();
         let mut attnums: Vec<i16> = Vec::new();
-        let override_kind: Option<FlatOverridingKind>;
-        let (cols_given, source) = match self.get(stmt.rest) {
-            FlatInsertRest::Columns(c) => {
-                let c = self.get(*c);
-                override_kind = c.overriding.map(|o| *self.get(self.get(o).which));
+        let override_kind: Option<&'a OverridingKind>;
+        let (cols_given, source) = match self.get(&stmt.rest) {
+            InsertRest::Columns(c) => {
+                let c = self.get(c);
+                override_kind = c.overriding.as_ref().map(|o| self.get(&self.get(o).which));
                 // checkInsertTargets: a column written whole once, or in
                 // parts any number of times.
                 let mut wholecols = std::collections::HashSet::new();
                 let mut partialcols = std::collections::HashSet::new();
-                for item in self.list1(self.get(c.columns).items) {
-                    let it = self.get(*item);
-                    let (name, loc) = self.col_id(it.name)?;
-                    let parts = self.assignment_indirection(it.indirection)?;
+                for item in self.list(&self.get(&c.columns).items) {
+                    let it = self.get(item);
+                    let (name, loc) = self.col_id(&it.name)?;
+                    let parts = self.assignment_indirection(it.indirection.as_ref())?;
                     let Some((attnum, ty, typmod)) = self.target_attnum(relation, &name, false)
                     else {
                         return Err(Diagnostic::new(
@@ -5002,14 +5024,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     icolumns.push((name, ty, typmod, loc, parts));
                     attnums.push(attnum);
                 }
-                (true, Some(c.source))
+                (true, Some(&c.source))
             }
-            FlatInsertRest::Plain(_) | FlatInsertRest::Default => {
-                let source = match self.get(stmt.rest) {
-                    FlatInsertRest::Plain(p) => {
-                        let p = self.get(*p);
-                        override_kind = p.overriding.map(|o| *self.get(self.get(o).which));
-                        Some(p.source)
+            InsertRest::Plain(_) | InsertRest::Default => {
+                let source = match self.get(&stmt.rest) {
+                    InsertRest::Plain(p) => {
+                        let p = self.get(p);
+                        override_kind = p.overriding.as_ref().map(|o| self.get(&self.get(o).which));
+                        Some(&p.source)
                     }
                     _ => {
                         override_kind = None;
@@ -5032,19 +5054,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 (false, source)
             }
         };
-        let mut rows: Vec<Vec<InsertValue>> = Vec::new();
+        let mut rows: Vec<Vec<InsertValue<'a>>> = Vec::new();
         match source {
             None => {}
             Some(sub_handle) => {
                 let sub = self.get(sub_handle);
-                let body = self.get(sub.body);
-                let mut value_rows: Option<Vec<Handle<FlatValuesRow>>> = None;
+                let body = self.get(&sub.body);
+                let mut value_rows: Option<Vec<&'a ValuesRow<'a>>> = None;
                 if sub.with.is_none()
                     && body.order_by.is_none()
                     && body.limit_locking.is_none()
-                    && let FlatSelectClause::Values(v) = self.get(body.clause)
+                    && let SelectClause::Values(v) = self.get(&body.clause)
                 {
-                    value_rows = Some(self.list1(self.get(*v).rows).to_vec());
+                    value_rows = Some(self.refs(&self.get(v).rows));
                 }
                 match value_rows {
                     Some(value_rows) => {
@@ -5056,14 +5078,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         };
                         let mut width: Option<usize> = None;
                         for row in value_rows {
-                            let exprs = self.list1(self.get(row).values).to_vec();
+                            let exprs = self.refs(&self.get(row).values);
                             let mut vals = Vec::with_capacity(exprs.len());
                             for e in &exprs {
-                                if let FlatExpr::Default = self.get(*e) {
-                                    vals.push(InsertValue::Default(self.span(*e).start));
+                                if let Expr::Default = self.get(*e) {
+                                    vals.push(InsertValue::Default(self.span(e).start));
                                 } else {
-                                    let t = self.expr(&scope, *e)?;
-                                    vals.push(InsertValue::Expr(*e, t));
+                                    let t = self.expr(&scope, e)?;
+                                    vals.push(InsertValue::Expr(e, t));
                                 }
                             }
                             if let Some(w) = width
@@ -5071,7 +5093,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             {
                                 let at = exprs
                                     .first()
-                                    .map_or(self.span(row).start, |e| self.span(*e).start);
+                                    .map_or(self.span(row).start, |e| self.span(e).start);
                                 return Err(Diagnostic::new(
                                     "42601",
                                     "VALUES lists must all be the same length",
@@ -5087,7 +5109,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     None => {
                         // INSERT ... SELECT: the query keeps its unknown
                         // literals, which are coerced to the columns.
-                        let target_list = self.subquery_with(&scope, sub_handle, false, false)?;
+                        let target_list = self.subquery_with(&scope, &sub_handle, false, false)?;
                         let exprs = std::mem::take(&mut self.last_target_exprs);
                         let mut vals = Vec::new();
                         for (i, t) in target_list.iter().enumerate() {
@@ -5096,8 +5118,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             }
                             let form = if self.types().is_unknown(t.ty) {
                                 match exprs.get(i).copied().flatten().map(|e| self.get(e)) {
-                                    Some(FlatExpr::PositionalParam(p)) => {
-                                        let text = self.text(self.get(*p).param);
+                                    Some(Expr::PositionalParam(p)) => {
+                                        let text = self.text(&self.get(p).param);
                                         let number: usize =
                                             text.trim_start_matches('$').parse().unwrap_or(0);
                                         Form::Param { number }
@@ -5146,11 +5168,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         scope.namespace = vec![NamespaceItem::plain(rt_index)];
-        let conflict_assigned = match stmt.on_conflict {
-            Some(oc) => self.on_conflict(&mut scope, oc, relation, &relname)?,
+        let conflict_assigned = match &stmt.on_conflict {
+            Some(oc) => self.on_conflict(&mut scope, &oc, relation, &relname)?,
             None => None,
         };
-        let returning = self.returning(&scope, stmt.returning, ExprKind::Returning)?;
+        let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
         // The rewriter's generated and identity column checks.
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
         let assigned: Vec<(i16, bool)> = attnums
@@ -5193,18 +5215,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn on_conflict(
         &mut self,
         scope: &mut Scope,
-        oc: Handle<FlatOnConflictClause>,
+        oc: &'a OnConflictClause<'a>,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         relname: &str,
     ) -> Result<Option<Vec<(i16, bool)>>> {
         let clause = self.get(oc);
         let location = self.span(oc).start;
-        let update = match self.get(clause.action) {
-            FlatConflictAction::DoUpdate(u) => Some(*u),
-            FlatConflictAction::DoNothing => None,
+        let update = match self.get(&clause.action) {
+            ConflictAction::DoUpdate(u) => Some(u),
+            ConflictAction::DoNothing => None,
             #[cfg(feature = "since-pg19")]
-            FlatConflictAction::DoSelect(d) => {
-                let span = self.span(*d);
+            ConflictAction::DoSelect(d) => {
+                let span = self.span(d);
                 return Err(unsupported(
                     "ON CONFLICT DO SELECT",
                     Some(span.start..span.end),
@@ -5251,12 +5273,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             .at(location)
             .into());
         }
-        if let Some(target) = clause.target {
+        if let Some(target) = &clause.target {
             match self.get(target) {
-                FlatConflictTarget::Constraint(c) => {
+                ConflictTarget::Constraint(c) => {
                     // get_relation_constraint_attnos: the constraint must be
                     // one of the target table's.
-                    let (name, _) = self.col_id(self.get(*c).name)?;
+                    let (name, _) = self.col_id(&self.get(c).name)?;
                     if self.catalog()[relation].constraint(&name).is_none() {
                         return Err(Diagnostic::new(
                             "42704",
@@ -5265,26 +5287,26 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         .into());
                     }
                 }
-                FlatConflictTarget::Index(index) => {
-                    let index = self.get(*index);
-                    let list = index.columns;
+                ConflictTarget::Index(index) => {
+                    let index = self.get(index);
+                    let list = &index.columns;
                     // gram.y locates the inference clause at its parenthesis.
-                    let start = self.span(list).start;
+                    let start = self.span(&list).start;
                     let infer_location = if self.source[start..].starts_with('(') {
                         start
                     } else {
                         self.source[..start].rfind('(').unwrap_or(start)
                     };
-                    let items = self.list1(self.get(list).0).to_vec();
+                    let items = self.refs(&self.get(list).0);
                     let saved = self.expr_kind;
                     self.expr_kind = ExprKind::IndexExpression;
                     for item in items {
                         let it = self.get(item);
                         // resolve_unique_index_expr: the element, then its
                         // collation, then its btree operator class.
-                        let expr_location = match self.get(it.target) {
-                            FlatIndexTarget::Col(c) => {
-                                let (name, _) = self.col_id(*c)?;
+                        let expr_location = match self.get(&it.target) {
+                            IndexTarget::Col(c) => {
+                                let (name, _) = self.col_id(c)?;
                                 if self
                                     .relations
                                     .col_name_to_var(scope, &self.outer, &name, infer_location)?
@@ -5304,19 +5326,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             }
                             // A parenthesized expression and a special
                             // expression are both an `a_expr` here.
-                            FlatIndexTarget::Expr(e) | FlatIndexTarget::Special(e) => {
-                                self.expr(scope, *e)?;
-                                self.span(*e).start
+                            IndexTarget::Expr(e) | IndexTarget::Special(e) => {
+                                self.expr(scope, &*e)?;
+                                self.span(e).start
                             }
-                            FlatIndexTarget::Func(f) => {
-                                let application = self.get(*f).application;
-                                let func = self.function_item(*f, None)?;
+                            IndexTarget::Func(f) => {
+                                let application = &self.get(f).application;
+                                let func = self.function_item(&*f, None)?;
                                 let app = self.get(application);
                                 self.call(
                                     scope,
-                                    CallSite::From(application),
+                                    CallSite::From(&application),
                                     func.name.clone(),
-                                    app.body,
+                                    app.body.as_ref(),
                                     None,
                                     None,
                                     None,
@@ -5325,16 +5347,20 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                                 func.location
                             }
                         };
-                        if let Some(cl) = it.collate {
-                            self.lookup_collation(self.get(cl).name, expr_location)?;
+                        if let Some(cl) = &it.collate {
+                            self.lookup_collation(&self.get(cl).name, expr_location)?;
                         }
-                        if let Some(oc) = it.opclass {
-                            let (opcname, _) = self.col_id(oc)?;
+                        if let Some(oc) = &it.opclass {
+                            let (opcname, _) = self.col_id(&oc)?;
                             self.lookup_operator_class_parts(None, opcname, "btree")?;
                         }
                     }
                     self.expr_kind = saved;
-                    self.where_clause_kind(scope, index.where_clause, ExprKind::IndexPredicate)?;
+                    self.where_clause_kind(
+                        scope,
+                        index.where_clause.as_ref(),
+                        ExprKind::IndexPredicate,
+                    )?;
                 }
             }
         }
@@ -5344,23 +5370,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let excl_index = excluded.expect("excluded joins DO UPDATE");
         let u = self.get(u);
         scope.namespace.push(NamespaceItem::plain(excl_index));
-        let assignments = self.list1(u.assignments).to_vec();
+        let assignments = self.refs(&u.assignments);
         let assigned = self.set_assignments(scope, relation, relname, &assignments)?;
-        self.where_clause(scope, u.where_clause)?;
+        self.where_clause(scope, u.where_clause.as_ref())?;
         scope.namespace.pop();
         Ok(Some(assigned))
     }
 
     /// `transformUpdateStmt`, returning the RETURNING list.
-    fn update(&mut self, handle: Handle<FlatUpdateStmt>) -> Result<Vec<TargetEntry>> {
+    fn update(&mut self, handle: &'a UpdateStmt<'a>) -> Result<Vec<TargetEntry>> {
         let stmt = self.get(handle);
         let mut scope = self.level_scope();
-        let alias = match stmt.alias.map(|a| self.get(a)) {
+        let alias = match stmt.alias.as_ref().map(|a| self.get(a)) {
             None => None,
-            Some(FlatUpdateTableAlias::WithAs(w)) => Some(self.col_id(self.get(*w).name)?.0),
-            Some(FlatUpdateTableAlias::Bare(b)) => Some(self.relation_alias_name(*b)?),
+            Some(UpdateTableAlias::WithAs(w)) => Some(self.col_id(&self.get(w).name)?.0),
+            Some(UpdateTableAlias::Bare(b)) => Some(self.relation_alias_name(b)?),
         };
-        let (table_name, inh) = self.relation_expr(stmt.relation);
+        let (table_name, inh) = self.relation_expr(&stmt.relation);
         let rt_index = self.dml_target(&mut scope, table_name, alias, inh, true)?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
@@ -5368,15 +5394,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let relname = self.catalog()[relation].name.to_string();
         scope.namespace[0].lateral_only = true;
         scope.namespace[0].lateral_ok = false;
-        if let Some(from) = stmt.from_clause {
-            self.transform_from_clause(&mut scope, from)?;
+        if let Some(ref from) = stmt.from_clause {
+            self.transform_from_clause(&mut scope, &from)?;
         }
         scope.namespace[0].lateral_only = false;
         scope.namespace[0].lateral_ok = true;
-        self.where_or_current_clause(&scope, stmt.where_clause)?;
-        let returning = self.returning(&scope, stmt.returning, ExprKind::Returning)?;
+        self.where_or_current_clause(&scope, stmt.where_clause.as_deref())?;
+        let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
         // transformUpdateTargetList: every value first, then each column.
-        let assignments = self.list1(self.get(stmt.assignments).0).to_vec();
+        let assignments = self.refs(&self.get(&stmt.assignments).0);
         let assigned = self.set_assignments(&scope, relation, &relname, &assignments)?;
         self.rewrite_target(
             relation,
@@ -5401,7 +5427,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         event: DmlEvent,
-        sets: Vec<AssignedSet>,
+        sets: Vec<AssignedSet<'a>>,
         has_returning: bool,
         has_on_conflict: bool,
         merge_kinds: &[MergeKind],
@@ -5589,11 +5615,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `view_has_instead_trigger`.
     /// The parts of a possibly qualified name: at most a schema and a
     /// name, as `DeconstructQualifiedName` allows.
-    fn schema_and_name(
-        &self,
-        qn: Handle<FlatAnyName>,
-        at: usize,
-    ) -> Result<(Option<String>, String)> {
+    fn schema_and_name(&self, qn: &'a AnyName<'a>, at: usize) -> Result<(Option<String>, String)> {
         let mut parts = self.any_name_parts(qn)?;
         if parts.len() > 2 {
             return Err(Diagnostic::new(
@@ -5614,7 +5636,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// database encoding.
     fn lookup_collation(
         &self,
-        qn: Handle<FlatAnyName>,
+        qn: &'a AnyName<'a>,
         at: usize,
     ) -> Result<pgtk_catalog::Handle<Collation>> {
         let (schema, name) = self.schema_and_name(qn, at)?;
@@ -5689,7 +5711,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         self.catalog()[relation].rules.iter().any(|r| {
             r.event == rule_event
                 && r.instead
-                && parse_definition(&r.definition).is_some_and(|st| rule_action_returns(&st))
+                && parse_definition(&r.definition).is_some_and(|st| rule_action_returns(st.ast()))
         })
     }
 
@@ -5804,13 +5826,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The shape of this Walker's statement as a view query, after
     /// `statement()` analysed it.
     fn view_shape(&self) -> Result<ViewInfo> {
-        let root = self.ast.root();
+        let root = self.ast;
         let (mut cte, mut body) = match self.get(root) {
-            FlatStatement::Query(b) => (false, *b),
-            FlatStatement::With(w) => {
-                let ws = self.get(*w);
-                match self.get(ws.body) {
-                    FlatWithBody::Query(b) => (true, *b),
+            Statement::Query(b) => (false, self.get(b)),
+            Statement::With(w) => {
+                let ws = self.get(w);
+                match self.get(&ws.body) {
+                    WithBody::Query(b) => (true, self.get(b)),
                     _ => return Err(unsupported("view definition form", None)),
                 }
             }
@@ -5820,22 +5842,22 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let mut setop = false;
         let select = loop {
             let qb = self.get(body);
-            let (own_limit, _) = self.limit_locking(qb.limit_locking);
+            let (own_limit, _) = self.limit_locking(qb.limit_locking.as_deref());
             limit |= own_limit.is_some();
-            match self.get(qb.clause) {
-                FlatSelectClause::Parens(p) => {
-                    let inner = self.get(self.get(*p).inner);
+            match self.get(&qb.clause) {
+                SelectClause::Parens(p) => {
+                    let inner = self.get(&self.get(p).inner);
                     cte |= inner.with.is_some();
-                    body = inner.body;
+                    body = self.get(&inner.body);
                 }
-                FlatSelectClause::Select(s) => break Some(*s),
-                FlatSelectClause::Union(..)
-                | FlatSelectClause::Except(..)
-                | FlatSelectClause::Intersect(..) => {
+                SelectClause::Select(s) => break Some(self.get(s)),
+                SelectClause::Union(..)
+                | SelectClause::Except(..)
+                | SelectClause::Intersect(..) => {
                     setop = true;
                     break None;
                 }
-                FlatSelectClause::Values(_) | FlatSelectClause::Table(_) => break None,
+                SelectClause::Values(_) | SelectClause::Table(_) => break None,
             }
         };
         let single_table =
@@ -5857,18 +5879,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             });
         };
         let stmt = self.get(select);
-        let (distinct, items, from) = match stmt.head.map(|h| self.get(h)) {
+        let (distinct, items, from) = match stmt.head.as_ref().map(|h| self.get(h)) {
             None => (false, Vec::new(), None),
-            Some(FlatSelectHead::Distinct(d)) => {
-                let l = self.get(self.get(*d).targets);
-                (true, self.list1(l.items).to_vec(), l.from_clause)
+            Some(SelectHead::Distinct(d)) => {
+                let l = self.get(&self.get(d).targets);
+                (true, self.refs(&l.items), self.opt(&l.from_clause))
             }
-            Some(FlatSelectHead::DistinctOn(d)) => {
-                let l = self.get(self.get(*d).targets);
-                (true, self.list1(l.items).to_vec(), l.from_clause)
+            Some(SelectHead::DistinctOn(d)) => {
+                let l = self.get(&self.get(d).targets);
+                (true, self.refs(&l.items), self.opt(&l.from_clause))
             }
-            Some(FlatSelectHead::Plain(t)) => self.view_targets(*t),
-            Some(FlatSelectHead::All(a)) => match self.get(*a).targets {
+            Some(SelectHead::Plain(t)) => self.view_targets(t),
+            Some(SelectHead::All(a)) => match &self.get(a).targets {
                 Some(t) => self.view_targets(t),
                 None => (false, Vec::new(), None),
             },
@@ -5900,19 +5922,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             });
         }
         // One FROM item that is a table or view, without joins.
-        let tables: Vec<Handle<FlatTableRef>> = from
-            .map(|f| self.list1(self.get(f).tables).to_vec())
+        let tables: Vec<&'a TableRef<'a>> = from
+            .map(|f| self.refs(&self.get(f).tables))
             .unwrap_or_default();
         let single = match tables.as_slice() {
             [t] => {
                 let tr = self.get(*t);
-                self.list(tr.joins).is_empty()
-                    && match self.get(tr.base) {
-                        FlatSimpleTableRef::Named(n) => !matches!(
-                            self.get(*n).tail.map(|t| self.get(t)),
-                            Some(FlatNamedTableRefTail::Function(_))
+                self.list(&tr.joins).is_empty()
+                    && match self.get(&tr.base) {
+                        SimpleTableRef::Named(n) => !matches!(
+                            self.get(n).tail.as_ref().map(|t| self.get(t)),
+                            Some(NamedTableRefTail::Function(_))
                         ),
-                        FlatSimpleTableRef::Only(_) | FlatSimpleTableRef::ColName(_) => true,
+                        SimpleTableRef::Only(_) | SimpleTableRef::ColName(_) => true,
                         _ => false,
                     }
             }
@@ -5942,7 +5964,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 columns: Vec::new(),
             });
         };
-        if self.base_has_tablesample(self.get(tables[0]).base) {
+        if self.base_has_tablesample(&self.get(tables[0]).base) {
             return Ok(ViewInfo {
                 detail: Some("Views containing TABLESAMPLE are not automatically updatable."),
                 base: Some(base),
@@ -5953,7 +5975,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let mut columns = Vec::new();
         for item in items {
             match self.get(item) {
-                FlatSelectItem::Star(_) => {
+                SelectItem::Star(_) => {
                     let entries = self
                         .analysis
                         .star_expansions
@@ -5967,8 +5989,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         });
                     }
                 }
-                FlatSelectItem::Expr(e) => {
-                    let expr = self.get(*e).expr;
+                SelectItem::Expr(e) => {
+                    let expr = self.get(&self.get(e).expr);
                     columns.push(match self.plain_var(expr) {
                         Some(var) if var.varno == 1 && var.levelsup == 0 => {
                             if var.varattno < 0 {
@@ -5992,21 +6014,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// Whether a relation form in FROM carries a TABLESAMPLE clause.
-    fn base_has_tablesample(&self, base: Handle<FlatSimpleTableRef>) -> bool {
+    fn base_has_tablesample(&self, base: &'a SimpleTableRef<'a>) -> bool {
         match self.get(base) {
-            FlatSimpleTableRef::Named(n) => match self.get(*n).tail.map(|t| self.get(t)) {
-                Some(FlatNamedTableRefTail::Alias(a)) => self.get(*a).tablesample.is_some(),
-                Some(FlatNamedTableRefTail::Inherited(i)) => self.get(*i).tablesample.is_some(),
-                Some(FlatNamedTableRefTail::Sample(_)) => true,
+            SimpleTableRef::Named(n) => match self.get(n).tail.as_ref().map(|t| self.get(t)) {
+                Some(NamedTableRefTail::Alias(a)) => self.get(a).tablesample.is_some(),
+                Some(NamedTableRefTail::Inherited(i)) => self.get(i).tablesample.is_some(),
+                Some(NamedTableRefTail::Sample(_)) => true,
                 _ => false,
             },
-            FlatSimpleTableRef::ColName(c) => match self.get(*c).tail.map(|t| self.get(t)) {
-                Some(FlatColNameTableTail::Alias(a)) => self.get(*a).tablesample.is_some(),
-                Some(FlatColNameTableTail::Inherited(i)) => self.get(*i).tablesample.is_some(),
-                Some(FlatColNameTableTail::Sample(_)) => true,
+            SimpleTableRef::ColName(c) => match self.get(c).tail.as_ref().map(|t| self.get(t)) {
+                Some(ColNameTableTail::Alias(a)) => self.get(a).tablesample.is_some(),
+                Some(ColNameTableTail::Inherited(i)) => self.get(i).tablesample.is_some(),
+                Some(ColNameTableTail::Sample(_)) => true,
                 _ => false,
             },
-            FlatSimpleTableRef::Only(o) => self.get(*o).tablesample.is_some(),
+            SimpleTableRef::Only(o) => self.get(o).tablesample.is_some(),
             _ => false,
         }
     }
@@ -6014,19 +6036,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The items and FROM clause of a plain or ALL target list.
     fn view_targets(
         &self,
-        targets: Handle<FlatSelectTargets>,
-    ) -> (
-        bool,
-        Vec<Handle<FlatSelectItem>>,
-        Option<Handle<FlatFromClause>>,
-    ) {
+        targets: &'a SelectTargets<'a>,
+    ) -> (bool, Vec<&'a SelectItem<'a>>, Option<&'a FromClause<'a>>) {
         match self.get(targets) {
-            FlatSelectTargets::Items(l) => {
-                let l = self.get(*l);
-                (false, self.list1(l.items).to_vec(), l.from_clause)
+            SelectTargets::Items(l) => {
+                let l = self.get(l);
+                (false, self.refs(&l.items), l.from_clause.as_deref())
             }
-            FlatSelectTargets::Into(i) => (false, Vec::new(), self.get(*i).from_clause),
-            FlatSelectTargets::Empty(f) => (false, Vec::new(), Some(*f)),
+            SelectTargets::Into(i) => (false, Vec::new(), self.get(i).from_clause.as_deref()),
+            SelectTargets::Empty(f) => (false, Vec::new(), Some(f)),
         }
     }
 
@@ -6037,32 +6055,29 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         scope: &Scope,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         relname: &str,
-        assignments: &[Handle<FlatSetAssignment>],
+        assignments: &[&'a SetAssignment<'a>],
     ) -> Result<Vec<(i16, bool)>> {
         // Each target: its column handle, its indirection, and its value.
-        let mut values: Vec<(
-            Handle<FlatColId>,
-            Vec<Handle<FlatIndirectionEl>>,
-            InsertValue,
-        )> = Vec::new();
+        let mut values: Vec<(&'a ColId<'a>, Vec<&'a IndirectionEl<'a>>, InsertValue<'a>)> =
+            Vec::new();
         self.expr_kind = ExprKind::UpdateSource;
         for a in assignments {
             match self.get(*a) {
-                FlatSetAssignment::Tuple(t) => {
+                SetAssignment::Tuple(t) => {
                     // transformMultiAssignRef: a ROW() or a sub-SELECT with
                     // one value per target.
-                    let t = self.get(*t);
-                    let targets = self.list1(self.get(t.columns).0).to_vec();
-                    let source = t.values;
-                    let at = self.span(source).start;
-                    let sources: Vec<InsertValue> = if let Some(elements) =
-                        self.row_elements(source)
+                    let t = self.get(t);
+                    let targets = self.refs(&self.get(&t.columns).0);
+                    let source = &t.values;
+                    let at = self.span(&source).start;
+                    let sources: Vec<InsertValue<'a>> = if let Some(elements) =
+                        self.row_elements(&source)
                     {
                         // transformRowExpr with DEFAULT allowed and `t.*`
                         // expanded to the columns.
                         let mut values = Vec::new();
                         for e in elements {
-                            if let FlatExpr::Default = self.get(e) {
+                            if let Expr::Default = self.get(e) {
                                 values.push(InsertValue::Default(self.span(e).start));
                             } else if let Some(entries) = self.star_columns(scope, e)? {
                                 for entry in entries {
@@ -6088,10 +6103,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             .into());
                         }
                         values
-                    } else if let FlatExpr::SubSelect(q) = self.get(source) {
-                        let sub = self.get(*q).inner;
-                        self.sublinks.insert(source);
-                        let columns = self.sublink_columns(scope, source, sub)?;
+                    } else if let Expr::SubSelect(q) = self.get(source) {
+                        let sub = &self.get(q).inner;
+                        self.sublinks.insert(&source);
+                        let columns = self.sublink_columns(scope, &source, &sub)?;
                         if columns.len() != targets.len() {
                             return Err(Diagnostic::new(
                                 "42601",
@@ -6117,28 +6132,28 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             "0A000",
                             "source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression",
                         )
-                        .at(self.span(self.unparen(source)).start)
+                        .at(self.span(self.unparen(&source)).start)
                         .into());
                     };
                     for (target, value) in targets.into_iter().zip(sources) {
                         let target = self.get(target);
                         values.push((
-                            target.column,
-                            self.assignment_indirection(target.indirection)?,
+                            &target.column,
+                            self.assignment_indirection(target.indirection.as_ref())?,
                             value,
                         ));
                     }
                 }
-                FlatSetAssignment::Single(single) => {
-                    let single = self.get(*single);
-                    let value = if let FlatExpr::Default = self.get(single.value) {
-                        InsertValue::Default(self.span(single.value).start)
+                SetAssignment::Single(single) => {
+                    let single = self.get(single);
+                    let value = if let Expr::Default = self.get(&single.value) {
+                        InsertValue::Default(self.span(&single.value).start)
                     } else {
-                        InsertValue::Expr(single.value, self.expr(scope, single.value)?)
+                        InsertValue::Expr(&single.value, self.expr(scope, &single.value)?)
                     };
                     values.push((
-                        single.column,
-                        self.assignment_indirection(single.indirection)?,
+                        &single.column,
+                        self.assignment_indirection(single.indirection.as_ref())?,
                         value,
                     ));
                 }
@@ -6172,25 +6187,25 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// `transformMergeStmt`, returning the RETURNING list.
     #[cfg(feature = "since-pg15")]
-    fn merge(&mut self, handle: Handle<FlatMergeStmt>) -> Result<Vec<TargetEntry>> {
+    fn merge(&mut self, handle: &'a MergeStmt<'a>) -> Result<Vec<TargetEntry>> {
         let stmt = self.get(handle);
         // Which kinds of WHEN clause are possible, and terminal ones.
         let mut terminal = [false; 3];
-        let whens: Vec<Handle<FlatWhenClause>> = self.list1(stmt.when_clauses).to_vec();
+        let whens: Vec<&'a WhenClause<'a>> = self.refs(&stmt.when_clauses);
         for w in &whens {
             // gram.y groups WHEN NOT MATCHED BY SOURCE with WHEN MATCHED,
             // because its actions need a target row.
             let (kind, unconditional) = match self.get(*w) {
-                FlatWhenClause::Matched(m) => {
-                    let m = self.get(*m);
-                    let kind = match self.get(m.kind) {
-                        FlatMatchedKind::Matched => 0usize,
+                WhenClause::Matched(m) => {
+                    let m = self.get(m);
+                    let kind = match self.get(&m.kind) {
+                        MatchedKind::Matched => 0usize,
                         #[cfg(feature = "since-pg17")]
-                        FlatMatchedKind::NotMatchedBySource => 1,
+                        MatchedKind::NotMatchedBySource => 1,
                     };
                     (kind, m.and.is_none())
                 }
-                FlatWhenClause::NotMatched(n) => (2usize, self.get(*n).and.is_none()),
+                WhenClause::NotMatched(n) => (2usize, self.get(n).and.is_none()),
             };
             if terminal[kind] {
                 return Err(Diagnostic::new(
@@ -6204,20 +6219,20 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         let mut scope = self.level_scope();
-        let target = self.get(stmt.target);
-        let alias_name = match target.alias.map(|a| self.get(a)) {
+        let target = self.get(&stmt.target);
+        let alias_name = match target.alias.as_ref().map(|a| self.get(a)) {
             None => None,
-            Some(FlatMergeTableAlias::WithAs(w)) => Some(self.col_id(self.get(*w).name)?.0),
-            Some(FlatMergeTableAlias::Bare(b)) => Some(self.relation_alias_name(*b)?),
+            Some(MergeTableAlias::WithAs(w)) => Some(self.col_id(&self.get(w).name)?.0),
+            Some(MergeTableAlias::Bare(b)) => Some(self.relation_alias_name(b)?),
         };
-        let (target_name, inh) = self.relation_expr(target.relation);
+        let (target_name, inh) = self.relation_expr(&target.relation);
         let rt_index = self.dml_target(&mut scope, target_name, alias_name, inh, false)?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
         let relname = self.catalog()[relation].name.to_string();
         // The source, then the target, in the namespace.
-        self.transform_from_items(&mut scope, &[stmt.source])?;
+        self.transform_from_items(&mut scope, &[&stmt.source])?;
         let source_index = scope.rtable.len();
         let target_name = scope.rtable[rt_index - 1].eref_name.clone();
         if scope.rtable[source_index - 1].eref_name == target_name {
@@ -6230,53 +6245,51 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         }
         scope.namespace.push(NamespaceItem::plain(rt_index));
         self.expr_kind = ExprKind::JoinOn;
-        self.expr(&scope, stmt.condition)?;
+        self.expr(&scope, &stmt.condition)?;
         // MERGE ... RETURNING is from 17.
         #[cfg(feature = "since-pg17")]
         let (returning, has_returning) = (
-            self.returning(&scope, stmt.returning, ExprKind::MergeReturning)?,
+            self.returning(&scope, stmt.returning.as_deref(), ExprKind::MergeReturning)?,
             stmt.returning.is_some(),
         );
         #[cfg(not(feature = "since-pg17"))]
         let (returning, has_returning) = (Vec::new(), false);
         // Each WHEN clause sees the target, the source, or both.
-        let mut sets: Vec<AssignedSet> = Vec::new();
+        let mut sets: Vec<AssignedSet<'a>> = Vec::new();
         let mut kinds: Vec<MergeKind> = Vec::new();
         for w in whens {
             kinds.push(match self.get(w) {
-                FlatWhenClause::Matched(m) => match self.get(self.get(*m).action) {
-                    FlatMatchedAction::Update(_) => MergeKind::Update,
-                    FlatMatchedAction::Delete => MergeKind::Delete,
-                    FlatMatchedAction::DoNothing => MergeKind::Nothing,
+                WhenClause::Matched(m) => match self.get(&self.get(m).action) {
+                    MatchedAction::Update(_) => MergeKind::Update,
+                    MatchedAction::Delete => MergeKind::Delete,
+                    MatchedAction::DoNothing => MergeKind::Nothing,
                 },
-                FlatWhenClause::NotMatched(n) => match self.get(self.get(*n).action) {
-                    FlatNotMatchedAction::Insert(_) => MergeKind::Insert,
-                    FlatNotMatchedAction::DoNothing => MergeKind::Nothing,
+                WhenClause::NotMatched(n) => match self.get(&self.get(n).action) {
+                    NotMatchedAction::Insert(_) => MergeKind::Insert,
+                    NotMatchedAction::DoNothing => MergeKind::Nothing,
                 },
             });
             let (target_visible, source_visible, condition, action) = match self.get(w) {
-                FlatWhenClause::Matched(m) => {
-                    let m = self.get(*m);
+                WhenClause::Matched(m) => {
+                    let m = self.get(m);
                     // WHEN NOT MATCHED BY SOURCE sees the target only.
                     #[cfg(feature = "since-pg17")]
-                    let by_source = matches!(self.get(m.kind), FlatMatchedKind::NotMatchedBySource);
+                    let by_source = matches!(self.get(&m.kind), MatchedKind::NotMatchedBySource);
                     #[cfg(not(feature = "since-pg17"))]
                     let by_source = false;
-                    let action = match self.get(m.action) {
-                        FlatMatchedAction::Update(u) => MergeAction::Update(*u),
-                        FlatMatchedAction::Delete | FlatMatchedAction::DoNothing => {
-                            MergeAction::None
-                        }
+                    let action = match self.get(&m.action) {
+                        MatchedAction::Update(u) => MergeAction::Update(u),
+                        MatchedAction::Delete | MatchedAction::DoNothing => MergeAction::None,
                     };
-                    (true, !by_source, m.and, action)
+                    (true, !by_source, m.and.as_ref(), action)
                 }
-                FlatWhenClause::NotMatched(n) => {
-                    let n = self.get(*n);
-                    let action = match self.get(n.action) {
-                        FlatNotMatchedAction::Insert(i) => MergeAction::Insert(*i),
-                        FlatNotMatchedAction::DoNothing => MergeAction::None,
+                WhenClause::NotMatched(n) => {
+                    let n = self.get(n);
+                    let action = match self.get(&n.action) {
+                        NotMatchedAction::Insert(i) => MergeAction::Insert(i),
+                        NotMatchedAction::DoNothing => MergeAction::None,
                     };
-                    (false, true, n.and, action)
+                    (false, true, n.and.as_ref(), action)
                 }
             };
             // setNamespaceVisibilityForRTE on the target and the source.
@@ -6292,16 +6305,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 item.cols_visible = visible;
             }
             if let Some(c) = condition {
-                let expr = self.get(c).condition;
+                let expr = &self.get(c).condition;
                 self.expr_kind = ExprKind::MergeWhen;
-                let t = self.expr(&scope, expr)?;
+                let t = self.expr(&scope, &expr)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&t, "WHEN")?;
-                self.record_coercions(expr, steps);
+                self.record_coercions(&expr, steps);
             }
             match action {
                 MergeAction::None => {}
                 MergeAction::Update(u) => {
-                    let assignments = self.list1(self.get(u).assignments).to_vec();
+                    let assignments = self.refs(&self.get(u).assignments);
                     let assigned =
                         self.set_assignments(&scope, relation, &relname, &assignments)?;
                     sets.push(AssignedSet {
@@ -6314,15 +6327,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     // `INSERT DEFAULT VALUES` takes no column list, no
                     // OVERRIDING and no values.
                     let (columns, overriding, values) = match self.get(i) {
-                        FlatInsertAction::Default => (None, None, None),
-                        FlatInsertAction::Values(v) => {
-                            let v = self.get(*v);
-                            (v.columns, v.overriding, Some(v.values))
+                        InsertAction::Default => (None, None, None),
+                        InsertAction::Values(v) => {
+                            let v = self.get(v);
+                            (v.columns.as_ref(), v.overriding.as_ref(), Some(&v.values))
                         }
                     };
-                    let override_kind = overriding.map(|o| *self.get(self.get(o).which));
+                    let override_kind = overriding.as_ref().map(|o| self.get(&self.get(*o).which));
                     // checkInsertTargets
-                    let mut icolumns: Vec<InsertColumn> = Vec::new();
+                    let mut icolumns: Vec<InsertColumn<'a>> = Vec::new();
                     let mut attnums: Vec<i16> = Vec::new();
                     let cols_given = columns.is_some();
                     match columns {
@@ -6332,10 +6345,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             // number of times.
                             let mut wholecols = std::collections::HashSet::new();
                             let mut partialcols = std::collections::HashSet::new();
-                            for item in self.list1(self.get(c).0) {
-                                let it = self.get(*item);
-                                let (name, loc) = self.col_id(it.name)?;
-                                let parts = self.assignment_indirection(it.indirection)?;
+                            for item in self.list(&self.get(c).0) {
+                                let it = self.get(item);
+                                let (name, loc) = self.col_id(&it.name)?;
+                                let parts = self.assignment_indirection(it.indirection.as_ref())?;
                                 let Some((attnum, ty, typmod)) =
                                     self.target_attnum(relation, &name, false)
                                 else {
@@ -6380,16 +6393,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             }
                         }
                     }
-                    let mut vals: Vec<InsertValue> = Vec::new();
+                    let mut vals: Vec<InsertValue<'a>> = Vec::new();
                     if let Some(values) = values {
                         // gram.y's `merge_values_clause` is one row.
                         self.expr_kind = ExprKind::ValuesSingle;
-                        for e in self.list1(self.get(values).values).to_vec() {
-                            if let FlatExpr::Default = self.get(e) {
-                                vals.push(InsertValue::Default(self.span(e).start));
+                        for e in self.refs(&self.get(values).values) {
+                            if let Expr::Default = self.get(e) {
+                                vals.push(InsertValue::Default(self.span(&e).start));
                             } else {
-                                let t = self.expr(&scope, e)?;
-                                vals.push(InsertValue::Expr(e, t));
+                                let t = self.expr(&scope, &e)?;
+                                vals.push(InsertValue::Expr(&e, t));
                             }
                         }
                     }
@@ -6438,29 +6451,29 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// `transformDeleteStmt`, returning the RETURNING list.
-    fn delete(&mut self, handle: Handle<FlatDeleteStmt>) -> Result<Vec<TargetEntry>> {
+    fn delete(&mut self, handle: &'a DeleteStmt<'a>) -> Result<Vec<TargetEntry>> {
         let stmt = self.get(handle);
         let mut scope = self.level_scope();
-        let alias = match stmt.alias.map(|a| self.get(a)) {
+        let alias = match stmt.alias.as_ref().map(|a| self.get(a)) {
             None => None,
-            Some(FlatDeleteTableAlias::WithAs(w)) => Some(self.col_id(self.get(*w).name)?.0),
-            Some(FlatDeleteTableAlias::Bare(b)) => Some(self.relation_alias_name(*b)?),
+            Some(DeleteTableAlias::WithAs(w)) => Some(self.col_id(&self.get(w).name)?.0),
+            Some(DeleteTableAlias::Bare(b)) => Some(self.relation_alias_name(b)?),
         };
-        let (table_name, inh) = self.relation_expr(stmt.relation);
+        let (table_name, inh) = self.relation_expr(&stmt.relation);
         let rt_index = self.dml_target(&mut scope, table_name, alias, inh, true)?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
         scope.namespace[0].lateral_only = true;
         scope.namespace[0].lateral_ok = false;
-        if let Some(using) = stmt.using_clause {
-            let tables = self.list1(self.get(using).tables).to_vec();
+        if let Some(ref using) = stmt.using_clause {
+            let tables = self.refs(&self.get(using).tables);
             self.transform_from_items(&mut scope, &tables)?;
         }
         scope.namespace[0].lateral_only = false;
         scope.namespace[0].lateral_ok = true;
-        self.where_or_current_clause(&scope, stmt.where_clause)?;
-        let returning = self.returning(&scope, stmt.returning, ExprKind::Returning)?;
+        self.where_or_current_clause(&scope, stmt.where_clause.as_deref())?;
+        let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
         self.rewrite_target(
             relation,
             DmlEvent::Delete,
@@ -6473,32 +6486,32 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// `transformExplainStmt` plus `ExplainResultDesc`.
-    fn explain(&mut self, handle: Handle<FlatExplainStmt>) -> Result<()> {
+    fn explain(&mut self, handle: &'a ExplainStmt<'a>) -> Result<()> {
         let stmt = self.get(handle);
-        let (options, statement) = match self.get(stmt.input) {
-            FlatExplainInput::WithOptions(o) => {
-                let o = self.get(*o);
-                (Some(o.options), o.statement)
+        let (options, statement) = match self.get(&stmt.input) {
+            ExplainInput::WithOptions(o) => {
+                let o = self.get(o);
+                (Some(&o.options), &o.statement)
             }
-            FlatExplainInput::Statement(s) => (None, *s),
+            ExplainInput::Statement(s) => (None, s),
         };
         let mut result_type = self.types().builtin(Builtin::Text);
         if let Some(opts) = options {
-            for opt in self.list1(self.get(opts).options) {
-                let opt = self.get(*opt);
-                let is_format = match self.get(opt.name) {
-                    FlatUtilityOptionName::Text(t) => self.text(*t).eq_ignore_ascii_case("format"),
-                    FlatUtilityOptionName::Unicode(_) => false,
+            for opt in self.list(&self.get(opts).options) {
+                let opt = self.get(opt);
+                let is_format = match self.get(&opt.name) {
+                    UtilityOptionName::Text(t) => self.text(t).eq_ignore_ascii_case("format"),
+                    UtilityOptionName::Unicode(_) => false,
                     // `FORMAT` before `JSON` is the merged kind `FORMAT_LA`.
                     #[cfg(feature = "since-pg16")]
-                    FlatUtilityOptionName::Format => true,
+                    UtilityOptionName::Format => true,
                 };
                 if !is_format {
                     continue;
                 }
-                let value = match opt.value.map(|v| self.get(v)) {
-                    Some(FlatExplainOptValue::Ident(c)) => self.non_reserved_word(*c)?,
-                    Some(FlatExplainOptValue::String(t)) => self.sconst(*t).0,
+                let value = match opt.value.as_ref().map(|v| self.get(v)) {
+                    Some(ExplainOptValue::Ident(c)) => self.non_reserved_word(c)?,
+                    Some(ExplainOptValue::String(t)) => self.sconst(t).0,
                     _ => String::new(),
                 };
                 result_type = match value.as_str() {
@@ -6509,39 +6522,39 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         match self.get(statement) {
-            FlatExplainableStmt::Query(b) => {
+            ExplainableStmt::Query(b) => {
                 self.allow_into = true;
-                self.query_body(*b, None, None, Vec::new())?;
+                self.query_body(&*b, None, None, Vec::new())?;
                 self.allow_into = false;
             }
-            FlatExplainableStmt::Insert(i) => {
-                self.insert(*i)?;
+            ExplainableStmt::Insert(i) => {
+                self.insert(&*i)?;
             }
-            FlatExplainableStmt::Update(u) => {
-                self.update(*u)?;
+            ExplainableStmt::Update(u) => {
+                self.update(&*u)?;
             }
-            FlatExplainableStmt::Delete(d) => {
-                self.delete(*d)?;
+            ExplainableStmt::Delete(d) => {
+                self.delete(&*d)?;
             }
             #[cfg(feature = "since-pg15")]
-            FlatExplainableStmt::Merge(m) => {
-                self.merge(*m)?;
+            ExplainableStmt::Merge(m) => {
+                self.merge(&*m)?;
             }
-            FlatExplainableStmt::With(w) => {
-                self.with_statement(*w)?;
+            ExplainableStmt::With(w) => {
+                self.with_statement(&*w)?;
             }
             // EXPLAIN EXECUTE looks the name up only when it runs.
-            FlatExplainableStmt::Execute(_) => {}
-            FlatExplainableStmt::Declare(d) => {
-                self.declare(*d)?;
+            ExplainableStmt::Execute(_) => {}
+            ExplainableStmt::Declare(d) => {
+                self.declare(d)?;
             }
-            FlatExplainableStmt::CreateTable(t) => {
-                self.create_table_as(self.get(self.get(*t).body).source)?;
+            ExplainableStmt::CreateTable(t) => {
+                self.create_table_as(&self.get(&self.get(t).body).source)?;
             }
-            FlatExplainableStmt::CreateMaterializedView(m) => {
-                self.create_matview(*m)?;
+            ExplainableStmt::CreateMaterializedView(m) => {
+                self.create_matview(&*m)?;
             }
-            FlatExplainableStmt::Refresh(_) => return Err(unsupported("REFRESH", None)),
+            ExplainableStmt::Refresh(_) => return Err(unsupported("REFRESH", None)),
         }
         // EXPLAIN runs nothing, so a DECLARE inside it opens no cursor.
         self.analysis.session_effect = None;
@@ -6590,10 +6603,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `transformSelectStmt` for one plain SELECT. Returns the target list.
     fn select(
         &mut self,
-        handle: Handle<FlatSelectStmt>,
-        order_by: Option<Handle<FlatOrderByClause>>,
-        limit_offset: Option<Handle<FlatLimitOffsetClause>>,
-        locking: &[Handle<FlatForUpdateClause>],
+        handle: &'a SelectStmt<'a>,
+        order_by: Option<&'a OrderByClause<'a>>,
+        limit_offset: Option<&'a LimitOffsetClause<'a>>,
+        locking: &[&'a ForUpdateClause<'a>],
     ) -> Result<Vec<TargetEntry>> {
         let stmt = self.get(handle);
         let mut scope = self.level_scope();
@@ -6602,69 +6615,69 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         self.has_target_srfs = false;
         self.grouping_calls.clear();
         self.window_locations.clear();
-        if let Some(w) = stmt.window {
-            for def in self.list1(self.get(w).defs) {
-                let from = self.span(*def).start;
-                let def = self.get(*def);
-                let (name, _) = self.col_id(def.name)?;
-                let mut wd = self.window_spec(def.spec, from)?;
+        if let Some(w) = &stmt.window {
+            for def in self.list(&self.get(w).defs) {
+                let from = self.span(def).start;
+                let def = self.get(def);
+                let (name, _) = self.col_id(&def.name)?;
+                let mut wd = self.window_spec(&def.spec, from)?;
                 wd.name = Some(name);
                 self.windows.push(wd);
             }
         }
         let mut distinct = false;
-        let mut distinct_on: Option<Vec<Handle<FlatExpr>>> = None;
-        let (items, from) = match stmt.head {
+        let mut distinct_on: Option<Vec<&'a Expr<'a>>> = None;
+        let (items, from) = match &stmt.head {
             None => (None, None),
             Some(head) => match self.get(head) {
-                FlatSelectHead::DistinctOn(d) => {
-                    let d = self.get(*d);
-                    distinct_on = Some(self.list1(self.get(d.qualifier).exprs).to_vec());
-                    let list = self.get(d.targets);
-                    if let Some(into) = list.into {
-                        self.select_into(into)?;
+                SelectHead::DistinctOn(d) => {
+                    let d = self.get(d);
+                    distinct_on = Some(self.refs(&self.get(&d.qualifier).exprs));
+                    let list = self.get(&d.targets);
+                    if let Some(into) = &list.into {
+                        self.select_into(&into)?;
                     }
-                    (Some(list.items), list.from_clause)
+                    (Some(&list.items), self.opt(&list.from_clause))
                 }
-                FlatSelectHead::Distinct(d) => {
+                SelectHead::Distinct(d) => {
                     distinct = true;
-                    let list = self.get(self.get(*d).targets);
-                    if let Some(into) = list.into {
-                        self.select_into(into)?;
+                    let list = self.get(&self.get(d).targets);
+                    if let Some(into) = &list.into {
+                        self.select_into(&into)?;
                     }
-                    (Some(list.items), list.from_clause)
+                    (Some(&list.items), self.opt(&list.from_clause))
                 }
-                FlatSelectHead::All(a) => match self.get(*a).targets {
+                SelectHead::All(a) => match &self.get(a).targets {
                     None => (None, None),
                     Some(targets) => match self.get(targets) {
-                        FlatSelectTargets::Items(list) => {
-                            let list = self.get(*list);
-                            if let Some(into) = list.into {
+                        SelectTargets::Items(list) => {
+                            let list = self.get(list);
+                            if let Some(into) = &list.into {
                                 self.select_into(into)?;
                             }
-                            (Some(list.items), list.from_clause)
+                            (Some(&list.items), self.opt(&list.from_clause))
                         }
-                        FlatSelectTargets::Empty(from) => (None, Some(*from)),
-                        FlatSelectTargets::Into(i) => {
-                            let i = self.get(*i);
-                            self.select_into(i.into)?;
-                            (None, i.from_clause)
+                        SelectTargets::Empty(from) => (None, Some(self.get(from))),
+                        SelectTargets::Into(i) => {
+                            let i = self.get(i);
+                            self.select_into(&i.into)?;
+                            (None, self.opt(&i.from_clause))
                         }
                     },
                 },
-                FlatSelectHead::Plain(targets) => match self.get(*targets) {
-                    FlatSelectTargets::Items(list) => {
-                        let list = self.get(*list);
-                        if let Some(into) = list.into {
+                SelectHead::Plain(targets) => match self.get(targets) {
+                    SelectTargets::Items(list) => {
+                        let list = self.get(list);
+                        if let Some(into) = &list.into {
                             self.select_into(into)?;
                         }
-                        (Some(list.items), list.from_clause)
+                        (Some(&list.items), self.opt(&list.from_clause))
                     }
-                    FlatSelectTargets::Empty(from) => (None, Some(*from)),
-                    FlatSelectTargets::Into(i) => {
-                        let i = self.get(*i);
-                        self.select_into(i.into)?;
-                        (None, i.from_clause)
+                    SelectTargets::Empty(from) => (None, Some(self.get(from))),
+                    SelectTargets::Into(i) => {
+                        let i = self.get(i);
+                        self.select_into(&i.into)?;
+                        (None, self.opt(&i.from_clause))
                     }
                 },
             },
@@ -6673,15 +6686,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             self.transform_from_clause(&mut scope, from)?;
         }
         let mut target_list = Vec::new();
-        let mut target_exprs: Vec<Option<Handle<FlatExpr>>> = Vec::new();
+        let mut target_exprs: Vec<Option<&'a Expr<'a>>> = Vec::new();
         self.expr_kind = ExprKind::SelectTarget;
         if let Some(items) = items {
-            for item in self.list1(items) {
+            for item in self.list(&items) {
                 let before = target_list.len();
-                self.target_item(&scope, *item, &mut target_list)?;
-                let expr = match self.get(*item) {
-                    FlatSelectItem::Expr(e) if target_list.len() == before + 1 => {
-                        Some(self.get(*e).expr)
+                self.target_item(&scope, item, &mut target_list)?;
+                let expr = match self.get(item) {
+                    SelectItem::Expr(e) if target_list.len() == before + 1 => {
+                        Some(&self.get(e).expr)
                     }
                     _ => None,
                 };
@@ -6691,16 +6704,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         // markTargetListOrigins happened as entries were made.
-        self.where_clause(&scope, stmt.where_clause)?;
+        self.where_clause(&scope, stmt.where_clause.as_deref())?;
         // HAVING, then the sort and group clauses, as transformSelectStmt orders them.
         let has_distinct = distinct || distinct_on.is_some();
         let mut having_expr = None;
-        if let Some(having) = stmt.having {
-            let expr = self.get(having).condition;
+        if let Some(having) = &stmt.having {
+            let expr = &self.get(having).condition;
             self.expr_kind = ExprKind::Having;
-            let typed = self.expr(&scope, expr)?;
+            let typed = self.expr(&scope, &expr)?;
             let (_, steps) = self.coercer().coerce_to_boolean(&typed, "HAVING")?;
-            self.record_coercions(expr, steps);
+            self.record_coercions(&expr, steps);
             having_expr = Some(expr);
         }
         let sort_refs = self.sort_clause(&scope, order_by, &mut target_list, &mut target_exprs)?;
@@ -6708,22 +6721,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         // expand_grouping_sets does.
         let has_group_by = stmt.group_by.is_some();
         let mut grouping = Grouping::default();
-        if let Some(group_by) = stmt.group_by {
+        if let Some(group_by) = &stmt.group_by {
             let clause = self.get(group_by);
             let _ = clause
                 .modifier
-                .map(|m| matches!(self.get(m), FlatGroupByModifier::Distinct));
+                .as_ref()
+                .map(|m| matches!(self.get(m), GroupByModifier::Distinct));
             self.expr_kind = ExprKind::GroupBy;
-            let items = self.list1(clause.items).to_vec();
+            let items = self.refs(&clause.items);
             let mut sets: Vec<Vec<usize>> = vec![Vec::new()];
             let mut numsets: f64 = 1.0;
             let mut has_sets = false;
             for item in items {
                 let expanded = match self.get(item) {
-                    FlatGroupByItem::Expr(e) => {
+                    GroupByItem::Expr(e) => {
                         let refs = self.group_element(
                             &scope,
-                            *e,
+                            &*e,
                             &mut target_list,
                             &mut target_exprs,
                             &mut grouping,
@@ -6734,7 +6748,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         has_sets = true;
                         self.grouping_set(
                             &scope,
-                            item,
+                            &item,
                             &mut target_list,
                             &mut target_exprs,
                             &mut grouping,
@@ -6757,8 +6771,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 grouping.sets = Some(sets);
             }
         }
-        let group_entries: Vec<GroupEntry> = grouping.entries.clone();
-        let common_entries: Vec<GroupEntry> = grouping.common();
+        let group_entries: Vec<GroupEntry<'a>> = grouping.entries.clone();
+        let common_entries: Vec<GroupEntry<'a>> = grouping.common();
         // transformDistinctOnClause.
         if let Some(exprs) = distinct_on {
             self.expr_kind = ExprKind::DistinctOn;
@@ -6940,7 +6954,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
             // The GROUPING calls of subqueries that belong to this level:
             // only a plain column can match from there.
-            let outer_groupings: Vec<OuterGrouping> = self
+            let outer_groupings: Vec<OuterGrouping<'a>> = self
                 .outer_grouping_calls
                 .iter()
                 .filter(|g| g.level == level)
@@ -6955,9 +6969,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     }
                 }
             }
-            let mut checked: Vec<Handle<FlatExpr>> =
-                target_exprs.iter().flatten().copied().collect();
-            checked.extend(having_expr);
+            let mut checked: Vec<&'a Expr<'a>> = target_exprs.iter().flatten().copied().collect();
+            checked.extend(having_expr.as_ref().map(|e| self.get(*e)));
             for expr in checked {
                 self.check_ungrouped(&scope, expr, &group_entries, &common_entries, false)?;
             }
@@ -7012,14 +7025,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     // coerce_type of a parameter of unknown type calls
                     // variable_coerce_param_hook, which gives the parameter
                     // the type: `SELECT $1` describes $1 as text.
-                    if let Some(FlatExpr::PositionalParam(param)) = target_exprs
+                    if let Some(Expr::PositionalParam(param)) = target_exprs
                         .get(index)
                         .copied()
                         .flatten()
                         .map(|e| self.get(e))
-                        && self.get(*param).indirection.is_none()
+                        && self.get(param).indirection.is_none()
                         && let Ok(number) = self
-                            .text(self.get(*param).param)
+                            .text(&self.get(param).param)
                             .trim_start_matches('$')
                             .parse::<usize>()
                         && number > 0
@@ -7058,10 +7071,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// `transformLimitClause`: the count is coerced to bigint and must not
     /// reference a column.
-    fn limit_expr(&mut self, scope: &Scope, expr: Handle<FlatExpr>, construct: &str) -> Result<()> {
+    fn limit_expr(&mut self, scope: &Scope, expr: &'a Expr<'a>, construct: &str) -> Result<()> {
         let typed = match self.get(expr) {
             // LIMIT ALL is a null constant.
-            FlatExpr::ColumnRef(_)
+            Expr::ColumnRef(_)
                 if self.source[self.span(expr)].eq_ignore_ascii_case("all")
                     && construct == "LIMIT" =>
             {
@@ -7130,17 +7143,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// the check is a scan of the subtree's handles by span containment.
     /// `contain_vars_of_level(expr, 0)`: a column of this query level,
     /// written directly or as an outer reference inside a subquery.
-    fn contains_var(&self, expr: Handle<FlatExpr>) -> bool {
+    fn contains_var(&self, expr: &'a Expr<'a>) -> bool {
         let span = self.span(expr);
         let inside = |s: &std::ops::Range<usize>| s.start >= span.start && s.end <= span.end;
         let sublinks: Vec<std::ops::Range<usize>> = self
             .sublinks
             .iter()
-            .map(|h| self.span(*h))
+            .map(|h| self.span(h))
             .filter(|s| inside(s) && *s != span)
             .collect();
         let direct = self.analysis.vars.iter().any(|(h, v)| {
-            let s = self.span(h);
+            let s = self.key_span(h);
             v.levelsup == 0
                 && inside(&s)
                 && !sublinks
@@ -7161,9 +7174,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn find_targetlist_entry_sql92(
         &mut self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
         kind: ExprKind,
     ) -> Result<usize> {
         let index =
@@ -7205,17 +7218,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn find_targetlist_entry_sql92_inner(
         &mut self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
         kind: ExprKind,
     ) -> Result<usize> {
         let construct = kind.name();
         let location = self.span(expr).start;
-        if let FlatExpr::ColumnRef(c) = self.get(expr) {
-            let c = self.get(*c);
+        if let Expr::ColumnRef(c) = self.get(expr) {
+            let c = self.get(c);
             if c.indirection.is_none() {
-                let (name, _) = self.col_id(c.name)?;
+                let (name, _) = self.col_id(&c.name)?;
                 // In GROUP BY a name that is a column of the FROM clause is
                 // not matched against output names.
                 let is_column = kind == ExprKind::GroupBy
@@ -7252,8 +7265,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
             }
         }
-        if let FlatExpr::IntegerLit(t) = self.get(expr) {
-            let text = self.text(*t);
+        if let Expr::IntegerLit(t) = self.get(expr) {
+            let text = self.text(t);
             let Some(position) = crate::consts::integer_value(text) else {
                 return Err(unsupported("ordinal", Some(location..location)));
             };
@@ -7273,7 +7286,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             .at(location)
             .into());
         }
-        if let FlatExpr::NumericLit(_) = self.get(expr) {
+        if let Expr::NumericLit(_) = self.get(expr) {
             return Err(
                 Diagnostic::new("42601", format!("non-integer constant in {construct}"))
                     .at(location)
@@ -7308,14 +7321,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// The `Var` an expression is, looking through parentheses, when it is
     /// a bare column reference.
-    fn plain_var(&self, expr: Handle<FlatExpr>) -> Option<crate::relation::Var> {
+    fn plain_var(&self, expr: &'a Expr<'a>) -> Option<crate::relation::Var> {
         if let Some(v) = self.analysis.vars.get(expr) {
             return Some(*v);
         }
-        if let FlatExpr::Parenthesized(p) = self.get(expr) {
-            let p = self.get(*p);
+        if let Expr::Parenthesized(p) = self.get(expr) {
+            let p = self.get(p);
             if p.indirection.is_none() {
-                return self.plain_var(p.expr);
+                return self.plain_var(&p.expr);
             }
         }
         None
@@ -7324,26 +7337,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `equal()` over two analysed expressions: the same resolution and the
     /// same structure. Parentheses are transparent, as `gram.y` keeps no
     /// node for them.
-    fn expr_equal(&self, a: Handle<FlatExpr>, b: Handle<FlatExpr>) -> bool {
+    fn expr_equal(&self, a: &'a Expr<'a>, b: &'a Expr<'a>) -> bool {
         let a = self.unparen(a);
         let b = self.unparen(b);
-        if a == b {
+        if std::ptr::eq(a, b) {
             return true;
         }
         match (self.get(a), self.get(b)) {
-            (
-                FlatExpr::ColumnRef(_) | FlatExpr::QualRef(_),
-                FlatExpr::ColumnRef(_) | FlatExpr::QualRef(_),
-            ) => {
+            (Expr::ColumnRef(_) | Expr::QualRef(_), Expr::ColumnRef(_) | Expr::QualRef(_)) => {
                 let same_var = match (self.analysis.vars.get(a), self.analysis.vars.get(b)) {
                     (Some(x), Some(y)) => x == y,
                     _ => false,
                 };
                 // A subscripted or field-selected reference is compared as
                 // written.
-                let indirect = |w: &Self, h: Handle<FlatExpr>| match w.get(h) {
-                    FlatExpr::ColumnRef(c) => w.get(*c).indirection.is_some(),
-                    FlatExpr::QualRef(q) => w.qref_indirect(*q),
+                let indirect = |w: &Self, h: &'a Expr<'a>| match w.get(h) {
+                    Expr::ColumnRef(c) => w.get(c).indirection.is_some(),
+                    Expr::QualRef(q) => w.qref_indirect(q),
                     _ => false,
                 };
                 match (indirect(self, a), indirect(self, b)) {
@@ -7355,15 +7365,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     _ => false,
                 }
             }
-            (FlatExpr::IntegerLit(x), FlatExpr::IntegerLit(y)) => self.text(*x) == self.text(*y),
-            (FlatExpr::NumericLit(x), FlatExpr::NumericLit(y)) => self.text(*x) == self.text(*y),
-            (FlatExpr::StringLit(x), FlatExpr::StringLit(y)) => {
-                self.source[self.span(*x)] == self.source[self.span(*y)]
+            (Expr::IntegerLit(x), Expr::IntegerLit(y)) => self.text(x) == self.text(y),
+            (Expr::NumericLit(x), Expr::NumericLit(y)) => self.text(x) == self.text(y),
+            (Expr::StringLit(x), Expr::StringLit(y)) => {
+                self.source[self.span(x)] == self.source[self.span(y)]
             }
-            (FlatExpr::BoolTrue, FlatExpr::BoolTrue)
-            | (FlatExpr::BoolFalse, FlatExpr::BoolFalse)
-            | (FlatExpr::Null, FlatExpr::Null) => true,
-            (FlatExpr::Func(_), FlatExpr::Func(_)) => {
+            (Expr::BoolTrue, Expr::BoolTrue)
+            | (Expr::BoolFalse, Expr::BoolFalse)
+            | (Expr::Null, Expr::Null) => true,
+            (Expr::Func(_), Expr::Func(_)) => {
                 let same_function = match (
                     self.analysis.functions.get(a),
                     self.analysis.functions.get(b),
@@ -7392,7 +7402,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// Whether two expressions of the same variant have pairwise equal
     /// child expressions, found through their spans in source order.
-    fn children_equal(&self, a: Handle<FlatExpr>, b: Handle<FlatExpr>) -> bool {
+    fn children_equal(&self, a: &'a Expr<'a>, b: &'a Expr<'a>) -> bool {
         let ca = self.child_exprs(a);
         let cb = self.child_exprs(b);
         if ca.len() != cb.len() {
@@ -7411,22 +7421,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The direct child expressions of an expression, in source order: the
     /// analysed expressions whose spans lie inside it and inside no other
     /// analysed descendant.
-    fn child_exprs(&self, e: Handle<FlatExpr>) -> Vec<Handle<FlatExpr>> {
+    fn child_exprs(&self, e: &'a Expr<'a>) -> Vec<&'a Expr<'a>> {
         let span = self.span(e);
-        let mut inside: Vec<(std::ops::Range<usize>, Handle<FlatExpr>)> = self
-            .analysis
-            .expr_types
+        let mut inside: Vec<(std::ops::Range<usize>, &'a Expr<'a>)> = self
+            .typed_exprs
             .iter()
-            .map(|(h, _)| (self.span(h), h))
+            .map(|h| (self.span(h), h))
             .filter(|(s, h)| {
-                *h != e
+                !std::ptr::eq(*h, e)
                     && s.start >= span.start
                     && s.end <= span.end
                     && !(s.start == span.start && s.end == span.end)
             })
             .collect();
         inside.sort_by_key(|(s, _)| (s.start, std::cmp::Reverse(s.end)));
-        let mut out: Vec<(std::ops::Range<usize>, Handle<FlatExpr>)> = Vec::new();
+        let mut out: Vec<(std::ops::Range<usize>, &'a Expr<'a>)> = Vec::new();
         for (s, h) in inside {
             if out
                 .last()
@@ -7441,7 +7450,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// The source text of an expression with its child expressions blanked
     /// and whitespace collapsed.
-    fn skeleton(&self, e: Handle<FlatExpr>, children: &[Handle<FlatExpr>]) -> String {
+    fn skeleton(&self, e: &'a Expr<'a>, children: &[&'a Expr<'a>]) -> String {
         let span = self.span(e);
         let mut text = String::new();
         let mut pos = span.start;
@@ -7458,16 +7467,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             .to_ascii_lowercase()
     }
 
-    fn unparen(&self, mut e: Handle<FlatExpr>) -> Handle<FlatExpr> {
+    fn unparen(&self, mut e: &'a Expr<'a>) -> &'a Expr<'a> {
         loop {
-            let FlatExpr::Parenthesized(p) = self.get(e) else {
+            let Expr::Parenthesized(p) = self.get(e) else {
                 return e;
             };
-            let p = self.get(*p);
+            let p = self.get(p);
             if !p.indirection.is_none() {
                 return e;
             }
-            e = p.expr;
+            e = &p.expr;
         }
     }
 
@@ -7479,8 +7488,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &self,
         scope: &Scope,
         var: Var,
-        groups: &[GroupEntry],
-        common: &[GroupEntry],
+        groups: &[GroupEntry<'a>],
+        common: &[GroupEntry<'a>],
         location: usize,
         direct: bool,
     ) -> Result<()> {
@@ -7552,13 +7561,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn check_ungrouped(
         &self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
-        groups: &[GroupEntry],
-        common: &[GroupEntry],
+        expr: &'a Expr<'a>,
+        groups: &[GroupEntry<'a>],
+        common: &[GroupEntry<'a>],
         direct: bool,
     ) -> Result<()> {
         // GROUPING arguments are checked by finalize_grouping_exprs.
-        if matches!(self.get(expr), FlatExpr::Grouping(_)) {
+        if matches!(self.get(expr), Expr::Grouping(_)) {
             return Ok(());
         }
         let have_non_var = groups.iter().any(|g| matches!(g, GroupEntry::Expr(_)));
@@ -7616,60 +7625,60 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// The direct arguments of an ordered-set aggregate call: its
     /// arguments before WITHIN GROUP.
-    fn direct_arg_handles(&self, expr: Handle<FlatExpr>) -> Vec<Handle<FlatExpr>> {
-        let FlatExpr::Func(fc) = self.get(expr) else {
+    fn direct_arg_handles(&self, expr: &'a Expr<'a>) -> Vec<&'a Expr<'a>> {
+        let Expr::Func(fc) = self.get(expr) else {
             return Vec::new();
         };
-        let FlatFunctionCallTail::Call(suffix) = self.get(self.get(*fc).tail) else {
+        let FunctionCallTail::Call(suffix) = self.get(&self.get(fc).tail) else {
             return Vec::new();
         };
-        let suffix = self.get(*suffix);
-        let (Some(_), Some(body)) = (suffix.within_group, suffix.body) else {
+        let suffix = self.get(suffix);
+        let (Some(_), Some(body)) = (suffix.within_group.as_ref(), suffix.body.as_ref()) else {
             return Vec::new();
         };
-        self.call_body_items(body)
+        self.call_body_items(&body)
             .0
             .into_iter()
             .map(|item| match self.get(item) {
-                FlatFuncArg::Plain(e) => *e,
-                FlatFuncArg::Named(n) => self.get(*n).value,
+                FuncArg::Plain(e) => self.get(e),
+                FuncArg::Named(n) => self.get(&self.get(n).value),
             })
             .collect()
     }
 
     /// The argument items of a function call body, its ORDER BY, and
     /// whether it is `(*)`, `DISTINCT` or `VARIADIC`.
-    fn call_body_items(&self, body: Handle<FlatFunctionCallBody>) -> CallBodyItems {
-        let mut items: Vec<Handle<FlatFuncArg>> = Vec::new();
+    fn call_body_items(&self, body: &'a FunctionCallBody<'a>) -> CallBodyItems<'a> {
+        let mut items: Vec<&'a FuncArg<'a>> = Vec::new();
         let mut order_by = None;
         let (mut star, mut distinct, mut variadic) = (false, false, false);
         match self.get(body) {
-            FlatFunctionCallBody::Star(_) => star = true,
-            FlatFunctionCallBody::Args(args) => {
-                let args = self.get(*args);
-                items.extend(self.list1(args.args).iter().copied());
-                if let Some(tv) = args.trailing_variadic {
-                    items.push(self.get(self.get(tv).variadic).argument);
+            FunctionCallBody::Star(_) => star = true,
+            FunctionCallBody::Args(args) => {
+                let args = self.get(args);
+                items.extend(self.refs(&args.args).into_iter());
+                if let Some(tv) = &args.trailing_variadic {
+                    items.push(self.get(&self.get(&self.get(tv).variadic).argument));
                     variadic = true;
                 }
-                order_by = args.order_by;
+                order_by = self.opt(&args.order_by);
             }
-            FlatFunctionCallBody::All(all) => {
-                let all = self.get(*all);
-                items.extend(self.list1(self.get(all.args).0).iter().copied());
-                order_by = all.order_by;
+            FunctionCallBody::All(all) => {
+                let all = self.get(all);
+                items.extend(self.refs(&self.get(&all.args).0).into_iter());
+                order_by = self.opt(&all.order_by);
             }
-            FlatFunctionCallBody::Distinct(d) => {
-                let d = self.get(*d);
+            FunctionCallBody::Distinct(d) => {
+                let d = self.get(d);
                 distinct = true;
-                items.extend(self.list1(self.get(d.args).0).iter().copied());
-                order_by = d.order_by;
+                items.extend(self.refs(&self.get(&d.args).0).into_iter());
+                order_by = self.opt(&d.order_by);
             }
-            FlatFunctionCallBody::LeadingVariadic(l) => {
-                let l = self.get(*l);
-                items.push(self.get(l.variadic).argument);
+            FunctionCallBody::LeadingVariadic(l) => {
+                let l = self.get(l);
+                items.push(self.get(&self.get(&l.variadic).argument));
                 variadic = true;
-                order_by = l.order_by;
+                order_by = self.opt(&l.order_by);
             }
         }
         (items, order_by, (star, distinct, variadic))
@@ -7677,7 +7686,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// Whether `var`, through join aliases, is one of the grouping
     /// columns.
-    fn grouped_var(&self, scope: &Scope, var: Var, groups: &[GroupEntry]) -> bool {
+    fn grouped_var(&self, scope: &Scope, var: Var, groups: &[GroupEntry<'a>]) -> bool {
         if var.levelsup != 0 {
             return false;
         }
@@ -7701,10 +7710,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn group_expr(
         &mut self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
-        grouping: &mut Grouping,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
+        grouping: &mut Grouping<'a>,
     ) -> Result<usize> {
         let index = self.find_targetlist_entry_sql92(
             scope,
@@ -7750,13 +7759,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn group_element(
         &mut self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
-        grouping: &mut Grouping,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
+        grouping: &mut Grouping<'a>,
     ) -> Result<Vec<usize>> {
         let elements = match self.get(expr) {
-            FlatExpr::ImplicitRow(row) => self.implicit_row_values(*row),
+            Expr::ImplicitRow(row) => self.implicit_row_values(row),
             _ => vec![expr],
         };
         let mut refs = Vec::new();
@@ -7773,10 +7782,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn group_elements(
         &mut self,
         scope: &Scope,
-        exprs: Vec<Handle<FlatExpr>>,
+        exprs: Vec<&'a Expr<'a>>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
-        grouping: &mut Grouping,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
+        grouping: &mut Grouping<'a>,
     ) -> Result<Vec<Vec<usize>>> {
         let mut lists = Vec::with_capacity(exprs.len());
         for e in exprs {
@@ -7790,21 +7799,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn grouping_set(
         &mut self,
         scope: &Scope,
-        item: Handle<FlatGroupByItem>,
+        item: &'a GroupByItem<'a>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
-        grouping: &mut Grouping,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
+        grouping: &mut Grouping<'a>,
     ) -> Result<Vec<Vec<usize>>> {
         let location = self.span(item).start;
         match self.get(item) {
-            FlatGroupByItem::Expr(e) => {
-                let refs = self.group_element(scope, *e, target_list, target_exprs, grouping)?;
+            GroupByItem::Expr(e) => {
+                let refs = self.group_element(scope, &*e, target_list, target_exprs, grouping)?;
                 Ok(vec![refs])
             }
-            FlatGroupByItem::Empty(_) => Ok(vec![Vec::new()]),
-            FlatGroupByItem::Rollup(r) => {
-                let r: &FlatRollupItem = self.get(*r);
-                let exprs = self.list1(r.items).to_vec();
+            GroupByItem::Empty(_) => Ok(vec![Vec::new()]),
+            GroupByItem::Rollup(r) => {
+                let r: &RollupItem = self.get(r);
+                let exprs = self.refs(&r.items);
                 let lists =
                     self.group_elements(scope, exprs, target_list, target_exprs, grouping)?;
                 let mut out = vec![Vec::new()];
@@ -7819,9 +7828,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 Ok(out)
             }
-            FlatGroupByItem::Cube(c) => {
-                let c: &FlatCubeItem = self.get(*c);
-                let exprs = self.list1(c.items).to_vec();
+            GroupByItem::Cube(c) => {
+                let c: &CubeItem = self.get(c);
+                let exprs = self.refs(&c.items);
                 let lists =
                     self.group_elements(scope, exprs, target_list, target_exprs, grouping)?;
                 if lists.len() > 12 {
@@ -7845,13 +7854,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 Ok(out)
             }
-            FlatGroupByItem::GroupingSets(g) => {
-                let subs = self.list1(self.get(*g).groups).to_vec();
+            GroupByItem::GroupingSets(g) => {
+                let subs = self.refs(&self.get(g).groups);
                 let mut out = Vec::new();
                 for sub in subs {
                     out.extend(self.grouping_set(
                         scope,
-                        sub,
+                        &sub,
                         target_list,
                         target_exprs,
                         grouping,
@@ -7865,13 +7874,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     // ----- FROM -----
 
     /// `transformFromClause`.
-    fn transform_from_clause(
-        &mut self,
-        scope: &mut Scope,
-        from: Handle<FlatFromClause>,
-    ) -> Result<()> {
+    fn transform_from_clause(&mut self, scope: &mut Scope, from: &'a FromClause<'a>) -> Result<()> {
         let from = self.get(from);
-        let tables = self.list1(from.tables).to_vec();
+        let tables = self.refs(&from.tables);
         self.transform_from_items(scope, &tables)
     }
 
@@ -7879,7 +7884,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn transform_from_items(
         &mut self,
         scope: &mut Scope,
-        tables: &[Handle<FlatTableRef>],
+        tables: &[&'a TableRef<'a>],
     ) -> Result<()> {
         for table in tables {
             let (_, mut items) = self.table_ref(scope, *table)?;
@@ -7904,12 +7909,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn table_ref(
         &mut self,
         scope: &mut Scope,
-        handle: Handle<FlatTableRef>,
+        handle: &'a TableRef<'a>,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
         let table_ref = self.get(handle);
         let location = self.span(handle).start;
-        let joins = self.list(table_ref.joins);
-        self.join_chain(scope, table_ref.base, joins, None, location)
+        let joins = self.refs(&table_ref.joins);
+        self.join_chain(scope, &table_ref.base, &joins, None, location)
     }
 
     /// `transformFromClauseItem` for a parenthesized join, possibly in more
@@ -7918,18 +7923,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn paren_join_group(
         &mut self,
         scope: &mut Scope,
-        group: Handle<FlatParenJoinGroup>,
-        alias: Option<Handle<FlatPlainTableAlias>>,
+        group: &'a ParenJoinGroup<'a>,
+        alias: Option<&'a PlainTableAlias<'a>>,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
         let group = self.get(group);
-        match self.get(group.joined) {
-            FlatJoinedTable::Chain(chain) => {
-                let location = self.span(*chain).start;
-                let chain = self.get(*chain);
-                let joins = self.list1(chain.joins);
-                self.join_chain(scope, chain.base, joins, alias, location)
+        match self.get(&group.joined) {
+            JoinedTable::Chain(chain) => {
+                let location = self.span(chain).start;
+                let chain = self.get(chain);
+                let joins = self.refs(&chain.joins);
+                self.join_chain(scope, &chain.base, &joins, alias, location)
             }
-            FlatJoinedTable::Group(inner) => self.paren_join_group(scope, *inner, alias),
+            JoinedTable::Group(inner) => self.paren_join_group(scope, inner, alias),
         }
     }
 
@@ -7937,27 +7942,27 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn join_chain(
         &mut self,
         scope: &mut Scope,
-        base: Handle<FlatSimpleTableRef>,
-        joins: &[Handle<FlatJoinSuffix>],
-        alias: Option<Handle<FlatPlainTableAlias>>,
+        base: &'a SimpleTableRef<'a>,
+        joins: &[&'a JoinSuffix<'a>],
+        alias: Option<&'a PlainTableAlias<'a>>,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
         // checkWellFormedRecursion: an item on the nullable side of a later
         // outer join may not hold the recursive reference.
         let nullable_after = |w: &Self, from: usize| {
             joins[from..].iter().any(|j| match w.get(*j) {
-                FlatJoinSuffix::Qualified(q) => {
+                JoinSuffix::Qualified(q) => {
                     matches!(
-                        w.join_type(w.get(*q).join_type),
+                        w.join_type(&w.get(q).join_type),
                         JoinType::Right | JoinType::Full
                     )
                 }
-                FlatJoinSuffix::Unqualified(u) => match w.get(w.get(*u).kind) {
-                    FlatUnqualifiedJoinKind::Natural(n) => matches!(
-                        w.join_type(w.get(*n).join_type),
+                JoinSuffix::Unqualified(u) => match w.get(&w.get(u).kind) {
+                    UnqualifiedJoinKind::Natural(n) => matches!(
+                        w.join_type(&w.get(n).join_type),
                         JoinType::Right | JoinType::Full
                     ),
-                    FlatUnqualifiedJoinKind::Cross => false,
+                    UnqualifiedJoinKind::Cross => false,
                 },
             })
         };
@@ -7970,24 +7975,24 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let mut current = current?;
         for (i, join) in joins.iter().enumerate() {
             let join_alias = if i + 1 == joins.len() { alias } else { None };
-            let join_location = self.span(*join).start;
+            let join_location = self.span(join).start;
             match self.get(*join) {
-                FlatJoinSuffix::Unqualified(u) => {
-                    let u = self.get(*u);
-                    let (join_type, natural) = match self.get(u.kind) {
-                        FlatUnqualifiedJoinKind::Cross => (JoinType::Inner, false),
-                        FlatUnqualifiedJoinKind::Natural(n) => {
-                            (self.join_type(self.get(*n).join_type), true)
+                JoinSuffix::Unqualified(u) => {
+                    let u = self.get(u);
+                    let (join_type, natural) = match self.get(&u.kind) {
+                        UnqualifiedJoinKind::Cross => (JoinType::Inner, false),
+                        UnqualifiedJoinKind::Natural(n) => {
+                            (self.join_type(&self.get(n).join_type), true)
                         }
                     };
-                    let right_location = self.span(u.table).start;
+                    let right_location = self.span(&u.table).start;
                     let saved_len = self.expose_left_side(scope, &current.1, join_type);
                     if matches!(join_type, JoinType::Left | JoinType::Full)
                         || nullable_after(self, i + 1)
                     {
                         self.recursion_context = RecursionContext::OuterJoin;
                     }
-                    let right = self.simple_table_ref(scope, u.table, right_location);
+                    let right = self.simple_table_ref(scope, &u.table, right_location);
                     self.recursion_context = saved_context;
                     scope.namespace.truncate(saved_len);
                     let right = right?;
@@ -8002,16 +8007,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         join_location,
                     )?;
                 }
-                FlatJoinSuffix::Qualified(q) => {
-                    let q = self.get(*q);
-                    let join_type = self.join_type(q.join_type);
+                JoinSuffix::Qualified(q) => {
+                    let q = self.get(q);
+                    let join_type = self.join_type(&q.join_type);
                     let saved_len = self.expose_left_side(scope, &current.1, join_type);
                     if matches!(join_type, JoinType::Left | JoinType::Full)
                         || nullable_after(self, i + 1)
                     {
                         self.recursion_context = RecursionContext::OuterJoin;
                     }
-                    let right = self.table_ref(scope, q.table);
+                    let right = self.table_ref(scope, &q.table);
                     self.recursion_context = saved_context;
                     scope.namespace.truncate(saved_len);
                     let right = right?;
@@ -8021,7 +8026,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         right,
                         join_type,
                         false,
-                        Some(q.condition),
+                        Some(&q.condition),
                         join_alias,
                         join_location,
                     )?;
@@ -8052,39 +8057,39 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         saved_len
     }
 
-    fn join_type(&self, handle: Handle<FlatJoinType>) -> JoinType {
+    fn join_type(&self, handle: &'a AstJoinType) -> JoinType {
         match self.get(handle) {
-            FlatJoinType::LeftOuter | FlatJoinType::Left => JoinType::Left,
-            FlatJoinType::RightOuter | FlatJoinType::Right => JoinType::Right,
-            FlatJoinType::FullOuter | FlatJoinType::Full => JoinType::Full,
-            FlatJoinType::Inner | FlatJoinType::Plain => JoinType::Inner,
+            AstJoinType::LeftOuter | AstJoinType::Left => JoinType::Left,
+            AstJoinType::RightOuter | AstJoinType::Right => JoinType::Right,
+            AstJoinType::FullOuter | AstJoinType::Full => JoinType::Full,
+            AstJoinType::Inner | AstJoinType::Plain => JoinType::Inner,
         }
     }
 
     /// The name and column names of a table alias.
     fn plain_alias(
         &self,
-        alias: Option<Handle<FlatPlainTableAlias>>,
+        alias: Option<&'a PlainTableAlias<'a>>,
     ) -> Result<(Option<String>, Vec<String>)> {
         let Some(a) = alias else {
             return Ok((None, Vec::new()));
         };
         let (name, columns) = match self.get(a) {
-            FlatPlainTableAlias::WithAs(w) => {
-                let w = self.get(*w);
-                (w.name, w.columns)
+            PlainTableAlias::WithAs(w) => {
+                let w = self.get(w);
+                (&w.name, w.columns.as_ref())
             }
-            FlatPlainTableAlias::Bare(b) => {
-                let b = self.get(*b);
-                (b.name, b.columns)
+            PlainTableAlias::Bare(b) => {
+                let b = self.get(b);
+                (&b.name, b.columns.as_ref())
             }
         };
-        let (name, _) = self.col_id(name)?;
+        let (name, _) = self.col_id(&name)?;
         let mut cols = Vec::new();
         if let Some(columns) = columns {
             let columns = self.get(columns);
-            for c in self.list1(columns.0) {
-                cols.push(self.col_id(*c)?.0);
+            for c in self.list(&columns.0) {
+                cols.push(self.col_id(c)?.0);
             }
         }
         Ok((Some(name), cols))
@@ -8100,8 +8105,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         right: (NamespaceItem, Vec<NamespaceItem>),
         join_type: JoinType,
         natural: bool,
-        condition: Option<Handle<FlatJoinCondition>>,
-        alias: Option<Handle<FlatPlainTableAlias>>,
+        condition: Option<&'a JoinCondition<'a>>,
+        alias: Option<&'a PlainTableAlias<'a>>,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
         let (l_top, l_ns) = left;
@@ -8123,14 +8128,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
             }
         } else if let Some(cond) = condition
-            && let FlatJoinCondition::Using(u) = self.get(cond)
+            && let JoinCondition::Using(u) = self.get(cond)
         {
-            let u = self.get(*u);
-            for c in self.list1(self.get(u.columns).0) {
-                using.push(self.col_id(*c)?.0);
+            let u = self.get(u);
+            for c in self.list(&self.get(&u.columns).0) {
+                using.push(self.col_id(c)?.0);
             }
-            if let Some(a) = u.alias {
-                using_alias = Some(self.col_id(self.get(a).name)?.0);
+            if let Some(a) = &u.alias {
+                using_alias = Some(self.col_id(&self.get(a).name)?.0);
             }
         }
         let rtindex = scope.rtable.len() + 1;
@@ -8171,10 +8176,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
             self.expr_kind = saved_kind;
         } else if let Some(cond) = condition
-            && let FlatJoinCondition::On(o) = self.get(cond)
+            && let JoinCondition::On(o) = self.get(cond)
         {
             // transformJoinOnClause: only the two sides are visible.
-            let expr = self.get(*o).condition;
+            let expr = &self.get(o).condition;
             let on_ns: Vec<NamespaceItem> = my_ns
                 .iter()
                 .map(|item| NamespaceItem {
@@ -8187,12 +8192,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             let saved_kind = self.expr_kind;
             self.expr_kind = ExprKind::JoinOn;
             let result = self
-                .expr(scope, expr)
+                .expr(scope, &expr)
                 .and_then(|t| self.coercer().coerce_to_boolean(&t, "JOIN/ON"));
             scope.namespace = saved_ns;
             self.expr_kind = saved_kind;
             let (_, steps) = result?;
-            self.record_coercions(expr, steps);
+            self.record_coercions(&expr, steps);
         }
         // buildMergedJoinVar for each USING column.
         let mut res_vars: Vec<Var> = Vec::new();
@@ -8366,25 +8371,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// A function call's name, schema-qualified or not.
-    fn func_call_name(
-        &self,
-        name: Handle<FlatFuncCallName>,
-        location: usize,
-    ) -> Result<ObjectName> {
+    fn func_call_name(&self, name: &'a FuncCallName<'a>, location: usize) -> Result<ObjectName> {
         Ok(match self.get(name) {
-            FlatFuncCallName::Name(n) => {
-                let word = self.type_function_word(*n);
+            FuncCallName::Name(n) => {
+                let word = self.type_function_word(n);
                 ObjectName {
                     schema: None,
                     name: self.fold_word(word, word.start)?,
                 }
             }
-            FlatFuncCallName::Qualified(q) => {
-                let q = self.get(*q);
-                let (first, _) = self.col_id(q.first)?;
+            FuncCallName::Qualified(q) => {
+                let q = self.get(q);
+                let (first, _) = self.col_id(&q.first)?;
                 let mut parts = vec![first];
-                for part in self.list1(q.tail) {
-                    parts.push(self.name_part(*part)?);
+                for part in self.list(&q.tail) {
+                    parts.push(self.name_part(part)?);
                 }
                 if parts.len() > 2 {
                     return Err(unsupported(
@@ -8404,15 +8405,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// One function of a `FROM` item, from its application expression.
     fn function_item(
         &self,
-        f: Handle<FlatFunctionApplicationExpr>,
-        coldef: Option<Handle<FlatRowsFromColDef>>,
-    ) -> Result<FromFunc> {
+        f: &'a FunctionApplicationExpr<'a>,
+        coldef: Option<&'a RowsFromColDef<'a>>,
+    ) -> Result<FromFunc<'a>> {
         let location = self.span(f).start;
         let f = self.get(f);
-        let name = self.func_call_name(f.name, location)?;
+        let name = self.func_call_name(&f.name, location)?;
         let (coldef, coldef_location) = self.rows_from_coldef(coldef)?;
         Ok(FromFunc {
-            call: FromFuncCall::Application(f.application),
+            call: FromFuncCall::Application(&f.application),
             name,
             coldef,
             coldef_location,
@@ -8426,9 +8427,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// its form (`coalesce`, `nullif`, `trim`, and so on).
     fn special_function_item(
         &self,
-        e: Handle<FlatExpr>,
-        coldef: Option<Handle<FlatRowsFromColDef>>,
-    ) -> Result<FromFunc> {
+        e: &'a Expr<'a>,
+        coldef: Option<&'a RowsFromColDef<'a>>,
+    ) -> Result<FromFunc<'a>> {
         let (coldef, coldef_location) = self.rows_from_coldef(coldef)?;
         Ok(FromFunc {
             call: FromFuncCall::Special(e),
@@ -8450,9 +8451,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[allow(clippy::type_complexity)]
     fn rows_from_coldef(
         &self,
-        coldef: Option<Handle<FlatRowsFromColDef>>,
+        coldef: Option<&'a RowsFromColDef<'a>>,
     ) -> Result<(
-        Option<Vec<(String, Handle<pgtk_sql::ast::shared::expr::FlatCastType>)>>,
+        Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
         Option<usize>,
     )> {
         let Some(cd) = coldef else {
@@ -8461,12 +8462,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let cd = self.get(cd);
         let mut cols = Vec::new();
         let mut first = None;
-        for c in self.list1(cd.columns) {
+        for c in self.list(&cd.columns) {
             if first.is_none() {
-                first = Some(self.span(*c).start);
+                first = Some(self.span(c).start);
             }
-            let c = self.get(*c);
-            cols.push((self.col_id(c.name)?.0, c.type_name));
+            let c = self.get(c);
+            cols.push((self.col_id(&c.name)?.0, &c.type_name));
         }
         Ok((Some(cols), first))
     }
@@ -8476,11 +8477,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[allow(clippy::type_complexity)]
     fn func_alias(
         &self,
-        alias: Option<Handle<FlatFuncTableAlias>>,
+        alias: Option<&'a FuncTableAlias<'a>>,
     ) -> Result<(
         Option<String>,
         Vec<String>,
-        Option<Vec<(String, Handle<pgtk_sql::ast::shared::expr::FlatCastType>)>>,
+        Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
         Option<usize>,
     )> {
         let Some(alias) = alias else {
@@ -8488,37 +8489,34 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         };
         // The alias is a name with an optional column list, which names
         // the columns or defines them, or a bare definition list after AS.
-        enum Columns {
-            Names(Vec<Handle<FlatColId>>),
-            Definitions(Vec<Handle<FlatFuncTableColumnDef>>),
+        enum Columns<'a> {
+            Names(Vec<&'a ColId<'a>>),
+            Definitions(Vec<&'a FuncTableColumnDef<'a>>),
         }
-        let list_of = |w: &Self, c: Option<Handle<FlatFuncTableAliasColumns>>| match c {
+        let list_of = |w: &Self, c: Option<&'a FuncTableAliasColumns<'a>>| match c {
             None => Columns::Names(Vec::new()),
-            Some(c) => match w.get(w.get(c).columns) {
-                FlatFuncTableAliasColumnList::Names(l) => Columns::Names(w.list1(*l).to_vec()),
-                FlatFuncTableAliasColumnList::Definitions(l) => {
-                    Columns::Definitions(w.list1(*l).to_vec())
-                }
+            Some(c) => match w.get(&w.get(c).columns) {
+                FuncTableAliasColumnList::Names(l) => Columns::Names(w.refs(&*l)),
+                FuncTableAliasColumnList::Definitions(l) => Columns::Definitions(w.refs(&*l)),
             },
         };
         let (name, columns) = match self.get(alias) {
-            FlatFuncTableAlias::WithAs(w) => match self.get(self.get(*w).body) {
-                FlatFuncTableAliasAfterAs::Named(n) => {
-                    let n = self.get(*n);
-                    (Some(n.name), list_of(self, n.columns))
+            FuncTableAlias::WithAs(w) => match self.get(&self.get(w).body) {
+                FuncTableAliasAfterAs::Named(n) => {
+                    let n = self.get(n);
+                    (Some(&n.name), list_of(self, n.columns.as_ref()))
                 }
-                FlatFuncTableAliasAfterAs::Definitions(d) => (
-                    None,
-                    Columns::Definitions(self.list1(self.get(*d).columns).to_vec()),
-                ),
+                FuncTableAliasAfterAs::Definitions(d) => {
+                    (None, Columns::Definitions(self.refs(&self.get(d).columns)))
+                }
             },
-            FlatFuncTableAlias::Named(n) => {
-                let n = self.get(*n);
-                (Some(n.name), list_of(self, n.columns))
+            FuncTableAlias::Named(n) => {
+                let n = self.get(n);
+                (Some(&n.name), list_of(self, n.columns.as_ref()))
             }
         };
         let name = match name {
-            Some(n) => Some(self.col_id(n)?.0),
+            Some(n) => Some(self.col_id(&n)?.0),
             None => None,
         };
         match columns {
@@ -8530,15 +8528,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 Ok((name, plain, None, None))
             }
             Columns::Definitions(list) => {
-                let first = list.first().map(|c| self.span(*c).start);
+                let first = list.first().map(|c| self.span(c).start);
                 let mut defs = Vec::with_capacity(list.len());
                 for c in list {
                     let c = self.get(c);
-                    if let Some(cl) = c.collate {
-                        let at = self.span(cl).start;
-                        self.lookup_collation(self.get(cl).name, at)?;
+                    if let Some(cl) = &c.collate {
+                        let at = self.span(&cl).start;
+                        self.lookup_collation(&self.get(cl).name, at)?;
                     }
-                    defs.push((self.col_id(c.name)?.0, c.type_name));
+                    defs.push((self.col_id(&c.name)?.0, &c.type_name));
                 }
                 Ok((name, Vec::new(), Some(defs), first))
             }
@@ -8549,9 +8547,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn function_ref(
         &mut self,
         scope: &mut Scope,
-        funcs: Vec<FromFunc>,
+        funcs: Vec<FromFunc<'a>>,
         ordinality: bool,
-        alias: Option<Handle<FlatFuncTableAlias>>,
+        alias: Option<&'a FuncTableAlias<'a>>,
         is_rowsfrom: bool,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
@@ -8568,9 +8566,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn function_ref_inner(
         &mut self,
         scope: &mut Scope,
-        funcs: Vec<FromFunc>,
+        funcs: Vec<FromFunc<'a>>,
         ordinality: bool,
-        alias: Option<Handle<FlatFuncTableAlias>>,
+        alias: Option<&'a FuncTableAlias<'a>>,
         is_rowsfrom: bool,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
@@ -8578,7 +8576,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             self.func_alias(alias)?;
         // Each function: its result, its name for the column, its column
         // definition list, and the pg_proc row when it is one.
-        let mut resolved: Vec<ResolvedFromFunc> = Vec::new();
+        let mut resolved: Vec<ResolvedFromFunc<'a>> = Vec::new();
         for f in &funcs {
             // A special expression is not a call: `transformRangeFunction`
             // analyses it with the ordinary expression walker, and
@@ -8622,19 +8620,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             if f.name.schema.is_none()
                 && f.name.name == "unnest"
                 && f.coldef.is_none()
-                && let Some(body) = app.body
-                && let FlatFunctionCallBody::Args(args) = self.get(body)
-                && let args = self.get(*args)
+                && let Some(ref body) = app.body
+                && let FunctionCallBody::Args(args) = self.get(body)
+                && let args = self.get(args)
                 && args.order_by.is_none()
                 && args.trailing_variadic.is_none()
-                && self.list1(args.args).len() > 1
+                && self.list(&args.args).len() > 1
             {
-                for arg in self.list1(args.args) {
-                    let FlatFuncArg::Plain(e) = self.get(*arg) else {
+                for arg in self.list(&args.args) {
+                    let FuncArg::Plain(e) = self.get(arg) else {
                         return Err(unsupported("named argument", Some(f.location..f.location)));
                     };
                     let srf_before = self.last_srf;
-                    let typed = self.expr(scope, *e)?;
+                    let typed = self.expr(scope, &*e)?;
                     let unnest = ObjectName {
                         schema: Some("pg_catalog".to_owned()),
                         name: "unnest".to_owned(),
@@ -8663,7 +8661,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             -1,
                             CoercionContext::Implicit,
                         )?;
-                        self.record_coercions(*e, steps);
+                        self.record_coercions(&*e, steps);
                     }
                     if retset {
                         if self.last_srf != srf_before {
@@ -8699,7 +8697,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 scope,
                 CallSite::From(site),
                 f.name.clone(),
-                app.body,
+                app.body.as_ref(),
                 None,
                 None,
                 None,
@@ -8727,7 +8725,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     (Some(r.function), r.declared.clone())
                 });
             let mut actual = Vec::new();
-            for (i, arg) in self.call_arg_types(app.body).into_iter().enumerate() {
+            for (i, arg) in self
+                .call_arg_types(app.body.as_ref())
+                .into_iter()
+                .enumerate()
+            {
                 match arg {
                     Some(t) if !self.types().is_unknown(t) => actual.push(t),
                     _ => match declared.get(i) {
@@ -8930,26 +8932,26 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// A `table_alias` with its optional column list.
     fn table_alias(
         &self,
-        alias: Option<Handle<FlatTableAlias>>,
+        alias: Option<&'a TableAlias<'a>>,
     ) -> Result<(Option<String>, Vec<String>)> {
         let Some(a) = alias else {
             return Ok((None, Vec::new()));
         };
         let (name, columns) = match self.get(a) {
-            FlatTableAlias::WithAs(w) => {
-                let w = self.get(*w);
-                (w.name, w.columns)
+            TableAlias::WithAs(w) => {
+                let w = self.get(w);
+                (&w.name, w.columns.as_ref())
             }
-            FlatTableAlias::Bare(b) => {
-                let b = self.get(*b);
-                (b.name, b.columns)
+            TableAlias::Bare(b) => {
+                let b = self.get(b);
+                (&b.name, b.columns.as_ref())
             }
         };
-        let (name, _) = self.col_id(name)?;
+        let (name, _) = self.col_id(&name)?;
         let mut cols = Vec::new();
         if let Some(c) = columns {
-            for id in self.list1(self.get(c).0) {
-                cols.push(self.col_id(*id)?.0);
+            for id in self.list(&self.get(c).0) {
+                cols.push(self.col_id(id)?.0);
             }
         }
         Ok((Some(name), cols))
@@ -8966,32 +8968,32 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_table_ref(
         &mut self,
         scope: &mut Scope,
-        j: Handle<FlatJsonTableRef>,
+        j: &'a JsonTableRef<'a>,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
         let j = self.get(j);
-        let inner = self.get(self.get(j.table).inner);
+        let inner = self.get(&self.get(&j.table).inner);
         // The top-level ON ERROR takes EMPTY [ARRAY] or ERROR only.
-        if let Some(b) = inner.on_error
+        if let Some(ref b) = inner.on_error
             && !matches!(
-                self.get(self.get(b).behavior),
-                FlatJsonBehavior::Error | FlatJsonBehavior::Empty | FlatJsonBehavior::EmptyArray
+                self.get(&self.get(b).behavior),
+                JsonBehavior::Error | JsonBehavior::Empty | JsonBehavior::EmptyArray
             )
         {
             return Err(Diagnostic::new("42601", "invalid ON ERROR behavior")
                 .detail(
                     "Only EMPTY [ ARRAY ] or ERROR is allowed in the top-level ON ERROR clause.",
                 )
-                .at(self.span(b).start)
+                .at(self.span(&b).start)
                 .into());
         }
         // CheckDuplicateColumnOrPathNames, with the root path name first.
         let mut names: Vec<String> = Vec::new();
         match inner.path_name {
-            Some(n) => names.push(self.col_id(self.get(n).name)?.0),
+            Some(ref n) => names.push(self.col_id(&self.get(n).name)?.0),
             None => names.push("json_table_path_0".to_owned()),
         }
-        self.json_table_names(inner.column_list, &mut names)?;
+        self.json_table_names(&inner.column_list, &mut names)?;
         let mut lscope = scope.clone();
         lscope.lateral_active = true;
         let saved_kind = self.expr_kind;
@@ -8999,7 +9001,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let result = self.json_table_body(&lscope, inner);
         self.expr_kind = saved_kind;
         let columns = result?;
-        let (alias_name, column_aliases) = self.table_alias(j.alias)?;
+        let (alias_name, column_aliases) = self.table_alias(j.alias.as_ref())?;
         let eref_name = alias_name
             .clone()
             .unwrap_or_else(|| "json_table".to_owned());
@@ -9040,15 +9042,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[cfg(feature = "since-pg17")]
     fn json_table_names(
         &self,
-        list: Handle<FlatJsonTableColumnList>,
+        list: &'a JsonTableColumnList<'a>,
         names: &mut Vec<String>,
     ) -> Result<()> {
-        for col in self.list1(self.get(list).list).to_vec() {
+        for col in self.refs(&self.get(list).list) {
             match self.get(col) {
-                FlatJsonTableColumn::Nested(n) => {
-                    let n = self.get(*n);
-                    if let Some(pn) = n.as_name {
-                        let (name, at) = self.col_id(self.get(pn).name)?;
+                JsonTableColumn::Nested(n) => {
+                    let n = self.get(n);
+                    if let Some(pn) = &n.as_name {
+                        let (name, at) = self.col_id(&self.get(pn).name)?;
                         if names.contains(&name) {
                             return Err(Diagnostic::new(
                                 "42712",
@@ -9059,16 +9061,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         }
                         names.push(name);
                     }
-                    self.json_table_names(n.columns, names)?;
+                    self.json_table_names(&n.columns, names)?;
                 }
-                FlatJsonTableColumn::Valued(v) => {
-                    let (name, _) = self.col_id(self.get(*v).name)?;
+                JsonTableColumn::Valued(v) => {
+                    let (name, _) = self.col_id(&self.get(v).name)?;
                     if names.contains(&name) {
                         return Err(Diagnostic::new(
                             "42712",
                             format!("duplicate JSON_TABLE column or path name: {name}"),
                         )
-                        .at(self.span(col).start)
+                        .at(self.span(&col).start)
                         .into());
                     }
                     names.push(name);
@@ -9084,31 +9086,31 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_table_body(
         &mut self,
         lscope: &Scope,
-        inner: &FlatJsonTableInner,
+        inner: &'a JsonTableInner<'a>,
     ) -> Result<Vec<(String, TypeRef, Typmod)>> {
         // The path is a string constant: the grammar takes nothing else.
         let path = {
-            use pgtk_sql::ast::dml::select::FlatJsonTablePath;
-            let mut path = inner.path;
+            use pgtk_sql::ast::dml::select::JsonTablePath;
+            let mut path = &inner.path;
             loop {
                 match self.get(path) {
-                    FlatJsonTablePath::Const(e) => break *e,
-                    FlatJsonTablePath::Parens(p) => path = self.get(*p).path,
+                    JsonTablePath::Const(e) => break e,
+                    JsonTablePath::Parens(p) => path = &self.get(p).path,
                 }
             }
         };
         let jsonb = self.types().builtin(Builtin::Jsonb);
-        let context_format = self.json_table_format(inner.context_format)?;
+        let context_format = self.json_table_format(inner.context_format.as_ref())?;
         self.json_value_expr_formatted(
             lscope,
             "JSON_TABLE",
-            inner.context,
+            &inner.context,
             context_format,
             JsonFormatKind::Jsonb,
             Some(jsonb),
             false,
         )?;
-        let path_t = self.expr(lscope, path)?;
+        let path_t = self.expr(lscope, &path)?;
         let jsonpath = self.types().builtin(Builtin::Jsonpath);
         if let Some((_, steps)) = self.coercer().coerce_to_target_type(
             &path_t,
@@ -9116,15 +9118,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             -1,
             CoercionContext::Explicit,
         )? {
-            self.record_coercions(path, steps);
+            self.record_coercions(&path, steps);
         }
-        if let Some(p) = inner.passing {
-            for arg in self.list1(self.get(p).args).to_vec() {
+        if let Some(p) = &inner.passing {
+            for arg in self.refs(&self.get(p).args) {
                 let arg = self.get(arg);
                 self.json_value_expr(
                     lscope,
                     "JSON_TABLE",
-                    arg.value,
+                    &arg.value,
                     None,
                     JsonFormatKind::Jsonb,
                     None,
@@ -9133,7 +9135,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         let mut columns = Vec::new();
-        self.json_table_columns(lscope, inner.column_list, inner.passing, &mut columns)?;
+        self.json_table_columns(
+            lscope,
+            &inner.column_list,
+            inner.passing.as_ref(),
+            &mut columns,
+        )?;
         Ok(columns)
     }
 
@@ -9143,21 +9150,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_table_columns(
         &mut self,
         lscope: &Scope,
-        list: Handle<FlatJsonTableColumnList>,
-        passing: Option<Handle<FlatJsonPassing>>,
+        list: &'a JsonTableColumnList<'a>,
+        passing: Option<&'a JsonPassing<'a>>,
         columns: &mut Vec<(String, TypeRef, Typmod)>,
     ) -> Result<()> {
-        let cols = self.list1(self.get(list).list).to_vec();
+        let cols = self.refs(&self.get(list).list);
         let mut ordinality_found = false;
         for col in &cols {
-            let FlatJsonTableColumn::Valued(v) = self.get(*col) else {
+            let JsonTableColumn::Valued(v) = self.get(*col) else {
                 continue;
             };
-            let v = self.get(*v);
-            let (name, _) = self.col_id(v.name)?;
-            let at = self.span(*col).start;
-            match self.get(v.kind) {
-                FlatJsonTableColumnKind::Ordinality(_) => {
+            let v = self.get(v);
+            let (name, _) = self.col_id(&v.name)?;
+            let at = self.span(col).start;
+            match self.get(&v.kind) {
+                JsonTableColumnKind::Ordinality(_) => {
                     if ordinality_found {
                         return Err(Diagnostic::new(
                             "42601",
@@ -9169,28 +9176,36 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     ordinality_found = true;
                     columns.push((name, self.types().builtin(Builtin::Int4), -1));
                 }
-                FlatJsonTableColumnKind::Typed(tc) => {
-                    let tc = self.get(*tc);
-                    let (exists, format, wrapper, quotes, on_empty, on_error) =
-                        match self.get(tc.tail) {
-                            FlatJsonTableTypedTail::Exists(e) => {
-                                let e = self.get(*e);
-                                let on_error = e.on_error.map(|e| self.json_on_error(e));
-                                (true, None, None, None, None, on_error)
-                            }
-                            FlatJsonTableTypedTail::Regular(r) => {
-                                let r = self.get(*r);
-                                let (on_empty, on_error) = self.json_behaviors(r.on_behavior);
-                                (false, r.format, r.wrapper, r.quotes, on_empty, on_error)
-                            }
-                        };
+                JsonTableColumnKind::Typed(tc) => {
+                    let tc = self.get(tc);
+                    let (exists, format, wrapper, quotes, on_empty, on_error) = match self
+                        .get(&tc.tail)
+                    {
+                        JsonTableTypedTail::Exists(e) => {
+                            let e = self.get(e);
+                            let on_error = e.on_error.as_ref().map(|e| self.json_on_error(e));
+                            (true, None, None, None, None, on_error)
+                        }
+                        JsonTableTypedTail::Regular(r) => {
+                            let r = self.get(r);
+                            let (on_empty, on_error) = self.json_behaviors(r.on_behavior.as_ref());
+                            (
+                                false,
+                                r.format.as_ref(),
+                                r.wrapper.as_ref(),
+                                r.quotes.as_ref(),
+                                on_empty,
+                                on_error,
+                            )
+                        }
+                    };
                     let op = if exists {
                         JsonOp::Exists
                     } else if format.is_some() || quotes.is_some() || wrapper.is_some() {
                         JsonOp::Query
                     } else {
                         // A regular column of a composite type is formatted.
-                        let tn = self.type_name(tc.ty)?;
+                        let tn = self.type_name(&tc.ty)?;
                         let (ty, _) = self.typenames.resolve(&tn)?;
                         if self.json_composite_type(ty) {
                             JsonOp::Query
@@ -9202,9 +9217,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         context: JsonContext::Typed,
                         path: None,
                         passing,
-                        returning: JsonReturningSpec::Column(tc.ty, format),
-                        wrapper,
-                        quotes,
+                        returning: JsonReturningSpec::Column(&tc.ty, format),
+                        wrapper: wrapper,
+                        quotes: quotes,
                         on_empty,
                         on_error,
                         column: Some(name.clone()),
@@ -9215,9 +9230,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         for col in &cols {
-            if let FlatJsonTableColumn::Nested(n) = self.get(*col) {
-                let n = self.get(*n);
-                self.json_table_columns(lscope, n.columns, passing, columns)?;
+            if let JsonTableColumn::Nested(n) = self.get(*col) {
+                let n = self.get(n);
+                self.json_table_columns(lscope, &n.columns, passing, columns)?;
             }
         }
         Ok(())
@@ -9242,29 +9257,29 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn xml_table_ref(
         &mut self,
         scope: &mut Scope,
-        x: Handle<FlatXmlTableRef>,
+        x: &'a XmlTableRef<'a>,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
         let x = self.get(x);
-        let inner = self.get(self.get(x.table).inner);
+        let inner = self.get(&self.get(&x.table).inner);
         let mut lscope = scope.clone();
         lscope.lateral_active = true;
         let saved_kind = self.expr_kind;
         self.expr_kind = ExprKind::FromFunction;
         let text = self.types().builtin(Builtin::Text);
         let xml = self.types().builtin(Builtin::Xml);
-        let t = self.expr(&lscope, inner.row_expr)?;
-        self.coerce_to_specific_type(inner.row_expr, &t, text, "XMLTABLE")?;
-        let doc = self.get(inner.passing).doc;
-        let t = self.expr(&lscope, doc)?;
-        self.coerce_to_specific_type(doc, &t, xml, "XMLTABLE")?;
+        let t = self.expr(&lscope, &inner.row_expr)?;
+        self.coerce_to_specific_type(&inner.row_expr, &t, text, "XMLTABLE")?;
+        let doc = &self.get(&inner.passing).doc;
+        let t = self.expr(&lscope, &doc)?;
+        self.coerce_to_specific_type(&doc, &t, xml, "XMLTABLE")?;
         let mut columns: Vec<(String, TypeRef, Typmod)> = Vec::new();
         let mut ordinality_seen = false;
-        for col in self.list1(self.get(inner.column_list).0).to_vec() {
+        for col in self.refs(&self.get(&inner.column_list).0) {
             let c = self.get(col);
-            let (name, at) = self.col_id(c.name)?;
-            let (ty, typmod) = match self.get(c.kind) {
-                FlatXmlTableColumnKind::Ordinality(_) => {
+            let (name, at) = self.col_id(&c.name)?;
+            let (ty, typmod) = match self.get(&c.kind) {
+                XmlTableColumnKind::Ordinality(_) => {
                     if ordinality_seen {
                         return Err(Diagnostic::new(
                             "42601",
@@ -9276,11 +9291,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     ordinality_seen = true;
                     (self.types().builtin(Builtin::Int4), -1)
                 }
-                FlatXmlTableColumnKind::Typed(tc) => {
-                    let tc = self.get(*tc);
-                    let tn = self.type_name(tc.ty)?;
+                XmlTableColumnKind::Typed(tc) => {
+                    let tc = self.get(tc);
+                    let tn = self.type_name(&tc.ty)?;
                     let (ty, typmod) = self.typenames.resolve(&tn)?;
-                    let (path, default) = self.xmltable_column_options(tc.options, &name)?;
+                    let (path, default) =
+                        self.xmltable_column_options(self.refs(&tc.options), &name)?;
                     if let Some(e) = path {
                         let t = self.expr(&lscope, e)?;
                         self.coerce_to_specific_type(e, &t, text, "XMLTABLE")?;
@@ -9322,16 +9338,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
             columns.push((name, ty, typmod));
         }
-        if let Some(ns) = inner.namespaces {
+        if let Some(ns) = &inner.namespaces {
             let mut names: Vec<String> = Vec::new();
             let mut default_seen = false;
-            for item in self.list1(self.get(ns).items).to_vec() {
+            for item in self.refs(&self.get(ns).items) {
                 let at = self.span(item).start;
                 match self.get(item) {
-                    FlatXmlNamespaceItem::Default(d) => {
-                        let uri = self.get(*d).uri;
-                        let t = self.expr(&lscope, uri)?;
-                        self.coerce_to_specific_type(uri, &t, text, "XMLTABLE")?;
+                    XmlNamespaceItem::Default(d) => {
+                        let uri = &self.get(d).uri;
+                        let t = self.expr(&lscope, &uri)?;
+                        self.coerce_to_specific_type(&uri, &t, text, "XMLTABLE")?;
                         if default_seen {
                             return Err(Diagnostic::new(
                                 "42601",
@@ -9342,11 +9358,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         }
                         default_seen = true;
                     }
-                    FlatXmlNamespaceItem::Named(n) => {
-                        let n = self.get(*n);
-                        let t = self.expr(&lscope, n.uri)?;
-                        self.coerce_to_specific_type(n.uri, &t, text, "XMLTABLE")?;
-                        let (prefix, _) = self.alias_name(n.prefix)?;
+                    XmlNamespaceItem::Named(n) => {
+                        let n = self.get(n);
+                        let t = self.expr(&lscope, &n.uri)?;
+                        self.coerce_to_specific_type(&n.uri, &t, text, "XMLTABLE")?;
+                        let (prefix, _) = self.alias_name(&n.prefix)?;
                         if names.contains(&prefix) {
                             return Err(Diagnostic::new(
                                 "42601",
@@ -9361,7 +9377,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         self.expr_kind = saved_kind;
-        let (alias_name, column_aliases) = self.table_alias(x.alias)?;
+        let (alias_name, column_aliases) = self.table_alias(x.alias.as_ref())?;
         let eref_name = alias_name.clone().unwrap_or_else(|| "xmltable".to_owned());
         if column_aliases.len() > columns.len() {
             return Err(Diagnostic::new(
@@ -9397,36 +9413,36 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// The recorded type of each plain argument of a call body.
-    fn call_arg_types(&self, body: Option<Handle<FlatFunctionCallBody>>) -> Vec<Option<TypeRef>> {
+    fn call_arg_types(&self, body: Option<&'a FunctionCallBody<'a>>) -> Vec<Option<TypeRef>> {
         let Some(body) = body else {
             return Vec::new();
         };
-        let mut items: Vec<Handle<FlatFuncArg>> = Vec::new();
+        let mut items: Vec<&'a FuncArg<'a>> = Vec::new();
         match self.get(body) {
-            FlatFunctionCallBody::Args(args) => {
-                let args = self.get(*args);
-                items.extend(self.list1(args.args).iter().copied());
-                if let Some(tv) = args.trailing_variadic {
-                    items.push(self.get(self.get(tv).variadic).argument);
+            FunctionCallBody::Args(args) => {
+                let args = self.get(args);
+                items.extend(self.refs(&args.args).into_iter());
+                if let Some(tv) = &args.trailing_variadic {
+                    items.push(self.get(&self.get(&self.get(tv).variadic).argument));
                 }
             }
-            FlatFunctionCallBody::All(all) => {
-                items.extend(self.list1(self.get(self.get(*all).args).0).iter().copied());
+            FunctionCallBody::All(all) => {
+                items.extend(self.refs(&self.get(&self.get(all).args).0).into_iter());
             }
-            FlatFunctionCallBody::Distinct(d) => {
-                items.extend(self.list1(self.get(self.get(*d).args).0).iter().copied());
+            FunctionCallBody::Distinct(d) => {
+                items.extend(self.refs(&self.get(&self.get(d).args).0).into_iter());
             }
-            FlatFunctionCallBody::LeadingVariadic(l) => {
-                items.push(self.get(self.get(*l).variadic).argument);
+            FunctionCallBody::LeadingVariadic(l) => {
+                items.push(self.get(&self.get(&self.get(l).variadic).argument));
             }
-            FlatFunctionCallBody::Star(_) => {}
+            FunctionCallBody::Star(_) => {}
         }
         items
             .iter()
             .map(|a| {
                 let e = match self.get(*a) {
-                    FlatFuncArg::Plain(e) => *e,
-                    FlatFuncArg::Named(n) => self.get(*n).value,
+                    FuncArg::Plain(e) => self.get(e),
+                    FuncArg::Named(n) => self.get(&self.get(n).value),
                 };
                 self.analysis.expr_types.get(e).map(|t| t.ty)
             })
@@ -9434,7 +9450,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// `get_expr_result_type` for a function in FROM.
-    fn result_class(&self, r: &ResolvedFromFunc) -> ResultClass {
+    fn result_class(&self, r: &ResolvedFromFunc<'a>) -> ResultClass {
         let catalog = self.catalog();
         let types = self.types();
         if let Some(func) = r.func {
@@ -9519,8 +9535,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn subquery_ref(
         &mut self,
         scope: &mut Scope,
-        sub: Handle<FlatSubquery>,
-        alias: Option<Handle<FlatPlainTableAlias>>,
+        sub: &'a Subquery<'a>,
+        alias: Option<&'a PlainTableAlias<'a>>,
         lateral: bool,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
@@ -9580,31 +9596,31 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn simple_table_ref(
         &mut self,
         scope: &mut Scope,
-        base: Handle<FlatSimpleTableRef>,
+        base: &'a SimpleTableRef<'a>,
         location: usize,
     ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
         {
             let (schema, name, inh, alias, tablesample) = match self.get(base) {
-                FlatSimpleTableRef::Named(named) => {
-                    let named = self.get(*named);
-                    let (schema, name) = match self.get(named.name) {
-                        FlatTableFunctionName::Name(n) => {
-                            let word = match self.get(*n) {
-                                pgtk_sql::tokens::Flattable_function_name::Text(t) => {
-                                    self.plain_word(*t)
+                SimpleTableRef::Named(named) => {
+                    let named = self.get(named);
+                    let (schema, name) = match self.get(&named.name) {
+                        TableFunctionName::Name(n) => {
+                            let word = match self.get(n) {
+                                pgtk_sql::tokens::table_function_name::Text(t) => {
+                                    self.plain_word(t)
                                 }
-                                pgtk_sql::tokens::Flattable_function_name::Unicode(u) => {
-                                    self.unicode_word(*u)
+                                pgtk_sql::tokens::table_function_name::Unicode(u) => {
+                                    self.unicode_word(&*u)
                                 }
                             };
                             (None, self.fold_word(word, word.start)?)
                         }
-                        FlatTableFunctionName::Qualified(q) => {
-                            let q = self.get(*q);
-                            let (first, _) = self.col_id(q.first)?;
-                            let mut parts = vec![first, self.name_part(q.second)?];
-                            if let Some(third) = q.third {
-                                parts.push(self.name_part(third)?);
+                        TableFunctionName::Qualified(q) => {
+                            let q = self.get(q);
+                            let (first, _) = self.col_id(&q.first)?;
+                            let mut parts = vec![first, self.name_part(&q.second)?];
+                            if let Some(ref third) = q.third {
+                                parts.push(self.name_part(&third)?);
                             }
                             if parts.len() > 2 {
                                 return Err(unsupported(
@@ -9616,21 +9632,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             (parts.pop(), name)
                         }
                     };
-                    let (inh, alias, tablesample) = match named.tail.map(|t| self.get(t)) {
+                    let (inh, alias, tablesample) = match named.tail.as_ref().map(|t| self.get(t)) {
                         None => (true, None, None),
-                        Some(FlatNamedTableRefTail::Alias(a)) => {
-                            let a = self.get(*a);
-                            (true, Some(a.alias), a.tablesample)
+                        Some(NamedTableRefTail::Alias(a)) => {
+                            let a = self.get(a);
+                            (true, Some(&a.alias), a.tablesample.as_ref())
                         }
-                        Some(FlatNamedTableRefTail::Sample(ts)) => (true, None, Some(*ts)),
-                        Some(FlatNamedTableRefTail::Inherited(i)) => {
-                            let i = self.get(*i);
-                            (true, i.alias, i.tablesample)
+                        Some(NamedTableRefTail::Sample(ts)) => (true, None, Some(ts)),
+                        Some(NamedTableRefTail::Inherited(i)) => {
+                            let i = self.get(i);
+                            (true, i.alias.as_ref(), i.tablesample.as_ref())
                         }
-                        Some(FlatNamedTableRefTail::Function(t)) => {
-                            let t = self.get(*t);
+                        Some(NamedTableRefTail::Function(t)) => {
+                            let t = self.get(t);
                             let func = FromFunc {
-                                call: FromFuncCall::Application(t.application),
+                                call: FromFuncCall::Application(&t.application),
                                 name: ObjectName { schema, name },
                                 coldef: None,
                                 coldef_location: None,
@@ -9640,7 +9656,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                                 scope,
                                 vec![func],
                                 t.ordinality,
-                                t.alias,
+                                t.alias.as_ref(),
                                 false,
                                 location,
                             );
@@ -9648,13 +9664,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     };
                     (schema, name, inh, alias, tablesample)
                 }
-                FlatSimpleTableRef::Only(only) => {
-                    let only = self.get(*only);
-                    let qn = match self.get(only.name) {
-                        FlatOnlyRelationName::Parens(p) => self.get(*p).name,
-                        FlatOnlyRelationName::Plain(q) => *q,
+                SimpleTableRef::Only(only) => {
+                    let only = self.get(only);
+                    let qn = match self.get(&only.name) {
+                        OnlyRelationName::Parens(p) => &self.get(p).name,
+                        OnlyRelationName::Plain(q) => q,
                     };
-                    let mut parts = self.qualified_name_parts(qn)?;
+                    let mut parts = self.qualified_name_parts(&qn)?;
                     if parts.len() > 2 {
                         return Err(unsupported(
                             "catalog-qualified table name",
@@ -9662,103 +9678,128 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         ));
                     }
                     let name = parts.pop().expect("at least one part");
-                    (parts.pop(), name, false, only.alias, only.tablesample)
+                    (
+                        parts.pop(),
+                        name,
+                        false,
+                        only.alias.as_ref(),
+                        only.tablesample.as_ref(),
+                    )
                 }
-                FlatSimpleTableRef::ColName(c) => {
-                    let c = self.get(*c);
+                SimpleTableRef::ColName(c) => {
+                    let c = self.get(c);
                     // A keyword usable as a table name; its spelling is the
                     // source text, folded.
-                    let span = self.span(c.name);
+                    let span = self.span(&c.name);
                     let raw = &self.source[span.clone()];
                     let name = self.fold(raw, span.start)?;
-                    let (inh, alias, tablesample) = match c.tail.map(|t| self.get(t)) {
+                    let (inh, alias, tablesample) = match c.tail.as_ref().map(|t| self.get(t)) {
                         None => (true, None, None),
-                        Some(FlatColNameTableTail::Alias(a)) => {
-                            let a = self.get(*a);
-                            (true, Some(a.alias), a.tablesample)
+                        Some(ColNameTableTail::Alias(a)) => {
+                            let a = self.get(a);
+                            (true, Some(&a.alias), a.tablesample.as_ref())
                         }
-                        Some(FlatColNameTableTail::Sample(ts)) => (true, None, Some(*ts)),
-                        Some(FlatColNameTableTail::Inherited(i)) => {
-                            let i = self.get(*i);
-                            (true, i.alias, i.tablesample)
+                        Some(ColNameTableTail::Sample(ts)) => (true, None, Some(ts)),
+                        Some(ColNameTableTail::Inherited(i)) => {
+                            let i = self.get(i);
+                            (true, i.alias.as_ref(), i.tablesample.as_ref())
                         }
                     };
                     (None, name, inh, alias, tablesample)
                 }
-                FlatSimpleTableRef::Paren(p) => {
-                    return match self.get(*p) {
-                        FlatParenTableRef::Query(q) => {
-                            let q = self.get(*q);
-                            let paren = self.span(q.query).start;
-                            let sub = self.get(q.query).inner;
-                            self.subquery_ref(scope, sub, subquery_alias!(q.alias), false, paren)
+                SimpleTableRef::Paren(p) => {
+                    return match self.get(p) {
+                        ParenTableRef::Query(q) => {
+                            let q = self.get(q);
+                            let paren = self.span(&q.query).start;
+                            let sub = &self.get(&q.query).inner;
+                            self.subquery_ref(
+                                scope,
+                                &sub,
+                                subquery_alias!(q.alias.as_ref()),
+                                false,
+                                paren,
+                            )
                         }
-                        FlatParenTableRef::Join(j) => {
-                            let j = self.get(*j);
-                            self.paren_join_group(scope, j.group, j.alias)
+                        ParenTableRef::Join(j) => {
+                            let j = self.get(j);
+                            self.paren_join_group(scope, &j.group, j.alias.as_ref())
                         }
                     };
                 }
-                FlatSimpleTableRef::Lateral(l) => {
-                    return match self.get(self.get(*l).body) {
-                        FlatLateralBody::Subquery(s) => {
-                            let paren = self.span(*s).start;
-                            let s = self.get(*s);
-                            self.subquery_ref(scope, s.query, subquery_alias!(s.alias), true, paren)
+                SimpleTableRef::Lateral(l) => {
+                    return match self.get(&self.get(l).body) {
+                        LateralBody::Subquery(s) => {
+                            let paren = self.span(s).start;
+                            let s = self.get(s);
+                            self.subquery_ref(
+                                scope,
+                                &s.query,
+                                subquery_alias!(s.alias.as_ref()),
+                                true,
+                                paren,
+                            )
                         }
-                        FlatLateralBody::Func(f) => {
-                            let f = self.get(*f);
-                            let func = self.function_item(f.func, None)?;
+                        LateralBody::Func(f) => {
+                            let f = self.get(f);
+                            let func = self.function_item(&f.func, None)?;
                             self.function_ref(
                                 scope,
                                 vec![func],
                                 f.ordinality,
-                                f.alias,
+                                f.alias.as_ref(),
                                 false,
                                 location,
                             )
                         }
                         // XMLTABLE is LATERAL whether or not it says so.
-                        FlatLateralBody::XmlTable(x) => self.xml_table_ref(scope, *x, location),
+                        LateralBody::XmlTable(x) => self.xml_table_ref(scope, &*x, location),
                         // JSON_TABLE is LATERAL whether or not it says so.
                         #[cfg(feature = "since-pg17")]
-                        FlatLateralBody::JsonTable(j) => self.json_table_ref(scope, *j, location),
+                        LateralBody::JsonTable(j) => self.json_table_ref(scope, &*j, location),
                     };
                 }
-                FlatSimpleTableRef::XmlTable(x) => {
-                    return self.xml_table_ref(scope, *x, location);
+                SimpleTableRef::XmlTable(x) => {
+                    return self.xml_table_ref(scope, &*x, location);
                 }
                 #[cfg(feature = "since-pg17")]
-                FlatSimpleTableRef::JsonTable(j) => {
-                    return self.json_table_ref(scope, *j, location);
+                SimpleTableRef::JsonTable(j) => {
+                    return self.json_table_ref(scope, &*j, location);
                 }
-                FlatSimpleTableRef::RowsFrom(r) => {
-                    let r = self.get(*r);
+                SimpleTableRef::RowsFrom(r) => {
+                    let r = self.get(r);
                     let mut funcs = Vec::new();
-                    for item in self.list1(self.get(r.items).0) {
-                        let item = self.get(*item);
-                        funcs.push(match self.get(item.func) {
-                            FlatRowsFromFunc::Func(f) => self.function_item(*f, item.coldef)?,
-                            FlatRowsFromFunc::Special(e) => {
-                                self.special_function_item(*e, item.coldef)?
+                    for item in self.list(&self.get(&r.items).0) {
+                        let item = self.get(item);
+                        funcs.push(match self.get(&item.func) {
+                            RowsFromFunc::Func(f) => self.function_item(f, item.coldef.as_ref())?,
+                            RowsFromFunc::Special(e) => {
+                                self.special_function_item(&*e, item.coldef.as_ref())?
                             }
                         });
                     }
-                    return self.function_ref(scope, funcs, r.ordinality, r.alias, true, location);
+                    return self.function_ref(
+                        scope,
+                        funcs,
+                        r.ordinality,
+                        r.alias.as_ref(),
+                        true,
+                        location,
+                    );
                 }
-                FlatSimpleTableRef::LongFunction(r) => {
+                SimpleTableRef::LongFunction(r) => {
                     // `DeconstructQualifiedName`: a function name has at most
                     // three parts.
-                    let name = self.get(self.get(*r).name);
-                    let (first, _) = self.col_id(name.first)?;
+                    let name = self.get(&self.get(r).name);
+                    let (first, _) = self.col_id(&name.first)?;
                     let mut parts = vec![
                         first,
-                        self.name_part(name.second)?,
-                        self.name_part(name.third)?,
-                        self.name_part(name.fourth)?,
+                        self.name_part(&name.second)?,
+                        self.name_part(&name.third)?,
+                        self.name_part(&name.fourth)?,
                     ];
-                    for part in self.list(name.more) {
-                        parts.push(self.name_part(*part)?);
+                    for part in self.list(&name.more) {
+                        parts.push(self.name_part(part)?);
                     }
                     return Err(Diagnostic::new(
                         "42601",
@@ -9770,12 +9811,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .at(location)
                     .into());
                 }
-                FlatSimpleTableRef::CurrentSchemaFunc(r) => {
+                SimpleTableRef::CurrentSchemaFunc(r) => {
                     // `current_schema(...)`: a `func_application` whose name
                     // is the keyword.
-                    let t = self.get(self.get(*r).tail);
+                    let t = self.get(&self.get(r).tail);
                     let func = FromFunc {
-                        call: FromFuncCall::Application(t.application),
+                        call: FromFuncCall::Application(&t.application),
                         name: ObjectName {
                             schema: None,
                             name: "current_schema".to_owned(),
@@ -9788,19 +9829,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         scope,
                         vec![func],
                         t.ordinality,
-                        t.alias,
+                        t.alias.as_ref(),
                         false,
                         location,
                     );
                 }
-                FlatSimpleTableRef::SpecialFunc(r) => {
-                    let r = self.get(*r);
-                    let func = self.special_function_item(r.func, None)?;
+                SimpleTableRef::SpecialFunc(r) => {
+                    let r = self.get(r);
+                    let func = self.special_function_item(&r.func, None)?;
                     return self.function_ref(
                         scope,
                         vec![func],
                         r.ordinality,
-                        r.alias,
+                        r.alias.as_ref(),
                         false,
                         location,
                     );
@@ -9827,7 +9868,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 (item.clone(), vec![item])
             };
             if let Some(ts) = tablesample {
-                self.tablesample(scope, result.0.rt_index, ts)?;
+                self.tablesample(scope, result.0.rt_index, &ts)?;
             }
             Ok(result)
         }
@@ -9835,7 +9876,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     fn name_part(
         &self,
-        handle: Handle<pgtk_sql::ast::shared::expr::FlatFuncCallNamePart>,
+        handle: &'a pgtk_sql::ast::shared::expr::FuncCallNamePart<'a>,
     ) -> Result<String> {
         let span = self.span(handle);
         let raw = self.source[span.clone()].trim_start_matches('.').trim();
@@ -9848,30 +9889,28 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `default`; pgtk-sql rejects any other name.
     fn xmltable_column_options(
         &self,
-        options: List<Handle<FlatXmlTableColumnOption>>,
+        options: Vec<&'a XmlTableColumnOption<'a>>,
         column: &str,
-    ) -> Result<XmlColumnExprs> {
+    ) -> Result<XmlColumnExprs<'a>> {
         let mut path = None;
         let mut default = None;
         let mut nullability_seen = false;
-        for option in self.list(options) {
-            let at = self.span(*option).start;
+        for option in self.list(&options) {
+            let at = self.span(option).start;
             let (is_path, value) = match self.get(*option) {
                 #[cfg(feature = "since-pg17")]
-                FlatXmlTableColumnOption::Path(e) => (true, *e),
-                FlatXmlTableColumnOption::Default(e) => (false, *e),
-                FlatXmlTableColumnOption::Named(n) => {
-                    let n = self.get(*n);
-                    let word = match self.get(n.name) {
-                        pgtk_sql::tokens::literal::FlatIdentOnly::Text(t) => self.plain_word(*t),
-                        pgtk_sql::tokens::literal::FlatIdentOnly::Unicode(u) => {
-                            self.unicode_word(*u)
-                        }
+                XmlTableColumnOption::Path(e) => (true, e),
+                XmlTableColumnOption::Default(e) => (false, e),
+                XmlTableColumnOption::Named(n) => {
+                    let n = self.get(n);
+                    let word = match self.get(&n.name) {
+                        pgtk_sql::tokens::literal::IdentOnly::Text(t) => self.plain_word(t),
+                        pgtk_sql::tokens::literal::IdentOnly::Unicode(u) => self.unicode_word(&*u),
                     };
                     let name = self.fold_word_name(word).ok();
-                    (name.as_deref() == Some("path"), n.value)
+                    (name.as_deref() == Some("path"), &n.value)
                 }
-                FlatXmlTableColumnOption::NotNull | FlatXmlTableColumnOption::Null => {
+                XmlTableColumnOption::NotNull | XmlTableColumnOption::Null => {
                     if nullability_seen {
                         return Err(Diagnostic::new(
                             "42601",
@@ -9896,13 +9935,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
             *slot = Some(value);
         }
-        Ok((path, default))
+        Ok((path.map(|v| self.get(v)), default.map(|v| self.get(v))))
     }
 
-    fn col_label(&self, handle: Handle<pgtk_sql::tokens::FlatColLabel>) -> Result<String> {
+    fn col_label(&self, handle: &'a pgtk_sql::tokens::ColLabel<'a>) -> Result<String> {
         let word = match self.get(handle) {
-            pgtk_sql::tokens::FlatColLabel::Text(t) => self.plain_word(*t),
-            pgtk_sql::tokens::FlatColLabel::Unicode(u) => self.unicode_word(*u),
+            pgtk_sql::tokens::ColLabel::Text(t) => self.plain_word(t),
+            pgtk_sql::tokens::ColLabel::Unicode(u) => self.unicode_word(&*u),
         };
         self.fold_word(word, word.start)
     }
@@ -9912,11 +9951,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn target_item(
         &mut self,
         scope: &Scope,
-        item: Handle<FlatSelectItem>,
+        item: &'a SelectItem<'a>,
         out: &mut Vec<TargetEntry>,
     ) -> Result<()> {
         match self.get(item) {
-            FlatSelectItem::Star(_) => {
+            SelectItem::Star(_) => {
                 let location = self.span(item).start;
                 let mut entries = self.expand_all_tables(scope, location)?;
                 for e in &mut entries {
@@ -9926,13 +9965,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 out.extend(entries);
                 Ok(())
             }
-            FlatSelectItem::Expr(e) => {
-                let e = self.get(*e);
+            SelectItem::Expr(e) => {
+                let e = self.get(e);
                 // `t.*` inside an expression item.
-                if let FlatExpr::QualRef(q_handle) = self.get(e.expr) {
-                    let q_handle = *q_handle;
-                    if self.qref_star(q_handle) && e.alias.is_none() {
-                        let mut entries = self.expand_qualified_star(scope, q_handle)?;
+                if let Expr::QualRef(q_handle) = self.get(&e.expr) {
+                    let q_handle = q_handle;
+                    if self.qref_star(&q_handle) && e.alias.is_none() {
+                        let mut entries = self.expand_qualified_star(scope, &q_handle)?;
                         let star_location = self.span(item).start;
                         for e in &mut entries {
                             e.location = star_location;
@@ -9944,26 +9983,28 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 // `(SELECT ...).*`: ExpandRowReference of a sublink.
                 if e.alias.is_none()
-                    && let FlatExpr::SubSelectIndirection(q) = self.get(e.expr)
+                    && let Expr::SubSelectIndirection(q) = self.get(&e.expr)
                     && matches!(
-                        self.indirection_parts(self.get(*q).indirection).last(),
+                        self.indirection_parts(&self.get(q).indirection).last(),
                         Some(IndirPart::Star)
                     )
                 {
-                    let at = self.span(e.expr).start;
+                    let at = self.span(&e.expr).start;
                     return Err(unsupported("row expansion of a subquery", Some(at..at)));
                 }
                 // `a[1].*` and `$1.*`: ExpandIndirectionStar.
                 if e.alias.is_none() {
-                    let parts = match self.get(e.expr) {
-                        FlatExpr::ColumnRef(c) => self.column_ref_parts(self.get(*c).indirection),
-                        FlatExpr::PositionalParam(p) => {
-                            self.opt_indirection_parts(self.get(*p).indirection)
+                    let parts = match self.get(&e.expr) {
+                        Expr::ColumnRef(c) => {
+                            self.column_ref_parts(self.get(c).indirection.as_ref())
+                        }
+                        Expr::PositionalParam(p) => {
+                            self.opt_indirection_parts(self.get(p).indirection.as_ref())
                         }
                         _ => Vec::new(),
                     };
                     if let Some(IndirPart::Star) = parts.last() {
-                        let at = self.span(e.expr).start;
+                        let at = self.span(&e.expr).start;
                         return Err(unsupported(
                             "row expansion of a subscripted column or a parameter",
                             Some(at..at),
@@ -9972,15 +10013,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 // `(expr).*`: ExpandRowReference.
                 if e.alias.is_none()
-                    && let FlatExpr::Parenthesized(p) = self.get(e.expr)
+                    && let Expr::Parenthesized(p) = self.get(&e.expr)
                 {
-                    let p = self.get(*p);
-                    let parts = self.opt_indirection_parts(p.indirection);
+                    let p = self.get(p);
+                    let parts = self.opt_indirection_parts(p.indirection.as_ref());
                     if let Some(IndirPart::Star) = parts.last() {
                         let mut entries = self.expand_row_reference(
                             scope,
-                            e.expr,
-                            p.expr,
+                            &e.expr,
+                            &p.expr,
                             &parts[..parts.len() - 1],
                         )?;
                         let star_location = self.span(item).start;
@@ -9992,34 +10033,34 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         return Ok(());
                     }
                 }
-                let typed = self.expr(scope, e.expr)?;
+                let typed = self.expr(scope, &e.expr)?;
                 let name = match e.alias {
-                    Some(alias) => match self.get(alias) {
-                        FlatAlias::WithAs(w) => {
-                            let w = self.get(*w);
-                            self.alias_name(w.name)?.0
+                    Some(ref alias) => match self.get(alias) {
+                        Alias::WithAs(w) => {
+                            let w = self.get(w);
+                            self.alias_name(&w.name)?.0
                         }
-                        FlatAlias::Bare(b) => {
-                            use pgtk_sql::tokens::literal::FlatSelectBareAliasName;
-                            let word = match self.get(*b) {
-                                FlatSelectBareAliasName::Text(t) => self.plain_word(*t),
-                                FlatSelectBareAliasName::Unicode(u) => self.unicode_word(*u),
+                        Alias::Bare(b) => {
+                            use pgtk_sql::tokens::literal::SelectBareAliasName;
+                            let word = match self.get(b) {
+                                SelectBareAliasName::Text(t) => self.plain_word(t),
+                                SelectBareAliasName::Unicode(u) => self.unicode_word(&*u),
                             };
                             self.fold_word(word, word.start)?
                         }
                     },
                     None => self
-                        .figure_colname(e.expr)
+                        .figure_colname(&e.expr)
                         .name
                         .unwrap_or_else(|| "?column?".to_owned()),
                 };
                 let origin = if matches!(typed.form, Form::Var) {
-                    self.var_origin(scope, e.expr)
+                    self.var_origin(scope, &e.expr)
                 } else {
                     None
                 };
                 let fields = if self.types().is_record(typed.ty) {
-                    self.record_shape(scope, e.expr)
+                    self.record_shape(scope, &e.expr)
                 } else {
                     None
                 };
@@ -10031,7 +10072,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     typmod: typed.typmod,
                     origin,
                     junk: false,
-                    location: self.span(e.expr).start,
+                    location: self.span(&e.expr).start,
                     fields,
                 });
                 Ok(())
@@ -10045,7 +10086,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn var_origin(
         &self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
     ) -> Option<(pgtk_catalog::Handle<pgtk_catalog::Relation>, i16)> {
         if let Some(var) = self.analysis.vars.get(expr) {
             return self.origin_of(scope, var);
@@ -10056,34 +10097,34 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             .get(expr)
             .is_none_or(|steps| steps.is_empty());
         match self.get(expr) {
-            FlatExpr::Cast(inner, _) if unchanged => {
-                let inner = *inner;
+            Expr::Cast(inner, _) if unchanged => {
+                let inner = self.get(inner);
                 let inner_unchanged = self
                     .analysis
                     .coercions
                     .get(inner)
                     .is_none_or(|s| s.is_empty());
                 inner_unchanged
-                    .then(|| self.var_origin(scope, inner))
+                    .then(|| self.var_origin(scope, &inner))
                     .flatten()
             }
-            FlatExpr::CastCall(c) if unchanged => {
-                let value = self.get(self.get(*c).inner).value;
+            Expr::CastCall(c) if unchanged => {
+                let value = self.get(&self.get(&self.get(c).inner).value);
                 let inner_unchanged = self
                     .analysis
                     .coercions
                     .get(value)
                     .is_none_or(|s| s.is_empty());
                 inner_unchanged
-                    .then(|| self.var_origin(scope, value))
+                    .then(|| self.var_origin(scope, &value))
                     .flatten()
             }
-            FlatExpr::Parenthesized(p) => {
-                let p = self.get(*p);
+            Expr::Parenthesized(p) => {
+                let p = self.get(p);
                 if !p.indirection.is_none() {
                     return None;
                 }
-                self.var_origin(scope, p.expr)
+                self.var_origin(scope, &p.expr)
             }
             _ => None,
         }
@@ -10115,7 +10156,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn item_column(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         schema: Option<&str>,
         relname: &str,
         colname: &str,
@@ -10181,7 +10222,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         scope: &Scope,
         levelsup: usize,
         item: &NamespaceItem,
-        handle: Option<Handle<FlatExpr>>,
+        handle: Option<&'a Expr<'a>>,
         location: usize,
     ) -> Result<Typed> {
         if let Some(h) = handle {
@@ -10302,9 +10343,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn field_select(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         base: &Typed,
-        base_handle: Option<Handle<FlatExpr>>,
+        base_handle: Option<&'a Expr<'a>>,
         base_item: Option<(usize, NamespaceItem)>,
         name: &str,
         location: usize,
@@ -10428,36 +10469,36 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[cfg(feature = "since-pg16")]
     fn json_format(
         &self,
-        format: Option<Handle<FlatJsonFormat>>,
+        format: Option<&'a JsonFormat<'a>>,
     ) -> Result<(JsonFormatKind, Option<usize>, Option<String>)> {
         let Some(f) = format else {
             return Ok((JsonFormatKind::Default, None, None));
         };
-        self.json_format_of(self.get(f).encoding, self.span(f).start)
+        self.json_format_of(self.get(f).encoding.as_ref(), self.span(f).start)
     }
 
     /// The FORMAT clause of a JSON_TABLE context item or column.
     #[cfg(feature = "since-pg17")]
     fn json_table_format(
         &self,
-        format: Option<Handle<FlatJsonTableFormat>>,
+        format: Option<&'a JsonTableFormat<'a>>,
     ) -> Result<(JsonFormatKind, Option<usize>, Option<String>)> {
         let Some(f) = format else {
             return Ok((JsonFormatKind::Default, None, None));
         };
-        self.json_format_of(self.get(f).encoding, self.span(f).start)
+        self.json_format_of(self.get(f).encoding.as_ref(), self.span(f).start)
     }
 
     #[cfg(feature = "since-pg16")]
     fn json_format_of(
         &self,
-        encoding: Option<Handle<FlatJsonEncoding>>,
+        encoding: Option<&'a JsonEncoding<'a>>,
         location: usize,
     ) -> Result<(JsonFormatKind, Option<usize>, Option<String>)> {
         let encoding = match encoding {
             None => None,
             Some(e) => {
-                let (name, _) = self.col_id(self.get(e).name)?;
+                let (name, _) = self.col_id(&self.get(e).name)?;
                 if !matches!(name.as_str(), "utf8" | "utf16" | "utf32") {
                     return Err(Diagnostic::new(
                         "22023",
@@ -10479,8 +10520,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         construct: &str,
-        expr: Handle<FlatExpr>,
-        format: Option<Handle<FlatJsonFormat>>,
+        expr: &'a Expr<'a>,
+        format: Option<&'a JsonFormat<'a>>,
         default_format: JsonFormatKind,
         target: Option<TypeRef>,
         isarg: bool,
@@ -10504,7 +10545,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         construct: &str,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
         format: (JsonFormatKind, Option<usize>, Option<String>),
         default_format: JsonFormatKind,
         target: Option<TypeRef>,
@@ -10627,7 +10668,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[cfg(feature = "since-pg16")]
     fn json_output(
         &mut self,
-        output: Option<Handle<FlatJsonReturning>>,
+        output: Option<&'a JsonReturningClause<'a>>,
         allow_format: bool,
     ) -> Result<JsonReturning> {
         let Some(o) = output else {
@@ -10639,15 +10680,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             });
         };
         let o = self.get(o);
-        let format = self.json_format(o.format)?;
-        self.json_output_of(o.ty, format, allow_format)
+        let format = self.json_format(o.format.as_ref())?;
+        self.json_output_of(&o.ty, format, allow_format)
     }
 
     /// `transformJsonOutput` for a type and a FORMAT clause already read.
     #[cfg(feature = "since-pg16")]
     fn json_output_of(
         &mut self,
-        type_handle: Handle<FlatCastType>,
+        type_handle: &'a CastType<'a>,
         format: (JsonFormatKind, Option<usize>, Option<String>),
         allow_format: bool,
     ) -> Result<JsonReturning> {
@@ -10712,7 +10753,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[cfg(feature = "since-pg16")]
     fn json_constructor_output(
         &mut self,
-        output: Option<Handle<FlatJsonReturning>>,
+        output: Option<&'a JsonReturningClause<'a>>,
         args: &[Typed],
     ) -> Result<JsonReturning> {
         let mut returning = self.json_output(output, true)?;
@@ -10800,19 +10841,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_object(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        o: Handle<FlatJsonObject>,
+        handle: &'a Expr<'a>,
+        o: &'a JsonObject<'a>,
         location: usize,
     ) -> Result<Typed> {
         let (entries, on_null, unique, output) = match self.get(o) {
-            FlatJsonObject::Empty => (Vec::new(), None, None, None),
-            FlatJsonObject::Returning(r) => (Vec::new(), None, None, Some(*r)),
-            FlatJsonObject::Legacy(l) => {
-                let mut handles = Vec::new();
-                for arg in self.list1(self.get(*l).args).to_vec() {
+            JsonObject::Empty => (Vec::new(), None, None, None),
+            JsonObject::Returning(r) => (Vec::new(), None, None, Some(r)),
+            JsonObject::Legacy(l) => {
+                let mut handles: Vec<&'a Expr<'a>> = Vec::new();
+                for arg in self.refs(&self.get(l).args) {
                     match self.get(arg) {
-                        FlatJsonObjectLegacyArg::Positional(x) => handles.push(*x),
-                        FlatJsonObjectLegacyArg::Named(_) => {
+                        JsonObjectLegacyArg::Positional(x) => handles.push(x),
+                        JsonObjectLegacyArg::Named(_) => {
                             return Err(unsupported(
                                 "a named argument of json_object",
                                 Some(location..location),
@@ -10822,7 +10863,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 let mut args = Vec::with_capacity(handles.len());
                 for &h in &handles {
-                    args.push(self.expr(scope, h)?);
+                    args.push(self.expr(scope, &h)?);
                 }
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -10830,20 +10871,20 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 };
                 return self.resolve_call(handle, name, &handles, &args, location, None);
             }
-            FlatJsonObject::Entries(a) => {
-                let a = self.get(*a);
+            JsonObject::Entries(a) => {
+                let a = self.get(a);
                 (
-                    self.list1(a.entries).to_vec(),
-                    a.on_null,
-                    a.unique,
-                    a.returning,
+                    self.refs(&a.entries),
+                    a.on_null.as_ref(),
+                    a.unique.as_ref(),
+                    a.returning.as_ref(),
                 )
             }
         };
         let _ = (on_null, unique);
         let mut args = Vec::with_capacity(entries.len() * 2);
         for e in entries {
-            let (key, value, format) = self.json_key_value(e);
+            let (key, value, format) = self.json_key_value(&e);
             args.push(self.expr(scope, key)?);
             args.push(self.json_value_expr(
                 scope,
@@ -10865,38 +10906,39 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_array(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        a: Handle<FlatJsonArray>,
+        handle: &'a Expr<'a>,
+        a: &'a JsonArray<'a>,
         location: usize,
     ) -> Result<Typed> {
-        let a: &FlatJsonArray = self.get(a);
-        match self.get(a.args) {
-            FlatJsonArrayArgs::Empty(e) => {
-                let returning = self.json_constructor_output(self.get(*e).returning, &[])?;
+        let a: &JsonArray = self.get(a);
+        match self.get(&a.args) {
+            JsonArrayArgs::Empty(e) => {
+                let returning =
+                    self.json_constructor_output(self.get(e).returning.as_ref(), &[])?;
                 self.json_constructor_result(&returning, location)
             }
-            FlatJsonArrayArgs::Elements(el) => {
-                let el = self.get(*el);
+            JsonArrayArgs::Elements(el) => {
+                let el = self.get(el);
                 let mut args = Vec::new();
-                for item in self.list1(el.elements).to_vec() {
+                for item in self.refs(&el.elements) {
                     let item = self.get(item);
                     args.push(self.json_value_expr(
                         scope,
                         "JSON_ARRAY()",
-                        item.value,
-                        item.format,
+                        &item.value,
+                        item.format.as_ref(),
                         JsonFormatKind::Default,
                         None,
                         false,
                     )?);
                 }
-                let returning = self.json_constructor_output(el.returning, &args)?;
+                let returning = self.json_constructor_output(el.returning.as_ref(), &args)?;
                 self.json_constructor_result(&returning, location)
             }
-            FlatJsonArrayArgs::Query(q) => {
-                let q = self.get(*q);
+            JsonArrayArgs::Query(q) => {
+                let q = self.get(q);
                 self.sublinks.insert(handle);
-                let columns = self.sublink_columns(scope, handle, q.query)?;
+                let columns = self.sublink_columns(scope, handle, &q.query)?;
                 if columns.len() != 1 {
                     return Err(
                         Diagnostic::new("42601", "subquery must return only one column")
@@ -10915,7 +10957,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 if self.types().is_unknown(col.ty) {
                     col.ty = self.types().builtin(Builtin::Text);
                 }
-                let returning = self.json_constructor_output(q.returning, &[col])?;
+                let returning = self.json_constructor_output(q.returning.as_ref(), &[col])?;
                 self.json_constructor_result(&returning, location)
             }
         }
@@ -10928,13 +10970,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_agg(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         fname: &str,
-        arg_handles: &[Handle<FlatExpr>],
+        arg_handles: &[&'a Expr<'a>],
         args: &[Typed],
-        order_by: Option<Handle<FlatOrderByClause>>,
-        filter: Option<Handle<pgtk_sql::ast::shared::expr::FlatFilterClause>>,
-        window: Option<Handle<FlatWindowSpec>>,
+        order_by: Option<&'a OrderByClause<'a>>,
+        filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
+        window: Option<&'a WindowSpec<'a>>,
         returning: &JsonReturning,
         outer_before: usize,
         location: usize,
@@ -11015,20 +11057,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[cfg(feature = "since-pg16")]
     fn json_key_value(
         &self,
-        entry: Handle<FlatJsonKeyValue>,
-    ) -> (
-        Handle<FlatExpr>,
-        Handle<FlatExpr>,
-        Option<Handle<FlatJsonFormat>>,
-    ) {
+        entry: &'a JsonKeyValue<'a>,
+    ) -> (&'a Expr<'a>, &'a Expr<'a>, Option<&'a JsonFormat<'a>>) {
         match self.get(entry) {
-            FlatJsonKeyValue::Value(v) => {
-                let v = self.get(*v);
-                (v.key, v.value, v.format)
+            JsonKeyValue::Value(v) => {
+                let v = self.get(v);
+                (&v.key, &v.value, v.format.as_ref())
             }
-            FlatJsonKeyValue::Colon(c) => {
-                let c = self.get(*c);
-                (c.key, c.value, c.format)
+            JsonKeyValue::Colon(c) => {
+                let c = self.get(c);
+                (&c.key, &c.value, c.format.as_ref())
             }
         }
     }
@@ -11038,13 +11076,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_object_agg(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        a: Handle<FlatJsonObjectAgg>,
+        handle: &'a Expr<'a>,
+        a: &'a JsonObjectAgg<'a>,
         location: usize,
     ) -> Result<Typed> {
-        let a: &FlatJsonObjectAgg = self.get(a);
-        let inner = self.get(a.inner);
-        let (key_handle, value_handle, format) = self.json_key_value(inner.entry);
+        let a: &JsonObjectAgg = self.get(a);
+        let inner = self.get(&a.inner);
+        let (key_handle, value_handle, format) = self.json_key_value(&inner.entry);
         let outer_before = self.outer_vars.len();
         let key = self.expr(scope, key_handle)?;
         let val = self.json_value_expr(
@@ -11057,16 +11095,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             false,
         )?;
         let returning =
-            self.json_constructor_output(inner.returning, &[key.clone(), val.clone()])?;
+            self.json_constructor_output(inner.returning.as_ref(), &[key.clone(), val.clone()])?;
         let absent = inner
             .on_null
-            .is_some_and(|n| matches!(self.get(self.get(n).which), FlatNullOrAbsent::Absent));
-        let unique = inner.unique.is_some_and(|u| {
-            matches!(
-                self.get(self.get(u).with_or_without),
-                FlatWithOrWithout::With
-            )
-        });
+            .as_ref()
+            .is_some_and(|n| matches!(self.get(&self.get(n).which), NullOrAbsent::Absent));
+        let unique = inner
+            .unique
+            .as_ref()
+            .is_some_and(|u| matches!(self.get(&self.get(u).with_or_without), WithOrWithout::With));
         let fname = match (returning.format == JsonFormatKind::Jsonb, absent, unique) {
             (true, true, true) => "jsonb_object_agg_unique_strict",
             (true, true, false) => "jsonb_object_agg_strict",
@@ -11084,8 +11121,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             &[key_handle, value_handle],
             &[key, val],
             None,
-            a.filter,
-            a.window,
+            a.filter.as_ref(),
+            a.window.as_ref(),
             &returning,
             outer_before,
             location,
@@ -11097,27 +11134,28 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_array_agg(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        a: Handle<FlatJsonArrayAgg>,
+        handle: &'a Expr<'a>,
+        a: &'a JsonArrayAgg<'a>,
         location: usize,
     ) -> Result<Typed> {
-        let a: &FlatJsonArrayAgg = self.get(a);
-        let inner = self.get(a.inner);
+        let a: &JsonArrayAgg = self.get(a);
+        let inner = self.get(&a.inner);
         let outer_before = self.outer_vars.len();
         let val = self.json_value_expr(
             scope,
             "JSON_ARRAYAGG()",
-            inner.value,
-            inner.format,
+            &inner.value,
+            inner.format.as_ref(),
             JsonFormatKind::Default,
             None,
             false,
         )?;
         let returning =
-            self.json_constructor_output(inner.returning, std::slice::from_ref(&val))?;
+            self.json_constructor_output(inner.returning.as_ref(), std::slice::from_ref(&val))?;
         let absent = inner
             .on_null
-            .is_some_and(|n| matches!(self.get(self.get(n).which), FlatNullOrAbsent::Absent));
+            .as_ref()
+            .is_some_and(|n| matches!(self.get(&self.get(n).which), NullOrAbsent::Absent));
         let fname = match (returning.format == JsonFormatKind::Jsonb, absent) {
             (true, true) => "jsonb_agg_strict",
             (true, false) => "jsonb_agg",
@@ -11128,11 +11166,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             scope,
             handle,
             fname,
-            &[inner.value],
+            &[&inner.value],
             &[val],
-            inner.order_by,
-            a.filter,
-            a.window,
+            inner.order_by.as_deref(),
+            a.filter.as_ref(),
+            a.window.as_ref(),
             &returning,
             outer_before,
             location,
@@ -11145,8 +11183,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_parse_arg(
         &mut self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
-        format: Option<Handle<FlatJsonFormat>>,
+        expr: &'a Expr<'a>,
+        format: Option<&'a JsonFormat<'a>>,
     ) -> Result<(TypeRef, Typed)> {
         let t = self.expr(scope, expr)?;
         let types = self.types();
@@ -11180,20 +11218,18 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_parse(
         &mut self,
         scope: &Scope,
-        c: Handle<FlatJsonConstructor>,
+        c: &'a JsonConstructor<'a>,
         location: usize,
     ) -> Result<Typed> {
-        let c: &FlatJsonConstructor = self.get(c);
-        let inner = self.get(c.inner);
+        let c: &JsonConstructor = self.get(c);
+        let inner = self.get(&c.inner);
         let json = self.types().builtin(Builtin::Json);
-        let unique = inner.unique.is_some_and(|u| {
-            matches!(
-                self.get(self.get(u).with_or_without),
-                FlatWithOrWithout::With
-            )
-        });
+        let unique = inner
+            .unique
+            .as_ref()
+            .is_some_and(|u| matches!(self.get(&self.get(u).with_or_without), WithOrWithout::With));
         if unique {
-            let (ty, _) = self.json_parse_arg(scope, inner.value, inner.format)?;
+            let (ty, _) = self.json_parse_arg(scope, &inner.value, inner.format.as_ref())?;
             if !self.types().is(ty, Builtin::Text) {
                 return Err(Diagnostic::new(
                     "42804",
@@ -11206,8 +11242,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             self.json_value_expr(
                 scope,
                 "JSON()",
-                inner.value,
-                inner.format,
+                &inner.value,
+                inner.format.as_ref(),
                 JsonFormatKind::Json,
                 Some(json),
                 false,
@@ -11227,23 +11263,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn json_serialize(
         &mut self,
         scope: &Scope,
-        j: Handle<FlatJsonSerialize>,
+        j: &'a JsonSerialize<'a>,
         location: usize,
     ) -> Result<Typed> {
-        let j: &FlatJsonSerialize = self.get(j);
-        let inner = self.get(j.inner);
+        let j: &JsonSerialize = self.get(j);
+        let inner = self.get(&j.inner);
         self.json_value_expr(
             scope,
             "JSON_SERIALIZE()",
-            inner.value,
-            inner.format,
+            &inner.value,
+            inner.format.as_ref(),
             JsonFormatKind::Json,
             None,
             false,
         )?;
         let returning = match inner.returning {
-            Some(r) => {
-                let returning = self.json_output(Some(r), true)?;
+            Some(ref r) => {
+                let returning = self.json_output(Some(&r), true)?;
                 let ty = returning.ty.expect("a RETURNING type");
                 if !self.types().is(ty, Builtin::Bytea)
                     && self.types().category(ty) != TypeCategory::String
@@ -11281,23 +11317,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `ValidJsonBehaviorDefaultExpr`: a constant, a plain function or
     /// operator call, or a coercion of one of those.
     #[cfg(feature = "since-pg17")]
-    fn valid_json_default(&self, e: Handle<FlatExpr>) -> bool {
+    fn valid_json_default(&self, e: &'a Expr<'a>) -> bool {
         let e = self.unparen(e);
         match self.get(e) {
-            FlatExpr::IntegerLit(_)
-            | FlatExpr::NumericLit(_)
-            | FlatExpr::StringLit(_)
-            | FlatExpr::BoolTrue
-            | FlatExpr::BoolFalse
-            | FlatExpr::Null
-            | FlatExpr::CastFunc(_)
-            | FlatExpr::PositionalParam(_) => true,
-            FlatExpr::Cast(inner, _) => self.valid_json_default(*inner),
-            FlatExpr::CastCall(c) => self.valid_json_default(self.get(self.get(*c).inner).value),
-            FlatExpr::Collate(inner, _) => self.valid_json_default(*inner),
+            Expr::IntegerLit(_)
+            | Expr::NumericLit(_)
+            | Expr::StringLit(_)
+            | Expr::BoolTrue
+            | Expr::BoolFalse
+            | Expr::Null
+            | Expr::CastFunc(_)
+            | Expr::PositionalParam(_) => true,
+            Expr::Cast(inner, _) => self.valid_json_default(&*inner),
+            Expr::CastCall(c) => self.valid_json_default(&self.get(&self.get(c).inner).value),
+            Expr::Collate(inner, _) => self.valid_json_default(&*inner),
             // doNegate folds the sign into the constant.
-            FlatExpr::Neg(inner) if self.negatable_literal(*inner).is_some() => true,
-            FlatExpr::Parenthesized(_) | FlatExpr::ImplicitRow(_) => false,
+            Expr::Neg(inner) if self.negatable_literal(&*inner).is_some() => true,
+            Expr::Parenthesized(_) | Expr::ImplicitRow(_) => false,
             node if matches!(fixed_operands(node), Some((None, r)) if self.negatable_literal(r).is_some()) => {
                 true
             }
@@ -11316,18 +11352,24 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[allow(clippy::type_complexity)]
     fn json_behaviors(
         &self,
-        clause: Option<Handle<FlatJsonBehaviorClause>>,
+        clause: Option<&'a JsonBehaviorClause<'a>>,
     ) -> (
-        Option<(Handle<FlatJsonBehavior>, usize)>,
-        Option<(Handle<FlatJsonBehavior>, usize)>,
+        Option<(&'a JsonBehavior<'a>, usize)>,
+        Option<(&'a JsonBehavior<'a>, usize)>,
     ) {
         match clause.map(|c| self.get(c)) {
             None => (None, None),
-            Some(FlatJsonBehaviorClause::Error(e)) => (None, Some(self.json_on_error(*e))),
-            Some(FlatJsonBehaviorClause::Empty(c)) => {
-                let c = self.get(*c);
-                let on_empty = (self.get(c.on_empty).behavior, self.span(c.on_empty).start);
-                (Some(on_empty), c.on_error.map(|e| self.json_on_error(e)))
+            Some(JsonBehaviorClause::Error(e)) => (None, Some(self.json_on_error(e))),
+            Some(JsonBehaviorClause::Empty(c)) => {
+                let c = self.get(c);
+                let on_empty = (
+                    &self.get(&c.on_empty).behavior,
+                    self.span(&c.on_empty).start,
+                );
+                (
+                    Some(on_empty),
+                    c.on_error.as_ref().map(|e| self.json_on_error(e)),
+                )
             }
         }
     }
@@ -11336,9 +11378,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[cfg(feature = "since-pg17")]
     fn json_on_error(
         &self,
-        e: Handle<pgtk_sql::ast::shared::expr::FlatJsonOnError>,
-    ) -> (Handle<FlatJsonBehavior>, usize) {
-        (self.get(e).behavior, self.span(e).start)
+        e: &'a pgtk_sql::ast::shared::expr::JsonOnError<'a>,
+    ) -> (&'a JsonBehavior<'a>, usize) {
+        (&self.get(e).behavior, self.span(e).start)
     }
 
     /// `transformJsonFuncExpr`: JSON_EXISTS, JSON_QUERY and JSON_VALUE.
@@ -11347,7 +11389,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         op: JsonOp,
-        parts: &JsonFuncParts,
+        parts: &JsonFuncParts<'a>,
         location: usize,
     ) -> Result<Typed> {
         let (func_name, default_format) = match op {
@@ -11357,22 +11399,22 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         };
         if op != JsonOp::Query
             && let JsonReturningSpec::Clause(r) = parts.returning
-            && let Some(f) = self.get(r).format
+            && let Some(f) = &self.get(r).format
         {
             return Err(Diagnostic::new(
                 "42601",
                 format!("cannot specify FORMAT JSON in RETURNING clause of {func_name}()"),
             )
-            .at(self.span(f).start)
+            .at(self.span(&f).start)
             .into());
         }
         if op == JsonOp::Query {
-            let omit = parts.quotes.is_some_and(|q| {
-                matches!(self.get(self.get(q).keep_or_omit), FlatKeepOrOmit::Omit)
-            });
+            let omit = parts
+                .quotes
+                .is_some_and(|q| matches!(self.get(&self.get(q).keep_or_omit), KeepOrOmit::Omit));
             let wrapped = parts
                 .wrapper
-                .is_some_and(|w| matches!(self.get(w), FlatJsonWrapper::With(_)));
+                .is_some_and(|w| matches!(self.get(w), JsonWrapper::With(_)));
             if omit && wrapped {
                 return Err(Diagnostic::new(
                     "42601",
@@ -11385,7 +11427,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         // The behaviors each function accepts.
         let (on_empty, on_error) = (parts.on_empty, parts.on_error);
         let check = |w: &Self,
-                     b: Option<(Handle<FlatJsonBehavior>, usize)>,
+                     b: Option<(&'a JsonBehavior<'a>, usize)>,
                      which: &str|
          -> Result<()> {
             let Some((b, start)) = b else {
@@ -11395,23 +11437,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             let allowed = match op {
                 JsonOp::Query => matches!(
                     behavior,
-                    FlatJsonBehavior::Error
-                        | FlatJsonBehavior::Null
-                        | FlatJsonBehavior::Empty
-                        | FlatJsonBehavior::EmptyArray
-                        | FlatJsonBehavior::EmptyObject
-                        | FlatJsonBehavior::Default(_)
+                    JsonBehavior::Error
+                        | JsonBehavior::Null
+                        | JsonBehavior::Empty
+                        | JsonBehavior::EmptyArray
+                        | JsonBehavior::EmptyObject
+                        | JsonBehavior::Default(_)
                 ),
                 JsonOp::Exists => matches!(
                     behavior,
-                    FlatJsonBehavior::Error
-                        | FlatJsonBehavior::True
-                        | FlatJsonBehavior::False
-                        | FlatJsonBehavior::Unknown
+                    JsonBehavior::Error
+                        | JsonBehavior::True
+                        | JsonBehavior::False
+                        | JsonBehavior::Unknown
                 ),
                 JsonOp::Value => matches!(
                     behavior,
-                    FlatJsonBehavior::Error | FlatJsonBehavior::Null | FlatJsonBehavior::Default(_)
+                    JsonBehavior::Error | JsonBehavior::Null | JsonBehavior::Default(_)
                 ),
             };
             if allowed {
@@ -11493,12 +11535,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             }
         }
         if let Some(p) = parts.passing {
-            for arg in self.list1(self.get(p).args).to_vec() {
+            for arg in self.refs(&self.get(p).args) {
                 let arg = self.get(arg);
                 self.json_value_expr(
                     scope,
                     func_name,
-                    arg.value,
+                    &arg.value,
                     None,
                     JsonFormatKind::Jsonb,
                     None,
@@ -11525,12 +11567,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         let ret_ty = returning.ty.expect("a result type");
         // transformJsonBehavior for DEFAULT expressions.
         for (b, _) in parts.on_empty.into_iter().chain(parts.on_error) {
-            let FlatJsonBehavior::Default(d) = self.get(b) else {
+            let JsonBehavior::Default(d) = self.get(b) else {
                 continue;
             };
-            let e = self.get(*d).value;
-            let t = self.expr(scope, e)?;
-            if !self.valid_json_default(e) {
+            let e = &self.get(d).value;
+            let t = self.expr(scope, &e)?;
+            if !self.valid_json_default(&e) {
                 return Err(Diagnostic::new(
                     "42804",
                     "can only specify a constant, non-aggregate function, or operator expression for DEFAULT",
@@ -11538,7 +11580,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 .at(t.location)
                 .into());
             }
-            if self.contains_var(e) {
+            if self.contains_var(&e) {
                 return Err(Diagnostic::new(
                     "42804",
                     "DEFAULT expression must not contain column references",
@@ -11554,7 +11596,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 );
             }
             let exprcoll = self
-                .assign_expr_collations(scope, e)?
+                .assign_expr_collations(scope, &e)?
                 .or_else(|| self.type_collation(t.ty));
             if let (Some(tc), Some(ec)) = (self.type_collation(ret_ty), exprcoll)
                 && tc != ec
@@ -11593,7 +11635,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 .coercer()
                 .coerce_to_target_type(&t, ret_ty, returning.typmod, context)?
             {
-                Some((_, steps)) => self.record_coercions(e, steps),
+                Some((_, steps)) => self.record_coercions(&e, steps),
                 None => {
                     return Err(Diagnostic::new(
                         "42846",
@@ -11624,7 +11666,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `get_expr_result_tupdesc` for a `record`-typed expression: the
     /// fields a row constructor, a whole-row reference, a column that
     /// carries a known row, or a function with OUT parameters gives it.
-    fn record_shape(&self, scope: &Scope, h: Handle<FlatExpr>) -> Option<Vec<RecordField>> {
+    fn record_shape(&self, scope: &Scope, h: &'a Expr<'a>) -> Option<Vec<RecordField>> {
         if let Some(fields) = self.record_fields.get(&h) {
             return Some(fields.clone());
         }
@@ -11671,10 +11713,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 return Some(outs);
             }
         }
-        if let FlatExpr::Parenthesized(p) = self.get(h) {
-            let p = self.get(*p);
+        if let Expr::Parenthesized(p) = self.get(h) {
+            let p = self.get(p);
             if p.indirection.is_none() {
-                return self.record_shape(scope, p.expr);
+                return self.record_shape(scope, &p.expr);
             }
         }
         None
@@ -11683,14 +11725,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The values of an operand of `OVERLAPS`, gram.y `row`.
     fn overlaps_row_values(
         &self,
-        row: Handle<pgtk_sql::ast::shared::expr::FlatRow>,
-    ) -> Vec<Handle<FlatExpr>> {
+        row: &'a pgtk_sql::ast::shared::expr::Row<'a>,
+    ) -> Vec<&'a Expr<'a>> {
         match self.get(row) {
-            pgtk_sql::ast::shared::expr::FlatRow::Explicit(r) => self
-                .get(*r)
+            pgtk_sql::ast::shared::expr::Row::Explicit(r) => self
+                .get(r)
                 .values
-                .map_or_else(Vec::new, |v| self.list1(v).to_vec()),
-            pgtk_sql::ast::shared::expr::FlatRow::Implicit(r) => self.implicit_row_values(*r),
+                .as_ref()
+                .map_or_else(Vec::new, |v| self.refs(v)),
+            pgtk_sql::ast::shared::expr::Row::Implicit(r) => self.implicit_row_values(r),
         }
     }
 
@@ -11698,11 +11741,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// rest, in order.
     fn implicit_row_values(
         &self,
-        row: Handle<pgtk_sql::ast::shared::expr::FlatImplicitRow>,
-    ) -> Vec<Handle<FlatExpr>> {
+        row: &'a pgtk_sql::ast::shared::expr::ImplicitRow<'a>,
+    ) -> Vec<&'a Expr<'a>> {
         let row = self.get(row);
-        let mut values = vec![row.first];
-        values.extend_from_slice(self.list1(row.rest));
+        let mut values: Vec<&'a Expr<'a>> = vec![self.get(&row.first)];
+        values.extend(self.refs(&row.rest));
         values
     }
 
@@ -11711,9 +11754,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn expand_row_reference(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        inner: Handle<FlatExpr>,
-        parts: &[IndirPart],
+        handle: &'a Expr<'a>,
+        inner: &'a Expr<'a>,
+        parts: &[IndirPart<'a>],
     ) -> Result<Vec<TargetEntry>> {
         let location = self.span(handle).start;
         let (base, base_handle) = (self.expr(scope, inner)?, Some(inner));
@@ -11794,17 +11837,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn xml_named_arg(
         &mut self,
         scope: &Scope,
-        arg: Handle<FlatXmlNamedArg>,
+        arg: &'a XmlNamedArg<'a>,
         attribute: bool,
     ) -> Result<String> {
         let a = self.get(arg);
-        self.expr(scope, a.value)?;
-        if let Some(alias) = a.alias {
-            return Ok(self.alias_name(self.get(alias).name)?.0);
+        self.expr(scope, &a.value)?;
+        if let Some(ref alias) = a.alias {
+            return Ok(self.alias_name(&self.get(alias).name)?.0);
         }
-        let is_column = match self.get(a.value) {
-            FlatExpr::ColumnRef(_) => true,
-            FlatExpr::QualRef(q) => !self.qref_function(*q),
+        let is_column = match self.get(&a.value) {
+            Expr::ColumnRef(_) => true,
+            Expr::QualRef(q) => !self.qref_function(q),
             _ => false,
         };
         if !is_column {
@@ -11814,22 +11857,22 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 "unnamed XML element value must be a column reference"
             };
             return Err(Diagnostic::new("42601", message)
-                .at(self.span(a.value).start)
+                .at(self.span(&a.value).start)
                 .into());
         }
-        Ok(self.figure_colname(a.value).name.unwrap_or_default())
+        Ok(self.figure_colname(&a.value).name.unwrap_or_default())
     }
 
     /// `ExpandColumnRefStar` for a `t.*` written as an expression list
     /// item: the entry's columns, or `None` for any other expression.
-    fn star_columns(&self, scope: &Scope, e: Handle<FlatExpr>) -> Result<Option<Vec<TargetEntry>>> {
-        let FlatExpr::QualRef(q_handle) = self.get(e) else {
+    fn star_columns(&self, scope: &Scope, e: &'a Expr<'a>) -> Result<Option<Vec<TargetEntry>>> {
+        let Expr::QualRef(q_handle) = self.get(e) else {
             return Ok(None);
         };
-        if !self.qref_star(*q_handle) {
+        if !self.qref_star(q_handle) {
             return Ok(None);
         }
-        Ok(Some(self.expand_qualified_star(scope, *q_handle)?))
+        Ok(Some(self.expand_qualified_star(scope, q_handle)?))
     }
 
     /// `transformRowExpr`: a `record` whose fields are `f1`, `f2`, ...;
@@ -11837,8 +11880,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn row_expr(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        elements: &[Handle<FlatExpr>],
+        handle: &'a Expr<'a>,
+        elements: &[&'a Expr<'a>],
         location: usize,
     ) -> Result<Typed> {
         let mut fields = Vec::with_capacity(elements.len());
@@ -11873,14 +11916,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// The elements of a row constructor: `ROW(...)`, or a parenthesised
     /// list of two or more expressions.
-    fn row_elements(&self, e: Handle<FlatExpr>) -> Option<Vec<Handle<FlatExpr>>> {
+    fn row_elements(&self, e: &'a Expr<'a>) -> Option<Vec<&'a Expr<'a>>> {
         match self.get(e) {
-            FlatExpr::RowExpr(r) => Some(
-                self.get(*r)
+            Expr::RowExpr(r) => Some(
+                self.get(r)
                     .values
-                    .map_or_else(Vec::new, |v| self.list1(v).to_vec()),
+                    .as_ref()
+                    .map_or_else(Vec::new, |v| self.refs(v)),
             ),
-            FlatExpr::ImplicitRow(row) => Some(self.implicit_row_values(*row)),
+            Expr::ImplicitRow(row) => Some(self.implicit_row_values(row)),
             _ => None,
         }
     }
@@ -11892,8 +11936,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         name: &ObjectName,
-        left: &[Handle<FlatExpr>],
-        right: &[Handle<FlatExpr>],
+        left: &[&'a Expr<'a>],
+        right: &[&'a Expr<'a>],
         location: usize,
     ) -> Result<Typed> {
         if left.len() != right.len() {
@@ -11952,7 +11996,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         base: &Typed,
-        subs: &[Handle<FlatBracketSubscript>],
+        subs: &[&'a BracketSubscript<'a>],
         location: usize,
     ) -> Result<Typed> {
         let _ = location;
@@ -11970,22 +12014,22 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         .find(|(raw, _)| self.types().is(container, *raw))
         .map(|(_, element)| self.types().builtin(element));
         let mut is_slice = false;
-        let mut indexes: Vec<SubscriptBounds> = Vec::new();
+        let mut indexes: Vec<SubscriptBounds<'a>> = Vec::new();
         for sub in subs {
             let sub = self.get(*sub);
-            match self.get(sub.content) {
-                FlatBracketSubscriptValue::LowerUnbounded(slice) => {
+            match self.get(&sub.content) {
+                BracketSubscriptValue::LowerUnbounded(slice) => {
                     is_slice = true;
-                    indexes.push((None, self.get(*slice).upper));
+                    indexes.push((None, self.get(slice).upper.as_deref()));
                 }
-                FlatBracketSubscriptValue::Bounded(b) => {
-                    let b = self.get(*b);
+                BracketSubscriptValue::Bounded(b) => {
+                    let b = self.get(b);
                     match b.slice {
-                        Some(sl) => {
+                        Some(ref sl) => {
                             is_slice = true;
-                            indexes.push((Some(b.lower), self.get(sl).upper));
+                            indexes.push((Some(&b.lower), self.get(sl).upper.as_deref()));
                         }
-                        None => indexes.push((None, Some(b.lower))),
+                        None => indexes.push((None, Some(&b.lower))),
                     }
                 }
             }
@@ -12115,13 +12159,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn indirection(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         mut base: Typed,
-        mut base_handle: Option<Handle<FlatExpr>>,
-        parts: &[IndirPart],
+        mut base_handle: Option<&'a Expr<'a>>,
+        parts: &[IndirPart<'a>],
         location: usize,
     ) -> Result<Typed> {
-        let mut subs: Vec<Handle<FlatBracketSubscript>> = Vec::new();
+        let mut subs: Vec<&'a BracketSubscript<'a>> = Vec::new();
         for part in parts {
             match *part {
                 IndirPart::Subscript(b) => subs.push(b),
@@ -12139,7 +12183,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         base_handle = None;
                         subs.clear();
                     }
-                    let (name, _) = self.alias_name(self.get(f).name)?;
+                    let (name, _) = self.alias_name(&self.get(f).name)?;
                     base = self.field_select(
                         scope,
                         handle,
@@ -12209,7 +12253,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn expand_qualified_star(
         &self,
         scope: &Scope,
-        q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>,
+        q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>,
     ) -> Result<Vec<TargetEntry>> {
         let location = self.span(q).start;
         let (names, star_at_end) = self.qualified_names(q)?;
@@ -12250,7 +12294,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The dotted names of a qualified reference, and whether it ends in `*`.
     fn qualified_names(
         &self,
-        q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>,
+        q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>,
     ) -> Result<(Vec<String>, bool)> {
         let (names, star, rest) = self.qualified_parts(q)?;
         if !rest.is_empty() {
@@ -12263,31 +12307,29 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// subscript, whether they end in `*`, and the indirection after them.
     fn qualified_parts(
         &self,
-        q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>,
-    ) -> Result<(Vec<String>, bool, Vec<IndirPart>)> {
-        use pgtk_sql::ast::shared::expr::{FlatQualifiedPath, FlatQualifiedTail};
+        q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>,
+    ) -> Result<(Vec<String>, bool, Vec<IndirPart<'a>>)> {
+        use pgtk_sql::ast::shared::expr::{QualifiedPath, QualifiedTail};
         let q = self.get(q);
-        let (table, _) = self.col_id(q.table)?;
+        let (table, _) = self.col_id(&q.table)?;
         let mut names = vec![table];
         let mut star = false;
         let mut rest = Vec::new();
-        match self.get(q.path) {
-            FlatQualifiedPath::Star(_) => star = true,
-            FlatQualifiedPath::Attrs(a) => {
-                let a = self.get(*a);
-                for f in self.list1(a.attrs) {
-                    names.push(self.alias_name(self.get(*f).name)?.0);
+        match self.get(&q.path) {
+            QualifiedPath::Star(_) => star = true,
+            QualifiedPath::Attrs(a) => {
+                let a = self.get(a);
+                for f in self.list(&a.attrs) {
+                    names.push(self.alias_name(&self.get(f).name)?.0);
                 }
-                match a.tail.map(|t| self.get(t)) {
-                    None
-                    | Some(FlatQualifiedTail::Call(_))
-                    | Some(FlatQualifiedTail::TypedLiteral(_)) => {}
-                    Some(FlatQualifiedTail::Star(_)) => star = true,
-                    Some(FlatQualifiedTail::Subscripted(sub)) => {
-                        let sub = self.get(*sub);
-                        rest.push(IndirPart::Subscript(sub.subscript));
-                        if let Some(more) = sub.rest {
-                            rest.extend(self.indirection_parts(more));
+                match a.tail.as_ref().map(|t| self.get(t)) {
+                    None | Some(QualifiedTail::Call(_)) | Some(QualifiedTail::TypedLiteral(_)) => {}
+                    Some(QualifiedTail::Star(_)) => star = true,
+                    Some(QualifiedTail::Subscripted(sub)) => {
+                        let sub = self.get(sub);
+                        rest.push(IndirPart::Subscript(&sub.subscript));
+                        if let Some(ref more) = sub.rest {
+                            rest.extend(self.indirection_parts(&more));
                         }
                     }
                 }
@@ -12299,67 +12341,69 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The tail of a qualified reference after its dotted names, if any.
     fn qref_tail(
         &self,
-        q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>,
-    ) -> Option<&pgtk_sql::ast::shared::expr::FlatQualifiedTail> {
-        use pgtk_sql::ast::shared::expr::FlatQualifiedPath;
-        match self.get(self.get(q).path) {
-            FlatQualifiedPath::Star(_) => None,
-            FlatQualifiedPath::Attrs(a) => self.get(*a).tail.map(|t| self.get(t)),
+        q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>,
+    ) -> Option<&'a pgtk_sql::ast::shared::expr::QualifiedTail<'a>> {
+        use pgtk_sql::ast::shared::expr::QualifiedPath;
+        match self.get(&self.get(q).path) {
+            QualifiedPath::Star(_) => None,
+            QualifiedPath::Attrs(a) => self.get(a).tail.as_ref().map(|t| self.get(t)),
         }
     }
 
     /// The call of a dotted function name: `s.f(x)` or `s.t(10) 'v'`.
     fn qref_call(
         &self,
-        q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>,
-    ) -> Option<Handle<pgtk_sql::ast::shared::expr::FlatFunctionCallTail>> {
+        q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>,
+    ) -> Option<&'a pgtk_sql::ast::shared::expr::FunctionCallTail<'a>> {
         match self.qref_tail(q) {
-            Some(pgtk_sql::ast::shared::expr::FlatQualifiedTail::Call(call)) => Some(*call),
+            Some(pgtk_sql::ast::shared::expr::QualifiedTail::Call(call)) => Some(call),
             _ => None,
         }
     }
 
     /// Whether a qualified reference is `func_name Sconst`: `s.t 'v'`.
-    fn qref_typed_literal(&self, q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>) -> bool {
+    fn qref_typed_literal(&self, q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>) -> bool {
         matches!(
             self.qref_tail(q),
-            Some(pgtk_sql::ast::shared::expr::FlatQualifiedTail::TypedLiteral(_))
+            Some(pgtk_sql::ast::shared::expr::QualifiedTail::TypedLiteral(_))
         )
     }
 
     /// Whether a qualified reference is a function call or a typed literal,
     /// not a column reference.
-    fn qref_function(&self, q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>) -> bool {
+    fn qref_function(&self, q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>) -> bool {
         self.qref_call(q).is_some() || self.qref_typed_literal(q)
     }
 
     /// Whether a qualified reference ends in `.*`.
-    fn qref_star(&self, q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>) -> bool {
-        use pgtk_sql::ast::shared::expr::{FlatIndirection, FlatQualifiedPath, FlatQualifiedTail};
-        if matches!(self.get(self.get(q).path), FlatQualifiedPath::Star(_)) {
+    fn qref_star(&self, q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>) -> bool {
+        use pgtk_sql::ast::shared::expr::{Indirection, QualifiedPath, QualifiedTail};
+        if matches!(self.get(&self.get(q).path), QualifiedPath::Star(_)) {
             return true;
         }
         match self.qref_tail(q) {
-            Some(FlatQualifiedTail::Star(_)) => true,
-            Some(FlatQualifiedTail::Subscripted(sub)) => self.get(*sub).rest.is_some_and(|more| {
-                matches!(
-                    self.get(more),
-                    FlatIndirection::Star(_) | FlatIndirection::ElementsStar(..)
-                )
-            }),
+            Some(QualifiedTail::Star(_)) => true,
+            Some(QualifiedTail::Subscripted(sub)) => {
+                self.get(sub).rest.as_ref().is_some_and(|more| {
+                    matches!(
+                        self.get(more),
+                        Indirection::Star(_) | Indirection::ElementsStar(..)
+                    )
+                })
+            }
             _ => false,
         }
     }
 
     /// Whether a qualified reference selects a field or a subscript past
     /// `t.a`: `t.a.b`, `t.a[1]`.
-    fn qref_indirect(&self, q: Handle<pgtk_sql::ast::shared::expr::FlatQualifiedRef>) -> bool {
-        use pgtk_sql::ast::shared::expr::FlatQualifiedPath;
-        match self.get(self.get(q).path) {
-            FlatQualifiedPath::Star(_) => false,
-            FlatQualifiedPath::Attrs(a) => {
-                let a = self.get(*a);
-                self.list1(a.attrs).len() > 1 || a.tail.is_some()
+    fn qref_indirect(&self, q: &'a pgtk_sql::ast::shared::expr::QualifiedRef<'a>) -> bool {
+        use pgtk_sql::ast::shared::expr::QualifiedPath;
+        match self.get(&self.get(q).path) {
+            QualifiedPath::Star(_) => false,
+            QualifiedPath::Attrs(a) => {
+                let a = self.get(a);
+                self.list(&a.attrs).len() > 1 || a.tail.is_some()
             }
         }
     }
@@ -12367,23 +12411,22 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The parts of an [`Indirection`](pgtk_sql::ast::shared::expr::Indirection).
     fn indirection_parts(
         &self,
-        i: Handle<pgtk_sql::ast::shared::expr::FlatIndirection>,
-    ) -> Vec<IndirPart> {
-        use pgtk_sql::ast::shared::expr::{FlatIndirection, FlatIndirectionEl};
-        let elements = |list| {
-            self.list1(list)
-                .iter()
-                .map(|el| match self.get(*el) {
-                    FlatIndirectionEl::Subscript(b) => IndirPart::Subscript(*b),
-                    FlatIndirectionEl::Field(f) => IndirPart::Field(*f),
+        i: &'a pgtk_sql::ast::shared::expr::Indirection<'a>,
+    ) -> Vec<IndirPart<'a>> {
+        use pgtk_sql::ast::shared::expr::{Indirection, IndirectionEl};
+        let elements = |list: &'a [IndirectionEl<'a>]| {
+            list.iter()
+                .map(|el| match self.get(el) {
+                    IndirectionEl::Subscript(b) => IndirPart::Subscript(b),
+                    IndirectionEl::Field(f) => IndirPart::Field(f),
                 })
                 .collect::<Vec<_>>()
         };
         match self.get(i) {
-            FlatIndirection::Star(_) => vec![IndirPart::Star],
-            FlatIndirection::Elements(list) => elements(*list),
-            FlatIndirection::ElementsStar(list, _) => {
-                let mut parts = elements(*list);
+            Indirection::Star(_) => vec![IndirPart::Star],
+            Indirection::Elements(list) => elements(list),
+            Indirection::ElementsStar(list, _) => {
+                let mut parts = elements(list);
                 parts.push(IndirPart::Star);
                 parts
             }
@@ -12395,15 +12438,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// refuses a `.*`.
     fn assignment_indirection(
         &self,
-        i: Option<Handle<pgtk_sql::ast::shared::expr::FlatIndirection>>,
-    ) -> Result<Vec<Handle<FlatIndirectionEl>>> {
-        use pgtk_sql::ast::shared::expr::FlatIndirection;
+        i: Option<&'a pgtk_sql::ast::shared::expr::Indirection<'a>>,
+    ) -> Result<Vec<&'a IndirectionEl<'a>>> {
+        use pgtk_sql::ast::shared::expr::Indirection;
         let Some(i) = i else {
             return Ok(Vec::new());
         };
         match self.get(i) {
-            FlatIndirection::Elements(list) => Ok(self.list1(*list).to_vec()),
-            FlatIndirection::Star(_) | FlatIndirection::ElementsStar(..) => Err(Diagnostic::new(
+            Indirection::Elements(list) => Ok(self.refs(&list)),
+            Indirection::Star(_) | Indirection::ElementsStar(..) => Err(Diagnostic::new(
                 "0A000",
                 "row expansion via \"*\" is not supported here",
             )
@@ -12416,59 +12459,59 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// its subscript and the elements after it.
     fn column_ref_parts(
         &self,
-        i: Option<Handle<pgtk_sql::ast::shared::expr::FlatSubscriptedIndirection>>,
-    ) -> Vec<IndirPart> {
+        i: Option<&'a pgtk_sql::ast::shared::expr::SubscriptedIndirection<'a>>,
+    ) -> Vec<IndirPart<'a>> {
         let Some(i) = i else {
             return Vec::new();
         };
         let i = self.get(i);
-        let mut parts = vec![IndirPart::Subscript(i.subscript)];
-        parts.extend(self.opt_indirection_parts(i.rest));
+        let mut parts = vec![IndirPart::Subscript(&i.subscript)];
+        parts.extend(self.opt_indirection_parts(i.rest.as_ref()));
         parts
     }
 
     /// The parts of an optional indirection chain; none when it is absent.
     fn opt_indirection_parts(
         &self,
-        i: Option<Handle<pgtk_sql::ast::shared::expr::FlatIndirection>>,
-    ) -> Vec<IndirPart> {
+        i: Option<&'a pgtk_sql::ast::shared::expr::Indirection<'a>>,
+    ) -> Vec<IndirPart<'a>> {
         i.map_or_else(Vec::new, |i| self.indirection_parts(i))
     }
 
     /// `FigureColnameInternal`.
-    fn figure_colname(&self, handle: Handle<FlatExpr>) -> Colname {
+    fn figure_colname(&self, handle: &'a Expr<'a>) -> Colname {
         let none = Colname {
             name: None,
             strength: 0,
         };
         match self.get(handle) {
-            FlatExpr::ColumnRef(c) => {
-                let c = self.get(*c);
+            Expr::ColumnRef(c) => {
+                let c = self.get(c);
                 // A_Indirection: the last field name after a subscript.
-                let mut name = self.last_field_name(&self.column_ref_parts(c.indirection));
+                let mut name = self.last_field_name(&self.column_ref_parts(c.indirection.as_ref()));
                 if name.is_none() {
-                    name = self.col_id(c.name).ok().map(|(n, _)| n);
+                    name = self.col_id(&c.name).ok().map(|(n, _)| n);
                 }
                 Colname { name, strength: 2 }
             }
-            FlatExpr::QualRef(q) => {
-                let q_handle = *q;
-                if self.qref_function(q_handle) {
+            Expr::QualRef(q) => {
+                let q_handle = q;
+                if self.qref_function(&q_handle) {
                     return Colname {
                         name: self
-                            .qualified_names(q_handle)
+                            .qualified_names(&q_handle)
                             .ok()
                             .and_then(|(n, _)| n.last().cloned()),
                         strength: 2,
                     };
                 }
-                match self.qualified_parts(q_handle) {
+                match self.qualified_parts(&q_handle) {
                     Ok((names, _, rest)) => {
                         // The last field name, through any subscripts.
                         let mut name = None;
                         for part in rest {
                             if let IndirPart::Field(f) = part {
-                                name = self.alias_name(self.get(f).name).ok().map(|(n, _)| n);
+                                name = self.alias_name(&self.get(f).name).ok().map(|(n, _)| n);
                             }
                         }
                         Colname {
@@ -12479,44 +12522,44 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     Err(_) => none,
                 }
             }
-            FlatExpr::Overlaps(..) => Colname {
+            Expr::Overlaps(..) => Colname {
                 name: Some("overlaps".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Grouping(_) => Colname {
+            Expr::Grouping(_) => Colname {
                 name: Some("grouping".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlElement(_) => Colname {
+            Expr::XmlElement(_) => Colname {
                 name: Some("xmlelement".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlForest(_) => Colname {
+            Expr::XmlForest(_) => Colname {
                 name: Some("xmlforest".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlParse(_) => Colname {
+            Expr::XmlParse(_) => Colname {
                 name: Some("xmlparse".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlPi(_) => Colname {
+            Expr::XmlPi(_) => Colname {
                 name: Some("xmlpi".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlRoot(_) => Colname {
+            Expr::XmlRoot(_) => Colname {
                 name: Some("xmlroot".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlSerialize(_) => Colname {
+            Expr::XmlSerialize(_) => Colname {
                 name: Some("xmlserialize".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlExists(_) => Colname {
+            Expr::XmlExists(_) => Colname {
                 name: Some("xmlexists".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonObject(o) => {
+            Expr::JsonObject(o) => {
                 // JSON_OBJECT(a, b), the plain function, is named the same.
                 let _ = o;
                 Colname {
@@ -12525,98 +12568,98 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
             }
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonArray(_) => Colname {
+            Expr::JsonArray(_) => Colname {
                 name: Some("json_array".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonObjectAgg(_) => Colname {
+            Expr::JsonObjectAgg(_) => Colname {
                 name: Some("json_objectagg".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonArrayAgg(_) => Colname {
+            Expr::JsonArrayAgg(_) => Colname {
                 name: Some("json_arrayagg".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonCtor(_) => Colname {
+            Expr::JsonCtor(_) => Colname {
                 name: Some("json".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonScalar(_) => Colname {
+            Expr::JsonScalar(_) => Colname {
                 name: Some("json_scalar".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonSerialize(_) => Colname {
+            Expr::JsonSerialize(_) => Colname {
                 name: Some("json_serialize".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::MergeAction(_) => Colname {
+            Expr::MergeAction(_) => Colname {
                 name: Some("merge_action".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonExists(_) => Colname {
+            Expr::JsonExists(_) => Colname {
                 name: Some("json_exists".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonQuery(_) => Colname {
+            Expr::JsonQuery(_) => Colname {
                 name: Some("json_query".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonValue(_) => Colname {
+            Expr::JsonValue(_) => Colname {
                 name: Some("json_value".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Func(f) => {
-                let f = self.get(*f);
-                let name = self.fold_word_name(self.type_function_word(f.name)).ok();
+            Expr::Func(f) => {
+                let f = self.get(f);
+                let name = self.fold_word_name(self.type_function_word(&f.name)).ok();
                 Colname { name, strength: 2 }
             }
-            FlatExpr::NullIf(_) => Colname {
+            Expr::NullIf(_) => Colname {
                 name: Some("nullif".to_owned()),
                 strength: 2,
             },
-            FlatExpr::AtTimeZone(..) => Colname {
+            Expr::AtTimeZone(..) => Colname {
                 name: Some("timezone".to_owned()),
                 strength: 2,
             },
             #[cfg(feature = "since-pg17")]
-            FlatExpr::AtLocal(_) => Colname {
+            Expr::AtLocal(_) => Colname {
                 name: Some("timezone".to_owned()),
                 strength: 2,
             },
-            FlatExpr::XmlConcat(_) => Colname {
+            Expr::XmlConcat(_) => Colname {
                 name: Some("xmlconcat".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Extract(_) => Colname {
+            Expr::Extract(_) => Colname {
                 name: Some("extract".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Position(_) => Colname {
+            Expr::Position(_) => Colname {
                 name: Some("position".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Overlay(_) => Colname {
+            Expr::Overlay(_) => Colname {
                 name: Some("overlay".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Substring(_) => Colname {
+            Expr::Substring(_) => Colname {
                 name: Some("substring".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Trim(t) => {
-                let inner = self.get(self.get(*t).inner);
-                let n = match inner.dir.map(|d| self.get(d)) {
-                    Some(FlatTrimDir::Leading) => "ltrim",
-                    Some(FlatTrimDir::Trailing) => "rtrim",
+            Expr::Trim(t) => {
+                let inner = self.get(&self.get(t).inner);
+                let n = match inner.dir.as_ref().map(|d| self.get(d)) {
+                    Some(TrimDir::Leading) => "ltrim",
+                    Some(TrimDir::Trailing) => "rtrim",
                     _ => "btrim",
                 };
                 Colname {
@@ -12624,66 +12667,66 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     strength: 2,
                 }
             }
-            FlatExpr::TimestampLit(t) => {
+            Expr::TimestampLit(t) => {
                 let tz = matches!(
-                    self.get(*t).tz.map(|z| self.get(z)),
-                    Some(FlatTimeZoneQualifier::With)
+                    self.get(t).tz.as_ref().map(|z| self.get(z)),
+                    Some(TimeZoneQualifier::With)
                 );
                 Colname {
                     name: Some(if tz { "timestamptz" } else { "timestamp" }.to_owned()),
                     strength: 1,
                 }
             }
-            FlatExpr::TimeLit(t) => {
+            Expr::TimeLit(t) => {
                 let tz = matches!(
-                    self.get(*t).tz.map(|z| self.get(z)),
-                    Some(FlatTimeZoneQualifier::With)
+                    self.get(t).tz.as_ref().map(|z| self.get(z)),
+                    Some(TimeZoneQualifier::With)
                 );
                 Colname {
                     name: Some(if tz { "timetz" } else { "time" }.to_owned()),
                     strength: 1,
                 }
             }
-            FlatExpr::IntervalLit(_) => Colname {
+            Expr::IntervalLit(_) => Colname {
                 name: Some("interval".to_owned()),
                 strength: 1,
             },
-            FlatExpr::Normalize(_) => Colname {
+            Expr::Normalize(_) => Colname {
                 name: Some("normalize".to_owned()),
                 strength: 2,
             },
-            FlatExpr::CollationFor(_) => Colname {
+            Expr::CollationFor(_) => Colname {
                 name: Some("pg_collation_for".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Coalesce(_) => Colname {
+            Expr::Coalesce(_) => Colname {
                 name: Some("coalesce".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Greatest(_) => Colname {
+            Expr::Greatest(_) => Colname {
                 name: Some("greatest".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Least(_) => Colname {
+            Expr::Least(_) => Colname {
                 name: Some("least".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Array(_) => Colname {
+            Expr::Array(_) => Colname {
                 name: Some("array".to_owned()),
                 strength: 2,
             },
-            FlatExpr::RowExpr(_) => Colname {
+            Expr::RowExpr(_) => Colname {
                 name: Some("row".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Exists(_) => Colname {
+            Expr::Exists(_) => Colname {
                 name: Some("exists".to_owned()),
                 strength: 2,
             },
-            FlatExpr::Case(c) => {
+            Expr::Case(c) => {
                 // FigureColname looks at the ELSE result; "case" otherwise.
-                let c = self.get(*c);
-                let else_expr = self.case_else(c.body);
+                let c = self.get(c);
+                let else_expr = self.case_else(&c.body);
                 let inner = else_expr.map(|e| self.figure_colname(e));
                 match inner {
                     Some(inner) if inner.strength > 1 => inner,
@@ -12693,72 +12736,73 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     },
                 }
             }
-            FlatExpr::Cast(inner, cast_type) => {
-                let inner = self.figure_colname(*inner);
+            Expr::Cast(inner, cast_type) => {
+                let inner = self.figure_colname(&*inner);
                 if inner.strength > 1 {
                     return inner;
                 }
                 Colname {
-                    name: self.cast_type_last_name(*cast_type),
+                    name: self.cast_type_last_name(&*cast_type),
                     strength: 1,
                 }
             }
-            FlatExpr::CastCall(c) => {
-                let c = self.get(*c);
-                let inner = self.get(c.inner);
-                let name = self.figure_colname(inner.value);
+            Expr::CastCall(c) => {
+                let c = self.get(c);
+                let inner = self.get(&c.inner);
+                let name = self.figure_colname(&inner.value);
                 if name.strength > 1 {
                     return name;
                 }
                 Colname {
-                    name: self.cast_type_last_name(inner.target),
+                    name: self.cast_type_last_name(&inner.target),
                     strength: 1,
                 }
             }
             // TREAT is a FuncCall named after the type, so `FigureColname`
             // sees the name of that type.
-            FlatExpr::Treat(t) => Colname {
-                name: self.cast_type_last_name(self.get(self.get(*t).inner).target),
+            Expr::Treat(t) => Colname {
+                name: self.cast_type_last_name(&self.get(&self.get(t).inner).target),
                 strength: 2,
             },
-            FlatExpr::CastFunc(f) => Colname {
-                name: self.typed_literal_type_name(*f),
+            Expr::CastFunc(f) => Colname {
+                name: self.typed_literal_type_name(f),
                 strength: 1,
             },
-            FlatExpr::Collate(inner, _) => self.figure_colname(*inner),
-            FlatExpr::Parenthesized(p) => {
-                let p = self.get(*p);
+            Expr::Collate(inner, _) => self.figure_colname(&*inner),
+            Expr::Parenthesized(p) => {
+                let p = self.get(p);
                 // A_Indirection: the last field name, if any.
-                let name = self.last_field_name(&self.opt_indirection_parts(p.indirection));
+                let name =
+                    self.last_field_name(&self.opt_indirection_parts(p.indirection.as_ref()));
                 if name.is_some() {
                     return Colname { name, strength: 2 };
                 }
-                self.figure_colname(p.expr)
+                self.figure_colname(&p.expr)
             }
-            FlatExpr::ImplicitRow(_) => Colname {
+            Expr::ImplicitRow(_) => Colname {
                 name: Some("row".to_owned()),
                 strength: 2,
             },
-            FlatExpr::User => Colname {
+            Expr::User => Colname {
                 name: Some("user".to_owned()),
                 strength: 2,
             },
-            FlatExpr::SqlValue(v) => Colname {
-                name: Some(self.sql_value_keyword(*v).0.to_owned()),
+            Expr::SqlValue(v) => Colname {
+                name: Some(self.sql_value_keyword(v).0.to_owned()),
                 strength: 2,
             },
             // EXPR_SUBLINK: the name of the subquery's single column.
-            FlatExpr::SubSelect(_) => match self.sublink_names.get(&handle) {
+            Expr::SubSelect(_) => match self.sublink_names.get(&handle) {
                 Some(name) => Colname {
                     name: Some(name.clone()),
                     strength: 2,
                 },
                 None => none,
             },
-            FlatExpr::SubSelectIndirection(q) => {
+            Expr::SubSelectIndirection(q) => {
                 // A_Indirection: the last field name, else the sublink's.
                 let name = self
-                    .last_field_name(&self.indirection_parts(self.get(*q).indirection))
+                    .last_field_name(&self.indirection_parts(&self.get(q).indirection))
                     .or_else(|| self.sublink_names.get(&handle).cloned());
                 if name.is_some() {
                     Colname { name, strength: 2 }
@@ -12766,51 +12810,51 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     none
                 }
             }
-            FlatExpr::PositionalParam(_) => none,
+            Expr::PositionalParam(_) => none,
             _ => none,
         }
     }
 
     /// The last field name of an `A_Indirection`, if any.
-    fn last_field_name(&self, parts: &[IndirPart]) -> Option<String> {
+    fn last_field_name(&self, parts: &[IndirPart<'a>]) -> Option<String> {
         parts.iter().rev().find_map(|ind| match *ind {
-            IndirPart::Field(f) => self.alias_name(self.get(f).name).ok().map(|(n, _)| n),
+            IndirPart::Field(f) => self.alias_name(&self.get(f).name).ok().map(|(n, _)| n),
             _ => None,
         })
     }
 
     fn case_else(
         &self,
-        body: Handle<pgtk_sql::ast::shared::expr::FlatCaseBody>,
-    ) -> Option<Handle<FlatExpr>> {
+        body: &'a pgtk_sql::ast::shared::expr::CaseBody<'a>,
+    ) -> Option<&'a Expr<'a>> {
         let else_clause = match self.get(body) {
-            FlatCaseBody::Searched(s) => self.get(*s).else_clause,
-            FlatCaseBody::Simple(s) => self.get(*s).else_clause,
+            CaseBody::Searched(s) => self.get(s).else_clause.as_ref(),
+            CaseBody::Simple(s) => self.get(s).else_clause.as_ref(),
         };
-        else_clause.map(|e| self.get(e).result)
+        else_clause.map(|e| self.get(&self.get(e).result))
     }
 
     /// The last name of a cast's type name, as `FigureColname` uses it.
     fn cast_type_last_name(
         &self,
-        cast_type: Handle<pgtk_sql::ast::shared::expr::FlatCastType>,
+        cast_type: &'a pgtk_sql::ast::shared::expr::CastType<'a>,
     ) -> Option<String> {
         let tn = self.type_name(cast_type).ok()?;
         Some(tn.name)
     }
 
-    fn typed_literal_type_name(&self, f: Handle<FlatTypeCastFunc>) -> Option<String> {
+    fn typed_literal_type_name(&self, f: &'a TypeCastFunc<'a>) -> Option<String> {
         match self.get(f) {
-            FlatTypeCastFunc::Fixed(fixed) => {
-                let fixed = self.get(*fixed);
-                let (name, _) = self.fixed_type(fixed.type_name).ok()?;
+            TypeCastFunc::Fixed(fixed) => {
+                let fixed = self.get(fixed);
+                let (name, _) = self.fixed_type(&fixed.type_name).ok()?;
                 Some(name.to_owned())
             }
             #[cfg(feature = "since-pg17")]
-            FlatTypeCastFunc::Json(_) => Some("json".to_owned()),
-            FlatTypeCastFunc::Named(named) => {
-                let named = self.get(*named);
-                self.fold_word_name(self.type_function_word(named.type_name))
+            TypeCastFunc::Json(_) => Some("json".to_owned()),
+            TypeCastFunc::Named(named) => {
+                let named = self.get(named);
+                self.fold_word_name(self.type_function_word(&named.type_name))
                     .ok()
             }
         }
@@ -12822,63 +12866,61 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `SystemTypeName` mapping for the SQL-standard spellings.
     fn type_name(
         &self,
-        cast_type: Handle<pgtk_sql::ast::shared::expr::FlatCastType>,
+        cast_type: &'a pgtk_sql::ast::shared::expr::CastType<'a>,
     ) -> Result<TypeName> {
         let ct = self.get(cast_type);
         let location = self.span(cast_type).start;
-        let array_dims = match ct.array.map(|array| self.get(array)) {
+        let array_dims = match ct.array.as_ref().map(|array| self.get(array)) {
             None => 0,
-            Some(FlatTypeArray::Bounds(bounds)) => self.list1(*bounds).len(),
-            Some(FlatTypeArray::Keyword(_)) => 1,
+            Some(TypeArray::Bounds(bounds)) => self.list(&bounds).len(),
+            Some(TypeArray::Keyword(_)) => 1,
         };
-        self.simple_type_name(ct.head, array_dims, location)
+        self.simple_type_name(&ct.head, array_dims, location)
     }
 
     /// The `TypeName` of a `SimpleTypename`, with `array_dims` array
     /// dimensions.
     fn simple_type_name(
         &self,
-        head: Handle<FlatCastTypeHead>,
+        head: &'a CastTypeHead<'a>,
         array_dims: usize,
         location: usize,
     ) -> Result<TypeName> {
         let (schema, name, typmods) = match self.get(head) {
-            FlatCastTypeHead::Numeric(n) => {
-                let (name, typmods) = self.numeric_type(*n)?;
+            CastTypeHead::Numeric(n) => {
+                let (name, typmods) = self.numeric_type(n)?;
                 (Some("pg_catalog"), name.to_owned(), typmods)
             }
-            FlatCastTypeHead::Bit(b) => {
-                let (name, typmods) = self.bit_type(*b)?;
+            CastTypeHead::Bit(b) => {
+                let (name, typmods) = self.bit_type(b)?;
                 (Some("pg_catalog"), name.to_owned(), typmods)
             }
-            FlatCastTypeHead::Character(c) => {
-                let (name, typmods) = self.character_type(*c);
+            CastTypeHead::Character(c) => {
+                let (name, typmods) = self.character_type(c);
                 (Some("pg_catalog"), name.to_owned(), typmods)
             }
             #[cfg(feature = "since-pg17")]
-            FlatCastTypeHead::Json => (Some("pg_catalog"), "json".to_owned(), Vec::new()),
-            FlatCastTypeHead::Generic(g) => {
-                let g = self.get(*g);
+            CastTypeHead::Json => (Some("pg_catalog"), "json".to_owned(), Vec::new()),
+            CastTypeHead::Generic(g) => {
+                let g = self.get(g);
                 let typmods = match g.modifiers {
-                    Some(p) => self.typmod_args(p)?,
+                    Some(ref p) => self.typmod_args(&p)?,
                     None => Vec::new(),
                 };
-                let (schema, name) = match self.get(g.name) {
-                    FlatGenericTypeName::Bool => (Some("pg_catalog"), "bool".to_owned()),
-                    FlatGenericTypeName::Text => (Some("pg_catalog"), "text".to_owned()),
-                    FlatGenericTypeName::Serial => (None, "serial".to_owned()),
-                    FlatGenericTypeName::Unknown => (Some("pg_catalog"), "unknown".to_owned()),
-                    FlatGenericTypeName::Ident(ident) => {
-                        let ident = self.get(*ident);
-                        let word = match self.get(ident.first) {
-                            pgtk_sql::tokens::Flattype_name_ident::Text(t) => self.plain_word(*t),
-                            pgtk_sql::tokens::Flattype_name_ident::Unicode(u) => {
-                                self.unicode_word(*u)
-                            }
+                let (schema, name) = match self.get(&g.name) {
+                    GenericTypeName::Bool => (Some("pg_catalog"), "bool".to_owned()),
+                    GenericTypeName::Text => (Some("pg_catalog"), "text".to_owned()),
+                    GenericTypeName::Serial => (None, "serial".to_owned()),
+                    GenericTypeName::Unknown => (Some("pg_catalog"), "unknown".to_owned()),
+                    GenericTypeName::Ident(ident) => {
+                        let ident = self.get(ident);
+                        let word = match self.get(&ident.first) {
+                            pgtk_sql::tokens::type_name_ident::Text(t) => self.plain_word(t),
+                            pgtk_sql::tokens::type_name_ident::Unicode(u) => self.unicode_word(&*u),
                         };
                         let mut parts = vec![self.fold_word(word, word.start)?];
-                        for attr in self.list(ident.rest) {
-                            parts.push(self.col_label(self.get(*attr).name)?);
+                        for attr in self.list(&ident.rest) {
+                            parts.push(self.col_label(&self.get(attr).name)?);
                         }
                         if parts.len() > 2 {
                             return Err(unsupported(
@@ -12898,31 +12940,35 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 };
                 (schema, name, typmods)
             }
-            FlatCastTypeHead::DateTime(d) => {
-                let d = self.get(*d);
-                let tz = matches!(d.tz.map(|t| self.get(t)), Some(FlatTimeZoneQualifier::With));
-                let name = match (self.get(d.base), tz) {
-                    (FlatDateTimeCastTypeName::Timestamp, false) => "timestamp",
-                    (FlatDateTimeCastTypeName::Timestamp, true) => "timestamptz",
-                    (FlatDateTimeCastTypeName::Time, false) => "time",
-                    (FlatDateTimeCastTypeName::Time, true) => "timetz",
+            CastTypeHead::DateTime(d) => {
+                let d = self.get(d);
+                let tz = matches!(
+                    d.tz.as_ref().map(|t| self.get(t)),
+                    Some(TimeZoneQualifier::With)
+                );
+                let name = match (self.get(&d.base), tz) {
+                    (DateTimeCastTypeName::Timestamp, false) => "timestamp",
+                    (DateTimeCastTypeName::Timestamp, true) => "timestamptz",
+                    (DateTimeCastTypeName::Time, false) => "time",
+                    (DateTimeCastTypeName::Time, true) => "timetz",
                 };
                 let typmods = d
                     .precision
+                    .as_ref()
                     .map(|p| vec![TypmodArg::Integer(self.iconst_precision(p))])
                     .unwrap_or_default();
                 (Some("pg_catalog"), name.to_owned(), typmods)
             }
-            FlatCastTypeHead::Interval(i) => {
-                let i = self.get(*i);
-                let typmods = match i.modifier.map(|m| self.get(m)) {
+            CastTypeHead::Interval(i) => {
+                let i = self.get(i);
+                let typmods = match i.modifier.as_ref().map(|m| self.get(m)) {
                     None => Vec::new(),
-                    Some(FlatIntervalCastTypeModifier::Precision(p)) => vec![
+                    Some(IntervalCastTypeModifier::Precision(p)) => vec![
                         TypmodArg::Integer(0x7fff),
-                        TypmodArg::Integer(self.iconst_precision(*p)),
+                        TypmodArg::Integer(self.iconst_precision(p)),
                     ],
-                    Some(FlatIntervalCastTypeModifier::Qualifier(q)) => {
-                        let (fields, precision) = self.interval_qualifier(*q);
+                    Some(IntervalCastTypeModifier::Qualifier(q)) => {
+                        let (fields, precision) = self.interval_qualifier(q);
                         let mut v = vec![TypmodArg::Integer(i64::from(fields))];
                         if let Some(p) = precision {
                             v.push(TypmodArg::Integer(p));
@@ -12960,26 +13006,26 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// The name of a `SQLValueFunction` keyword, as `FigureColname` gives
     /// it, and its precision, if written.
-    fn sql_value_keyword(&self, v: Handle<FlatSqlValueFunction>) -> (&'static str, Option<i64>) {
+    fn sql_value_keyword(&self, v: &'a SqlValueFunction<'a>) -> (&'static str, Option<i64>) {
         match self.get(v) {
-            FlatSqlValueFunction::CurrentCatalog => ("current_catalog", None),
-            FlatSqlValueFunction::CurrentDate => ("current_date", None),
-            FlatSqlValueFunction::CurrentRole => ("current_role", None),
-            FlatSqlValueFunction::CurrentSchema => ("current_schema", None),
-            FlatSqlValueFunction::CurrentUser => ("current_user", None),
-            FlatSqlValueFunction::SessionUser => ("session_user", None),
+            SqlValueFunction::CurrentCatalog => ("current_catalog", None),
+            SqlValueFunction::CurrentDate => ("current_date", None),
+            SqlValueFunction::CurrentRole => ("current_role", None),
+            SqlValueFunction::CurrentSchema => ("current_schema", None),
+            SqlValueFunction::CurrentUser => ("current_user", None),
+            SqlValueFunction::SessionUser => ("session_user", None),
             #[cfg(feature = "since-pg16")]
-            FlatSqlValueFunction::SystemUser => ("system_user", None),
-            FlatSqlValueFunction::Precision(p) => {
-                let p = self.get(*p);
-                let name = match self.get(p.name) {
-                    FlatPrecisionSqlValueFuncName::CurrentTime => "current_time",
-                    FlatPrecisionSqlValueFuncName::CurrentTimestamp => "current_timestamp",
-                    FlatPrecisionSqlValueFuncName::LocalTime => "localtime",
-                    FlatPrecisionSqlValueFuncName::LocalTimestamp => "localtimestamp",
+            SqlValueFunction::SystemUser => ("system_user", None),
+            SqlValueFunction::Precision(p) => {
+                let p = self.get(p);
+                let name = match self.get(&p.name) {
+                    PrecisionSqlValueFuncName::CurrentTime => "current_time",
+                    PrecisionSqlValueFuncName::CurrentTimestamp => "current_timestamp",
+                    PrecisionSqlValueFuncName::LocalTime => "localtime",
+                    PrecisionSqlValueFuncName::LocalTimestamp => "localtimestamp",
                 };
-                let precision = p.precision.map(|q| {
-                    let raw = self.text(self.get(q).value);
+                let precision = p.precision.as_ref().map(|q| {
+                    let raw = self.text(&self.get(q).value);
                     crate::consts::integer_value(raw).expect("an Iconst is an int32")
                 });
                 (name, precision)
@@ -12991,7 +13037,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// it a call of `pg_catalog.system_user()`.
     fn sql_value(
         &mut self,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         name: &str,
         precision: Option<i64>,
         location: usize,
@@ -13019,57 +13065,58 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// gram.y `Numeric`: the `pg_catalog` type name and its modifiers, with
     /// `opt_float`'s precision rule for `FLOAT(p)`.
-    fn numeric_type(&self, n: Handle<FlatNumericType>) -> Result<(&'static str, Vec<TypmodArg>)> {
+    fn numeric_type(&self, n: &'a NumericType<'a>) -> Result<(&'static str, Vec<TypmodArg>)> {
         Ok(match self.get(n) {
-            FlatNumericType::Int | FlatNumericType::Integer => ("int4", Vec::new()),
-            FlatNumericType::Smallint => ("int2", Vec::new()),
-            FlatNumericType::Bigint => ("int8", Vec::new()),
-            FlatNumericType::Real => ("float4", Vec::new()),
-            FlatNumericType::DoublePrecision => ("float8", Vec::new()),
-            FlatNumericType::Boolean => ("bool", Vec::new()),
-            FlatNumericType::Decimal(d) => {
-                let typmods = match self.get(*d).modifiers {
-                    Some(p) => self.typmod_args(p)?,
+            NumericType::Int | NumericType::Integer => ("int4", Vec::new()),
+            NumericType::Smallint => ("int2", Vec::new()),
+            NumericType::Bigint => ("int8", Vec::new()),
+            NumericType::Real => ("float4", Vec::new()),
+            NumericType::DoublePrecision => ("float8", Vec::new()),
+            NumericType::Boolean => ("bool", Vec::new()),
+            NumericType::Decimal(d) => {
+                let typmods = match self.get(d).modifiers {
+                    Some(ref p) => self.typmod_args(&p)?,
                     None => Vec::new(),
                 };
                 ("numeric", typmods)
             }
             // opt_float: pgtk-sql refuses a precision outside 1..53.
-            FlatNumericType::Float(f) => match self.get(*f).precision {
-                Some(p) if self.float_precision(p) <= 24 => ("float4", Vec::new()),
+            NumericType::Float(f) => match self.get(f).precision {
+                Some(ref p) if self.float_precision(&p) <= 24 => ("float4", Vec::new()),
                 _ => ("float8", Vec::new()),
             },
         })
     }
 
     /// gram.y `Bit`: the `pg_catalog` type name and its modifiers.
-    fn bit_type(&self, b: Handle<FlatBitType>) -> Result<(&'static str, Vec<TypmodArg>)> {
+    fn bit_type(&self, b: &'a BitType<'a>) -> Result<(&'static str, Vec<TypmodArg>)> {
         let b = self.get(b);
         let typmods = match b.modifiers {
-            Some(p) => self.typmod_args(p)?,
+            Some(ref p) => self.typmod_args(&p)?,
             None => Vec::new(),
         };
         Ok((if b.varying { "varbit" } else { "bit" }, typmods))
     }
 
     /// gram.y `Character`: the `pg_catalog` type name and its length.
-    fn character_type(&self, c: Handle<FlatCharacterType>) -> (&'static str, Vec<TypmodArg>) {
+    fn character_type(&self, c: &'a CharacterType<'a>) -> (&'static str, Vec<TypmodArg>) {
         let c = self.get(c);
-        let name = match self.get(c.name) {
-            FlatCharacterTypeName::NationalCharacterVarying
-            | FlatCharacterTypeName::NationalCharVarying
-            | FlatCharacterTypeName::CharacterVarying
-            | FlatCharacterTypeName::CharVarying
-            | FlatCharacterTypeName::NcharVarying
-            | FlatCharacterTypeName::Varchar => "varchar",
-            FlatCharacterTypeName::NationalCharacter
-            | FlatCharacterTypeName::NationalChar
-            | FlatCharacterTypeName::Character
-            | FlatCharacterTypeName::Char
-            | FlatCharacterTypeName::Nchar => "bpchar",
+        let name = match self.get(&c.name) {
+            CharacterTypeName::NationalCharacterVarying
+            | CharacterTypeName::NationalCharVarying
+            | CharacterTypeName::CharacterVarying
+            | CharacterTypeName::CharVarying
+            | CharacterTypeName::NcharVarying
+            | CharacterTypeName::Varchar => "varchar",
+            CharacterTypeName::NationalCharacter
+            | CharacterTypeName::NationalChar
+            | CharacterTypeName::Character
+            | CharacterTypeName::Char
+            | CharacterTypeName::Nchar => "bpchar",
         };
         let typmods = c
             .length
+            .as_ref()
             .map(|p| vec![TypmodArg::Integer(self.iconst_precision(p))])
             .unwrap_or_default();
         (name, typmods)
@@ -13078,29 +13125,29 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// gram.y `ConstTypename` for a fixed-keyword typed literal.
     fn fixed_type(
         &self,
-        f: Handle<FlatFixedTypeCastFuncName>,
+        f: &'a FixedTypeCastFuncName<'a>,
     ) -> Result<(&'static str, Vec<TypmodArg>)> {
         match self.get(f) {
-            FlatFixedTypeCastFuncName::Numeric(n) => self.numeric_type(*n),
-            FlatFixedTypeCastFuncName::Bit(b) => self.bit_type(*b),
-            FlatFixedTypeCastFuncName::Character(c) => Ok(self.character_type(*c)),
+            FixedTypeCastFuncName::Numeric(n) => self.numeric_type(n),
+            FixedTypeCastFuncName::Bit(b) => self.bit_type(b),
+            FixedTypeCastFuncName::Character(c) => Ok(self.character_type(c)),
         }
     }
 
     /// gram.y `opt_float`'s `'(' Iconst ')'`.
-    fn float_precision(&self, p: Handle<FlatFloatPrecision>) -> i64 {
-        let raw = self.text(self.get(p).value);
+    fn float_precision(&self, p: &'a FloatPrecision<'a>) -> i64 {
+        let raw = self.text(&self.get(p).value);
         crate::consts::integer_value(raw).expect("an Iconst is an int32")
     }
 
     /// gram.y `'(' Iconst ')'`. The grammar admits only an unsigned
     /// integer that fits in `int32`.
-    fn iconst_precision(&self, p: Handle<FlatIconstPrecision>) -> i64 {
-        let raw = self.text(self.get(p).value);
+    fn iconst_precision(&self, p: &'a IconstPrecision<'a>) -> i64 {
+        let raw = self.text(&self.get(p).value);
         crate::consts::integer_value(raw).expect("an Iconst is an int32")
     }
 
-    fn interval_qualifier(&self, q: Handle<FlatIntervalQualifier>) -> (i32, Option<i64>) {
+    fn interval_qualifier(&self, q: &'a IntervalQualifier<'a>) -> (i32, Option<i64>) {
         const YEAR: i32 = 4;
         const MONTH: i32 = 2;
         const DAY: i32 = 8;
@@ -13108,51 +13155,54 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         const MINUTE: i32 = 2048;
         const SECOND: i32 = 4096;
         let precision =
-            |h: &Handle<pgtk_sql::ast::shared::expr::FlatSecondWithPrecision>| -> Option<i64> {
-                self.get(*h).precision.map(|p| self.iconst_precision(p))
+            |h: &'a pgtk_sql::ast::shared::expr::SecondWithPrecision<'a>| -> Option<i64> {
+                self.get(h)
+                    .precision
+                    .as_ref()
+                    .map(|p| self.iconst_precision(p))
             };
         match self.get(q) {
-            FlatIntervalQualifier::Year => (YEAR, None),
-            FlatIntervalQualifier::Month => (MONTH, None),
-            FlatIntervalQualifier::Day => (DAY, None),
-            FlatIntervalQualifier::Hour => (HOUR, None),
-            FlatIntervalQualifier::Minute => (MINUTE, None),
-            FlatIntervalQualifier::Second(p) => (SECOND, precision(p)),
-            FlatIntervalQualifier::YearToMonth => (YEAR | MONTH, None),
-            FlatIntervalQualifier::DayToHour => (DAY | HOUR, None),
-            FlatIntervalQualifier::DayToMinute => (DAY | HOUR | MINUTE, None),
-            FlatIntervalQualifier::DayToSecond(p) => (DAY | HOUR | MINUTE | SECOND, precision(p)),
-            FlatIntervalQualifier::HourToMinute => (HOUR | MINUTE, None),
-            FlatIntervalQualifier::HourToSecond(p) => (HOUR | MINUTE | SECOND, precision(p)),
-            FlatIntervalQualifier::MinuteToSecond(p) => (MINUTE | SECOND, precision(p)),
+            IntervalQualifier::Year => (YEAR, None),
+            IntervalQualifier::Month => (MONTH, None),
+            IntervalQualifier::Day => (DAY, None),
+            IntervalQualifier::Hour => (HOUR, None),
+            IntervalQualifier::Minute => (MINUTE, None),
+            IntervalQualifier::Second(p) => (SECOND, precision(p)),
+            IntervalQualifier::YearToMonth => (YEAR | MONTH, None),
+            IntervalQualifier::DayToHour => (DAY | HOUR, None),
+            IntervalQualifier::DayToMinute => (DAY | HOUR | MINUTE, None),
+            IntervalQualifier::DayToSecond(p) => (DAY | HOUR | MINUTE | SECOND, precision(p)),
+            IntervalQualifier::HourToMinute => (HOUR | MINUTE, None),
+            IntervalQualifier::HourToSecond(p) => (HOUR | MINUTE | SECOND, precision(p)),
+            IntervalQualifier::MinuteToSecond(p) => (MINUTE | SECOND, precision(p)),
         }
     }
 
     /// `typenameTypeMod`: a modifier written as an expression must be an
     /// integer or string constant or a plain identifier.
-    fn typmod_of_expr(&self, e: Handle<FlatExpr>) -> Result<TypmodArg> {
+    fn typmod_of_expr(&self, e: &'a Expr<'a>) -> Result<TypmodArg> {
         let at = self.span(e).start;
         let arg = match self.get(e) {
-            FlatExpr::IntegerLit(t) => {
-                crate::consts::integer_value(self.text(*t)).map(TypmodArg::Integer)
+            Expr::IntegerLit(t) => {
+                crate::consts::integer_value(self.text(t)).map(TypmodArg::Integer)
             }
-            FlatExpr::Neg(inner) => match self.get(*inner) {
-                FlatExpr::IntegerLit(t) => {
-                    crate::consts::integer_value(self.text(*t)).map(|v| TypmodArg::Integer(-v))
+            Expr::Neg(inner) => match self.get(inner) {
+                Expr::IntegerLit(t) => {
+                    crate::consts::integer_value(self.text(t)).map(|v| TypmodArg::Integer(-v))
                 }
                 _ => None,
             },
-            FlatExpr::StringLit(s) => {
-                let text = match self.get(*s) {
-                    FlatStringLitSeq0::Single(t) => self.text(*t),
-                    FlatStringLitSeq0::Sequence(t) => self.text(*t),
+            Expr::StringLit(s) => {
+                let text = match self.get(s) {
+                    StringLitSeq0::Single(t) => self.text(t),
+                    StringLitSeq0::Sequence(t) => self.text(t),
                 };
                 Some(TypmodArg::Ident(string_literal_body(text)))
             }
-            FlatExpr::ColumnRef(c) => {
-                let c = self.get(*c);
+            Expr::ColumnRef(c) => {
+                let c = self.get(c);
                 if c.indirection.is_none() {
-                    Some(TypmodArg::Ident(self.col_id(c.name)?.0))
+                    Some(TypmodArg::Ident(self.col_id(&c.name)?.0))
                 } else {
                     None
                 }
@@ -13171,28 +13221,28 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     fn typmod_args(
         &self,
-        p: Handle<pgtk_sql::ast::shared::expr::FlatTypePrecision>,
+        p: &'a pgtk_sql::ast::shared::expr::TypePrecision<'a>,
     ) -> Result<Vec<TypmodArg>> {
         let p = self.get(p);
         let mut out = Vec::new();
-        for arg in self.list1(p.args) {
-            let arg = self.get(*arg);
+        for arg in self.list(&p.args) {
+            let arg = self.get(arg);
             let negative = matches!(
-                arg.sign.map(|s| self.get(s)),
-                Some(FlatTypeModifierSign::Neg)
+                arg.sign.as_ref().map(|s| self.get(s)),
+                Some(TypeModifierSign::Neg)
             );
             // `typenameTypeMod` passes a float constant, an integer above
             // int32 included, as its text.
-            let raw = match self.get(arg.value) {
-                FlatUnsignedNumberLit::Integer(t) => {
-                    let raw = self.text(*t);
+            let raw = match self.get(&arg.value) {
+                UnsignedNumberLit::Integer(t) => {
+                    let raw = self.text(t);
                     if let Some(v) = crate::consts::integer_value(raw) {
                         out.push(TypmodArg::Integer(if negative { -v } else { v }));
                         continue;
                     }
                     raw
                 }
-                FlatUnsignedNumberLit::Numeric(t) => self.text(*t),
+                UnsignedNumberLit::Numeric(t) => self.text(t),
             };
             let sign = if negative { "-" } else { "" };
             out.push(TypmodArg::Ident(format!("{sign}{raw}")));
@@ -13206,8 +13256,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn expr_sublink(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        sub: Handle<FlatSubquery>,
+        handle: &'a Expr<'a>,
+        sub: &'a Subquery<'a>,
         location: usize,
     ) -> Result<Typed> {
         self.sublinks.insert(handle);
@@ -13255,7 +13305,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// `transformExprRecurse`. Records the expression's type and returns
     /// its type facts.
-    fn expr(&mut self, scope: &Scope, handle: Handle<FlatExpr>) -> Result<Typed> {
+    fn expr(&mut self, scope: &Scope, handle: &'a Expr<'a>) -> Result<Typed> {
         let top = self.expr_depth == 0;
         self.expr_depth += 1;
         let typed = self.expr_inner(scope, handle);
@@ -13268,12 +13318,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         Ok(typed)
     }
 
-    fn expr_inner(&mut self, scope: &Scope, handle: Handle<FlatExpr>) -> Result<Typed> {
+    fn expr_inner(&mut self, scope: &Scope, handle: &'a Expr<'a>) -> Result<Typed> {
         let location = self.span(handle).start;
         let node = self.get(handle);
         match node {
-            FlatExpr::IntegerLit(t) => {
-                let text = self.text(*t);
+            Expr::IntegerLit(t) => {
+                let text = self.text(t);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::Integer,
@@ -13281,14 +13331,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 ))
             }
-            FlatExpr::NumericLit(t) => {
-                let text = self.text(*t);
+            Expr::NumericLit(t) => {
+                let text = self.text(t);
                 Ok(make_const(self.types(), LiteralKind::Float, text, location))
             }
-            FlatExpr::StringLit(s) => {
-                let text = match self.get(*s) {
-                    FlatStringLitSeq0::Single(t) => self.text(*t),
-                    FlatStringLitSeq0::Sequence(t) => self.text(*t),
+            Expr::StringLit(s) => {
+                let text = match self.get(s) {
+                    StringLitSeq0::Single(t) => self.text(t),
+                    StringLitSeq0::Sequence(t) => self.text(t),
                 };
                 let inner = string_literal_body(text);
                 Ok(make_const(
@@ -13298,8 +13348,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 ))
             }
-            FlatExpr::EscapeStringLit(t) => {
-                let text = self.text(*t);
+            Expr::EscapeStringLit(t) => {
+                let text = self.text(t);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::String,
@@ -13307,8 +13357,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 ))
             }
-            FlatExpr::DollarStringLit(t) => {
-                let text = self.text(*t);
+            Expr::DollarStringLit(t) => {
+                let text = self.text(t);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::String,
@@ -13316,9 +13366,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 ))
             }
-            FlatExpr::UnicodeStringLit(u) => {
-                let u = self.get(*u);
-                let text = self.text(u.lit);
+            Expr::UnicodeStringLit(u) => {
+                let u = self.get(u);
+                let text = self.text(&u.lit);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::String,
@@ -13326,8 +13376,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 ))
             }
-            FlatExpr::BitStringLit(t) => {
-                let text = self.text(*t);
+            Expr::BitStringLit(t) => {
+                let text = self.text(t);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::BitString,
@@ -13335,8 +13385,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 ))
             }
-            FlatExpr::HexStringLit(t) => {
-                let text = self.text(*t);
+            Expr::HexStringLit(t) => {
+                let text = self.text(t);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::BitString,
@@ -13344,32 +13394,32 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 ))
             }
-            FlatExpr::BoolTrue => Ok(make_const(
+            Expr::BoolTrue => Ok(make_const(
                 self.types(),
                 LiteralKind::Boolean,
                 "t",
                 location,
             )),
-            FlatExpr::BoolFalse => Ok(make_const(
+            Expr::BoolFalse => Ok(make_const(
                 self.types(),
                 LiteralKind::Boolean,
                 "f",
                 location,
             )),
-            FlatExpr::Null => Ok(make_const(self.types(), LiteralKind::Null, "", location)),
-            FlatExpr::Default => Err(Diagnostic::new(
+            Expr::Null => Ok(make_const(self.types(), LiteralKind::Null, "", location)),
+            Expr::Default => Err(Diagnostic::new(
                 "42601",
                 "DEFAULT is not allowed in this context",
             )
             .at(location)
             .into()),
-            FlatExpr::PositionalParam(p) if self.get(*p).indirection.is_some() => Err(unsupported(
+            Expr::PositionalParam(p) if self.get(p).indirection.is_some() => Err(unsupported(
                 "parameter with indirection",
                 Some(location..location),
             )),
-            FlatExpr::PositionalParam(p) => {
-                let p = self.get(*p);
-                let text = self.text(p.param);
+            Expr::PositionalParam(p) => {
+                let p = self.get(p);
+                let text = self.text(&p.param);
                 let number: usize = text
                     .trim_start_matches('$')
                     .parse()
@@ -13395,8 +13445,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     returns_set: false,
                 })
             }
-            FlatExpr::Neg(inner) => {
-                if let Some((kind, text)) = self.negatable_literal(*inner) {
+            Expr::Neg(inner) => {
+                if let Some((kind, text)) = self.negatable_literal(&*inner) {
                     // doNegate folds the sign into the constant.
                     return Ok(make_const(
                         self.types(),
@@ -13405,30 +13455,30 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         location,
                     ));
                 }
-                let inner_handle = *inner;
-                let arg = self.expr(scope, inner_handle)?;
-                self.prefix_op(handle, "-", location, inner_handle, &arg)
+                let inner_handle = inner;
+                let arg = self.expr(scope, &inner_handle)?;
+                self.prefix_op(handle, "-", location, &inner_handle, &arg)
             }
-            FlatExpr::Pos(inner) => {
-                let inner_handle = *inner;
-                let arg = self.expr(scope, inner_handle)?;
-                self.prefix_op(handle, "+", location, inner_handle, &arg)
+            Expr::Pos(inner) => {
+                let inner_handle = inner;
+                let arg = self.expr(scope, &inner_handle)?;
+                self.prefix_op(handle, "+", location, &inner_handle, &arg)
             }
-            FlatExpr::ColumnRef(c) => {
-                let c = self.get(*c);
+            Expr::ColumnRef(c) => {
+                let c = self.get(c);
                 if c.indirection.is_some() {
-                    let (name, _) = self.col_id(c.name)?;
+                    let (name, _) = self.col_id(&c.name)?;
                     let base = self.column_ref(scope, handle, &[name], location)?;
-                    let parts = self.column_ref_parts(c.indirection);
+                    let parts = self.column_ref_parts(c.indirection.as_ref());
                     return self.indirection(scope, handle, base, Some(handle), &parts, location);
                 }
-                let word = self.col_id_word(c.name);
-                let (name, _) = self.col_id(c.name)?;
+                let word = self.col_id_word(&c.name);
+                let (name, _) = self.col_id(&c.name)?;
                 // gram.y turns these unquoted keywords into SQLValueFunction
                 // nodes before any column lookup. A quoted or a `U&"..."`
                 // name is never a keyword.
                 if !word.raw.starts_with('"')
-                    && !matches!(self.get(c.name), FlatColId::Unicode(_))
+                    && !matches!(self.get(&c.name), ColId::Unicode(_))
                     && let Some(ty) = self.sql_value_function(&name)
                 {
                     return Ok(Typed {
@@ -13441,17 +13491,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 self.column_ref(scope, handle, &[name], location)
             }
-            FlatExpr::QualRef(q) => {
-                let q_handle = *q;
-                if self.qref_typed_literal(q_handle) {
+            Expr::QualRef(q) => {
+                let q_handle = q;
+                if self.qref_typed_literal(&q_handle) {
                     return Err(unsupported(
                         "qualified typed literal",
                         Some(location..location),
                     ));
                 }
-                if let Some(call) = self.qref_call(q_handle) {
+                if let Some(call) = self.qref_call(&q_handle) {
                     // A qualified function call: s.f(...).
-                    let (names, star) = self.qualified_names(q_handle)?;
+                    let (names, star) = self.qualified_names(&q_handle)?;
                     if star {
                         return Err(unsupported(
                             "qualified star in expression",
@@ -13470,7 +13520,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     };
                     return self.func_call(scope, handle, name, call, location);
                 }
-                let (names, star, rest) = self.qualified_parts(q_handle)?;
+                let (names, star, rest) = self.qualified_parts(&q_handle)?;
                 if star {
                     // t.* as a value: the whole row.
                     let (schema, relname) = match names.as_slice() {
@@ -13509,59 +13559,60 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 self.indirection(scope, handle, base, Some(handle), &rest, location)
             }
-            FlatExpr::Func(f) => {
-                let f = self.get(*f);
-                let word = self.type_function_word(f.name);
+            Expr::Func(f) => {
+                let f = self.get(f);
+                let word = self.type_function_word(&f.name);
                 let name = ObjectName {
                     schema: None,
                     name: self.fold_word(word, location)?,
                 };
-                self.func_call(scope, handle, name, f.tail, location)
+                self.func_call(scope, handle, name, &f.tail, location)
             }
-            FlatExpr::Parenthesized(p) => {
-                let p = self.get(*p);
-                let parts = self.opt_indirection_parts(p.indirection);
+            Expr::Parenthesized(p) => {
+                let p = self.get(p);
+                let parts = self.opt_indirection_parts(p.indirection.as_ref());
                 if !parts.is_empty() {
-                    let base = self.expr(scope, p.expr)?;
+                    let base = self.expr(scope, &p.expr)?;
                     // transformIndirection locates its errors at the base.
                     let at = base.location;
-                    return self.indirection(scope, handle, base, Some(p.expr), &parts, at);
+                    return self.indirection(scope, handle, base, Some(&p.expr), &parts, at);
                 }
-                self.expr(scope, p.expr)
+                self.expr(scope, &p.expr)
             }
-            FlatExpr::ImplicitRow(row) => {
-                let elements = self.implicit_row_values(*row);
+            Expr::ImplicitRow(row) => {
+                let elements = self.implicit_row_values(row);
                 self.row_expr(scope, handle, &elements, location)
             }
-            FlatExpr::SubSelect(q) => {
-                let sub = self.get(*q).inner;
-                self.expr_sublink(scope, handle, sub, location)
+            Expr::SubSelect(q) => {
+                let sub = &self.get(q).inner;
+                self.expr_sublink(scope, handle, &sub, location)
             }
-            FlatExpr::User => self.sql_value(handle, "user", None, location),
-            FlatExpr::SqlValue(v) => {
-                let (name, precision) = self.sql_value_keyword(*v);
+            Expr::User => self.sql_value(handle, "user", None, location),
+            Expr::SqlValue(v) => {
+                let (name, precision) = self.sql_value_keyword(v);
                 self.sql_value(handle, name, precision, location)
             }
-            FlatExpr::SubSelectIndirection(q) => {
-                let q = self.get(*q);
-                let sub = self.get(q.query).inner;
-                let parts = self.indirection_parts(q.indirection);
-                let base = self.expr_sublink(scope, handle, sub, location)?;
+            Expr::SubSelectIndirection(q) => {
+                let q = self.get(q);
+                let sub = &self.get(&q.query).inner;
+                let parts = self.indirection_parts(&q.indirection);
+                let base = self.expr_sublink(scope, handle, &sub, location)?;
                 // transformIndirection locates its errors at the base.
                 let at = base.location;
                 self.indirection(scope, handle, base, None, &parts, at)
             }
-            FlatExpr::RowExpr(r) => {
+            Expr::RowExpr(r) => {
                 let elements = self
-                    .get(*r)
+                    .get(r)
                     .values
-                    .map_or_else(Vec::new, |v| self.list1(v).to_vec());
+                    .as_ref()
+                    .map_or_else(Vec::new, |v| self.refs(v));
                 self.row_expr(scope, handle, &elements, location)
             }
-            FlatExpr::Exists(e) => {
+            Expr::Exists(e) => {
                 self.sublinks.insert(handle);
-                let sub = self.get(*e).subquery;
-                self.sublink_columns(scope, handle, sub)?;
+                let sub = &self.get(e).subquery;
+                self.sublink_columns(scope, handle, &sub)?;
                 Ok(Typed {
                     ty: self.types().builtin(Builtin::Bool),
                     typmod: -1,
@@ -13570,115 +13621,119 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     returns_set: false,
                 })
             }
-            FlatExpr::QuantifiedComparisonCmp(l, suffix) => {
-                let (l, suffix) = (*l, *suffix);
+            Expr::QuantifiedComparisonCmp(l, suffix) => {
+                let (l, suffix) = (l, suffix);
                 let suffix = self.get(suffix);
                 self.quantified(
                     scope,
                     handle,
-                    l,
-                    self.span(suffix.operator),
-                    suffix.tail,
+                    &l,
+                    self.span(&suffix.operator),
+                    &suffix.tail,
                     location,
                 )
             }
-            FlatExpr::QuantifiedComparisonOp(l, suffix) => {
-                let (l, suffix) = (*l, *suffix);
+            Expr::QuantifiedComparisonOp(l, suffix) => {
+                let (l, suffix) = (l, suffix);
                 let suffix = self.get(suffix);
                 self.quantified(
                     scope,
                     handle,
-                    l,
-                    self.span(suffix.operator),
-                    suffix.tail,
+                    &l,
+                    self.span(&suffix.operator),
+                    &suffix.tail,
                     location,
                 )
             }
-            FlatExpr::QuantifiedComparisonAdd(l, suffix) => {
-                let (l, suffix) = (*l, *suffix);
+            Expr::QuantifiedComparisonAdd(l, suffix) => {
+                let (l, suffix) = (l, suffix);
                 let suffix = self.get(suffix);
                 self.quantified(
                     scope,
                     handle,
-                    l,
-                    self.span(suffix.operator),
-                    suffix.tail,
+                    &l,
+                    self.span(&suffix.operator),
+                    &suffix.tail,
                     location,
                 )
             }
-            FlatExpr::QuantifiedComparisonMul(l, suffix) => {
-                let (l, suffix) = (*l, *suffix);
+            Expr::QuantifiedComparisonMul(l, suffix) => {
+                let (l, suffix) = (l, suffix);
                 let suffix = self.get(suffix);
                 self.quantified(
                     scope,
                     handle,
-                    l,
-                    self.span(suffix.operator),
-                    suffix.tail,
+                    &l,
+                    self.span(&suffix.operator),
+                    &suffix.tail,
                     location,
                 )
             }
-            FlatExpr::QuantifiedComparisonPow(l, suffix) => {
-                let (l, suffix) = (*l, *suffix);
+            Expr::QuantifiedComparisonPow(l, suffix) => {
+                let (l, suffix) = (l, suffix);
                 let suffix = self.get(suffix);
                 self.quantified(
                     scope,
                     handle,
-                    l,
-                    self.span(suffix.operator),
-                    suffix.tail,
+                    &l,
+                    self.span(&suffix.operator),
+                    &suffix.tail,
                     location,
                 )
             }
-            FlatExpr::QuantifiedComparisonLike(l, suffix) => {
-                let (l, suffix) = (*l, *suffix);
+            Expr::QuantifiedComparisonLike(l, suffix) => {
+                let (l, suffix) = (l, suffix);
                 let suffix = self.get(suffix);
-                let name = match self.get(suffix.operator) {
-                    FlatQuantifiedLikeOperator::Like => "~~",
-                    FlatQuantifiedLikeOperator::NotLike => "!~~",
-                    FlatQuantifiedLikeOperator::Ilike => "~~*",
-                    FlatQuantifiedLikeOperator::NotIlike => "!~~*",
+                let name = match self.get(&suffix.operator) {
+                    QuantifiedLikeOperator::Like => "~~",
+                    QuantifiedLikeOperator::NotLike => "!~~",
+                    QuantifiedLikeOperator::Ilike => "~~*",
+                    QuantifiedLikeOperator::NotIlike => "!~~*",
                 };
-                let op_location = self.span(suffix.operator).start;
+                let op_location = self.span(&suffix.operator).start;
                 let name = ObjectName {
                     schema: None,
                     name: name.to_owned(),
                 };
-                self.quantified_op(scope, handle, l, name, op_location, suffix.tail)
+                self.quantified_op(scope, handle, &l, name, op_location, &suffix.tail)
             }
-            FlatExpr::Cast(inner, cast_type) => {
-                let (inner, cast_type) = (*inner, *cast_type);
-                let arg = self.cast_operand(scope, inner, cast_type)?;
-                let inner_end = self.span(inner).end;
+            Expr::Cast(inner, cast_type) => {
+                let (inner, cast_type) = (inner, cast_type);
+                let arg = self.cast_operand(scope, &inner, &cast_type)?;
+                let inner_end = self.span(&inner).end;
                 let cast_location = self.next_token_start(inner_end);
-                self.type_cast(handle, inner, &arg, cast_type, cast_location)
+                self.type_cast(handle, &inner, &arg, &cast_type, cast_location)
             }
-            FlatExpr::CastCall(c) => {
-                let c = self.get(*c);
-                let inner = self.get(c.inner);
-                let (value, target) = (inner.value, inner.target);
-                let arg = self.cast_operand(scope, value, target)?;
-                self.type_cast(handle, value, &arg, target, location)
+            Expr::CastCall(c) => {
+                let c = self.get(c);
+                let inner = self.get(&c.inner);
+                let (value, target) = (&inner.value, &inner.target);
+                let arg = self.cast_operand(scope, &value, &target)?;
+                self.type_cast(handle, &value, &arg, &target, location)
             }
-            FlatExpr::Treat(t) => {
+            Expr::Treat(t) => {
                 // gram.y: TREAT(expr AS type) is a FuncCall named after the
                 // type, through `SystemFuncName` of the last part of the
                 // type name, with the expression as its only argument.
-                let inner = self.get(self.get(*t).inner);
-                let (value, target) = (inner.value, inner.target);
-                let arg = self.expr(scope, value)?;
+                let inner = self.get(&self.get(t).inner);
+                let (value, target) = (&inner.value, &inner.target);
+                let arg = self.expr(scope, &value)?;
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
-                    name: self.type_name(target)?.name,
+                    name: self.type_name(&target)?.name,
                 };
-                self.resolve_call(handle, name, &[value], &[arg], location, None)
+                self.resolve_call(handle, name, &[&value], &[arg], location, None)
             }
-            FlatExpr::CastFunc(f) => self.typed_literal(handle, *f, location),
-            FlatExpr::TimestampLit(t) => {
-                let t = self.get(*t);
-                let tz = matches!(t.tz.map(|z| self.get(z)), Some(FlatTimeZoneQualifier::With));
+            Expr::CastFunc(f) => self.typed_literal(handle, f, location),
+            Expr::TimestampLit(t) => {
+                let t = self.get(t);
+                let tz = matches!(
+                    t.tz.as_ref().map(|z| self.get(z)),
+                    Some(TimeZoneQualifier::With)
+                );
                 let typmods = t
                     .precision
+                    .as_ref()
                     .map(|p| vec![TypmodArg::Integer(self.iconst_precision(p))])
                     .unwrap_or_default();
                 let tn = TypeName {
@@ -13688,13 +13743,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     array_dims: 0,
                     location,
                 };
-                self.string_const_cast(handle, tn, t.value, location)
+                self.string_const_cast(handle, tn, &t.value, location)
             }
-            FlatExpr::TimeLit(t) => {
-                let t = self.get(*t);
-                let tz = matches!(t.tz.map(|z| self.get(z)), Some(FlatTimeZoneQualifier::With));
+            Expr::TimeLit(t) => {
+                let t = self.get(t);
+                let tz = matches!(
+                    t.tz.as_ref().map(|z| self.get(z)),
+                    Some(TimeZoneQualifier::With)
+                );
                 let typmods = t
                     .precision
+                    .as_ref()
                     .map(|p| vec![TypmodArg::Integer(self.iconst_precision(p))])
                     .unwrap_or_default();
                 let tn = TypeName {
@@ -13704,31 +13763,31 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     array_dims: 0,
                     location,
                 };
-                self.string_const_cast(handle, tn, t.value, location)
+                self.string_const_cast(handle, tn, &t.value, location)
             }
-            FlatExpr::IntervalLit(i) => {
-                let i = self.get(*i);
+            Expr::IntervalLit(i) => {
+                let i = self.get(i);
                 // gram.y: INTERVAL '(' Iconst ')' Sconst carries
                 // [FULL_RANGE, precision]; INTERVAL Sconst opt_interval carries
                 // the qualifier's [fields] or [fields, precision].
                 let mut typmods = Vec::new();
-                let value = match self.get(i.form) {
-                    FlatIntervalLitForm::Precision(p) => {
-                        let p = self.get(*p);
+                let value = match self.get(&i.form) {
+                    IntervalLitForm::Precision(p) => {
+                        let p = self.get(p);
                         typmods.push(TypmodArg::Integer(0x7fff));
-                        typmods.push(TypmodArg::Integer(self.iconst_precision(p.precision)));
-                        p.value
+                        typmods.push(TypmodArg::Integer(self.iconst_precision(&p.precision)));
+                        &p.value
                     }
-                    FlatIntervalLitForm::Qualified(q) => {
-                        let q = self.get(*q);
-                        if let Some(qualifier) = q.qualifier {
-                            let (fields, precision) = self.interval_qualifier(qualifier);
+                    IntervalLitForm::Qualified(q) => {
+                        let q = self.get(q);
+                        if let Some(qualifier) = &q.qualifier {
+                            let (fields, precision) = self.interval_qualifier(&qualifier);
                             typmods.push(TypmodArg::Integer(i64::from(fields)));
                             if let Some(p) = precision {
                                 typmods.push(TypmodArg::Integer(p));
                             }
                         }
-                        q.value
+                        &q.value
                     }
                 };
                 let tn = TypeName {
@@ -13738,15 +13797,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     array_dims: 0,
                     location,
                 };
-                self.string_const_cast(handle, tn, value, location)
+                self.string_const_cast(handle, tn, &value, location)
             }
-            FlatExpr::Array(a) if matches!(self.get(*a), FlatArrayExpr::Subquery(_)) => {
-                let FlatArrayExpr::Subquery(sub) = self.get(*a) else {
+            Expr::Array(a) if matches!(self.get(a), ArrayExpr::Subquery(_)) => {
+                let ArrayExpr::Subquery(sub) = self.get(a) else {
                     unreachable!("matched above");
                 };
                 self.sublinks.insert(handle);
-                let sub = self.get(*sub).subquery;
-                let columns = self.sublink_columns(scope, handle, sub)?;
+                let sub = &self.get(sub).subquery;
+                let columns = self.sublink_columns(scope, handle, &sub)?;
                 if columns.len() != 1 {
                     return Err(
                         Diagnostic::new("42601", "subquery must return only one column")
@@ -13778,61 +13837,60 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     returns_set: false,
                 })
             }
-            FlatExpr::Array(a) => match self.get(*a) {
-                FlatArrayExpr::Subquery(_) => {
+            Expr::Array(a) => match self.get(a) {
+                ArrayExpr::Subquery(_) => {
                     Err(unsupported("ARRAY(subquery)", Some(location..location)))
                 }
-                FlatArrayExpr::Bracket(b) => {
-                    let elements = self.array_items(self.get(*b).elements);
+                ArrayExpr::Bracket(b) => {
+                    let elements = self.array_items(self.get(b).elements.as_ref());
                     self.array_expr(scope, &elements, location, None)
                 }
             },
-            FlatExpr::Case(c) => {
-                let body = self.get(*c).body;
-                self.case_expr(scope, body, location)
+            Expr::Case(c) => {
+                let body = &self.get(c).body;
+                self.case_expr(scope, &body, location)
             }
-            FlatExpr::InExpr(l, list) => {
-                let (l, list) = (*l, *list);
-                let content = self.get(list).0;
-                let op_location = self.next_token_start(self.span(l).end);
+            Expr::InExpr(l, list) => {
+                let (l, list) = (l, list);
+                let content = &self.get(list).0;
+                let op_location = self.next_token_start(self.span(&l).end);
                 let items = match self.get(content) {
-                    FlatInContent::Subquery(sub) => {
+                    InContent::Subquery(sub) => {
                         let eq = ObjectName {
                             schema: None,
                             name: "=".to_owned(),
                         };
-                        return self.sublink_comparison(scope, handle, l, eq, op_location, *sub);
+                        return self.sublink_comparison(scope, handle, &l, eq, op_location, &*sub);
                     }
-                    FlatInContent::Exprs(list) => self.list1(*list).to_vec(),
+                    InContent::Exprs(list) => self.refs(&list),
                 };
-                self.in_list(scope, handle, l, &items, false, op_location)
+                self.in_list(scope, handle, &l, &items, false, op_location)
             }
-            FlatExpr::NotInExpr(l, suffix) => {
-                let (l, suffix) = (*l, *suffix);
-                let content = self.get(self.get(suffix).list).0;
-                let op_location = self.next_token_start(self.span(l).end);
+            Expr::NotInExpr(l, suffix) => {
+                let (l, suffix) = (l, suffix);
+                let content = &self.get(&self.get(suffix).list).0;
+                let op_location = self.next_token_start(self.span(&l).end);
                 let items = match self.get(content) {
-                    FlatInContent::Subquery(sub) => {
+                    InContent::Subquery(sub) => {
                         let eq = ObjectName {
                             schema: None,
                             name: "=".to_owned(),
                         };
-                        return self.sublink_comparison(scope, handle, l, eq, op_location, *sub);
+                        return self.sublink_comparison(scope, handle, &l, eq, op_location, &*sub);
                     }
-                    FlatInContent::Exprs(list) => self.list1(*list).to_vec(),
+                    InContent::Exprs(list) => self.refs(&list),
                 };
-                self.in_list(scope, handle, l, &items, true, op_location)
+                self.in_list(scope, handle, &l, &items, true, op_location)
             }
-            FlatExpr::Extract(e) => {
-                let inner = self.get(self.get(*e).inner);
-                let field = match self.get(inner.field) {
-                    FlatExtractField::StringLit(s) => self.sconst(*s).0,
-                    FlatExtractField::Ident(i) => {
-                        let word = self.alias_name_word(*i);
+            Expr::Extract(e) => {
+                let inner = self.get(&self.get(e).inner);
+                let field = match self.get(&inner.field) {
+                    ExtractField::StringLit(s) => self.sconst(s).0,
+                    ExtractField::Ident(i) => {
+                        let word = self.alias_name_word(i);
                         // extract_arg: IDENT keeps its spelling; the keywords
                         // arrive lower-cased.
-                        if word.raw.starts_with('"')
-                            || matches!(self.get(*i), FlatAliasName::Unicode(_))
+                        if word.raw.starts_with('"') || matches!(self.get(i), AliasName::Unicode(_))
                         {
                             self.fold_word(word, location)?
                         } else {
@@ -13840,8 +13898,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         }
                     }
                 };
-                let source = inner.source;
-                let st = self.expr(scope, source)?;
+                let source = &inner.source;
+                let st = self.expr(scope, &source)?;
                 let field_const = make_const(self.types(), LiteralKind::String, &field, location);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -13850,33 +13908,40 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 self.resolve_call(
                     handle,
                     name,
-                    &[handle, source],
+                    &[handle, &source],
                     &[field_const, st],
                     location,
                     None,
                 )
             }
-            FlatExpr::Position(p) => {
-                let inner = self.get(self.get(*p).inner);
-                let (needle, haystack) = (inner.needle, inner.haystack);
-                let nt = self.expr(scope, needle)?;
-                let ht = self.expr(scope, haystack)?;
+            Expr::Position(p) => {
+                let inner = self.get(&self.get(p).inner);
+                let (needle, haystack) = (&inner.needle, &inner.haystack);
+                let nt = self.expr(scope, &needle)?;
+                let ht = self.expr(scope, &haystack)?;
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "position".to_owned(),
                 };
                 // position_list: b_expr IN b_expr -> (haystack, needle).
-                self.resolve_call(handle, name, &[haystack, needle], &[ht, nt], location, None)
+                self.resolve_call(
+                    handle,
+                    name,
+                    &[&haystack, &needle],
+                    &[ht, nt],
+                    location,
+                    None,
+                )
             }
-            FlatExpr::Overlay(o) => {
-                let inner = self.get(self.get(*o).inner);
-                let mut handles = vec![inner.source, inner.new, inner.start];
-                if let Some(f) = inner.for_count {
-                    handles.push(self.get(f).count);
+            Expr::Overlay(o) => {
+                let inner = self.get(&self.get(o).inner);
+                let mut handles: Vec<&'a Expr<'a>> = vec![&inner.source, &inner.new, &inner.start];
+                if let Some(f) = &inner.for_count {
+                    handles.push(self.get(&self.get(f).count));
                 }
                 let mut args = Vec::new();
                 for &h in &handles {
-                    args.push(self.expr(scope, h)?);
+                    args.push(self.expr(scope, &h)?);
                 }
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -13884,39 +13949,39 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 };
                 self.resolve_call(handle, name, &handles, &args, location, None)
             }
-            FlatExpr::Substring(s) => {
-                let inner = self.get(self.get(*s).inner);
-                let source = inner.source;
-                let mut handles = vec![source];
+            Expr::Substring(s) => {
+                let inner = self.get(&self.get(s).inner);
+                let source = &inner.source;
+                let mut handles: Vec<&'a Expr<'a>> = vec![&source];
                 let mut extra_int4_cast: Option<usize> = None;
-                match self.get(inner.tail) {
-                    FlatSubstringTail::FromFor(ff) => {
-                        let ff = self.get(*ff);
-                        handles.push(ff.start);
-                        if let Some(f) = ff.for_count {
-                            handles.push(self.get(f).count);
+                match self.get(&inner.tail) {
+                    SubstringTail::FromFor(ff) => {
+                        let ff = self.get(ff);
+                        handles.push(&ff.start);
+                        if let Some(f) = &ff.for_count {
+                            handles.push(self.get(&self.get(f).count));
                         }
                     }
-                    FlatSubstringTail::For(f) => {
+                    SubstringTail::For(f) => {
                         // substr_list: a_expr FOR a_expr -> (a, 1, cast(b as int4)).
-                        let count = self.get(*f).count;
-                        handles.push(count);
+                        let count = &self.get(f).count;
+                        handles.push(&count);
                         extra_int4_cast = Some(1);
                     }
-                    FlatSubstringTail::Similar(sim) => {
-                        let sim = self.get(*sim);
-                        handles.push(sim.pattern);
-                        handles.push(sim.escape);
+                    SubstringTail::Similar(sim) => {
+                        let sim = self.get(sim);
+                        handles.push(&sim.pattern);
+                        handles.push(&sim.escape);
                     }
-                    FlatSubstringTail::Args(list) => {
-                        for a in self.list1(*list) {
-                            handles.push(self.get(*a).value);
+                    SubstringTail::Args(list) => {
+                        for a in self.list(&list) {
+                            handles.push(self.get(&self.get(a).value));
                         }
                     }
                 }
                 let mut args = Vec::new();
                 for &h in &handles {
-                    args.push(self.expr(scope, h)?);
+                    args.push(self.expr(scope, &h)?);
                 }
                 if let Some(i) = extra_int4_cast {
                     let int4 = self.types().builtin(Builtin::Int4);
@@ -13939,7 +14004,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         .at(count.location)
                         .into());
                     };
-                    self.record_coercions(handles[i], steps);
+                    self.record_coercions(&handles[i], steps);
                     let one = make_const(self.types(), LiteralKind::Integer, "1", location);
                     args.insert(1, one);
                     args.push(count_typed);
@@ -13951,29 +14016,29 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 };
                 self.resolve_call(handle, name, &handles, &args, location, None)
             }
-            FlatExpr::Trim(t) => {
-                let inner = self.get(self.get(*t).inner);
-                let fname = match inner.dir.map(|d| self.get(d)) {
-                    Some(FlatTrimDir::Leading) => "ltrim",
-                    Some(FlatTrimDir::Trailing) => "rtrim",
+            Expr::Trim(t) => {
+                let inner = self.get(&self.get(t).inner);
+                let fname = match inner.dir.as_ref().map(|d| self.get(d)) {
+                    Some(TrimDir::Leading) => "ltrim",
+                    Some(TrimDir::Trailing) => "rtrim",
                     _ => "btrim",
                 };
                 // trim_list: `a FROM list` -> list ++ [a]; `FROM list` -> list; `list`.
-                let mut handles: Vec<Handle<FlatExpr>> = Vec::new();
-                match self.get(inner.tail) {
-                    FlatTrimTail::FromArgs(f) => handles.extend(self.list1(self.get(*f).args)),
-                    FlatTrimTail::Values(v) => {
-                        let v = self.get(*v);
-                        match v.rest.map(|r| self.get(r)) {
-                            None => handles.push(v.first),
-                            Some(FlatTrimValuesRest::From(f)) => {
-                                handles.extend(self.list1(self.get(*f).args));
-                                handles.push(v.first);
+                let mut handles: Vec<&'a Expr<'a>> = Vec::new();
+                match self.get(&inner.tail) {
+                    TrimTail::FromArgs(f) => handles.extend(self.list(&self.get(f).args)),
+                    TrimTail::Values(v) => {
+                        let v = self.get(v);
+                        match v.rest.as_ref().map(|r| self.get(r)) {
+                            None => handles.push(&v.first),
+                            Some(TrimValuesRest::From(f)) => {
+                                handles.extend(self.list(&self.get(f).args));
+                                handles.push(&v.first);
                             }
-                            Some(FlatTrimValuesRest::More(m)) => {
-                                handles.push(v.first);
-                                for a in self.list1(self.get(*m).0) {
-                                    handles.push(self.get(*a).value);
+                            Some(TrimValuesRest::More(m)) => {
+                                handles.push(&v.first);
+                                for a in self.list(&self.get(m).0) {
+                                    handles.push(self.get(&self.get(a).value));
                                 }
                             }
                         }
@@ -13989,43 +14054,44 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 };
                 self.resolve_call(handle, name, &handles, &args, location, None)
             }
-            FlatExpr::And(l, r) | FlatExpr::Or(l, r) => {
-                let (l, r) = (*l, *r);
-                let construct = if matches!(node, FlatExpr::And(..)) {
+            Expr::And(l, r) | Expr::Or(l, r) => {
+                let (l, r) = (l, r);
+                let construct = if matches!(node, Expr::And(..)) {
                     "AND"
                 } else {
                     "OR"
                 };
-                let lt = self.expr(scope, l)?;
+                let lt = self.expr(scope, &l)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&lt, construct)?;
-                self.record_coercions(l, steps);
-                let rt = self.expr(scope, r)?;
+                self.record_coercions(&l, steps);
+                let rt = self.expr(scope, &r)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&rt, construct)?;
-                self.record_coercions(r, steps);
+                self.record_coercions(&r, steps);
                 Ok(self.bool_result(location))
             }
-            FlatExpr::Not(inner) => {
-                let inner = *inner;
-                let t = self.expr(scope, inner)?;
+            Expr::Not(inner) => {
+                let inner = self.get(inner);
+                let t = self.expr(scope, &inner)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&t, "NOT")?;
-                self.record_coercions(inner, steps);
+                self.record_coercions(&inner, steps);
                 Ok(self.bool_result(location))
             }
             // transformAExprBetween: `a BETWEEN b AND c` is `a >= b AND a <= c`;
             // `a NOT BETWEEN b AND c` is `a < b OR a > c`. Both operators take
             // the position of the keyword after `a`.
-            FlatExpr::BetweenExpr(a, b, c) | FlatExpr::NotBetweenExpr(a, b, c) => {
-                let (a, low, c) = (*a, self.get(*b), *c);
-                let b = low.low;
+            Expr::BetweenExpr(a, b, c) | Expr::NotBetweenExpr(a, b, c) => {
+                let (a, low, c) = (a, self.get(b), c);
+                let b = &low.low;
                 // SYMMETRIC also compares against the bounds swapped.
                 let symmetric = low
                     .modifier
-                    .is_some_and(|m| matches!(self.get(m), FlatBetweenModifier::Symmetric));
-                let negated = matches!(node, FlatExpr::NotBetweenExpr(..));
-                let at = self.expr(scope, a)?;
-                let bt = self.expr(scope, b)?;
-                let ct = self.expr(scope, c)?;
-                let (_, op_location) = self.operator_text(self.span(a).end, self.span(b).start);
+                    .as_ref()
+                    .is_some_and(|m| matches!(self.get(m), BetweenModifier::Symmetric));
+                let negated = matches!(node, Expr::NotBetweenExpr(..));
+                let at = self.expr(scope, &a)?;
+                let bt = self.expr(scope, &b)?;
+                let ct = self.expr(scope, &c)?;
+                let (_, op_location) = self.operator_text(self.span(&a).end, self.span(&b).start);
                 let (first, second, construct) = if negated {
                     ("<", ">", "OR")
                 } else {
@@ -14035,35 +14101,35 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     schema: None,
                     name: n.to_owned(),
                 };
-                let t1 = self.infix_op(handle, name(first), op_location, a, &at, b, &bt)?;
+                let t1 = self.infix_op(handle, name(first), op_location, &a, &at, &b, &bt)?;
                 self.coercer().coerce_to_boolean(&t1, construct)?;
-                let t2 = self.infix_op(handle, name(second), op_location, a, &at, c, &ct)?;
+                let t2 = self.infix_op(handle, name(second), op_location, &a, &at, &c, &ct)?;
                 self.coercer().coerce_to_boolean(&t2, construct)?;
                 if symmetric {
-                    let t3 = self.infix_op(handle, name(first), op_location, a, &at, c, &ct)?;
+                    let t3 = self.infix_op(handle, name(first), op_location, &a, &at, &c, &ct)?;
                     self.coercer().coerce_to_boolean(&t3, construct)?;
-                    let t4 = self.infix_op(handle, name(second), op_location, a, &at, b, &bt)?;
+                    let t4 = self.infix_op(handle, name(second), op_location, &a, &at, &b, &bt)?;
                     self.coercer().coerce_to_boolean(&t4, construct)?;
                 }
                 Ok(self.bool_result(location))
             }
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonObject(o) => self.json_object(scope, handle, *o, location),
+            Expr::JsonObject(o) => self.json_object(scope, handle, &*o, location),
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonArray(a) => self.json_array(scope, handle, *a, location),
+            Expr::JsonArray(a) => self.json_array(scope, handle, &*a, location),
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonObjectAgg(a) => self.json_object_agg(scope, handle, *a, location),
+            Expr::JsonObjectAgg(a) => self.json_object_agg(scope, handle, &*a, location),
             #[cfg(feature = "since-pg16")]
-            FlatExpr::JsonArrayAgg(a) => self.json_array_agg(scope, handle, *a, location),
+            Expr::JsonArrayAgg(a) => self.json_array_agg(scope, handle, &*a, location),
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonCtor(c) => self.json_parse(scope, *c, location),
+            Expr::JsonCtor(c) => self.json_parse(scope, &*c, location),
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonScalar(j) => {
-                let j: &FlatJsonScalar = self.get(*j);
-                let t = self.expr(scope, j.inner)?;
+            Expr::JsonScalar(j) => {
+                let j: &JsonScalar = self.get(j);
+                let t = self.expr(scope, &j.inner)?;
                 if self.types().is_unknown(t.ty) {
                     let text = self.types().builtin(Builtin::Text);
-                    self.coerce_to_specific_type(j.inner, &t, text, "JSON_SCALAR")?;
+                    self.coerce_to_specific_type(&j.inner, &t, text, "JSON_SCALAR")?;
                 }
                 Ok(Typed {
                     ty: self.types().builtin(Builtin::Json),
@@ -14074,13 +14140,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 })
             }
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonSerialize(j) => self.json_serialize(scope, *j, location),
+            Expr::JsonSerialize(j) => self.json_serialize(scope, &*j, location),
             #[cfg(feature = "since-pg17")]
-            FlatExpr::MergeAction(_) => self.merge_action(location),
+            Expr::MergeAction(_) => self.merge_action(location),
             #[cfg(feature = "since-pg16")]
-            FlatExpr::IsJson(e, _) => {
-                let e = *e;
-                let (ty, _) = self.json_parse_arg(scope, e, None)?;
+            Expr::IsJson(e, _) => {
+                let e = self.get(e);
+                let (ty, _) = self.json_parse_arg(scope, &e, None)?;
                 let types = self.types();
                 if !(types.is(ty, Builtin::Text)
                     || types.is(ty, Builtin::Json)
@@ -14095,148 +14161,149 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 Ok(self.bool_result(location))
             }
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonExists(x) => {
-                let x: &FlatJsonExists = self.get(*x);
-                let i = self.get(x.inner);
+            Expr::JsonExists(x) => {
+                let x: &JsonExists = self.get(x);
+                let i = self.get(&x.inner);
                 let parts = JsonFuncParts {
-                    context: JsonContext::Expr(i.context, i.context_format),
-                    path: Some(i.path),
-                    passing: i.passing,
+                    context: JsonContext::Expr(&i.context, i.context_format.as_ref()),
+                    path: Some(&i.path),
+                    passing: i.passing.as_ref(),
                     returning: JsonReturningSpec::None,
                     wrapper: None,
                     quotes: None,
                     on_empty: None,
-                    on_error: i.on_error.map(|e| self.json_on_error(e)),
+                    on_error: i.on_error.as_ref().map(|e| self.json_on_error(e)),
                     column: None,
                 };
                 self.json_func(scope, JsonOp::Exists, &parts, location)
             }
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonQuery(x) => {
-                let x: &FlatJsonQuery = self.get(*x);
-                let i = self.get(x.inner);
+            Expr::JsonQuery(x) => {
+                let x: &JsonQuery = self.get(x);
+                let i = self.get(&x.inner);
                 let parts = JsonFuncParts {
-                    context: JsonContext::Expr(i.context, i.context_format),
-                    path: Some(i.path),
-                    passing: i.passing,
-                    returning: i
-                        .returning
+                    context: JsonContext::Expr(&i.context, i.context_format.as_ref()),
+                    path: Some(&i.path),
+                    passing: i.passing.as_ref(),
+                    returning: self
+                        .opt(&i.returning)
                         .map_or(JsonReturningSpec::None, JsonReturningSpec::Clause),
-                    wrapper: i.wrapper,
-                    quotes: i.quotes,
-                    on_empty: self.json_behaviors(i.on_behavior).0,
-                    on_error: self.json_behaviors(i.on_behavior).1,
+                    wrapper: i.wrapper.as_ref(),
+                    quotes: i.quotes.as_ref(),
+                    on_empty: self.json_behaviors(i.on_behavior.as_ref()).0,
+                    on_error: self.json_behaviors(i.on_behavior.as_ref()).1,
                     column: None,
                 };
                 self.json_func(scope, JsonOp::Query, &parts, location)
             }
             #[cfg(feature = "since-pg17")]
-            FlatExpr::JsonValue(x) => {
-                let x: &FlatJsonValue = self.get(*x);
-                let i = self.get(x.inner);
+            Expr::JsonValue(x) => {
+                let x: &JsonValue = self.get(x);
+                let i = self.get(&x.inner);
                 let parts = JsonFuncParts {
-                    context: JsonContext::Expr(i.context, i.context_format),
-                    path: Some(i.path),
-                    passing: i.passing,
-                    returning: i
-                        .returning
+                    context: JsonContext::Expr(&i.context, i.context_format.as_ref()),
+                    path: Some(&i.path),
+                    passing: i.passing.as_ref(),
+                    returning: self
+                        .opt(&i.returning)
                         .map_or(JsonReturningSpec::None, JsonReturningSpec::Clause),
                     wrapper: None,
                     quotes: None,
-                    on_empty: self.json_behaviors(i.on_behavior).0,
-                    on_error: self.json_behaviors(i.on_behavior).1,
+                    on_empty: self.json_behaviors(i.on_behavior.as_ref()).0,
+                    on_error: self.json_behaviors(i.on_behavior.as_ref()).1,
                     column: None,
                 };
                 self.json_func(scope, JsonOp::Value, &parts, location)
             }
-            FlatExpr::XmlParse(x) => {
-                let x: &FlatXmlParse = self.get(*x);
-                let inner = self.get(x.inner);
-                let t = self.expr(scope, inner.value)?;
+            Expr::XmlParse(x) => {
+                let x: &XmlParse = self.get(x);
+                let inner = self.get(&x.inner);
+                let t = self.expr(scope, &inner.value)?;
                 let text = self.types().builtin(Builtin::Text);
-                self.coerce_to_specific_type(inner.value, &t, text, "XMLPARSE")?;
+                self.coerce_to_specific_type(&inner.value, &t, text, "XMLPARSE")?;
                 Ok(self.xml_result(location))
             }
-            FlatExpr::XmlPi(x) => {
-                let x: &FlatXmlPi = self.get(*x);
-                let inner = self.get(x.inner);
-                if let Some(c) = inner.content {
-                    let e = self.get(c).expr;
-                    let t = self.expr(scope, e)?;
+            Expr::XmlPi(x) => {
+                let x: &XmlPi = self.get(x);
+                let inner = self.get(&x.inner);
+                if let Some(c) = &inner.content {
+                    let e = &self.get(c).expr;
+                    let t = self.expr(scope, &e)?;
                     let text = self.types().builtin(Builtin::Text);
-                    self.coerce_to_specific_type(e, &t, text, "XMLPI")?;
+                    self.coerce_to_specific_type(&e, &t, text, "XMLPI")?;
                 }
                 Ok(self.xml_result(location))
             }
-            FlatExpr::XmlRoot(x) => {
-                let x: &FlatXmlRoot = self.get(*x);
-                let inner = self.get(x.inner);
-                let t = self.expr(scope, inner.value)?;
+            Expr::XmlRoot(x) => {
+                let x: &XmlRoot = self.get(x);
+                let inner = self.get(&x.inner);
+                let t = self.expr(scope, &inner.value)?;
                 let xml = self.types().builtin(Builtin::Xml);
-                self.coerce_to_specific_type(inner.value, &t, xml, "XMLROOT")?;
-                let version: &FlatXmlRootVersion = self.get(inner.version);
-                if let FlatXmlVersionValue::Expr(e) = self.get(version.value) {
-                    let t = self.expr(scope, *e)?;
+                self.coerce_to_specific_type(&inner.value, &t, xml, "XMLROOT")?;
+                let version: &XmlRootVersion = self.get(&inner.version);
+                if let XmlVersionValue::Expr(e) = self.get(&version.value) {
+                    let t = self.expr(scope, &*e)?;
                     let text = self.types().builtin(Builtin::Text);
-                    self.coerce_to_specific_type(*e, &t, text, "XMLROOT")?;
+                    self.coerce_to_specific_type(&*e, &t, text, "XMLROOT")?;
                 }
                 Ok(self.xml_result(location))
             }
-            FlatExpr::XmlElement(x) => {
-                let x: &FlatXmlElement = self.get(*x);
-                let inner = self.get(x.inner);
-                let (attrs, content) = match inner.tail.map(|t| self.get(t)) {
+            Expr::XmlElement(x) => {
+                let x: &XmlElement = self.get(x);
+                let inner = self.get(&x.inner);
+                let (attrs, content) = match inner.tail.as_ref().map(|t| self.get(t)) {
                     None => (None, None),
-                    Some(FlatXmlElementTail::Attrs(t)) => {
-                        let t = self.get(*t);
-                        (Some(t.attrs), t.content)
+                    Some(XmlElementTail::Attrs(t)) => {
+                        let t = self.get(t);
+                        (Some(&t.attrs), t.content.as_ref())
                     }
-                    Some(FlatXmlElementTail::Content(c)) => (None, Some(*c)),
+                    Some(XmlElementTail::Content(c)) => (None, Some(c)),
                 };
                 let mut names: Vec<String> = Vec::new();
                 if let Some(attrs) = attrs {
-                    for arg in self.list1(self.get(attrs).args).to_vec() {
-                        let name = self.xml_named_arg(scope, arg, true)?;
+                    for arg in self.refs(&self.get(attrs).args) {
+                        let name = self.xml_named_arg(scope, &arg, true)?;
                         if names.contains(&name) {
                             return Err(Diagnostic::new(
                                 "42601",
                                 format!("XML attribute name \"{name}\" appears more than once"),
                             )
-                            .at(self.span(arg).start)
+                            .at(self.span(&arg).start)
                             .into());
                         }
                         names.push(name);
                     }
                 }
                 let exprs = content
-                    .map(|c| self.list1(self.get(c).exprs).to_vec())
+                    .as_ref()
+                    .map(|c| self.refs(&self.get(*c).exprs))
                     .unwrap_or_default();
                 for e in exprs {
                     // Content is converted at execution, whatever its type.
-                    self.expr(scope, e)?;
+                    self.expr(scope, &e)?;
                 }
                 Ok(self.xml_result(location))
             }
-            FlatExpr::XmlForest(x) => {
-                let x: &FlatXmlForest = self.get(*x);
-                for arg in self.list1(x.args).to_vec() {
-                    self.xml_named_arg(scope, arg, false)?;
+            Expr::XmlForest(x) => {
+                let x: &XmlForest = self.get(x);
+                for arg in self.refs(&x.args) {
+                    self.xml_named_arg(scope, &arg, false)?;
                 }
                 Ok(self.xml_result(location))
             }
-            FlatExpr::XmlExists(x) => {
+            Expr::XmlExists(x) => {
                 // gram.y: XMLEXISTS is the function xmlexists(text, xml).
-                let x: &FlatXmlExists = self.get(*x);
-                let inner = self.get(x.inner);
-                let passing = self.get(inner.passing);
-                let doc = match self.get(passing.document) {
-                    FlatXmlExistsDocument::Plain(d) => *d,
-                    FlatXmlExistsDocument::Qualified(q) => self.get(*q).doc,
+                let x: &XmlExists = self.get(x);
+                let inner = self.get(&x.inner);
+                let passing = self.get(&inner.passing);
+                let doc = match self.get(&passing.document) {
+                    XmlExistsDocument::Plain(d) => d,
+                    XmlExistsDocument::Qualified(q) => &self.get(q).doc,
                 };
-                let handles = [inner.xpath, doc];
+                let handles: [&'a Expr<'a>; 2] = [&inner.xpath, &doc];
                 let mut args = Vec::with_capacity(2);
                 for &h in &handles {
-                    args.push(self.expr(scope, h)?);
+                    args.push(self.expr(scope, &h)?);
                 }
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -14244,13 +14311,13 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 };
                 self.resolve_call(handle, name, &handles, &args, location, None)
             }
-            FlatExpr::XmlSerialize(x) => {
-                let x: &FlatXmlSerialize = self.get(*x);
-                let inner = self.get(x.inner);
-                let t = self.expr(scope, inner.value)?;
+            Expr::XmlSerialize(x) => {
+                let x: &XmlSerialize = self.get(x);
+                let inner = self.get(&x.inner);
+                let t = self.expr(scope, &inner.value)?;
                 let xml = self.types().builtin(Builtin::Xml);
-                self.coerce_to_specific_type(inner.value, &t, xml, "XMLSERIALIZE")?;
-                let tn = self.simple_type_name(inner.ty, 0, self.span(inner.ty).start)?;
+                self.coerce_to_specific_type(&inner.value, &t, xml, "XMLSERIALIZE")?;
+                let tn = self.simple_type_name(&inner.ty, 0, self.span(&inner.ty).start)?;
                 let (target, target_typmod) = self.typenames.resolve(&tn)?;
                 let text_value = Typed {
                     ty: self.types().builtin(Builtin::Text),
@@ -14287,16 +14354,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     returns_set: false,
                 })
             }
-            FlatExpr::IsDocument(e, _) => {
-                let e = *e;
-                let t = self.expr(scope, e)?;
+            Expr::IsDocument(e, _) => {
+                let e = self.get(e);
+                let t = self.expr(scope, &e)?;
                 let xml = self.types().builtin(Builtin::Xml);
-                self.coerce_to_specific_type(e, &t, xml, "IS DOCUMENT")?;
+                self.coerce_to_specific_type(&e, &t, xml, "IS DOCUMENT")?;
                 Ok(self.bool_result(location))
             }
             // transformGroupingFunc: like an aggregate of this level.
-            FlatExpr::Grouping(g) => {
-                let args = self.list1(self.get(*g).args).to_vec();
+            Expr::Grouping(g) => {
+                let args = self.refs(&self.get(g).args);
                 if args.len() > 31 {
                     return Err(Diagnostic::new(
                         "54023",
@@ -14309,7 +14376,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 let agg_before = self.agg_refs.len();
                 let cte_before = self.cte_refs.len();
                 for &a in &args {
-                    self.expr(scope, a)?;
+                    self.expr(scope, &a)?;
                 }
                 // check_agglevels_and_constraints: the level of the
                 // columns in the arguments.
@@ -14323,10 +14390,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     location,
                 )?;
                 if agg_level < level {
-                    let outer_args: Vec<(Handle<FlatExpr>, Option<Var>)> = args
+                    let outer_args: Vec<(&'a Expr<'a>, Option<Var>)> = args
                         .iter()
                         .map(|&a| {
-                            let at = self.span(a).start;
+                            let at = self.span(&a).start;
                             let var = self.outer_vars[outer_before..]
                                 .iter()
                                 .find(|r| r.level == agg_level && r.location == at)
@@ -14366,17 +14433,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 })
             }
             // gram.y: `a SIMILAR TO b [ESCAPE e]` is `a ~ similar_to_escape(b[, e])`.
-            FlatExpr::SimilarTo(a, b, esc) | FlatExpr::NotSimilarTo(a, b, esc) => {
-                let negated = matches!(node, FlatExpr::NotSimilarTo(..));
-                let (a, b, esc) = (*a, *b, *esc);
+            Expr::SimilarTo(a, b, esc) | Expr::NotSimilarTo(a, b, esc) => {
+                let negated = matches!(node, Expr::NotSimilarTo(..));
+                let (a, b, esc) = (self.get(a), self.get(b), self.opt(esc));
                 let at = self.expr(scope, a)?;
-                let mut handles = vec![b];
+                let mut handles: Vec<&'a Expr<'a>> = vec![b];
                 handles.extend(esc);
                 let mut args = Vec::with_capacity(handles.len());
                 for &h in &handles {
-                    args.push(self.expr(scope, h)?);
+                    args.push(self.expr(scope, &h)?);
                 }
-                let (_, op_location) = self.operator_text(self.span(a).end, self.span(b).start);
+                let (_, op_location) = self.operator_text(self.span(&a).end, self.span(&b).start);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "similar_to_escape".to_owned(),
@@ -14390,23 +14457,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 let resolved = self
                     .resolver
                     .make_op(&op, Some(&at), &pattern, op_location)?;
-                self.record_coercions(a, resolved.left_coercions);
+                self.record_coercions(&a, resolved.left_coercions);
                 Ok(Typed {
                     location: at.location,
                     ..resolved.result
                 })
             }
             // gram.y: `row OVERLAPS row` is the function overlaps(l1, l2, r1, r2).
-            FlatExpr::Overlaps(l, r) => {
-                let (l, r) = (*l, *r);
-                let left = self.overlaps_row_values(l);
-                let right = self.overlaps_row_values(r);
+            Expr::Overlaps(l, r) => {
+                let (l, r) = (l, r);
+                let left = self.overlaps_row_values(&l);
+                let right = self.overlaps_row_values(&r);
                 if left.len() != 2 {
                     return Err(Diagnostic::new(
                         "42601",
                         "wrong number of parameters on left side of OVERLAPS expression",
                     )
-                    .at(self.span(l).start)
+                    .at(self.span(&l).start)
                     .into());
                 }
                 if right.len() != 2 {
@@ -14414,24 +14481,24 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         "42601",
                         "wrong number of parameters on right side of OVERLAPS expression",
                     )
-                    .at(self.span(r).start)
+                    .at(self.span(&r).start)
                     .into());
                 }
-                let handles = [left[0], left[1], right[0], right[1]];
+                let handles: [&'a Expr<'a>; 4] = [left[0], left[1], right[0], right[1]];
                 let mut args = Vec::with_capacity(4);
                 for &h in &handles {
                     args.push(self.expr(scope, h)?);
                 }
-                let (_, op_location) = self.operator_text(self.span(l).end, self.span(r).start);
+                let (_, op_location) = self.operator_text(self.span(&l).end, self.span(&r).start);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "overlaps".to_owned(),
                 };
                 self.resolve_call(handle, name, &handles, &args, op_location, None)
             }
-            FlatExpr::Isnull(inner) | FlatExpr::Notnull(inner) => {
-                let inner = *inner;
-                let t = self.expr(scope, inner)?;
+            Expr::Isnull(inner) | Expr::Notnull(inner) => {
+                let inner = self.get(inner);
+                let t = self.expr(scope, &inner)?;
                 if t.returns_set {
                     return Err(unsupported(
                         "set-returning NullTest argument",
@@ -14440,49 +14507,49 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 }
                 Ok(self.bool_result(location))
             }
-            FlatExpr::BoolTest(inner, kind) => {
-                let (inner, kind) = (*inner, *kind);
-                let t = self.expr(scope, inner)?;
+            Expr::BoolTest(inner, kind) => {
+                let (inner, kind) = (inner, kind);
+                let t = self.expr(scope, &inner)?;
                 let construct = match self.get(kind) {
-                    FlatBoolTestKind::IsTrue => "IS TRUE",
-                    FlatBoolTestKind::IsNotTrue => "IS NOT TRUE",
-                    FlatBoolTestKind::IsFalse => "IS FALSE",
-                    FlatBoolTestKind::IsNotFalse => "IS NOT FALSE",
-                    FlatBoolTestKind::IsUnknown => "IS UNKNOWN",
-                    FlatBoolTestKind::IsNotUnknown => "IS NOT UNKNOWN",
-                    FlatBoolTestKind::IsNull | FlatBoolTestKind::IsNotNull => {
+                    BoolTestKind::IsTrue => "IS TRUE",
+                    BoolTestKind::IsNotTrue => "IS NOT TRUE",
+                    BoolTestKind::IsFalse => "IS FALSE",
+                    BoolTestKind::IsNotFalse => "IS NOT FALSE",
+                    BoolTestKind::IsUnknown => "IS UNKNOWN",
+                    BoolTestKind::IsNotUnknown => "IS NOT UNKNOWN",
+                    BoolTestKind::IsNull | BoolTestKind::IsNotNull => {
                         return Ok(self.bool_result(location));
                     }
                 };
                 let (_, steps) = self.coercer().coerce_to_boolean(&t, construct)?;
-                self.record_coercions(inner, steps);
+                self.record_coercions(&inner, steps);
                 Ok(self.bool_result(location))
             }
-            FlatExpr::Like(l, r, esc)
-            | FlatExpr::Ilike(l, r, esc)
-            | FlatExpr::NotLike(l, r, esc)
-            | FlatExpr::NotIlike(l, r, esc) => {
-                let (l, r, esc) = (*l, *r, *esc);
+            Expr::Like(l, r, esc)
+            | Expr::Ilike(l, r, esc)
+            | Expr::NotLike(l, r, esc)
+            | Expr::NotIlike(l, r, esc) => {
+                let (l, r, esc) = (l, r, esc);
                 let op = match node {
-                    FlatExpr::Like(..) => "~~",
-                    FlatExpr::Ilike(..) => "~~*",
-                    FlatExpr::NotLike(..) => "!~~",
+                    Expr::Like(..) => "~~",
+                    Expr::Ilike(..) => "~~*",
+                    Expr::NotLike(..) => "!~~",
                     _ => "!~~*",
                 };
-                let lt = self.expr(scope, l)?;
-                let rt = self.expr(scope, r)?;
-                let op_location = self.next_token_start(self.span(l).end);
+                let lt = self.expr(scope, &l)?;
+                let rt = self.expr(scope, &r)?;
+                let op_location = self.next_token_start(self.span(&l).end);
                 let rt = match esc {
                     None => rt,
                     Some(esc) => {
                         // gram.y: the pattern becomes like_escape(pattern, escape).
-                        let et = self.expr(scope, esc)?;
+                        let et = self.expr(scope, &esc)?;
                         let name = ObjectName {
                             schema: Some("pg_catalog".to_owned()),
                             name: "like_escape".to_owned(),
                         };
                         let escaped =
-                            self.resolve_call(r, name, &[r, esc], &[rt, et], op_location, None)?;
+                            self.resolve_call(&r, name, &[&r, &esc], &[rt, et], op_location, None)?;
                         Typed {
                             location: escaped.location,
                             ..escaped
@@ -14496,17 +14563,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         name: op.to_owned(),
                     },
                     op_location,
-                    l,
+                    &l,
                     &lt,
-                    r,
+                    &r,
                     &rt,
                 )
             }
-            FlatExpr::IsDistinctFrom(l, r) | FlatExpr::IsNotDistinctFrom(l, r) => {
-                let (l, r) = (*l, *r);
-                let lt = self.expr(scope, l)?;
-                let rt = self.expr(scope, r)?;
-                let op_location = self.next_token_start(self.span(l).end);
+            Expr::IsDistinctFrom(l, r) | Expr::IsNotDistinctFrom(l, r) => {
+                let (l, r) = (l, r);
+                let lt = self.expr(scope, &l)?;
+                let rt = self.expr(scope, &r)?;
+                let op_location = self.next_token_start(self.span(&l).end);
                 // make_distinct_op: the "=" operator, result forced to boolean.
                 let resolved = self.resolver.make_op(
                     &ObjectName {
@@ -14526,80 +14593,80 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .into());
                 }
                 self.analysis.operators.insert(handle, resolved.operator);
-                self.record_coercions(l, resolved.left_coercions);
-                self.record_coercions(r, resolved.right_coercions);
+                self.record_coercions(&l, resolved.left_coercions);
+                self.record_coercions(&r, resolved.right_coercions);
                 Ok(self.bool_result(location))
             }
-            FlatExpr::CustomInfix(l, op, r) => {
-                let (l, r, op) = (*l, *r, *op);
-                let lt = self.expr(scope, l)?;
-                let rt = self.expr(scope, r)?;
-                let op_span = self.text_span(op);
+            Expr::CustomInfix(l, op, r) => {
+                let (l, r, op) = (l, r, op.clone());
+                let lt = self.expr(scope, &l)?;
+                let rt = self.expr(scope, &r)?;
+                let op_span = self.text_span(&op);
                 let name = ObjectName {
                     schema: None,
-                    name: self.text(op).to_owned(),
+                    name: self.text(&op).to_owned(),
                 };
-                self.infix_op(handle, name, op_span.start, l, &lt, r, &rt)
+                self.infix_op(handle, name, op_span.start, &l, &lt, &r, &rt)
             }
-            FlatExpr::CustomPrefix(op, inner) => {
-                let (op, inner) = (*op, *inner);
-                let arg = self.expr(scope, inner)?;
-                let op_span = self.text_span(op);
-                let name = self.text(op).to_owned();
-                self.prefix_op(handle, &name, op_span.start, inner, &arg)
+            Expr::CustomPrefix(op, inner) => {
+                let (op, inner) = (op.clone(), inner);
+                let arg = self.expr(scope, &inner)?;
+                let op_span = self.text_span(&op);
+                let name = self.text(&op).to_owned();
+                self.prefix_op(handle, &name, op_span.start, &inner, &arg)
             }
-            FlatExpr::DecoratedInfix(l, op, r) => {
-                let (l, r, op) = (*l, *r, *op);
-                let lt = self.expr(scope, l)?;
-                let rt = self.expr(scope, r)?;
-                let (name, op_location) = self.decorated_operator(op)?;
-                self.infix_op(handle, name, op_location, l, &lt, r, &rt)
+            Expr::DecoratedInfix(l, op, r) => {
+                let (l, r, op) = (l, r, op);
+                let lt = self.expr(scope, &l)?;
+                let rt = self.expr(scope, &r)?;
+                let (name, op_location) = self.decorated_operator(&op)?;
+                self.infix_op(handle, name, op_location, &l, &lt, &r, &rt)
             }
-            FlatExpr::DecoratedPrefix(op, inner) => {
-                let (op, inner) = (*op, *inner);
-                let arg = self.expr(scope, inner)?;
-                let (name, op_location) = self.decorated_operator(op)?;
-                self.prefix_op_named(handle, name, op_location, inner, &arg)
+            Expr::DecoratedPrefix(op, inner) => {
+                let (op, inner) = (op, inner);
+                let arg = self.expr(scope, &inner)?;
+                let (name, op_location) = self.decorated_operator(&op)?;
+                self.prefix_op_named(handle, name, op_location, &inner, &arg)
             }
-            FlatExpr::AtTimeZone(l, r) => {
+            Expr::AtTimeZone(l, r) => {
                 // gram.y: timezone(rhs, lhs), located at AT.
-                let (l, r) = (*l, *r);
-                let lt = self.expr(scope, l)?;
-                let rt = self.expr(scope, r)?;
-                let at = self.next_token_start(self.span(l).end);
+                let (l, r) = (l, r);
+                let lt = self.expr(scope, &l)?;
+                let rt = self.expr(scope, &r)?;
+                let at = self.next_token_start(self.span(&l).end);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "timezone".to_owned(),
                 };
                 let typed =
-                    self.resolve_call(handle, name, &[r, l], &[rt, lt.clone()], at, None)?;
+                    self.resolve_call(handle, name, &[&r, &l], &[rt, lt.clone()], at, None)?;
                 Ok(Typed {
                     location: lt.location,
                     ..typed
                 })
             }
             #[cfg(feature = "since-pg17")]
-            FlatExpr::AtLocal(l) => {
-                let l = *l;
-                let lt = self.expr(scope, l)?;
-                let at = self.next_token_start(self.span(l).end);
+            Expr::AtLocal(l) => {
+                let l = self.get(l);
+                let lt = self.expr(scope, &l)?;
+                let at = self.next_token_start(self.span(&l).end);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "timezone".to_owned(),
                 };
                 let typed =
-                    self.resolve_call(handle, name, &[l], std::slice::from_ref(&lt), at, None)?;
+                    self.resolve_call(handle, name, &[&l], std::slice::from_ref(&lt), at, None)?;
                 Ok(Typed {
                     location: lt.location,
                     ..typed
                 })
             }
-            FlatExpr::XmlConcat(x) => {
+            Expr::XmlConcat(x) => {
                 // transformXmlExpr for IS_XMLCONCAT: every argument becomes xml.
-                let args = self.list1(self.get(*x).args).to_vec();
+                let args = self.refs(&self.get(x).args);
                 let xml = self.types().builtin(Builtin::Xml);
                 for a in args {
-                    let t = self.expr(scope, a)?;
+                    let t = self.expr(scope, &a)?;
                     if t.ty != xml {
                         let coerced = self.coercer().coerce_to_target_type(
                             &t,
@@ -14608,7 +14675,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             CoercionContext::Assignment,
                         )?;
                         match coerced {
-                            Some((_, steps)) => self.record_coercions(a, steps),
+                            Some((_, steps)) => self.record_coercions(&a, steps),
                             None => {
                                 return Err(Diagnostic::new(
                                     "42804",
@@ -14631,19 +14698,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     returns_set: false,
                 })
             }
-            FlatExpr::Normalize(n) => {
+            Expr::Normalize(n) => {
                 // gram.y: pg_catalog.normalize(arg [, 'FORM']) as a FuncCall.
-                let n = self.get(*n);
-                let arg_handle = n.arg;
-                let arg = self.expr(scope, arg_handle)?;
+                let n = self.get(n);
+                let arg_handle = &n.arg;
+                let arg = self.expr(scope, &arg_handle)?;
                 let mut args = vec![arg];
-                let mut handles = vec![arg_handle];
-                if let Some(form) = n.form {
+                let mut handles: Vec<&'a Expr<'a>> = vec![&arg_handle];
+                if let Some(form) = &n.form {
                     let form = match self.get(form) {
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfc => "NFC",
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfd => "NFD",
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfkc => "NFKC",
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfkd => "NFKD",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfc => "NFC",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfd => "NFD",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfkc => "NFKC",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfkd => "NFKD",
                     };
                     args.push(make_const(
                         self.types(),
@@ -14661,35 +14728,35 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 };
                 self.resolve_call(handle, name, &handles, &args, location, None)
             }
-            FlatExpr::CollationFor(c) => {
+            Expr::CollationFor(c) => {
                 // gram.y: pg_catalog.pg_collation_for(arg) as a FuncCall.
-                let arg_handle = self.get(*c).arg;
-                let arg = self.expr(scope, arg_handle)?;
+                let arg_handle = &self.get(c).arg;
+                let arg = self.expr(scope, &arg_handle)?;
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "pg_collation_for".to_owned(),
                 };
-                self.resolve_call(handle, name, &[arg_handle], &[arg], location, None)
+                self.resolve_call(handle, name, &[&arg_handle], &[arg], location, None)
             }
-            FlatExpr::IsNormalized(e, tail) => {
+            Expr::IsNormalized(e, tail) => {
                 // gram.y: pg_catalog.is_normalized(arg [, 'FORM']) as a
                 // FuncCall located at IS, under NOT for IS NOT NORMALIZED.
-                let arg_handle = *e;
-                let arg = self.expr(scope, arg_handle)?;
-                let location = self.next_token_start(self.span(arg_handle).end);
+                let arg_handle = e;
+                let arg = self.expr(scope, &arg_handle)?;
+                let location = self.next_token_start(self.span(&arg_handle).end);
                 let mut args = vec![arg];
-                let mut handles = vec![arg_handle];
-                let form = match self.get(*tail) {
-                    FlatIsNormalizedTail::Plain | FlatIsNormalizedTail::Not => None,
-                    FlatIsNormalizedTail::Form(f) => Some(self.get(*f).form),
-                    FlatIsNormalizedTail::NotForm(f) => Some(self.get(*f).form),
+                let mut handles: Vec<&'a Expr<'a>> = vec![&arg_handle];
+                let form = match self.get(tail) {
+                    IsNormalizedTail::Plain | IsNormalizedTail::Not => None,
+                    IsNormalizedTail::Form(f) => Some(&self.get(f).form),
+                    IsNormalizedTail::NotForm(f) => Some(&self.get(f).form),
                 };
                 if let Some(form) = form {
                     let form = match self.get(form) {
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfc => "NFC",
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfd => "NFD",
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfkc => "NFKC",
-                        pgtk_sql::ast::shared::expr::FlatUnicodeNormalForm::Nfkd => "NFKD",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfc => "NFC",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfd => "NFD",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfkc => "NFKC",
+                        pgtk_sql::ast::shared::expr::UnicodeNormalForm::Nfkd => "NFKD",
                     };
                     args.push(make_const(
                         self.types(),
@@ -14712,11 +14779,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     returns_set: t.returns_set,
                 })
             }
-            FlatExpr::Collate(arg, name) => {
+            Expr::Collate(arg, name) => {
                 // transformCollateClause: a collatable argument and a
                 // collation the Search Path finds for the encoding.
-                let t = self.expr(scope, *arg)?;
-                let at = self.next_token_start(self.span(*arg).end);
+                let t = self.expr(scope, &*arg)?;
+                let at = self.next_token_start(self.span(arg).end);
                 if !self.types().is_unknown(t.ty) && self.type_collation(t.ty).is_none() {
                     return Err(Diagnostic::new(
                         "42804",
@@ -14728,7 +14795,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .at(at)
                     .into());
                 }
-                let c = self.lookup_collation(*name, at)?;
+                let c = self.lookup_collation(name, at)?;
                 self.collate_exprs.insert(handle, (c, at));
                 // coerce_type looks through a CollateExpr to its argument,
                 // so an unknown literal under COLLATE still reads as one.
@@ -14740,23 +14807,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     returns_set: t.returns_set,
                 })
             }
-            FlatExpr::Coalesce(c) => {
-                let args = self.list1(self.get(*c).args).to_vec();
+            Expr::Coalesce(c) => {
+                let args = self.refs(&self.get(c).args);
                 self.common_type_call(scope, handle, &args, "COALESCE", location)
             }
-            FlatExpr::Greatest(c) => {
-                let args = self.list1(self.get(*c).args).to_vec();
+            Expr::Greatest(c) => {
+                let args = self.refs(&self.get(c).args);
                 self.common_type_call(scope, handle, &args, "GREATEST", location)
             }
-            FlatExpr::Least(c) => {
-                let args = self.list1(self.get(*c).args).to_vec();
+            Expr::Least(c) => {
+                let args = self.refs(&self.get(c).args);
                 self.common_type_call(scope, handle, &args, "LEAST", location)
             }
-            FlatExpr::NullIf(n) => {
-                let n = self.get(*n);
-                let (l, r) = (n.left, n.right);
-                let lt = self.expr(scope, l)?;
-                let rt = self.expr(scope, r)?;
+            Expr::NullIf(n) => {
+                let n = self.get(n);
+                let (l, r) = (&n.left, &n.right);
+                let lt = self.expr(scope, &l)?;
+                let rt = self.expr(scope, &r)?;
                 let resolved = self.resolver.make_op(
                     &ObjectName {
                         schema: None,
@@ -14788,8 +14855,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .left_coercions
                     .last()
                     .map_or((lt.ty, lt.typmod), |c| (c.target, c.typmod));
-                self.record_coercions(l, resolved.left_coercions);
-                self.record_coercions(r, resolved.right_coercions);
+                self.record_coercions(&l, resolved.left_coercions);
+                self.record_coercions(&r, resolved.right_coercions);
                 Ok(Typed {
                     ty: left_type.0,
                     typmod: left_type.1,
@@ -14810,7 +14877,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn fixed_operator(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         location: usize,
     ) -> Result<Typed> {
         let node = self.get(handle);
@@ -14819,10 +14886,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         // newer than the rust-version of the crate.
         if let Some((Some(l), r)) = operands
             && self.row_elements(l).is_some()
-            && let FlatExpr::SubSelect(q) = self.get(r)
+            && let Expr::SubSelect(q) = self.get(r)
         {
             // transformAExprOp: "row op subselect" is a ROWCOMPARE sublink.
-            let sub = self.get(*q).inner;
+            let sub = &self.get(q).inner;
             let (name, op_location) = self.operator_text(self.span(l).end, self.span(r).start);
             return self.sublink_comparison(
                 scope,
@@ -14830,7 +14897,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 l,
                 ObjectName { schema: None, name },
                 op_location,
-                sub,
+                &sub,
             );
         }
         match operands {
@@ -14911,25 +14978,24 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         self.operator_text(from, self.source.len()).1
     }
 
-    fn decorated_operator(&self, op: Handle<FlatDecoratedOperator>) -> Result<(ObjectName, usize)> {
+    fn decorated_operator(&self, op: &'a DecoratedOperator<'a>) -> Result<(ObjectName, usize)> {
         let location = self.span(op).start;
         // The two arms differ only in the token kind of the `)`.
-        let (FlatDecoratedOperator::Value(name) | FlatDecoratedOperator::MergedTyped(name)) =
-            self.get(op);
-        let name = match self.get(*name) {
-            FlatQualifiedOperatorName::Plain(n) => {
-                let span = self.span(*n);
+        let (DecoratedOperator::Value(name) | DecoratedOperator::MergedTyped(name)) = self.get(op);
+        let name = match self.get(name) {
+            QualifiedOperatorName::Plain(n) => {
+                let span = self.span(n);
                 ObjectName {
                     schema: None,
                     name: self.source[span].trim().to_owned(),
                 }
             }
-            FlatQualifiedOperatorName::Qualified(q) => {
-                let q = self.get(*q);
+            QualifiedOperatorName::Qualified(q) => {
+                let q = self.get(q);
                 let mut parts = Vec::new();
-                for prefix in std::iter::once(q.first).chain(self.list(q.rest).iter().copied()) {
+                for prefix in std::iter::once(&q.first).chain(self.refs(&q.rest)) {
                     let prefix = self.get(prefix);
-                    let word = self.col_id_word(prefix.name);
+                    let word = self.col_id_word(&prefix.name);
                     parts.push(self.fold_word(word, word.start)?);
                 }
                 if parts.len() > 1 {
@@ -14938,7 +15004,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         Some(location..location),
                     ));
                 }
-                let span = self.span(q.name);
+                let span = self.span(&q.name);
                 ObjectName {
                     schema: parts.pop(),
                     name: self.source[span].trim().to_owned(),
@@ -14968,16 +15034,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// A literal that `doNegate` folds a minus sign into, looking through
     /// parentheses as `gram.y` has no node for them.
-    fn negatable_literal(&self, handle: Handle<FlatExpr>) -> Option<(LiteralKind, String)> {
+    fn negatable_literal(&self, handle: &'a Expr<'a>) -> Option<(LiteralKind, String)> {
         match self.get(handle) {
-            FlatExpr::IntegerLit(t) => Some((LiteralKind::Integer, self.text(*t).to_owned())),
-            FlatExpr::NumericLit(t) => Some((LiteralKind::Float, self.text(*t).to_owned())),
-            FlatExpr::Parenthesized(p) => {
-                let p = self.get(*p);
+            Expr::IntegerLit(t) => Some((LiteralKind::Integer, self.text(t).to_owned())),
+            Expr::NumericLit(t) => Some((LiteralKind::Float, self.text(t).to_owned())),
+            Expr::Parenthesized(p) => {
+                let p = self.get(p);
                 if !p.indirection.is_none() {
                     return None;
                 }
-                self.negatable_literal(p.expr)
+                self.negatable_literal(&p.expr)
             }
             _ => None,
         }
@@ -14985,12 +15051,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     fn infix_op(
         &mut self,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         name: ObjectName,
         op_location: usize,
-        l: Handle<FlatExpr>,
+        l: &'a Expr<'a>,
         lt: &Typed,
-        r: Handle<FlatExpr>,
+        r: &'a Expr<'a>,
         rt: &Typed,
     ) -> Result<Typed> {
         if self.settings.transform_null_equals
@@ -15026,10 +15092,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     fn prefix_op(
         &mut self,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         name: &str,
         op_location: usize,
-        r: Handle<FlatExpr>,
+        r: &'a Expr<'a>,
         rt: &Typed,
     ) -> Result<Typed> {
         self.prefix_op_named(
@@ -15046,10 +15112,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     fn prefix_op_named(
         &mut self,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         name: ObjectName,
         op_location: usize,
-        r: Handle<FlatExpr>,
+        r: &'a Expr<'a>,
         rt: &Typed,
     ) -> Result<Typed> {
         let resolved = self.resolver.make_op(&name, None, rt, op_location)?;
@@ -15065,7 +15131,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn column_ref(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         names: &[String],
         location: usize,
     ) -> Result<Typed> {
@@ -15161,8 +15227,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn sublink_columns(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        sub: Handle<FlatSubquery>,
+        handle: &'a Expr<'a>,
+        sub: &'a Subquery<'a>,
     ) -> Result<Vec<TargetEntry>> {
         self.subquery_depth += 1;
         let target_list = self.subquery(scope, sub, false);
@@ -15183,10 +15249,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn quantified(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        left: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
+        left: &'a Expr<'a>,
         operator: std::ops::Range<usize>,
-        tail: Handle<FlatQuantifiedComparisonTail>,
+        tail: &'a QuantifiedComparisonTail<'a>,
         location: usize,
     ) -> Result<Typed> {
         let _ = location;
@@ -15222,19 +15288,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn quantified_op(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        left: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
+        left: &'a Expr<'a>,
         name: ObjectName,
         op_location: usize,
-        tail: Handle<FlatQuantifiedComparisonTail>,
+        tail: &'a QuantifiedComparisonTail<'a>,
     ) -> Result<Typed> {
         let tail = self.get(tail);
-        match self.get(tail.operand) {
-            FlatQuantifiedComparisonOperand::Subquery(sub) => {
-                self.sublink_comparison(scope, handle, left, name, op_location, *sub)
+        match self.get(&tail.operand) {
+            QuantifiedComparisonOperand::Subquery(sub) => {
+                self.sublink_comparison(scope, handle, left, name, op_location, &*sub)
             }
-            FlatQuantifiedComparisonOperand::Expr(right) => {
-                self.scalar_array_op(scope, handle, left, *right, name, op_location)
+            QuantifiedComparisonOperand::Expr(right) => {
+                self.scalar_array_op(scope, handle, left, &*right, name, op_location)
             }
         }
     }
@@ -15245,17 +15311,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn sublink_comparison(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        left: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
+        left: &'a Expr<'a>,
         name: ObjectName,
         location: usize,
-        sub: Handle<FlatSubquery>,
+        sub: &'a Subquery<'a>,
     ) -> Result<Typed> {
         self.sublinks.insert(handle);
         let columns = self.sublink_columns(scope, handle, sub)?;
         let lt = self.expr(scope, left)?;
         // A row constructor on the left compares element by element.
-        let left_list: Vec<(Option<Handle<FlatExpr>>, Typed)> = match self.row_elements(left) {
+        let left_list: Vec<(Option<&'a Expr<'a>>, Typed)> = match self.row_elements(left) {
             Some(elements) => elements
                 .iter()
                 .map(|e| {
@@ -15329,9 +15395,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn scalar_array_op(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        left: Handle<FlatExpr>,
-        right: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
+        left: &'a Expr<'a>,
+        right: &'a Expr<'a>,
         name: ObjectName,
         location: usize,
     ) -> Result<Typed> {
@@ -15417,31 +15483,31 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn func_call(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         name: ObjectName,
-        tail: Handle<FlatFunctionCallTail>,
+        tail: &'a FunctionCallTail<'a>,
         location: usize,
     ) -> Result<Typed> {
         let suffix = match self.get(tail) {
-            FlatFunctionCallTail::Call(s) => self.get(*s),
-            FlatFunctionCallTail::TypedLiteral(tl) => {
+            FunctionCallTail::Call(s) => self.get(s),
+            FunctionCallTail::TypedLiteral(tl) => {
                 // gram.y: `func_name '(' args ')' Sconst` is a typed literal
                 // whose type name takes the arguments as modifiers.
-                let tl = self.get(*tl);
+                let tl = self.get(tl);
                 let mut typmods = Vec::new();
-                for arg in self.list1(self.get(tl.args).0).to_vec() {
+                for arg in self.refs(&self.get(&tl.args).0) {
                     let e = match self.get(arg) {
-                        FlatFuncArg::Named(_) => {
+                        FuncArg::Named(_) => {
                             return Err(Diagnostic::new(
                                 "42601",
                                 "type modifier cannot have parameter name",
                             )
-                            .at(self.span(arg).start)
+                            .at(self.span(&arg).start)
                             .into());
                         }
-                        FlatFuncArg::Plain(e) => *e,
+                        FuncArg::Plain(e) => e,
                     };
-                    typmods.push(self.typmod_of_expr(e)?);
+                    typmods.push(self.typmod_of_expr(&e)?);
                 }
                 let tn = TypeName {
                     schema: name.schema,
@@ -15450,23 +15516,23 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     array_dims: 0,
                     location,
                 };
-                return self.string_const_cast(handle, tn, tl.value, location);
+                return self.string_const_cast(handle, tn, &tl.value, location);
             }
         };
         self.call(
             scope,
             CallSite::Expr(handle),
             name,
-            suffix.body,
-            suffix.within_group,
-            suffix.filter,
-            suffix.window,
+            suffix.body.as_ref(),
+            suffix.within_group.as_ref(),
+            suffix.filter.as_ref(),
+            suffix.window.as_ref(),
             location,
         )
     }
 
     /// The resolution recorded for a call site.
-    fn resolved_function(&self, site: CallSite) -> Option<&FunctionResolution> {
+    fn resolved_function(&self, site: CallSite<'a>) -> Option<&FunctionResolution> {
         match site {
             CallSite::Expr(h) => self.analysis.functions.get(h),
             CallSite::From(h) => self.analysis.from_functions.get(h),
@@ -15474,7 +15540,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         }
     }
 
-    fn record_function(&mut self, site: CallSite, resolution: FunctionResolution) {
+    fn record_function(&mut self, site: CallSite<'a>, resolution: FunctionResolution) {
         match site {
             CallSite::Expr(h) => {
                 self.analysis.functions.insert(h, resolution);
@@ -15488,7 +15554,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         }
     }
 
-    fn site_span(&self, site: CallSite) -> std::ops::Range<usize> {
+    fn site_span(&self, site: CallSite<'a>) -> std::ops::Range<usize> {
         match site {
             CallSite::Expr(h) => self.span(h),
             CallSite::From(h) => self.span(h),
@@ -15501,12 +15567,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn call(
         &mut self,
         scope: &Scope,
-        site: CallSite,
+        site: CallSite<'a>,
         name: ObjectName,
-        body: Option<Handle<FlatFunctionCallBody>>,
-        within_group: Option<Handle<FlatWithinGroupClause>>,
-        filter: Option<Handle<pgtk_sql::ast::shared::expr::FlatFilterClause>>,
-        window: Option<Handle<FlatWindowSpec>>,
+        body: Option<&'a FunctionCallBody<'a>>,
+        within_group: Option<&'a WithinGroupClause<'a>>,
+        filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
+        window: Option<&'a WindowSpec<'a>>,
         location: usize,
     ) -> Result<Typed> {
         let srf_before = self.last_srf;
@@ -15517,9 +15583,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             proc_call: matches!(site, CallSite::Statement),
             ..Decoration::default()
         };
-        let mut arg_handles: Vec<Handle<FlatExpr>> = Vec::new();
+        let mut arg_handles: Vec<&'a Expr<'a>> = Vec::new();
         let mut arg_names: Vec<Option<(String, usize)>> = Vec::new();
-        let mut order_by: Option<Handle<FlatOrderByClause>> = None;
+        let mut order_by: Option<&'a OrderByClause<'a>> = None;
         if let Some(body) = body {
             let (items, body_order_by, (star, distinct, variadic)) = self.call_body_items(body);
             deco.star = star;
@@ -15528,14 +15594,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             order_by = body_order_by;
             for item in items {
                 match self.get(item) {
-                    FlatFuncArg::Plain(e) => {
-                        arg_handles.push(*e);
+                    FuncArg::Plain(e) => {
+                        arg_handles.push(&*e);
                         arg_names.push(None);
                     }
-                    FlatFuncArg::Named(n) => {
-                        let n = self.get(*n);
-                        let word = self.type_function_word(n.name);
-                        arg_handles.push(n.value);
+                    FuncArg::Named(n) => {
+                        let n = self.get(n);
+                        let word = self.type_function_word(&n.name);
+                        arg_handles.push(&n.value);
                         arg_names.push(Some((self.fold_word(word, word.start)?, word.start)));
                     }
                 }
@@ -15581,9 +15647,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 "current_time" | "current_timestamp" | "localtime" | "localtimestamp"
             )
             && let Some(ty) = self.sql_value_function(&name.name)
-            && let FlatExpr::IntegerLit(t) = self.get(arg_handles[0])
+            && let Expr::IntegerLit(t) = self.get(arg_handles[0])
         {
-            let text = self.text(*t);
+            let text = self.text(t);
             let precision = crate::consts::integer_value(text).unwrap_or(0);
             if precision < 0 {
                 let label = match name.name.as_str() {
@@ -15616,16 +15682,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         }
         // WITHIN GROUP (ORDER BY ...) expressions are appended to the
         // arguments of an ordered-set aggregate.
-        let mut within_exprs: Vec<(Handle<FlatExpr>, Option<Handle<FlatUsingClause>>)> = Vec::new();
+        let mut within_exprs: Vec<(&'a Expr<'a>, Option<&'a UsingClause<'a>>)> = Vec::new();
         if let Some(wg) = within_group {
-            let clause = self.get(self.get(wg).order_by);
-            for item in self.list1(clause.items) {
-                let item = self.get(*item);
-                let using = match item.order.map(|o| self.get(o)) {
-                    Some(FlatSortOrder::Using(u)) => Some(*u),
+            let clause = self.get(&self.get(wg).order_by);
+            for item in self.list(&clause.items) {
+                let item = self.get(item);
+                let using = match item.order.as_ref().map(|o| self.get(o)) {
+                    Some(SortOrder::Using(u)) => Some(u),
                     _ => None,
                 };
-                within_exprs.push((item.expr, using));
+                within_exprs.push((&item.expr, using));
             }
             for &(e, using) in &within_exprs {
                 arg_handles.push(e);
@@ -15717,12 +15783,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 self.aggregate_clauses(scope, &arg_handles, &args, order_by, filter, deco)?;
             // check_agg_arguments: the direct arguments of an ordered-set
             // aggregate do not set its level.
-            let direct: Vec<Handle<FlatExpr>> = if within_group.is_some() {
+            let direct: Vec<&'a Expr<'a>> = if within_group.is_some() {
                 arg_handles[..arg_handles.len() - deco.aggregated].to_vec()
             } else {
                 Vec::new()
             };
-            let aggregated: Vec<Handle<FlatExpr>> = arg_handles[direct.len()..]
+            let aggregated: Vec<&'a Expr<'a>> = arg_handles[direct.len()..]
                 .iter()
                 .copied()
                 .chain(order_exprs)
@@ -15764,30 +15830,30 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn window_call(
         &mut self,
         scope: &Scope,
-        over: Handle<FlatWindowSpec>,
-        arg_handles: &[Handle<FlatExpr>],
-        order_by: Option<Handle<FlatOrderByClause>>,
-        filter: Option<Handle<pgtk_sql::ast::shared::expr::FlatFilterClause>>,
+        over: &'a WindowSpec<'a>,
+        arg_handles: &[&'a Expr<'a>],
+        order_by: Option<&'a OrderByClause<'a>>,
+        filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
         deco: Decoration,
         is_aggregate: bool,
         location: usize,
     ) -> Result<()> {
         let _ = (arg_handles, order_by, deco);
         if is_aggregate && let Some(f) = filter {
-            let expr = self.get(self.get(f).body).condition;
+            let expr = &self.get(&self.get(f).body).condition;
             let saved = self.expr_kind;
             self.expr_kind = ExprKind::Filter;
-            let t = self.expr(scope, expr)?;
+            let t = self.expr(scope, &expr)?;
             let (_, steps) = self.coercer().coerce_to_boolean(&t, "FILTER")?;
-            self.record_coercions(expr, steps);
+            self.record_coercions(&expr, steps);
             self.expr_kind = saved;
         }
         if let Some(message) = self.expr_kind.window_refusal() {
             return Err(Diagnostic::new("42P20", message).at(location).into());
         }
-        match self.get(self.get(over).body) {
-            FlatWindowSpecBody::Named(n) => {
-                let (name, at) = self.col_id(*n)?;
+        match self.get(&self.get(over).body) {
+            WindowSpecBody::Named(n) => {
+                let (name, at) = self.col_id(n)?;
                 if !self
                     .windows
                     .iter()
@@ -15801,9 +15867,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .into());
                 }
             }
-            FlatWindowSpecBody::Inline(spec) => {
+            WindowSpecBody::Inline(spec) => {
                 let from = self.span(over).start;
-                let wd = self.window_spec(*spec, from)?;
+                let wd = self.window_spec(spec, from)?;
                 self.windows.push(wd);
             }
         }
@@ -15814,7 +15880,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// A `window_specification` as written. `from` is where the clause
     /// around it starts, for an empty specification that has no span.
-    fn window_spec(&self, spec: Handle<FlatInlineWindowSpec>, from: usize) -> Result<WindowDef> {
+    fn window_spec(&self, spec: &'a InlineWindowSpec<'a>, from: usize) -> Result<WindowDef<'a>> {
         // gram.y locates a window_specification at its opening parenthesis.
         let inner = self.span(spec).start;
         let location = if inner > self.source.len() {
@@ -15829,25 +15895,25 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         };
         let s = self.get(spec);
         let refname = match s.ref_name {
-            Some(r) => {
+            Some(ref r) => {
                 let word = match self.get(r) {
-                    FlatWindowRefNameIdent::Text(t) => self.plain_word(*t),
-                    FlatWindowRefNameIdent::Unicode(u) => self.unicode_word(*u),
+                    WindowRefNameIdent::Text(t) => self.plain_word(t),
+                    WindowRefNameIdent::Unicode(u) => self.unicode_word(&*u),
                 };
                 Some(self.fold_word(word, word.start)?)
             }
             None => None,
         };
         let partition = match s.partition_by {
-            Some(p) => self.list1(self.get(p).exprs).to_vec(),
+            Some(ref p) => self.refs(&self.get(p).exprs),
             None => Vec::new(),
         };
         Ok(WindowDef {
             name: None,
             refname,
             partition,
-            order_by: s.order_by,
-            frame: s.frame,
+            order_by: s.order_by.as_ref(),
+            frame: s.frame.as_ref(),
             location,
         })
     }
@@ -15857,48 +15923,48 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// that gram.y's `frame_extent` keeps.
     fn frame_bounds(
         &self,
-        body: Handle<FlatWindowFrameBody>,
-    ) -> (FrameBound, usize, Option<FrameBound>, usize) {
+        body: &'a WindowFrameBody<'a>,
+    ) -> (FrameBound<'a>, usize, Option<FrameBound<'a>>, usize) {
         use pgtk_sql::ast::shared::expr::{
-            FlatWindowFrameBetweenExtent as Extent, FlatWindowFrameEnd as End,
-            FlatWindowFrameEndAfterCurrentRow as AfterCurrent,
-            FlatWindowFrameEndAfterFollowing as AfterFollowing,
-            FlatWindowFrameEndAfterUnboundedFollowing as AfterUnboundedFollowing,
-            FlatWindowFrameSingleBound as Single,
+            WindowFrameBetweenExtent as Extent, WindowFrameEnd as End,
+            WindowFrameEndAfterCurrentRow as AfterCurrent,
+            WindowFrameEndAfterFollowing as AfterFollowing,
+            WindowFrameEndAfterUnboundedFollowing as AfterUnboundedFollowing,
+            WindowFrameSingleBound as Single,
         };
-        let preceding = |h: Handle<pgtk_sql::ast::shared::expr::FlatWindowFramePreceding>| {
-            FrameBound::OffsetPreceding(self.get(h).offset)
+        let preceding = |h: &'a pgtk_sql::ast::shared::expr::WindowFramePreceding<'a>| {
+            FrameBound::OffsetPreceding(&self.get(h).offset)
         };
-        let following = |h: Handle<pgtk_sql::ast::shared::expr::FlatWindowFrameFollowing>| {
-            FrameBound::OffsetFollowing(self.get(h).offset)
+        let following = |h: &'a pgtk_sql::ast::shared::expr::WindowFrameFollowing<'a>| {
+            FrameBound::OffsetFollowing(&self.get(h).offset)
         };
-        let end = |h: Handle<End>| match self.get(h) {
+        let end = |h: &'a End<'a>| match h {
             End::CurrentRow => FrameBound::CurrentRow,
             End::UnboundedPreceding => FrameBound::UnboundedPreceding,
             End::UnboundedFollowing => FrameBound::UnboundedFollowing,
-            End::Preceding(p) => preceding(*p),
-            End::Following(f) => following(*f),
+            End::Preceding(p) => preceding(p),
+            End::Following(f) => following(f),
         };
         match self.get(body) {
-            FlatWindowFrameBody::Single(single) => {
-                let start = match self.get(self.get(*single).bound) {
+            WindowFrameBody::Single(single) => {
+                let start = match self.get(&self.get(single).bound) {
                     Single::CurrentRow => FrameBound::CurrentRow,
                     Single::UnboundedPreceding => FrameBound::UnboundedPreceding,
                     // A declared rule refuses it when it is reduced.
                     Single::UnboundedFollowing => FrameBound::UnboundedFollowing,
-                    Single::Preceding(p) => preceding(*p),
+                    Single::Preceding(p) => preceding(p),
                 };
                 (start, self.span(body).start, None, NO_LOCATION)
             }
-            FlatWindowFrameBody::Between(between) => {
-                let extent = self.get(*between).extent;
-                let start_at = self.span(extent).start;
+            WindowFrameBody::Between(between) => {
+                let extent = &self.get(between).extent;
+                let start_at = self.span(&extent).start;
                 match self.get(extent) {
                     // A declared rule refuses it when it is reduced.
                     Extent::FromUnboundedFollowing(e) => (
                         FrameBound::UnboundedFollowing,
                         start_at,
-                        Some(match self.get(*e) {
+                        Some(match self.get(e) {
                             AfterUnboundedFollowing::CurrentRow => FrameBound::CurrentRow,
                             AfterUnboundedFollowing::UnboundedPreceding => {
                                 FrameBound::UnboundedPreceding
@@ -15906,45 +15972,45 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             AfterUnboundedFollowing::UnboundedFollowing => {
                                 FrameBound::UnboundedFollowing
                             }
-                            AfterUnboundedFollowing::Preceding(p) => preceding(*p),
-                            AfterUnboundedFollowing::Following(f) => following(*f),
+                            AfterUnboundedFollowing::Preceding(p) => preceding(p),
+                            AfterUnboundedFollowing::Following(f) => following(f),
                         }),
-                        self.span(*e).start,
+                        self.span(e).start,
                     ),
                     Extent::FromUnboundedPreceding(e) => (
                         FrameBound::UnboundedPreceding,
                         start_at,
-                        Some(end(*e)),
-                        self.span(*e).start,
+                        Some(end(e)),
+                        self.span(e).start,
                     ),
                     Extent::FromPreceding(f) => {
-                        let f = self.get(*f);
+                        let f = self.get(f);
                         (
-                            preceding(f.start),
+                            preceding(&f.start),
                             start_at,
-                            Some(end(f.end)),
-                            self.span(f.end).start,
+                            Some(end(&f.end)),
+                            self.span(&f.end).start,
                         )
                     }
                     Extent::FromCurrentRow(e) => {
-                        let bound = match self.get(*e) {
+                        let bound = match self.get(e) {
                             AfterCurrent::CurrentRow => FrameBound::CurrentRow,
                             // A declared rule refuses it when it is reduced.
                             AfterCurrent::UnboundedPreceding => FrameBound::UnboundedPreceding,
                             AfterCurrent::UnboundedFollowing => FrameBound::UnboundedFollowing,
-                            AfterCurrent::Following(f) => following(*f),
+                            AfterCurrent::Following(f) => following(f),
                         };
                         (FrameBound::CurrentRow, start_at, Some(bound), NO_LOCATION)
                     }
                     Extent::FromFollowing(f) => {
-                        let f = self.get(*f);
-                        let bound = match self.get(f.end) {
+                        let f = self.get(f);
+                        let bound = match self.get(&f.end) {
                             // A declared rule refuses it when it is reduced.
                             AfterFollowing::UnboundedPreceding => FrameBound::UnboundedPreceding,
                             AfterFollowing::UnboundedFollowing => FrameBound::UnboundedFollowing,
-                            AfterFollowing::Following(h) => following(*h),
+                            AfterFollowing::Following(h) => following(h),
                         };
-                        (following(f.start), start_at, Some(bound), NO_LOCATION)
+                        (following(&f.start), start_at, Some(bound), NO_LOCATION)
                     }
                 }
             }
@@ -15956,7 +16022,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
     ) -> Result<()> {
         let defs = std::mem::take(&mut self.windows);
         // Each definition once transformed: its name, whether it has an
@@ -16000,11 +16066,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             if let Some(ob) = def.order_by {
                 let clause = self.get(ob);
                 self.expr_kind = ExprKind::WindowOrder;
-                for item in self.list1(clause.items) {
-                    let item = self.get(*item);
+                for item in self.list(&clause.items) {
+                    let item = self.get(item);
                     let index = self.find_targetlist_entry_sql99(
                         scope,
-                        item.expr,
+                        &item.expr,
                         target_list,
                         target_exprs,
                     )?;
@@ -16015,8 +16081,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         entry.typmod = -1;
                     }
                     let ty = entry.ty;
-                    if let Some(FlatSortOrder::Using(using)) = item.order.map(|o| self.get(o)) {
-                        self.using_operator(*using, ty, self.span(item.expr).start)?;
+                    if let Some(SortOrder::Using(using)) = item.order.as_ref().map(|o| self.get(o))
+                    {
+                        self.using_operator(using, ty, self.span(&item.expr).start)?;
                         if first_order_type.is_none() {
                             first_order_type = Some(ty);
                         }
@@ -16032,7 +16099,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                             ),
                         )
                         .hint("Use an explicit ordering operator or modify the query.")
-                        .at(self.span(item.expr).start)
+                        .at(self.span(&item.expr).start)
                         .into());
                     }
                     if first_order_type.is_none() {
@@ -16111,15 +16178,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn window_frame(
         &mut self,
         scope: &Scope,
-        frame: Handle<FlatWindowFrameClause>,
+        frame: &'a WindowFrameClause<'a>,
         order_count: usize,
         order_type: Option<TypeRef>,
         location: usize,
     ) -> Result<()> {
         let has_order = order_count > 0;
         let f = self.get(frame);
-        let unit = *self.get(f.unit);
-        let (start, start_at, end, end_at) = self.frame_bounds(f.body);
+        let unit = self.get(&f.unit);
+        let (start, start_at, end, end_at) = self.frame_bounds(&f.body);
         // gram.y's frame_extent rules that the grammar does not state (see
         // `WindowFrameBetween`), at the offending bound.
         let err = |m: &str, at: usize| -> crate::diagnostic::AnalyzeError {
@@ -16131,7 +16198,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         if end == Some(FrameBound::UnboundedPreceding) {
             return Err(err("frame end cannot be UNBOUNDED PRECEDING", end_at));
         }
-        let offsets: Vec<Handle<FlatExpr>> = [Some(start), end]
+        let offsets: Vec<&'a Expr<'a>> = [Some(start), end]
             .into_iter()
             .flatten()
             .filter_map(|b| match b {
@@ -16140,7 +16207,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             })
             .collect();
         match unit {
-            FlatWindowFrameUnit::Range => {
+            WindowFrameUnit::Range => {
                 if !offsets.is_empty() && order_count != 1 {
                     return Err(Diagnostic::new(
                         "42P20",
@@ -16150,7 +16217,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .into());
                 }
             }
-            FlatWindowFrameUnit::Groups => {
+            WindowFrameUnit::Groups => {
                 if !has_order {
                     return Err(Diagnostic::new(
                         "42P20",
@@ -16160,17 +16227,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     .into());
                 }
             }
-            FlatWindowFrameUnit::Rows => {}
+            WindowFrameUnit::Rows => {}
         }
         let (kind, construct) = match unit {
-            FlatWindowFrameUnit::Rows => (ExprKind::WindowFrameRows, "ROWS"),
-            FlatWindowFrameUnit::Groups => (ExprKind::WindowFrameGroups, "GROUPS"),
-            FlatWindowFrameUnit::Range => (ExprKind::WindowFrameRange, "RANGE"),
+            WindowFrameUnit::Rows => (ExprKind::WindowFrameRows, "ROWS"),
+            WindowFrameUnit::Groups => (ExprKind::WindowFrameGroups, "GROUPS"),
+            WindowFrameUnit::Range => (ExprKind::WindowFrameRange, "RANGE"),
         };
         for e in offsets {
             self.expr_kind = kind;
             let typed = self.expr(scope, e)?;
-            if unit == FlatWindowFrameUnit::Range {
+            if matches!(unit, WindowFrameUnit::Range) {
                 let order_type = order_type.expect("one ORDER BY column");
                 self.range_offset(e, &typed, order_type)?;
             } else {
@@ -16193,21 +16260,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// a btree `<` or `>` member.
     fn using_operator(
         &mut self,
-        using: Handle<FlatUsingClause>,
+        using: &'a UsingClause<'a>,
         ty: TypeRef,
         location: usize,
     ) -> Result<()> {
         // The operator as written, `!=` read as `<>` by the scanner.
-        let name = match self.get(self.get(using).op) {
-            FlatUsingOp::Plain(n) => {
-                let span = self.span(*n);
+        let name = match self.get(&self.get(using).op) {
+            UsingOp::Plain(n) => {
+                let span = self.span(n);
                 let written = self.source[span].trim();
                 ObjectName {
                     schema: None,
                     name: if written == "!=" { "<>" } else { written }.to_owned(),
                 }
             }
-            FlatUsingOp::Decorated(d) => self.decorated_operator(*d)?.0,
+            UsingOp::Decorated(d) => self.decorated_operator(d)?.0,
         };
         let op = name.name.clone();
         let operand = Typed {
@@ -16240,12 +16307,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// btree `in_range` support function for the ORDER BY key's type.
     /// The support functions are PostgreSQL's built-in ones, the same in
     /// versions 14 to 17.
-    fn range_offset(
-        &mut self,
-        e: Handle<FlatExpr>,
-        typed: &Typed,
-        order_type: TypeRef,
-    ) -> Result<()> {
+    fn range_offset(&mut self, e: &'a Expr<'a>, typed: &Typed, order_type: TypeRef) -> Result<()> {
         let types = self.types();
         let opcintype = types.ordering_input_type(order_type);
         let rights: Vec<TypeRef> = [
@@ -16339,9 +16401,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn find_targetlist_entry_sql99(
         &mut self,
         scope: &Scope,
-        expr: Handle<FlatExpr>,
+        expr: &'a Expr<'a>,
         target_list: &mut Vec<TargetEntry>,
-        target_exprs: &mut Vec<Option<Handle<FlatExpr>>>,
+        target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
     ) -> Result<usize> {
         let typed = self.expr(scope, expr)?;
         for (i, e) in target_exprs.iter().enumerate() {
@@ -16371,29 +16433,29 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn aggregate_clauses(
         &mut self,
         scope: &Scope,
-        arg_handles: &[Handle<FlatExpr>],
+        arg_handles: &[&'a Expr<'a>],
         args: &[Typed],
-        order_by: Option<Handle<FlatOrderByClause>>,
-        filter: Option<Handle<pgtk_sql::ast::shared::expr::FlatFilterClause>>,
+        order_by: Option<&'a OrderByClause<'a>>,
+        filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
         deco: Decoration,
-    ) -> Result<AggregateClauses> {
+    ) -> Result<AggregateClauses<'a>> {
         // Argument ORDER BY: SQL99 rules; a new expression is a junk entry.
-        let mut order_exprs: Vec<Handle<FlatExpr>> = Vec::new();
+        let mut order_exprs: Vec<&'a Expr<'a>> = Vec::new();
         if let Some(ob) = order_by {
             let clause = self.get(ob);
             let saved = self.expr_kind;
             self.expr_kind = ExprKind::OrderBy;
-            for item in self.list1(clause.items) {
-                let item = self.get(*item);
-                let mut t = self.expr(scope, item.expr)?;
+            for item in self.list(&clause.items) {
+                let item = self.get(item);
+                let mut t = self.expr(scope, &item.expr)?;
                 if self.types().is_unknown(t.ty) {
                     let text = self.types().builtin(Builtin::Text);
                     let steps = self.coercer().coerce_to_common_type(&t, text, "ORDER BY")?;
-                    self.record_coercions(item.expr, steps);
+                    self.record_coercions(&item.expr, steps);
                     t.ty = text;
                 }
-                if let Some(FlatSortOrder::Using(using)) = item.order.map(|o| self.get(o)) {
-                    self.using_operator(*using, t.ty, self.span(item.expr).start)?;
+                if let Some(SortOrder::Using(using)) = item.order.as_ref().map(|o| self.get(o)) {
+                    self.using_operator(using, t.ty, self.span(&item.expr).start)?;
                 } else if self.types().btree_ordering(t.ty).is_none() {
                     return Err(Diagnostic::new(
                         "42883",
@@ -16403,10 +16465,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         ),
                     )
                     .hint("Use an explicit ordering operator or modify the query.")
-                    .at(self.span(item.expr).start)
+                    .at(self.span(&item.expr).start)
                     .into());
                 }
-                order_exprs.push(item.expr);
+                order_exprs.push(&item.expr);
             }
             self.expr_kind = saved;
         }
@@ -16438,7 +16500,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         ),
                     )
                     .detail("Aggregates with DISTINCT must be able to sort their inputs.")
-                    .at(self.span(*a).start)
+                    .at(self.span(a).start)
                     .into());
                 }
             }
@@ -16452,12 +16514,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         }
         let mut filter_expr = None;
         if let Some(f) = filter {
-            let expr = self.get(self.get(f).body).condition;
+            let expr = &self.get(&self.get(f).body).condition;
             let saved = self.expr_kind;
             self.expr_kind = ExprKind::Filter;
-            let t = self.expr(scope, expr)?;
+            let t = self.expr(scope, &expr)?;
             let (_, steps) = self.coercer().coerce_to_boolean(&t, "FILTER")?;
-            self.record_coercions(expr, steps);
+            self.record_coercions(&expr, steps);
             self.expr_kind = saved;
             filter_expr = Some(expr);
         }
@@ -16471,8 +16533,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// call. Returns the level, 0 being the statement.
     fn check_agg_arguments(
         &self,
-        direct: &[Handle<FlatExpr>],
-        aggregated: &[Handle<FlatExpr>],
+        direct: &[&'a Expr<'a>],
+        aggregated: &[&'a Expr<'a>],
         outer_before: usize,
         agg_before: usize,
         cte_before: usize,
@@ -16480,10 +16542,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     ) -> Result<usize> {
         let level = self.level();
         let direct_spans: Vec<std::ops::Range<usize>> =
-            direct.iter().map(|h| self.span(*h)).collect();
+            direct.iter().map(|h| self.span(h)).collect();
         let in_direct = |at: usize| direct_spans.iter().any(|s| at >= s.start && at < s.end);
         // Levels relative to this query: 0 is this level, 1 its parent.
-        let min_var = |w: &Self, want_direct: bool, exprs: &[Handle<FlatExpr>]| -> Option<usize> {
+        let min_var = |w: &Self, want_direct: bool, exprs: &[&'a Expr<'a>]| -> Option<usize> {
             let local = exprs.iter().any(|&h| w.contains_var(h));
             w.outer_vars[outer_before..]
                 .iter()
@@ -16566,11 +16628,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// level (0 being the statement) inside the expressions.
     fn locate_var_of_level(
         &self,
-        exprs: &[Handle<FlatExpr>],
+        exprs: &[&'a Expr<'a>],
         wanted: usize,
         outer_before: usize,
     ) -> Option<usize> {
-        let spans: Vec<std::ops::Range<usize>> = exprs.iter().map(|h| self.span(*h)).collect();
+        let spans: Vec<std::ops::Range<usize>> = exprs.iter().map(|h| self.span(h)).collect();
         let inside = |at: usize| spans.iter().any(|s| at >= s.start && at < s.end);
         let mut best: Option<usize> = self.outer_vars[outer_before..]
             .iter()
@@ -16581,7 +16643,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
             let sublinks: Vec<std::ops::Range<usize>> = self
                 .sublinks
                 .iter()
-                .map(|h| self.span(*h))
+                .map(|h| self.span(h))
                 .filter(|s| inside(s.start))
                 .collect();
             let local = self
@@ -16589,14 +16651,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 .vars
                 .iter()
                 .filter(|(h, v)| {
-                    let s = self.span(*h);
+                    let s = self.key_span(*h);
                     v.levelsup == 0
                         && inside(s.start)
                         && !sublinks
                             .iter()
                             .any(|sl| s.start >= sl.start && s.end <= sl.end)
                 })
-                .map(|(h, _)| self.span(h).start)
+                .map(|(h, _)| self.key_span(h).start)
                 .min();
             best = match (best, local) {
                 (Some(a), Some(b)) => Some(a.min(b)),
@@ -16653,9 +16715,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `ParseFuncOrColumn` for arguments already transformed.
     fn resolve_call(
         &mut self,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         name: ObjectName,
-        arg_handles: &[Handle<FlatExpr>],
+        arg_handles: &[&'a Expr<'a>],
         args: &[Typed],
         location: usize,
         projection: Option<Projection>,
@@ -16779,7 +16841,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn label_arguments(
         &self,
         mut d: Diagnostic,
-        arg_handles: &[Handle<FlatExpr>],
+        arg_handles: &[&'a Expr<'a>],
         args: &[Typed],
     ) -> Diagnostic {
         if arg_handles.len() != args.len() {
@@ -16860,9 +16922,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     #[allow(clippy::too_many_arguments)]
     fn resolve_call_decorated(
         &mut self,
-        site: CallSite,
+        site: CallSite<'a>,
         name: ObjectName,
-        arg_handles: &[Handle<FlatExpr>],
+        arg_handles: &[&'a Expr<'a>],
         args: &[Typed],
         argnames: &[String],
         location: usize,
@@ -17125,17 +17187,17 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn cast_operand(
         &mut self,
         scope: &Scope,
-        inner: Handle<FlatExpr>,
-        cast_type: Handle<pgtk_sql::ast::shared::expr::FlatCastType>,
+        inner: &'a Expr<'a>,
+        cast_type: &'a pgtk_sql::ast::shared::expr::CastType<'a>,
     ) -> Result<Typed> {
-        if let FlatExpr::Array(a) = self.get(inner)
-            && let FlatArrayExpr::Bracket(b) = self.get(*a)
+        if let Expr::Array(a) = self.get(inner)
+            && let ArrayExpr::Bracket(b) = self.get(a)
         {
             let tn = self.type_name(cast_type)?;
             let (target, target_typmod) = self.typenames.resolve(&tn)?;
             let (base, base_typmod) = self.types().base_type_and_typmod(target, target_typmod);
             if let Some(element) = self.types().element_type(base) {
-                let elements = self.array_items(self.get(*b).elements);
+                let elements = self.array_items(self.get(b).elements.as_ref());
                 let location = self.span(inner).start;
                 let typed = self.array_expr(
                     scope,
@@ -17153,10 +17215,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `transformTypeCast`.
     fn type_cast(
         &mut self,
-        handle: Handle<FlatExpr>,
-        inner: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
+        inner: &'a Expr<'a>,
         arg: &Typed,
-        cast_type: Handle<pgtk_sql::ast::shared::expr::FlatCastType>,
+        cast_type: &'a pgtk_sql::ast::shared::expr::CastType<'a>,
         cast_location: usize,
     ) -> Result<Typed> {
         let tn = self.type_name(cast_type)?;
@@ -17215,14 +17277,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// location is the string's.
     fn typed_literal(
         &mut self,
-        handle: Handle<FlatExpr>,
-        f: Handle<FlatTypeCastFunc>,
+        handle: &'a Expr<'a>,
+        f: &'a TypeCastFunc<'a>,
         location: usize,
     ) -> Result<Typed> {
         let (tn, value) = match self.get(f) {
-            FlatTypeCastFunc::Fixed(fixed) => {
-                let fixed = self.get(*fixed);
-                let (name, typmods) = self.fixed_type(fixed.type_name)?;
+            TypeCastFunc::Fixed(fixed) => {
+                let fixed = self.get(fixed);
+                let (name, typmods) = self.fixed_type(&fixed.type_name)?;
                 (
                     TypeName {
                         schema: Some("pg_catalog".to_owned()),
@@ -17231,11 +17293,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         array_dims: 0,
                         location,
                     },
-                    fixed.value,
+                    &fixed.value,
                 )
             }
             #[cfg(feature = "since-pg17")]
-            FlatTypeCastFunc::Json(j) => (
+            TypeCastFunc::Json(j) => (
                 TypeName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "json".to_owned(),
@@ -17243,11 +17305,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     array_dims: 0,
                     location,
                 },
-                self.get(*j).value,
+                &self.get(j).value,
             ),
-            FlatTypeCastFunc::Named(named) => {
-                let named = self.get(*named);
-                let word = self.type_function_word(named.type_name);
+            TypeCastFunc::Named(named) => {
+                let named = self.get(named);
+                let word = self.type_function_word(&named.type_name);
                 let name = self.fold_word(word, location)?;
                 (
                     TypeName {
@@ -17257,11 +17319,11 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         array_dims: 0,
                         location,
                     },
-                    named.value,
+                    &named.value,
                 )
             }
         };
-        let (text, string_span) = self.sconst(value);
+        let (text, string_span) = self.sconst(&value);
         let arg = make_const(self.types(), LiteralKind::String, &text, string_span.start);
         let (target, target_typmod) = self.typenames.resolve(&tn)?;
         match self.coercer().coerce_to_target_type(
@@ -17291,9 +17353,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// located at the string.
     fn string_const_cast(
         &mut self,
-        handle: Handle<FlatExpr>,
+        handle: &'a Expr<'a>,
         tn: TypeName,
-        value: Handle<FlatSconst>,
+        value: &'a Sconst<'a>,
         cast_location: usize,
     ) -> Result<Typed> {
         let (text, string_span) = self.sconst(value);
@@ -17323,21 +17385,15 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// The elements of an `ARRAY[...]` or of one of its sub-lists.
-    fn array_items(&self, elements: Option<Handle<FlatArrayElements>>) -> Vec<ArrayItem> {
+    fn array_items(&self, elements: Option<&'a ArrayElements<'a>>) -> Vec<ArrayItem<'a>> {
         match elements.map(|e| self.get(e)) {
             None => Vec::new(),
-            Some(FlatArrayElements::Nested(n)) => self
-                .list1(*n)
-                .iter()
-                .copied()
-                .map(ArrayItem::Nested)
-                .collect(),
-            Some(FlatArrayElements::Exprs(x)) => self
-                .list1(*x)
-                .iter()
-                .copied()
-                .map(ArrayItem::Expr)
-                .collect(),
+            Some(ArrayElements::Nested(n)) => {
+                self.refs(&*n).into_iter().map(ArrayItem::Nested).collect()
+            }
+            Some(ArrayElements::Exprs(x)) => {
+                self.refs(&*x).into_iter().map(ArrayItem::Expr).collect()
+            }
         }
     }
 
@@ -17346,16 +17402,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn array_expr(
         &mut self,
         scope: &Scope,
-        elements: &[ArrayItem],
+        elements: &[ArrayItem<'a>],
         location: usize,
         target: Option<(TypeRef, TypeRef, crate::types::Typmod)>,
     ) -> Result<Typed> {
         let mut multidims = false;
-        let mut typed: Vec<(Option<Handle<FlatExpr>>, Typed)> = Vec::new();
+        let mut typed: Vec<(Option<&'a Expr<'a>>, Typed)> = Vec::new();
         for &e in elements {
             match e {
                 ArrayItem::Nested(n) => {
-                    let inner = self.array_items(self.get(n).elements);
+                    let inner = self.array_items(self.get(n).elements.as_ref());
                     let t = self.array_expr(scope, &inner, location, target)?;
                     multidims = true;
                     typed.push((None, t));
@@ -17500,47 +17556,52 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn case_expr(
         &mut self,
         scope: &Scope,
-        body: Handle<FlatCaseBody>,
+        body: &'a CaseBody<'a>,
         location: usize,
     ) -> Result<Typed> {
         let (operand, first, rest, else_clause) = match self.get(body) {
-            FlatCaseBody::Searched(s) => {
-                let s = self.get(*s);
-                (None, s.first_arm, s.rest_arms, s.else_clause)
+            CaseBody::Searched(s) => {
+                let s = self.get(s);
+                (None, &s.first_arm, &s.rest_arms, s.else_clause.as_ref())
             }
-            FlatCaseBody::Simple(s) => {
-                let s = self.get(*s);
-                (Some(s.operand), s.first_arm, s.rest_arms, s.else_clause)
+            CaseBody::Simple(s) => {
+                let s = self.get(s);
+                (
+                    Some(&s.operand),
+                    &s.first_arm,
+                    &s.rest_arms,
+                    s.else_clause.as_ref(),
+                )
             }
         };
         // The operand: an unknown one becomes text.
         let placeholder = match operand {
             None => None,
             Some(o) => {
-                let mut t = self.expr(scope, o)?;
+                let mut t = self.expr(scope, &o)?;
                 if self.types().is_unknown(t.ty) {
                     let text = self.types().builtin(Builtin::Text);
                     let steps = self.coercer().coerce_to_common_type(&t, text, "CASE")?;
-                    self.record_coercions(o, steps);
+                    self.record_coercions(&o, steps);
                     t.ty = text;
                 }
                 Some(t)
             }
         };
-        let mut arms = vec![first];
-        arms.extend(self.list(rest));
-        let mut results: Vec<(Option<Handle<FlatExpr>>, Typed)> = Vec::new();
+        let mut arms: Vec<&'a pgtk_sql::ast::shared::expr::CaseWhenArm<'a>> = vec![self.get(first)];
+        arms.extend(self.refs(&rest));
+        let mut results: Vec<(Option<&'a Expr<'a>>, Typed)> = Vec::new();
         for arm in arms {
             let arm = self.get(arm);
-            let cond = self.expr(scope, arm.condition)?;
+            let cond = self.expr(scope, &arm.condition)?;
             match &placeholder {
                 None => {
                     let (_, steps) = self.coercer().coerce_to_boolean(&cond, "CASE/WHEN")?;
-                    self.record_coercions(arm.condition, steps);
+                    self.record_coercions(&arm.condition, steps);
                 }
                 Some(p) => {
                     // placeholder = value, then coerced to boolean.
-                    let when_location = self.span(arm.condition).start;
+                    let when_location = self.span(&arm.condition).start;
                     let resolved = self.resolver.make_op(
                         &ObjectName {
                             schema: None,
@@ -17550,19 +17611,19 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                         &cond,
                         when_location,
                     )?;
-                    self.record_coercions(arm.condition, resolved.right_coercions);
+                    self.record_coercions(&arm.condition, resolved.right_coercions);
                     let (_, steps) = self
                         .coercer()
                         .coerce_to_boolean(&resolved.result, "CASE/WHEN")?;
                     let _ = steps;
                 }
             }
-            let r = self.expr(scope, arm.result)?;
-            results.push((Some(arm.result), r));
+            let r = self.expr(scope, &arm.result)?;
+            results.push((Some(&arm.result), r));
         }
         let default = match else_clause {
             Some(e) => {
-                let e = self.get(e).result;
+                let e = self.get(&self.get(e).result);
                 (Some(e), self.expr(scope, e)?)
             }
             None => (
@@ -17593,7 +17654,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 let side = |ty: TypeRef| {
                     all.iter()
                         .find(|(_, t)| self.types().base_type(t.ty) == ty)
-                        .map(|(e, t)| (e.map(|e| self.span(e)), t.location, t.ty))
+                        .map(|(e, t)| (e.as_ref().map(|e| self.span(e)), t.location, t.ty))
                 };
                 let d = match (side(p), side(n)) {
                     (Some(first), Some(offender)) => self.explain_mismatch(d, first, offender),
@@ -17607,7 +17668,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 let construct = if i == 0 { "CASE/ELSE" } else { "CASE/WHEN" };
                 let steps = self.coercer().coerce_to_common_type(t, ptype, construct)?;
                 if let Some(h) = h {
-                    self.record_coercions(*h, steps);
+                    self.record_coercions(&*h, steps);
                 }
             }
         }
@@ -17634,9 +17695,9 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn in_list(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        left: Handle<FlatExpr>,
-        items: &[Handle<FlatExpr>],
+        handle: &'a Expr<'a>,
+        left: &'a Expr<'a>,
+        items: &[&'a Expr<'a>],
         negated: bool,
         op_location: usize,
     ) -> Result<Typed> {
@@ -17659,7 +17720,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 nonvars.push((*h, t.clone()));
             }
         }
-        let mut remaining: Vec<(Handle<FlatExpr>, Typed)> = Vec::new();
+        let mut remaining: Vec<(&'a Expr<'a>, Typed)> = Vec::new();
         remaining.extend(vars.iter().cloned());
         let mut array_done = false;
         if nonvars.len() > 1 {
@@ -17737,8 +17798,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn common_type_call(
         &mut self,
         scope: &Scope,
-        handle: Handle<FlatExpr>,
-        args: &[Handle<FlatExpr>],
+        handle: &'a Expr<'a>,
+        args: &[&'a Expr<'a>],
         construct: &str,
         location: usize,
     ) -> Result<Typed> {
@@ -17769,7 +17830,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                     args.iter()
                         .zip(&typed)
                         .find(|(_, t)| self.types().base_type(t.ty) == ty)
-                        .map(|(e, t)| (Some(self.span(*e)), t.location, t.ty))
+                        .map(|(e, t)| (Some(self.span(e)), t.location, t.ty))
                 };
                 let d = match (side(p), side(n)) {
                     (Some(first), Some(offender)) => self.explain_mismatch(d, first, offender),
@@ -17806,21 +17867,21 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 /// One element of an indirection chain, from any of the AST forms that
 /// hold one.
 #[derive(Clone, Copy)]
-enum IndirPart {
-    Field(Handle<pgtk_sql::ast::shared::expr::FlatIndirectionField>),
-    Subscript(Handle<FlatBracketSubscript>),
+enum IndirPart<'a> {
+    Field(&'a pgtk_sql::ast::shared::expr::IndirectionField<'a>),
+    Subscript(&'a BracketSubscript<'a>),
     Star,
 }
 
 /// The two operand handles of a fixed-spelling operator variant: `(left,
 /// right)` for infix, `(None, operand)` for prefix; `None` for anything
 /// else.
-fn fixed_operands(node: &FlatExpr) -> Option<(Option<Handle<FlatExpr>>, Handle<FlatExpr>)> {
-    use FlatExpr::*;
-    match *node {
+fn fixed_operands<'a>(node: &'a Expr<'a>) -> Option<(Option<&'a Expr<'a>>, &'a Expr<'a>)> {
+    use Expr::*;
+    match node {
         GeomCenter(a) | BitNot(a) | PathLength(a) | AtHashAtPrefix(a) | PointCount(a) | Abs(a)
         | BangEqMinusPrefix(a) | Sqrt(a) | Cbrt(a) | IsHorizontal(a) | IsVertical(a) => {
-            Some((None, a))
+            Some((None, &a))
         }
         TildeLeqTilde(a, b)
         | TildeGeqTilde(a, b)
@@ -17896,12 +17957,12 @@ fn fixed_operands(node: &FlatExpr) -> Option<(Option<Handle<FlatExpr>>, Handle<F
         | Div(a, b)
         | Mod(a, b)
         | Pow(a, b)
-        | AtTimeZone(a, b) => Some((Some(a), b)),
+        | AtTimeZone(a, b) => Some((Some(&a), &b)),
         _ => None,
     }
 }
 
-fn variant_name(node: &FlatExpr) -> String {
+fn variant_name(node: &Expr) -> String {
     let full = format!("{node:?}");
     full.split(|c: char| !c.is_alphanumeric())
         .next()
@@ -17986,7 +18047,7 @@ struct Word<'a> {
     /// The offset where the token starts.
     start: usize,
     /// The `UESCAPE` clause of a `U&"..."` name, if it has one.
-    uescape: Option<Handle<FlatUescapeSuffix>>,
+    uescape: Option<&'a UescapeSuffix<'a>>,
 }
 
 /// A type category in words, with its article: `a numeric type`.

@@ -736,9 +736,7 @@ fn build_report(rows: &[Row], totals: &BenchTotals, timestamp: &str, commit: &st
         md,
         "- **Per-engine rejections (causes of exclusion):** pgtk-sql {}, \
          sqlparser {}, postgres {}",
-        totals.rejections.pg_sql,
-        totals.rejections.sqlparser,
-        totals.rejections.postgres,
+        totals.rejections.pg_sql, totals.rejections.sqlparser, totals.rejections.postgres,
     );
     md.push('\n');
 

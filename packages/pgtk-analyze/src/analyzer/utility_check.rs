@@ -13,14 +13,14 @@
 //! would report.
 
 use super::*;
-use pgtk_sql::ast::ddl::domain::FlatAlterDomainStmt;
+use pgtk_sql::ast::ddl::domain::AlterDomainStmt;
 use pgtk_sql::ast::ddl::table::{
-    FlatAlterColumnAction, FlatAlterColumnTarget, FlatAlterTableBody, FlatAlterTableCmd,
-    FlatAlterTableSingleAction, FlatAlterTableStmt,
+    AlterColumnAction, AlterColumnTarget, AlterTableBody, AlterTableCmd, AlterTableSingleAction,
+    AlterTableStmt,
 };
-use pgtk_sql::ast::ddl::r#type::FlatDropTypeStmt;
-use pgtk_sql::ast::shared::expr::FlatCastType;
-use pgtk_sql::ast::shared::names::FlatTypeNameList;
+use pgtk_sql::ast::ddl::r#type::DropTypeStmt;
+use pgtk_sql::ast::shared::expr::CastType;
+use pgtk_sql::ast::shared::names::TypeNameList;
 
 /// What a DROP of types requires of each type it names.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -31,21 +31,21 @@ enum DropTypeKind {
     Domain,
 }
 
-impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
+impl<'a, 'c> Walker<'a, 'c> {
     /// The Utility Check of the Statement. `Ok` when it finds nothing to
     /// report, which includes each Statement it does not check.
     pub(super) fn utility_check(&self) -> Result<()> {
-        match self.get(self.ast.root()) {
-            FlatStatement::AlterDomain(a) => self.check_alter_domain(*a),
-            FlatStatement::DropDomain(d) => {
-                let d = self.get(*d);
+        match self.get(self.ast) {
+            Statement::AlterDomain(a) => self.check_alter_domain(&*a),
+            Statement::DropDomain(d) => {
+                let d = self.get(d);
                 if d.if_exists.is_some() {
                     return Ok(());
                 }
-                self.check_drop_types(d.types, DropTypeKind::Domain)
+                self.check_drop_types(&d.types, DropTypeKind::Domain)
             }
-            FlatStatement::DropType(d) => self.check_drop_type(*d),
-            FlatStatement::AlterTable(t) => self.check_alter_table(*t),
+            Statement::DropType(d) => self.check_drop_type(d),
+            Statement::AlterTable(t) => self.check_alter_table(&*t),
             _ => Ok(()),
         }
     }
@@ -53,10 +53,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// `ALTER DOMAIN name action`: each action looks the name up with
     /// `typenameTypeId` and then requires a domain (`checkDomainOwner`,
     /// `RenameType`, `AlterTypeOwner`, `AlterTypeNamespace`).
-    fn check_alter_domain(&self, a: Handle<FlatAlterDomainStmt>) -> Result<()> {
-        let name = self.get(a).name;
-        let span = self.span(name);
-        let parts = self.any_name_parts(name)?;
+    fn check_alter_domain(&self, a: &'a AlterDomainStmt<'a>) -> Result<()> {
+        let name = &self.get(a).name;
+        let span = self.span(&name);
+        let parts = self.any_name_parts(&name)?;
         let Some((schema, name)) = two_part_name(parts) else {
             return Ok(());
         };
@@ -79,22 +79,22 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     }
 
     /// `DROP TYPE name [, ...]`.
-    fn check_drop_type(&self, d: Handle<FlatDropTypeStmt>) -> Result<()> {
+    fn check_drop_type(&self, d: &'a DropTypeStmt<'a>) -> Result<()> {
         let d = self.get(d);
         if d.if_exists.is_some() {
             return Ok(());
         }
-        self.check_drop_types(d.types, DropTypeKind::Type)
+        self.check_drop_types(&d.types, DropTypeKind::Type)
     }
 
     /// `RemoveObjects` over types: `get_object_address_type` for each name,
     /// in order. The dependency errors come later, from
     /// `performMultipleDeletions`, so a missing name later in the list is
     /// the first error.
-    fn check_drop_types(&self, types: Handle<FlatTypeNameList>, kind: DropTypeKind) -> Result<()> {
-        for ct in self.list1(self.get(types).types) {
-            let span = self.span(*ct);
-            let tn = self.drop_type_name(*ct)?;
+    fn check_drop_types(&self, types: &'a TypeNameList<'a>, kind: DropTypeKind) -> Result<()> {
+        for ct in self.list(&self.get(types).types) {
+            let span = self.span(ct);
+            let tn = self.drop_type_name(ct)?;
             let Some(ty) = self.lookup_type(&tn, &span)? else {
                 return Ok(());
             };
@@ -117,14 +117,12 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The `TypeName` of a DROP TYPE or DROP DOMAIN entry. gram.y gives
     /// `bool`, `text` and `unknown` no schema, unlike pgtk-sql's keywords
     /// for them.
-    fn drop_type_name(&self, ct: Handle<FlatCastType>) -> Result<TypeName> {
+    fn drop_type_name(&self, ct: &'a CastType<'a>) -> Result<TypeName> {
         let mut tn = self.type_name(ct)?;
-        if let FlatCastTypeHead::Generic(g) = self.get(self.get(ct).head)
+        if let CastTypeHead::Generic(g) = self.get(&self.get(ct).head)
             && matches!(
-                self.get(self.get(*g).name),
-                FlatGenericTypeName::Bool
-                    | FlatGenericTypeName::Text
-                    | FlatGenericTypeName::Unknown
+                self.get(&self.get(g).name),
+                GenericTypeName::Bool | GenericTypeName::Text | GenericTypeName::Unknown
             )
         {
             tn.schema = None;
@@ -173,43 +171,43 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// The check reads only a table or a partitioned table that the Catalog
     /// finds. The Catalog does not hold indexes, so it cannot tell that a
     /// name it does not find is missing.
-    fn check_alter_table(&self, t: Handle<FlatAlterTableStmt>) -> Result<()> {
-        let FlatAlterTableBody::Single(single) = self.get(self.get(t).body) else {
+    fn check_alter_table(&self, t: &'a AlterTableStmt<'a>) -> Result<()> {
+        let AlterTableBody::Single(single) = self.get(&self.get(t).body) else {
             return Ok(());
         };
-        let single = self.get(*single);
-        let (qn, _) = self.relation_expr(single.relation);
+        let single = self.get(single);
+        let (qn, _) = self.relation_expr(&single.relation);
         let Some(relation) = self.lookup_table(qn)? else {
             return Ok(());
         };
-        let (column, rename) = match self.get(single.action) {
-            FlatAlterTableSingleAction::RenameColumn(r) => (self.get(*r).old_name, true),
-            FlatAlterTableSingleAction::Cmds(cmds) => {
-                let cmds = self.list1(self.get(*cmds).cmds);
+        let (column, rename) = match self.get(&single.action) {
+            AlterTableSingleAction::RenameColumn(r) => (&self.get(r).old_name, true),
+            AlterTableSingleAction::Cmds(cmds) => {
+                let cmds = self.list(&self.get(cmds).cmds);
                 let [cmd] = cmds else {
                     // With several commands, PostgreSQL runs their checks
                     // in passes, not in the written order.
                     return Ok(());
                 };
-                match self.get(*cmd) {
-                    FlatAlterTableCmd::DropColumn(d) => (self.get(*d).name, false),
-                    FlatAlterTableCmd::AlterColumn(a) => {
-                        let FlatAlterColumnTarget::Name(n) = self.get(self.get(*a).target) else {
+                match self.get(cmd) {
+                    AlterTableCmd::DropColumn(d) => (&self.get(d).name, false),
+                    AlterTableCmd::AlterColumn(a) => {
+                        let AlterColumnTarget::Name(n) = self.get(&self.get(a).target) else {
                             return Ok(());
                         };
-                        let n = self.get(*n);
-                        if !self.column_looked_up_first(n.action) {
+                        let n = self.get(n);
+                        if !self.column_looked_up_first(&n.action) {
                             return Ok(());
                         }
-                        (n.name, false)
+                        (&n.name, false)
                     }
                     _ => return Ok(()),
                 }
             }
             _ => return Ok(()),
         };
-        let (name, location) = self.col_id(column)?;
-        let span = location..self.span(column).end;
+        let (name, location) = self.col_id(&column)?;
+        let span = location..self.span(&column).end;
         let rel = &self.catalog()[relation];
         if rel.column(&name).is_some()
             || crate::relation::system_attribute(&self.coercer().types, &name).is_some()
@@ -230,16 +228,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// Whether PostgreSQL looks the column of an ALTER COLUMN action up
     /// before it checks anything else of the action.
-    fn column_looked_up_first(&self, action: Handle<FlatAlterColumnAction>) -> bool {
+    fn column_looked_up_first(&self, action: &'a AlterColumnAction<'a>) -> bool {
         match self.get(action) {
             // `transformAlterTableStmt` transforms USING first.
-            FlatAlterColumnAction::SetDataType(s) => self.get(*s).using.is_none(),
-            FlatAlterColumnAction::Type(t) => self.get(*t).using.is_none(),
+            AlterColumnAction::SetDataType(s) => self.get(s).using.is_none(),
+            AlterColumnAction::Type(t) => self.get(t).using.is_none(),
             // A statistics target below -1 is an error first; OPTIONS is
             // refused for a table before the column is looked up.
-            FlatAlterColumnAction::SetStatistics(_) | FlatAlterColumnAction::GenericOptions(_) => {
-                false
-            }
+            AlterColumnAction::SetStatistics(_) | AlterColumnAction::GenericOptions(_) => false,
             _ => true,
         }
     }
@@ -249,7 +245,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     /// does not find one of them for certain.
     fn lookup_table(
         &self,
-        qn: Handle<pgtk_sql::ast::shared::names::FlatQualifiedName>,
+        qn: &'a pgtk_sql::ast::shared::names::QualifiedName<'a>,
     ) -> Result<Option<pgtk_catalog::Handle<pgtk_catalog::Relation>>> {
         let catalog = self.catalog();
         let Some((schema, name)) = two_part_name(self.qualified_name_parts(qn)?) else {
