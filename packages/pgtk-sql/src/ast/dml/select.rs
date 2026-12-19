@@ -1213,7 +1213,7 @@ recursa::ast_node! {
         Inherited(NamedInheritedTail),
         Alias(SampledTableAlias),
         /// `TABLESAMPLE ...` with no alias before it.
-        Sample(TableSampleClause),
+        Sample(boxed!(TableSampleClause)),
     }
 }
 
@@ -1233,7 +1233,7 @@ recursa::ast_node! {
     pub struct NamedInheritedTail {
         pub star: SelectStar,
         pub alias: Option<PlainTableAlias>,
-        pub tablesample: Option<TableSampleClause>,
+        pub tablesample: Option<boxed!(TableSampleClause)>,
     }
 }
 
@@ -1245,7 +1245,7 @@ recursa::ast_node! {
         pub only: SelectOnly,
         pub name: OnlyRelationName,
         pub alias: Option<PlainTableAlias>,
-        pub tablesample: Option<TableSampleClause>,
+        pub tablesample: Option<boxed!(TableSampleClause)>,
     }
 }
 
@@ -1265,7 +1265,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct SampledTableAlias {
         pub alias: PlainTableAlias,
-        pub tablesample: Option<TableSampleClause>,
+        pub tablesample: Option<boxed!(TableSampleClause)>,
     }
 }
 
@@ -1434,7 +1434,7 @@ recursa::ast_node! {
         Inherited(NamedInheritedTail),
         Alias(SampledTableAlias),
         /// `TABLESAMPLE ...` with no alias before it.
-        Sample(TableSampleClause),
+        Sample(boxed!(TableSampleClause)),
     }
 
 }
@@ -1447,7 +1447,7 @@ recursa::ast_node! {
     /// [`NamedTableRef`] prefix and select their continuation after the name.
     #[derive(Debug)]
     pub enum SimpleTableRef {
-        Lateral(LateralRef),
+        Lateral(boxed!(LateralRef)),
         // Added in 17: see `JsonTableRef`.
         #[config(since = pg17)]
         JsonTable(boxed!(JsonTableRef)),
@@ -1459,9 +1459,9 @@ recursa::ast_node! {
         SpecialFunc(boxed!(SpecialFuncTableRef)),
         /// `current_schema(...)`: a function table whose name is the keyword.
         CurrentSchemaFunc(boxed!(CurrentSchemaFuncTableRef)),
-        Paren(ParenTableRef),
-        Only(OnlyTableRef),
-        ColName(ColNameTableRef),
+        Paren(boxed!(ParenTableRef)),
+        Only(boxed!(OnlyTableRef)),
+        ColName(boxed!(ColNameTableRef)),
         /// A function whose name has four parts or more. It shares its first
         /// three name parts with `Named` and takes the `.` after the third.
         LongFunction(boxed!(LongFunctionTableRef)),

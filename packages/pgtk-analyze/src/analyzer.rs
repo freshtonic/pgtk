@@ -9995,7 +9995,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 if e.alias.is_none() {
                     let parts = match self.get(&e.expr) {
                         Expr::ColumnRef(c) => {
-                            self.column_ref_parts(self.get(c).indirection.as_ref())
+                            self.column_ref_parts(self.get(c).indirection.as_deref())
                         }
                         Expr::PositionalParam(p) => {
                             self.opt_indirection_parts(self.get(p).indirection.as_ref())
@@ -11121,7 +11121,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             &[key, val],
             None,
             a.filter.as_ref(),
-            a.window.as_ref(),
+            a.window.as_deref(),
             &returning,
             outer_before,
             location,
@@ -11169,7 +11169,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             &[val],
             inner.order_by.as_deref(),
             a.filter.as_ref(),
-            a.window.as_ref(),
+            a.window.as_deref(),
             &returning,
             outer_before,
             location,
@@ -12487,7 +12487,8 @@ impl<'a, 'c> Walker<'a, 'c> {
             Expr::ColumnRef(c) => {
                 let c = self.get(c);
                 // A_Indirection: the last field name after a subscript.
-                let mut name = self.last_field_name(&self.column_ref_parts(c.indirection.as_ref()));
+                let mut name =
+                    self.last_field_name(&self.column_ref_parts(c.indirection.as_deref()));
                 if name.is_none() {
                     name = self.col_id(&c.name).ok().map(|(n, _)| n);
                 }
@@ -13468,7 +13469,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 if c.indirection.is_some() {
                     let (name, _) = self.col_id(&c.name)?;
                     let base = self.column_ref(scope, handle, &[name], location)?;
-                    let parts = self.column_ref_parts(c.indirection.as_ref());
+                    let parts = self.column_ref_parts(c.indirection.as_deref());
                     return self.indirection(scope, handle, base, Some(handle), &parts, location);
                 }
                 let word = self.col_id_word(&c.name);
@@ -15518,7 +15519,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             suffix.body.as_ref(),
             suffix.within_group.as_ref(),
             suffix.filter.as_ref(),
-            suffix.window.as_ref(),
+            suffix.window.as_deref(),
             location,
         )
     }
