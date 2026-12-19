@@ -164,7 +164,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// sublink's subquery belong to the inner level.
     fn collation_children(&self, e: &'a Expr<'a>) -> Vec<&'a Expr<'a>> {
         let children = self.child_exprs(e);
-        let Some(info) = self.sublink_info.get(&e) else {
+        let Some(info) = self.sublink_info.get(e) else {
             return children;
         };
         let inner = info.span.clone();
@@ -215,7 +215,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let span = self.span(e);
         let location = span.start;
         let mut result: Option<(Option<pgtk_catalog::Handle<Collation>>, Strength, usize)> = None;
-        if let Some(&(c, at)) = self.collate_exprs.get(&e) {
+        if let Some(&(c, at)) = self.collate_exprs.get(e) {
             // CollateExpr.
             for child in self.collation_children(e) {
                 self.assign_collations_walker(scope, child, &mut local)?;
@@ -239,7 +239,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.assign_expr_collations(scope, child)?;
             }
             result = Some((None, Strength::None, NO_LOCATION));
-        } else if let Some(info) = self.sublink_info.get(&e).cloned() {
+        } else if let Some(info) = self.sublink_info.get(e).cloned() {
             // SubLink: the test expression, then the subquery as its first
             // output column.
             for child in self.collation_children(e) {
@@ -482,7 +482,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let mut args = Vec::new();
         let mut order = Vec::new();
         if let Some(body) = &suffix.body {
-            let (items, order_by, _) = self.call_body_items(&body);
+            let (items, order_by, _) = self.call_body_items(body);
             for item in items {
                 args.push(match self.get(item) {
                     FuncArg::Plain(x) => self.get(x),
@@ -510,7 +510,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             args,
             order,
             within_group: suffix.within_group.is_some(),
-            filter: filter,
+            filter,
             variadic: proc.variadic.is_some(),
         })
     }

@@ -36,7 +36,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// report, which includes each Statement it does not check.
     pub(super) fn utility_check(&self) -> Result<()> {
         match self.get(self.ast) {
-            Statement::AlterDomain(a) => self.check_alter_domain(&*a),
+            Statement::AlterDomain(a) => self.check_alter_domain(a),
             Statement::DropDomain(d) => {
                 let d = self.get(d);
                 if d.if_exists.is_some() {
@@ -45,7 +45,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.check_drop_types(&d.types, DropTypeKind::Domain)
             }
             Statement::DropType(d) => self.check_drop_type(d),
-            Statement::AlterTable(t) => self.check_alter_table(&*t),
+            Statement::AlterTable(t) => self.check_alter_table(t),
             _ => Ok(()),
         }
     }
@@ -56,7 +56,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn check_alter_domain(&self, a: &'a AlterDomainStmt<'a>) -> Result<()> {
         let name = &self.get(a).name;
         let span = self.span(&name);
-        let parts = self.any_name_parts(&name)?;
+        let parts = self.any_name_parts(name)?;
         let Some((schema, name)) = two_part_name(parts) else {
             return Ok(());
         };
@@ -206,7 +206,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             _ => return Ok(()),
         };
-        let (name, location) = self.col_id(&column)?;
+        let (name, location) = self.col_id(column)?;
         let span = location..self.span(&column).end;
         let rel = &self.catalog()[relation];
         if rel.column(&name).is_some()

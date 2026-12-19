@@ -1604,7 +1604,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn col_id_word(&self, handle: &'a ColId<'a>) -> Word<'a> {
         match self.get(handle) {
             ColId::Text(t) => self.plain_word(t),
-            ColId::Unicode(u) => self.unicode_word(&*u),
+            ColId::Unicode(u) => self.unicode_word(u),
         }
     }
 
@@ -1617,7 +1617,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn non_reserved_word(&self, handle: &'a NonReservedWord<'a>) -> Result<String> {
         let word = match self.get(handle) {
             NonReservedWord::Text(t) => self.plain_word(t),
-            NonReservedWord::Unicode(u) => self.unicode_word(&*u),
+            NonReservedWord::Unicode(u) => self.unicode_word(u),
         };
         self.fold_word(word, word.start)
     }
@@ -1626,7 +1626,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn relation_alias_name(&self, handle: &'a RelationAliasName<'a>) -> Result<String> {
         let word = match self.get(handle) {
             RelationAliasName::Text(t) => self.plain_word(t),
-            RelationAliasName::Unicode(u) => self.unicode_word(&*u),
+            RelationAliasName::Unicode(u) => self.unicode_word(u),
         };
         self.fold_word(word, word.start)
     }
@@ -1634,7 +1634,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn alias_name_word(&self, handle: &'a AliasName<'a>) -> Word<'a> {
         match self.get(handle) {
             AliasName::Text(t) => self.plain_word(t),
-            AliasName::Unicode(u) => self.unicode_word(&*u),
+            AliasName::Unicode(u) => self.unicode_word(u),
         }
     }
 
@@ -1647,7 +1647,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn type_function_word(&self, handle: &'a type_function_name<'a>) -> Word<'a> {
         match self.get(handle) {
             type_function_name::Text(t) => self.plain_word(t),
-            type_function_name::Unicode(u) => self.unicode_word(&*u),
+            type_function_name::Unicode(u) => self.unicode_word(u),
         }
     }
 
@@ -1684,7 +1684,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         match self.get(root) {
             Statement::Query(body) => {
                 self.allow_into = true;
-                let target_list = self.query_body(&*body, None, None, Vec::new())?;
+                let target_list = self.query_body(body, None, None, Vec::new())?;
                 self.allow_into = false;
                 if self.into_consumed {
                     // SELECT ... INTO is a CREATE TABLE AS.
@@ -1694,28 +1694,28 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
             Statement::Declare(d) => self.declare(d),
-            Statement::CreateMaterializedView(m) => self.create_matview(&*m),
+            Statement::CreateMaterializedView(m) => self.create_matview(m),
             Statement::Insert(i) => {
-                let returning = self.insert(&*i)?;
+                let returning = self.insert(i)?;
                 self.set_result(&returning)
             }
             Statement::Update(u) => {
-                let returning = self.update(&*u)?;
+                let returning = self.update(u)?;
                 self.set_result(&returning)
             }
             Statement::Delete(d) => {
-                let returning = self.delete(&*d)?;
+                let returning = self.delete(d)?;
                 self.set_result(&returning)
             }
-            Statement::Explain(e) => self.explain(&*e),
-            Statement::With(w) => self.with_statement(&*w),
+            Statement::Explain(e) => self.explain(e),
+            Statement::With(w) => self.with_statement(w),
             #[cfg(feature = "since-pg15")]
             Statement::Merge(m) => {
-                let returning = self.merge(&*m)?;
+                let returning = self.merge(m)?;
                 self.set_result(&returning)
             }
             // transformStmt rewrites these at parse analysis.
-            Statement::Call(c) => self.call_statement(&*c),
+            Statement::Call(c) => self.call_statement(c),
             Statement::CreateTable(t) => match self.get(&self.get(t).body) {
                 CreateTableBody::AsQuery(a) => self.create_table_as(&self.get(a).source),
                 _ => self.utility(),
@@ -1879,7 +1879,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let sub = self.get(sub);
         self.sub_level(scope, lateral, resolve_unknowns, |w| {
             if let Some(ref with) = sub.with {
-                w.with_clause(&with)?;
+                w.with_clause(with)?;
             }
             w.query_body(&sub.body, None, None, Vec::new())
         })
@@ -2114,8 +2114,8 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         match self.get(clause) {
             SelectClause::Union(l, op, r) => {
-                let left = self.set_tree(&*l, leaves);
-                let right = self.set_tree(&*r, leaves);
+                let left = self.set_tree(l, leaves);
+                let right = self.set_tree(r, leaves);
                 SetTree::Op {
                     op: SetOpKind::Union,
                     all: all(self.get(op).quantifier.as_ref()),
@@ -2124,8 +2124,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
             SelectClause::Except(l, op, r) => {
-                let left = self.set_tree(&*l, leaves);
-                let right = self.set_tree(&*r, leaves);
+                let left = self.set_tree(l, leaves);
+                let right = self.set_tree(r, leaves);
                 SetTree::Op {
                     op: SetOpKind::Except,
                     all: all(self.get(op).quantifier.as_ref()),
@@ -2134,8 +2134,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
             SelectClause::Intersect(l, op, r) => {
-                let left = self.set_tree(&*l, leaves);
-                let right = self.set_tree(&*r, leaves);
+                let left = self.set_tree(l, leaves);
+                let right = self.set_tree(r, leaves);
                 SetTree::Op {
                     op: SetOpKind::Intersect,
                     all: all(self.get(op).quantifier.as_ref()),
@@ -2143,7 +2143,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     right: Box::new(right),
                 }
             }
-            SelectClause::Select(h) => leaf(leaves, SetLeaf::Select(&*h)),
+            SelectClause::Select(h) => leaf(leaves, SetLeaf::Select(h)),
             SelectClause::Values(v) => leaf(leaves, SetLeaf::Values(v)),
             SelectClause::Table(t) => leaf(leaves, SetLeaf::Table(t)),
             SelectClause::Parens(p) => leaf(leaves, SetLeaf::Parens(&self.get(p).inner)),
@@ -2390,7 +2390,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 SetLeaf::Parens(sub) => {
                     let sub = w.get(sub);
                     if let Some(ref with) = sub.with {
-                        w.with_clause(&with)?;
+                        w.with_clause(with)?;
                     }
                     w.query_body(&sub.body, None, None, Vec::new())
                 }
@@ -2428,16 +2428,15 @@ impl<'a, 'c> Walker<'a, 'c> {
             // transformExpressionList: `t.*` expands to the columns.
             let mut exprs: Vec<(&'a Expr<'a>, Option<TargetEntry>)> = Vec::new();
             for e in written {
-                if let Expr::QualRef(q_handle) = self.get(e) {
-                    let q_handle = q_handle;
-                    if self.qref_star(&q_handle) {
-                        for entry in self.expand_qualified_star(&scope, &q_handle)? {
-                            exprs.push((&e, Some(entry)));
-                        }
-                        continue;
+                if let Expr::QualRef(q_handle) = self.get(e)
+                    && self.qref_star(q_handle)
+                {
+                    for entry in self.expand_qualified_star(&scope, q_handle)? {
+                        exprs.push((e, Some(entry)));
                     }
+                    continue;
                 }
-                exprs.push((&e, None));
+                exprs.push((e, None));
             }
             if !columns.is_empty() && columns.len() != exprs.len() {
                 let at = exprs
@@ -2461,7 +2460,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         location: entry.location,
                         returns_set: false,
                     },
-                    None => self.expr(&scope, *e)?,
+                    None => self.expr(&scope, e)?,
                 };
                 columns[i].push((*e, t));
             }
@@ -2503,7 +2502,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             for (e, t) in col {
                 if t.ty != coltype {
                     let steps = self.coercer().coerce_to_common_type(t, coltype, "VALUES")?;
-                    self.record_coercions(*e, steps);
+                    self.record_coercions(e, steps);
                 }
             }
             let typmod = if col.iter().all(|(_, t)| t.ty == coltype)
@@ -2700,7 +2699,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// PostgreSQL checks it only when the Statement runs.
     fn fetch_statement(&mut self, f: &'a FetchStmt<'a>) -> Result<()> {
         let cursor = &self.get(f).cursor;
-        let columns = self.cursor_columns(&cursor)?;
+        let columns = self.cursor_columns(cursor)?;
         self.analysis.result = ResultDescriptor {
             columns,
             params: self.finish_params()?,
@@ -2711,7 +2710,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// A MOVE reads the same cursor as a FETCH and answers with no columns.
     fn move_statement(&mut self, m: &'a MoveStmt<'a>) -> Result<()> {
         let cursor = &self.get(m).cursor;
-        self.cursor_columns(&cursor)?;
+        self.cursor_columns(cursor)?;
         self.utility()
     }
 
@@ -2750,25 +2749,25 @@ impl<'a, 'c> Walker<'a, 'c> {
         *self.coercer().params.borrow_mut() = declared;
         match self.get(&body.body) {
             PreparableStmt::Query(b) => {
-                let target_list = self.query_body(&*b, None, None, Vec::new())?;
+                let target_list = self.query_body(b, None, None, Vec::new())?;
                 self.set_result(&target_list)
             }
-            PreparableStmt::With(w) => self.with_statement(&*w),
+            PreparableStmt::With(w) => self.with_statement(w),
             PreparableStmt::Insert(i) => {
-                let returning = self.insert(&*i)?;
+                let returning = self.insert(i)?;
                 self.set_result(&returning)
             }
             PreparableStmt::Update(u) => {
-                let returning = self.update(&*u)?;
+                let returning = self.update(u)?;
                 self.set_result(&returning)
             }
             PreparableStmt::Delete(d) => {
-                let returning = self.delete(&*d)?;
+                let returning = self.delete(d)?;
                 self.set_result(&returning)
             }
             #[cfg(feature = "since-pg15")]
             PreparableStmt::Merge(m) => {
-                let returning = self.merge(&*m)?;
+                let returning = self.merge(m)?;
                 self.set_result(&returning)
             }
         }
@@ -2965,11 +2964,11 @@ impl<'a, 'c> Walker<'a, 'c> {
         let mut argnames: Vec<String> = Vec::new();
         let mut arg_handles: Vec<&'a Expr<'a>> = Vec::new();
         if let Some(ref body) = application.body {
-            let (items, _, _) = self.call_body_items(&body);
+            let (items, _, _) = self.call_body_items(body);
             nargs = items.len();
             for item in items {
                 match self.get(item) {
-                    FuncArg::Plain(e) => arg_handles.push(&*e),
+                    FuncArg::Plain(e) => arg_handles.push(e),
                     FuncArg::Named(n) => {
                         let n = self.get(n);
                         let word = self.type_function_word(&n.name);
@@ -3207,7 +3206,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         // analyzeCTE: the CYCLE mark values first, at this level.
         let cycle_mark = match def.cycle {
-            Some(ref c) => Some(self.cycle_mark(&with_scope, &c)?),
+            Some(ref c) => Some(self.cycle_mark(&with_scope, c)?),
             None => None,
         };
         // addRangeTableEntryForCTE adds the SEARCH and CYCLE columns to
@@ -3257,7 +3256,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         let query = &def.query;
         let result = self.sub_level(&with_scope, false, true, move |w| match w.get(query) {
-            PreparableStmt::Query(b) => w.query_body(&*b, None, None, Vec::new()),
+            PreparableStmt::Query(b) => w.query_body(b, None, None, Vec::new()),
             PreparableStmt::With(ws) => {
                 let ws = w.get(ws);
                 if let Some(state) = w.recursion.as_mut() {
@@ -3269,19 +3268,19 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
                 with?;
                 match w.get(&ws.body) {
-                    WithBody::Query(b) => w.query_body(&*b, None, None, Vec::new()),
-                    WithBody::Insert(i) => w.insert(&*i),
-                    WithBody::Update(u) => w.update(&*u),
-                    WithBody::Delete(d) => w.delete(&*d),
+                    WithBody::Query(b) => w.query_body(b, None, None, Vec::new()),
+                    WithBody::Insert(i) => w.insert(i),
+                    WithBody::Update(u) => w.update(u),
+                    WithBody::Delete(d) => w.delete(d),
                     #[cfg(feature = "since-pg15")]
-                    WithBody::Merge(m) => w.merge(&*m),
+                    WithBody::Merge(m) => w.merge(m),
                 }
             }
-            PreparableStmt::Insert(i) => w.insert(&*i),
-            PreparableStmt::Update(u) => w.update(&*u),
-            PreparableStmt::Delete(d) => w.delete(&*d),
+            PreparableStmt::Insert(i) => w.insert(i),
+            PreparableStmt::Update(u) => w.update(u),
+            PreparableStmt::Delete(d) => w.delete(d),
             #[cfg(feature = "since-pg15")]
-            PreparableStmt::Merge(m) => w.merge(&*m),
+            PreparableStmt::Merge(m) => w.merge(m),
         });
         self.recursive_top = saved_top;
         let state = self.recursion.take();
@@ -3651,7 +3650,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         match self.get(&ws.body) {
             WithBody::Query(b) => {
                 self.allow_into = true;
-                let target_list = self.query_body(&*b, None, None, Vec::new())?;
+                let target_list = self.query_body(b, None, None, Vec::new())?;
                 self.allow_into = false;
                 if self.into_consumed {
                     self.set_result(&[])
@@ -3660,20 +3659,20 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
             WithBody::Insert(i) => {
-                let returning = self.insert(&*i)?;
+                let returning = self.insert(i)?;
                 self.set_result(&returning)
             }
             WithBody::Update(u) => {
-                let returning = self.update(&*u)?;
+                let returning = self.update(u)?;
                 self.set_result(&returning)
             }
             WithBody::Delete(d) => {
-                let returning = self.delete(&*d)?;
+                let returning = self.delete(d)?;
                 self.set_result(&returning)
             }
             #[cfg(feature = "since-pg15")]
             WithBody::Merge(m) => {
-                let returning = self.merge(&*m)?;
+                let returning = self.merge(m)?;
                 self.set_result(&returning)
             }
         }
@@ -3982,7 +3981,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         let sub = self.get(&stmt.query);
         if let Some(ref with) = sub.with {
-            self.with_clause(&with)?;
+            self.with_clause(with)?;
         }
         let target_list = self.query_body(&sub.body, None, None, Vec::new())?;
         let (name, _) = self.col_id(&stmt.name)?;
@@ -4011,7 +4010,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             CtasSource::Query(sub) => {
                 let sub = self.get(sub);
                 if let Some(ref with) = sub.with {
-                    self.with_clause(&with)?;
+                    self.with_clause(with)?;
                 }
                 self.query_body(&sub.body, None, None, Vec::new())?;
                 self.set_result(&[])
@@ -4024,7 +4023,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let stmt = self.get(handle);
         let sub = self.get(&stmt.query);
         if let Some(ref with) = sub.with {
-            self.with_clause(&with)?;
+            self.with_clause(with)?;
         }
         self.query_body(&sub.body, None, None, Vec::new())?;
         let params = self.finish_params()?;
@@ -4122,14 +4121,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                 LimitingClause::Limit(l) => {
                     let count = &self.get(l).count;
                     self.expr_kind = ExprKind::Limit;
-                    self.limit_expr(scope, &count, "LIMIT")?;
+                    self.limit_expr(scope, count, "LIMIT")?;
                 }
                 LimitingClause::FetchFirst(f) => {
                     // A count of 1 when none is written.
                     if let FetchFirstBody::WithCount(c) = self.get(&self.get(f).body) {
                         let count = &self.get(c).count;
                         self.expr_kind = ExprKind::Limit;
-                        self.fetch_first_value(scope, &count, "LIMIT")?;
+                        self.fetch_first_value(scope, count, "LIMIT")?;
                     }
                 }
             }
@@ -4139,11 +4138,11 @@ impl<'a, 'c> Walker<'a, 'c> {
             match self.get(offset) {
                 OffsetClause::Count(c) => {
                     let count = &self.get(c).count;
-                    self.limit_expr(scope, &count, "OFFSET")?;
+                    self.limit_expr(scope, count, "OFFSET")?;
                 }
                 OffsetClause::Rows(r) => {
                     let count = &self.get(r).count;
-                    self.fetch_first_value(scope, &count, "OFFSET")?;
+                    self.fetch_first_value(scope, count, "OFFSET")?;
                 }
             }
         }
@@ -4261,7 +4260,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
         };
         let items = match locking.as_ref().map(|l| self.get(*l)) {
-            Some(ForLockingClause::Items(items)) => self.refs(&items),
+            Some(ForLockingClause::Items(items)) => self.refs(items),
             Some(ForLockingClause::ReadOnly) | None => Vec::new(),
         };
         (limit, items)
@@ -4471,9 +4470,9 @@ impl<'a, 'c> Walker<'a, 'c> {
         let saved = self.expr_kind;
         self.expr_kind = ExprKind::FromFunction;
         for (arg, param) in args.into_iter().zip(params) {
-            let typed = self.expr(scope, &arg)?;
+            let typed = self.expr(scope, arg)?;
             let target = self.types().builtin(param);
-            self.coerce_to_specific_type(&arg, &typed, target, "TABLESAMPLE")?;
+            self.coerce_to_specific_type(arg, &typed, target, "TABLESAMPLE")?;
         }
         if let Some(ref r) = clause.repeatable {
             if !repeatable {
@@ -4485,9 +4484,9 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .into());
             }
             let seed = &self.get(r).seed;
-            let typed = self.expr(scope, &seed)?;
+            let typed = self.expr(scope, seed)?;
             let target = self.types().builtin(Builtin::Float8);
-            self.coerce_to_specific_type(&seed, &typed, target, "REPEATABLE")?;
+            self.coerce_to_specific_type(seed, &typed, target, "REPEATABLE")?;
         }
         self.expr_kind = saved;
         Ok(())
@@ -4556,7 +4555,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             return Ok(());
         };
         let expr = &self.get(where_clause).condition;
-        self.where_expr(scope, &expr, kind)
+        self.where_expr(scope, expr, kind)
     }
 
     /// `transformWhereClause` for the `WHERE` of UPDATE and DELETE, which
@@ -5109,7 +5108,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     None => {
                         // INSERT ... SELECT: the query keeps its unknown
                         // literals, which are coerced to the columns.
-                        let target_list = self.subquery_with(&scope, &sub_handle, false, false)?;
+                        let target_list = self.subquery_with(&scope, sub_handle, false, false)?;
                         let exprs = std::mem::take(&mut self.last_target_exprs);
                         let mut vals = Vec::new();
                         for (i, t) in target_list.iter().enumerate() {
@@ -5169,7 +5168,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         scope.namespace = vec![NamespaceItem::plain(rt_index)];
         let conflict_assigned = match &stmt.on_conflict {
-            Some(oc) => self.on_conflict(&mut scope, &oc, relation, &relname)?,
+            Some(oc) => self.on_conflict(&mut scope, oc, relation, &relname)?,
             None => None,
         };
         let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
@@ -5327,16 +5326,16 @@ impl<'a, 'c> Walker<'a, 'c> {
                             // A parenthesized expression and a special
                             // expression are both an `a_expr` here.
                             IndexTarget::Expr(e) | IndexTarget::Special(e) => {
-                                self.expr(scope, &*e)?;
+                                self.expr(scope, e)?;
                                 self.span(e).start
                             }
                             IndexTarget::Func(f) => {
                                 let application = &self.get(f).application;
-                                let func = self.function_item(&*f, None)?;
+                                let func = self.function_item(f, None)?;
                                 let app = self.get(application);
                                 self.call(
                                     scope,
-                                    CallSite::From(&application),
+                                    CallSite::From(application),
                                     func.name.clone(),
                                     app.body.as_ref(),
                                     None,
@@ -5351,7 +5350,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             self.lookup_collation(&self.get(cl).name, expr_location)?;
                         }
                         if let Some(oc) = &it.opclass {
-                            let (opcname, _) = self.col_id(&oc)?;
+                            let (opcname, _) = self.col_id(oc)?;
                             self.lookup_operator_class_parts(None, opcname, "btree")?;
                         }
                     }
@@ -5395,7 +5394,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         scope.namespace[0].lateral_only = true;
         scope.namespace[0].lateral_ok = false;
         if let Some(ref from) = stmt.from_clause {
-            self.transform_from_clause(&mut scope, &from)?;
+            self.transform_from_clause(&mut scope, from)?;
         }
         scope.namespace[0].lateral_only = false;
         scope.namespace[0].lateral_ok = true;
@@ -6071,7 +6070,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     let source = &t.values;
                     let at = self.span(&source).start;
                     let sources: Vec<InsertValue<'a>> = if let Some(elements) =
-                        self.row_elements(&source)
+                        self.row_elements(source)
                     {
                         // transformRowExpr with DEFAULT allowed and `t.*`
                         // expanded to the columns.
@@ -6105,8 +6104,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                         values
                     } else if let Expr::SubSelect(q) = self.get(source) {
                         let sub = &self.get(q).inner;
-                        self.sublinks.insert(&source);
-                        let columns = self.sublink_columns(scope, &source, &sub)?;
+                        self.sublinks.insert(source);
+                        let columns = self.sublink_columns(scope, source, sub)?;
                         if columns.len() != targets.len() {
                             return Err(Diagnostic::new(
                                 "42601",
@@ -6132,7 +6131,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             "0A000",
                             "source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression",
                         )
-                        .at(self.span(self.unparen(&source)).start)
+                        .at(self.span(self.unparen(source)).start)
                         .into());
                     };
                     for (target, value) in targets.into_iter().zip(sources) {
@@ -6307,9 +6306,9 @@ impl<'a, 'c> Walker<'a, 'c> {
             if let Some(c) = condition {
                 let expr = &self.get(c).condition;
                 self.expr_kind = ExprKind::MergeWhen;
-                let t = self.expr(&scope, &expr)?;
+                let t = self.expr(&scope, expr)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&t, "WHEN")?;
-                self.record_coercions(&expr, steps);
+                self.record_coercions(expr, steps);
             }
             match action {
                 MergeAction::None => {}
@@ -6401,8 +6400,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                             if let Expr::Default = self.get(e) {
                                 vals.push(InsertValue::Default(self.span(&e).start));
                             } else {
-                                let t = self.expr(&scope, &e)?;
-                                vals.push(InsertValue::Expr(&e, t));
+                                let t = self.expr(&scope, e)?;
+                                vals.push(InsertValue::Expr(e, t));
                             }
                         }
                     }
@@ -6524,24 +6523,24 @@ impl<'a, 'c> Walker<'a, 'c> {
         match self.get(statement) {
             ExplainableStmt::Query(b) => {
                 self.allow_into = true;
-                self.query_body(&*b, None, None, Vec::new())?;
+                self.query_body(b, None, None, Vec::new())?;
                 self.allow_into = false;
             }
             ExplainableStmt::Insert(i) => {
-                self.insert(&*i)?;
+                self.insert(i)?;
             }
             ExplainableStmt::Update(u) => {
-                self.update(&*u)?;
+                self.update(u)?;
             }
             ExplainableStmt::Delete(d) => {
-                self.delete(&*d)?;
+                self.delete(d)?;
             }
             #[cfg(feature = "since-pg15")]
             ExplainableStmt::Merge(m) => {
-                self.merge(&*m)?;
+                self.merge(m)?;
             }
             ExplainableStmt::With(w) => {
-                self.with_statement(&*w)?;
+                self.with_statement(w)?;
             }
             // EXPLAIN EXECUTE looks the name up only when it runs.
             ExplainableStmt::Execute(_) => {}
@@ -6552,7 +6551,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.create_table_as(&self.get(&self.get(t).body).source)?;
             }
             ExplainableStmt::CreateMaterializedView(m) => {
-                self.create_matview(&*m)?;
+                self.create_matview(m)?;
             }
             ExplainableStmt::Refresh(_) => return Err(unsupported("REFRESH", None)),
         }
@@ -6635,7 +6634,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     distinct_on = Some(self.refs(&self.get(&d.qualifier).exprs));
                     let list = self.get(&d.targets);
                     if let Some(into) = &list.into {
-                        self.select_into(&into)?;
+                        self.select_into(into)?;
                     }
                     (Some(&list.items), self.opt(&list.from_clause))
                 }
@@ -6643,7 +6642,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     distinct = true;
                     let list = self.get(&self.get(d).targets);
                     if let Some(into) = &list.into {
-                        self.select_into(&into)?;
+                        self.select_into(into)?;
                     }
                     (Some(&list.items), self.opt(&list.from_clause))
                 }
@@ -6689,7 +6688,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let mut target_exprs: Vec<Option<&'a Expr<'a>>> = Vec::new();
         self.expr_kind = ExprKind::SelectTarget;
         if let Some(items) = items {
-            for item in self.list(&items) {
+            for item in self.list(items) {
                 let before = target_list.len();
                 self.target_item(&scope, item, &mut target_list)?;
                 let expr = match self.get(item) {
@@ -6711,9 +6710,9 @@ impl<'a, 'c> Walker<'a, 'c> {
         if let Some(having) = &stmt.having {
             let expr = &self.get(having).condition;
             self.expr_kind = ExprKind::Having;
-            let typed = self.expr(&scope, &expr)?;
+            let typed = self.expr(&scope, expr)?;
             let (_, steps) = self.coercer().coerce_to_boolean(&typed, "HAVING")?;
-            self.record_coercions(&expr, steps);
+            self.record_coercions(expr, steps);
             having_expr = Some(expr);
         }
         let sort_refs = self.sort_clause(&scope, order_by, &mut target_list, &mut target_exprs)?;
@@ -6737,7 +6736,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     GroupByItem::Expr(e) => {
                         let refs = self.group_element(
                             &scope,
-                            &*e,
+                            e,
                             &mut target_list,
                             &mut target_exprs,
                             &mut grouping,
@@ -6748,7 +6747,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         has_sets = true;
                         self.grouping_set(
                             &scope,
-                            &item,
+                            item,
                             &mut target_list,
                             &mut target_exprs,
                             &mut grouping,
@@ -7299,7 +7298,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let typed = self.expr(scope, expr)?;
         for (i, e) in target_exprs.iter().enumerate() {
             if let Some(e) = e
-                && self.expr_equal(*e, expr)
+                && self.expr_equal(e, expr)
             {
                 return Ok(i);
             }
@@ -7574,7 +7573,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         if have_non_var {
             for g in groups {
                 if let GroupEntry::Expr(ge) = g
-                    && self.expr_equal(*ge, expr)
+                    && self.expr_equal(ge, expr)
                 {
                     return Ok(());
                 }
@@ -7592,7 +7591,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         // The subquery's own expressions belong to its level; its
         // references to this level are checked through `outer_vars`.
-        if self.sublinks.contains(&expr) {
+        if self.sublinks.contains(expr) {
             return Ok(());
         }
         // An aggregate's arguments are not checked, except the direct
@@ -7636,7 +7635,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let (Some(_), Some(body)) = (suffix.within_group.as_ref(), suffix.body.as_ref()) else {
             return Vec::new();
         };
-        self.call_body_items(&body)
+        self.call_body_items(body)
             .0
             .into_iter()
             .map(|item| match self.get(item) {
@@ -7656,7 +7655,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             FunctionCallBody::Star(_) => star = true,
             FunctionCallBody::Args(args) => {
                 let args = self.get(args);
-                items.extend(self.refs(&args.args).into_iter());
+                items.extend(self.refs(&args.args));
                 if let Some(tv) = &args.trailing_variadic {
                     items.push(self.get(&self.get(&self.get(tv).variadic).argument));
                     variadic = true;
@@ -7665,13 +7664,13 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             FunctionCallBody::All(all) => {
                 let all = self.get(all);
-                items.extend(self.refs(&self.get(&all.args).0).into_iter());
+                items.extend(self.refs(&self.get(&all.args).0));
                 order_by = self.opt(&all.order_by);
             }
             FunctionCallBody::Distinct(d) => {
                 let d = self.get(d);
                 distinct = true;
-                items.extend(self.refs(&self.get(&d.args).0).into_iter());
+                items.extend(self.refs(&self.get(&d.args).0));
                 order_by = self.opt(&d.order_by);
             }
             FunctionCallBody::LeadingVariadic(l) => {
@@ -7807,7 +7806,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let location = self.span(item).start;
         match self.get(item) {
             GroupByItem::Expr(e) => {
-                let refs = self.group_element(scope, &*e, target_list, target_exprs, grouping)?;
+                let refs = self.group_element(scope, e, target_list, target_exprs, grouping)?;
                 Ok(vec![refs])
             }
             GroupByItem::Empty(_) => Ok(vec![Vec::new()]),
@@ -7860,7 +7859,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 for sub in subs {
                     out.extend(self.grouping_set(
                         scope,
-                        &sub,
+                        sub,
                         target_list,
                         target_exprs,
                         grouping,
@@ -7887,7 +7886,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         tables: &[&'a TableRef<'a>],
     ) -> Result<()> {
         for table in tables {
-            let (_, mut items) = self.table_ref(scope, *table)?;
+            let (_, mut items) = self.table_ref(scope, table)?;
             self.relations
                 .check_namespace_conflicts(scope, &scope.namespace, &items)?;
             // Visible only to LATERAL items until the FROM clause is done.
@@ -8084,7 +8083,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 (&b.name, b.columns.as_ref())
             }
         };
-        let (name, _) = self.col_id(&name)?;
+        let (name, _) = self.col_id(name)?;
         let mut cols = Vec::new();
         if let Some(columns) = columns {
             let columns = self.get(columns);
@@ -8192,12 +8191,12 @@ impl<'a, 'c> Walker<'a, 'c> {
             let saved_kind = self.expr_kind;
             self.expr_kind = ExprKind::JoinOn;
             let result = self
-                .expr(scope, &expr)
+                .expr(scope, expr)
                 .and_then(|t| self.coercer().coerce_to_boolean(&t, "JOIN/ON"));
             scope.namespace = saved_ns;
             self.expr_kind = saved_kind;
             let (_, steps) = result?;
-            self.record_coercions(&expr, steps);
+            self.record_coercions(expr, steps);
         }
         // buildMergedJoinVar for each USING column.
         let mut res_vars: Vec<Var> = Vec::new();
@@ -8496,8 +8495,8 @@ impl<'a, 'c> Walker<'a, 'c> {
         let list_of = |w: &Self, c: Option<&'a FuncTableAliasColumns<'a>>| match c {
             None => Columns::Names(Vec::new()),
             Some(c) => match w.get(&w.get(c).columns) {
-                FuncTableAliasColumnList::Names(l) => Columns::Names(w.refs(&*l)),
-                FuncTableAliasColumnList::Definitions(l) => Columns::Definitions(w.refs(&*l)),
+                FuncTableAliasColumnList::Names(l) => Columns::Names(w.refs(l)),
+                FuncTableAliasColumnList::Definitions(l) => Columns::Definitions(w.refs(l)),
             },
         };
         let (name, columns) = match self.get(alias) {
@@ -8516,7 +8515,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
         };
         let name = match name {
-            Some(n) => Some(self.col_id(&n)?.0),
+            Some(n) => Some(self.col_id(n)?.0),
             None => None,
         };
         match columns {
@@ -8632,7 +8631,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         return Err(unsupported("named argument", Some(f.location..f.location)));
                     };
                     let srf_before = self.last_srf;
-                    let typed = self.expr(scope, &*e)?;
+                    let typed = self.expr(scope, e)?;
                     let unnest = ObjectName {
                         schema: Some("pg_catalog".to_owned()),
                         name: "unnest".to_owned(),
@@ -8661,7 +8660,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             -1,
                             CoercionContext::Implicit,
                         )?;
-                        self.record_coercions(&*e, steps);
+                        self.record_coercions(e, steps);
                     }
                     if retset {
                         if self.last_srf != srf_before {
@@ -8793,7 +8792,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 match class {
                     ResultClass::Record => {
                         for (name, cast_type) in cd {
-                            let tn = self.type_name(*cast_type)?;
+                            let tn = self.type_name(cast_type)?;
                             let (ty, typmod) = self.typenames.resolve(&tn)?;
                             columns.push((name.clone(), ty, typmod));
                         }
@@ -8947,7 +8946,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 (&b.name, b.columns.as_ref())
             }
         };
-        let (name, _) = self.col_id(&name)?;
+        let (name, _) = self.col_id(name)?;
         let mut cols = Vec::new();
         if let Some(c) = columns {
             for id in self.list(&self.get(c).0) {
@@ -9110,7 +9109,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             Some(jsonb),
             false,
         )?;
-        let path_t = self.expr(lscope, &path)?;
+        let path_t = self.expr(lscope, path)?;
         let jsonpath = self.types().builtin(Builtin::Jsonpath);
         if let Some((_, steps)) = self.coercer().coerce_to_target_type(
             &path_t,
@@ -9118,7 +9117,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             -1,
             CoercionContext::Explicit,
         )? {
-            self.record_coercions(&path, steps);
+            self.record_coercions(path, steps);
         }
         if let Some(p) = &inner.passing {
             for arg in self.refs(&self.get(p).args) {
@@ -9218,8 +9217,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                         path: None,
                         passing,
                         returning: JsonReturningSpec::Column(&tc.ty, format),
-                        wrapper: wrapper,
-                        quotes: quotes,
+                        wrapper,
+                        quotes,
                         on_empty,
                         on_error,
                         column: Some(name.clone()),
@@ -9271,8 +9270,8 @@ impl<'a, 'c> Walker<'a, 'c> {
         let t = self.expr(&lscope, &inner.row_expr)?;
         self.coerce_to_specific_type(&inner.row_expr, &t, text, "XMLTABLE")?;
         let doc = &self.get(&inner.passing).doc;
-        let t = self.expr(&lscope, &doc)?;
-        self.coerce_to_specific_type(&doc, &t, xml, "XMLTABLE")?;
+        let t = self.expr(&lscope, doc)?;
+        self.coerce_to_specific_type(doc, &t, xml, "XMLTABLE")?;
         let mut columns: Vec<(String, TypeRef, Typmod)> = Vec::new();
         let mut ordinality_seen = false;
         for col in self.refs(&self.get(&inner.column_list).0) {
@@ -9346,8 +9345,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                 match self.get(item) {
                     XmlNamespaceItem::Default(d) => {
                         let uri = &self.get(d).uri;
-                        let t = self.expr(&lscope, &uri)?;
-                        self.coerce_to_specific_type(&uri, &t, text, "XMLTABLE")?;
+                        let t = self.expr(&lscope, uri)?;
+                        self.coerce_to_specific_type(uri, &t, text, "XMLTABLE")?;
                         if default_seen {
                             return Err(Diagnostic::new(
                                 "42601",
@@ -9421,16 +9420,16 @@ impl<'a, 'c> Walker<'a, 'c> {
         match self.get(body) {
             FunctionCallBody::Args(args) => {
                 let args = self.get(args);
-                items.extend(self.refs(&args.args).into_iter());
+                items.extend(self.refs(&args.args));
                 if let Some(tv) = &args.trailing_variadic {
                     items.push(self.get(&self.get(&self.get(tv).variadic).argument));
                 }
             }
             FunctionCallBody::All(all) => {
-                items.extend(self.refs(&self.get(&self.get(all).args).0).into_iter());
+                items.extend(self.refs(&self.get(&self.get(all).args).0));
             }
             FunctionCallBody::Distinct(d) => {
-                items.extend(self.refs(&self.get(&self.get(d).args).0).into_iter());
+                items.extend(self.refs(&self.get(&self.get(d).args).0));
             }
             FunctionCallBody::LeadingVariadic(l) => {
                 items.push(self.get(&self.get(&self.get(l).variadic).argument));
@@ -9610,7 +9609,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                                     self.plain_word(t)
                                 }
                                 pgtk_sql::tokens::table_function_name::Unicode(u) => {
-                                    self.unicode_word(&*u)
+                                    self.unicode_word(u)
                                 }
                             };
                             (None, self.fold_word(word, word.start)?)
@@ -9620,7 +9619,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             let (first, _) = self.col_id(&q.first)?;
                             let mut parts = vec![first, self.name_part(&q.second)?];
                             if let Some(ref third) = q.third {
-                                parts.push(self.name_part(&third)?);
+                                parts.push(self.name_part(third)?);
                             }
                             if parts.len() > 2 {
                                 return Err(unsupported(
@@ -9670,7 +9669,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         OnlyRelationName::Parens(p) => &self.get(p).name,
                         OnlyRelationName::Plain(q) => q,
                     };
-                    let mut parts = self.qualified_name_parts(&qn)?;
+                    let mut parts = self.qualified_name_parts(qn)?;
                     if parts.len() > 2 {
                         return Err(unsupported(
                             "catalog-qualified table name",
@@ -9715,7 +9714,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             let sub = &self.get(&q.query).inner;
                             self.subquery_ref(
                                 scope,
-                                &sub,
+                                sub,
                                 subquery_alias!(q.alias.as_ref()),
                                 false,
                                 paren,
@@ -9753,18 +9752,18 @@ impl<'a, 'c> Walker<'a, 'c> {
                             )
                         }
                         // XMLTABLE is LATERAL whether or not it says so.
-                        LateralBody::XmlTable(x) => self.xml_table_ref(scope, &*x, location),
+                        LateralBody::XmlTable(x) => self.xml_table_ref(scope, x, location),
                         // JSON_TABLE is LATERAL whether or not it says so.
                         #[cfg(feature = "since-pg17")]
-                        LateralBody::JsonTable(j) => self.json_table_ref(scope, &*j, location),
+                        LateralBody::JsonTable(j) => self.json_table_ref(scope, j, location),
                     };
                 }
                 SimpleTableRef::XmlTable(x) => {
-                    return self.xml_table_ref(scope, &*x, location);
+                    return self.xml_table_ref(scope, x, location);
                 }
                 #[cfg(feature = "since-pg17")]
                 SimpleTableRef::JsonTable(j) => {
-                    return self.json_table_ref(scope, &*j, location);
+                    return self.json_table_ref(scope, j, location);
                 }
                 SimpleTableRef::RowsFrom(r) => {
                     let r = self.get(r);
@@ -9774,7 +9773,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         funcs.push(match self.get(&item.func) {
                             RowsFromFunc::Func(f) => self.function_item(f, item.coldef.as_ref())?,
                             RowsFromFunc::Special(e) => {
-                                self.special_function_item(&*e, item.coldef.as_ref())?
+                                self.special_function_item(e, item.coldef.as_ref())?
                             }
                         });
                     }
@@ -9868,7 +9867,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 (item.clone(), vec![item])
             };
             if let Some(ts) = tablesample {
-                self.tablesample(scope, result.0.rt_index, &ts)?;
+                self.tablesample(scope, result.0.rt_index, ts)?;
             }
             Ok(result)
         }
@@ -9905,7 +9904,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     let n = self.get(n);
                     let word = match self.get(&n.name) {
                         pgtk_sql::tokens::literal::IdentOnly::Text(t) => self.plain_word(t),
-                        pgtk_sql::tokens::literal::IdentOnly::Unicode(u) => self.unicode_word(&*u),
+                        pgtk_sql::tokens::literal::IdentOnly::Unicode(u) => self.unicode_word(u),
                     };
                     let name = self.fold_word_name(word).ok();
                     (name.as_deref() == Some("path"), &n.value)
@@ -9941,7 +9940,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn col_label(&self, handle: &'a pgtk_sql::tokens::ColLabel<'a>) -> Result<String> {
         let word = match self.get(handle) {
             pgtk_sql::tokens::ColLabel::Text(t) => self.plain_word(t),
-            pgtk_sql::tokens::ColLabel::Unicode(u) => self.unicode_word(&*u),
+            pgtk_sql::tokens::ColLabel::Unicode(u) => self.unicode_word(u),
         };
         self.fold_word(word, word.start)
     }
@@ -9968,18 +9967,18 @@ impl<'a, 'c> Walker<'a, 'c> {
             SelectItem::Expr(e) => {
                 let e = self.get(e);
                 // `t.*` inside an expression item.
-                if let Expr::QualRef(q_handle) = self.get(&e.expr) {
-                    let q_handle = q_handle;
-                    if self.qref_star(&q_handle) && e.alias.is_none() {
-                        let mut entries = self.expand_qualified_star(scope, &q_handle)?;
-                        let star_location = self.span(item).start;
-                        for e in &mut entries {
-                            e.location = star_location;
-                        }
-                        self.analysis.star_expansions.insert(item, entries.clone());
-                        out.extend(entries);
-                        return Ok(());
+                if let Expr::QualRef(q_handle) = self.get(&e.expr)
+                    && self.qref_star(q_handle)
+                    && e.alias.is_none()
+                {
+                    let mut entries = self.expand_qualified_star(scope, q_handle)?;
+                    let star_location = self.span(item).start;
+                    for e in &mut entries {
+                        e.location = star_location;
                     }
+                    self.analysis.star_expansions.insert(item, entries.clone());
+                    out.extend(entries);
+                    return Ok(());
                 }
                 // `(SELECT ...).*`: ExpandRowReference of a sublink.
                 if e.alias.is_none()
@@ -10044,7 +10043,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             use pgtk_sql::tokens::literal::SelectBareAliasName;
                             let word = match self.get(b) {
                                 SelectBareAliasName::Text(t) => self.plain_word(t),
-                                SelectBareAliasName::Unicode(u) => self.unicode_word(&*u),
+                                SelectBareAliasName::Unicode(u) => self.unicode_word(u),
                             };
                             self.fold_word(word, word.start)?
                         }
@@ -10105,7 +10104,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .get(inner)
                     .is_none_or(|s| s.is_empty());
                 inner_unchanged
-                    .then(|| self.var_origin(scope, &inner))
+                    .then(|| self.var_origin(scope, inner))
                     .flatten()
             }
             Expr::CastCall(c) if unchanged => {
@@ -10116,7 +10115,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .get(value)
                     .is_none_or(|s| s.is_empty());
                 inner_unchanged
-                    .then(|| self.var_origin(scope, &value))
+                    .then(|| self.var_origin(scope, value))
                     .flatten()
             }
             Expr::Parenthesized(p) => {
@@ -10350,7 +10349,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         name: &str,
         location: usize,
     ) -> Result<Typed> {
-        let item = base_item.or_else(|| base_handle.and_then(|h| self.whole_rows.get(&h).cloned()));
+        let item = base_item.or_else(|| base_handle.and_then(|h| self.whole_rows.get(h).cloned()));
         // ParseComplexProjection on a whole-row reference: a column.
         if let Some((levelsup, item)) = &item {
             let level = self.scope_at(scope, *levelsup);
@@ -10863,7 +10862,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
                 let mut args = Vec::with_capacity(handles.len());
                 for &h in &handles {
-                    args.push(self.expr(scope, &h)?);
+                    args.push(self.expr(scope, h)?);
                 }
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -10884,7 +10883,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let _ = (on_null, unique);
         let mut args = Vec::with_capacity(entries.len() * 2);
         for e in entries {
-            let (key, value, format) = self.json_key_value(&e);
+            let (key, value, format) = self.json_key_value(e);
             args.push(self.expr(scope, key)?);
             args.push(self.json_value_expr(
                 scope,
@@ -11279,7 +11278,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         )?;
         let returning = match inner.returning {
             Some(ref r) => {
-                let returning = self.json_output(Some(&r), true)?;
+                let returning = self.json_output(Some(r), true)?;
                 let ty = returning.ty.expect("a RETURNING type");
                 if !self.types().is(ty, Builtin::Bytea)
                     && self.types().category(ty) != TypeCategory::String
@@ -11328,11 +11327,11 @@ impl<'a, 'c> Walker<'a, 'c> {
             | Expr::Null
             | Expr::CastFunc(_)
             | Expr::PositionalParam(_) => true,
-            Expr::Cast(inner, _) => self.valid_json_default(&*inner),
+            Expr::Cast(inner, _) => self.valid_json_default(inner),
             Expr::CastCall(c) => self.valid_json_default(&self.get(&self.get(c).inner).value),
-            Expr::Collate(inner, _) => self.valid_json_default(&*inner),
+            Expr::Collate(inner, _) => self.valid_json_default(inner),
             // doNegate folds the sign into the constant.
-            Expr::Neg(inner) if self.negatable_literal(&*inner).is_some() => true,
+            Expr::Neg(inner) if self.negatable_literal(inner).is_some() => true,
             Expr::Parenthesized(_) | Expr::ImplicitRow(_) => false,
             node if matches!(fixed_operands(node), Some((None, r)) if self.negatable_literal(r).is_some()) => {
                 true
@@ -11571,8 +11570,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                 continue;
             };
             let e = &self.get(d).value;
-            let t = self.expr(scope, &e)?;
-            if !self.valid_json_default(&e) {
+            let t = self.expr(scope, e)?;
+            if !self.valid_json_default(e) {
                 return Err(Diagnostic::new(
                     "42804",
                     "can only specify a constant, non-aggregate function, or operator expression for DEFAULT",
@@ -11580,7 +11579,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .at(t.location)
                 .into());
             }
-            if self.contains_var(&e) {
+            if self.contains_var(e) {
                 return Err(Diagnostic::new(
                     "42804",
                     "DEFAULT expression must not contain column references",
@@ -11596,7 +11595,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 );
             }
             let exprcoll = self
-                .assign_expr_collations(scope, &e)?
+                .assign_expr_collations(scope, e)?
                 .or_else(|| self.type_collation(t.ty));
             if let (Some(tc), Some(ec)) = (self.type_collation(ret_ty), exprcoll)
                 && tc != ec
@@ -11635,7 +11634,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .coercer()
                 .coerce_to_target_type(&t, ret_ty, returning.typmod, context)?
             {
-                Some((_, steps)) => self.record_coercions(&e, steps),
+                Some((_, steps)) => self.record_coercions(e, steps),
                 None => {
                     return Err(Diagnostic::new(
                         "42846",
@@ -11667,10 +11666,10 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// fields a row constructor, a whole-row reference, a column that
     /// carries a known row, or a function with OUT parameters gives it.
     fn record_shape(&self, scope: &Scope, h: &'a Expr<'a>) -> Option<Vec<RecordField>> {
-        if let Some(fields) = self.record_fields.get(&h) {
+        if let Some(fields) = self.record_fields.get(h) {
             return Some(fields.clone());
         }
-        if let Some((levelsup, item)) = self.whole_rows.get(&h) {
+        if let Some((levelsup, item)) = self.whole_rows.get(h) {
             let level = self.scope_at(scope, *levelsup);
             return Some(
                 self.expand_ns_item(level, item, *levelsup)
@@ -11770,7 +11769,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         // A whole-row reference expands to the columns themselves.
         if let Some(h) = base_handle
-            && let Some((levelsup, item)) = self.whole_rows.get(&h).cloned()
+            && let Some((levelsup, item)) = self.whole_rows.get(h).cloned()
         {
             let level = self.scope_at(scope, levelsup);
             return Ok(self.expand_ns_item(level, &item, levelsup));
@@ -11956,11 +11955,11 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         let bool_type = self.types().builtin(Builtin::Bool);
         for (&l, &r) in left.iter().zip(right) {
-            let lt = match self.element_typed.get(&l) {
+            let lt = match self.element_typed.get(l) {
                 Some(t) => t.clone(),
                 None => self.expr(scope, l)?,
             };
-            let rt = match self.element_typed.get(&r) {
+            let rt = match self.element_typed.get(r) {
                 Some(t) => t.clone(),
                 None => self.expr(scope, r)?,
             };
@@ -12051,7 +12050,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .into());
                 }
                 let Some(e) = upper else { continue };
-                let t = self.expr(scope, *e)?;
+                let t = self.expr(scope, e)?;
                 let target = if self.types().is_unknown(t.ty) {
                     text
                 } else {
@@ -12091,7 +12090,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     let (_, steps) =
                         self.coercer()
                             .coerce_type(&t, target, -1, CoercionContext::Implicit)?;
-                    self.record_coercions(*e, steps);
+                    self.record_coercions(e, steps);
                 }
             }
             return Ok(Typed {
@@ -12126,14 +12125,14 @@ impl<'a, 'c> Walker<'a, 'c> {
         let int4 = self.types().builtin(Builtin::Int4);
         for (lower, upper) in &indexes {
             for e in [lower, upper].into_iter().flatten() {
-                let t = self.expr(scope, *e)?;
+                let t = self.expr(scope, e)?;
                 match self.coercer().coerce_to_target_type(
                     &t,
                     int4,
                     -1,
                     CoercionContext::Assignment,
                 )? {
-                    Some((_, steps)) => self.record_coercions(*e, steps),
+                    Some((_, steps)) => self.record_coercions(e, steps),
                     None => {
                         return Err(Diagnostic::new(
                             "42804",
@@ -12329,7 +12328,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         let sub = self.get(sub);
                         rest.push(IndirPart::Subscript(&sub.subscript));
                         if let Some(ref more) = sub.rest {
-                            rest.extend(self.indirection_parts(&more));
+                            rest.extend(self.indirection_parts(more));
                         }
                     }
                 }
@@ -12445,7 +12444,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             return Ok(Vec::new());
         };
         match self.get(i) {
-            Indirection::Elements(list) => Ok(self.refs(&list)),
+            Indirection::Elements(list) => Ok(self.refs(list)),
             Indirection::Star(_) | Indirection::ElementsStar(..) => Err(Diagnostic::new(
                 "0A000",
                 "row expansion via \"*\" is not supported here",
@@ -12496,16 +12495,16 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::QualRef(q) => {
                 let q_handle = q;
-                if self.qref_function(&q_handle) {
+                if self.qref_function(q_handle) {
                     return Colname {
                         name: self
-                            .qualified_names(&q_handle)
+                            .qualified_names(q_handle)
                             .ok()
                             .and_then(|(n, _)| n.last().cloned()),
                         strength: 2,
                     };
                 }
-                match self.qualified_parts(&q_handle) {
+                match self.qualified_parts(q_handle) {
                     Ok((names, _, rest)) => {
                         // The last field name, through any subscripts.
                         let mut name = None;
@@ -12737,12 +12736,12 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
             Expr::Cast(inner, cast_type) => {
-                let inner = self.figure_colname(&*inner);
+                let inner = self.figure_colname(inner);
                 if inner.strength > 1 {
                     return inner;
                 }
                 Colname {
-                    name: self.cast_type_last_name(&*cast_type),
+                    name: self.cast_type_last_name(cast_type),
                     strength: 1,
                 }
             }
@@ -12768,7 +12767,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 name: self.typed_literal_type_name(f),
                 strength: 1,
             },
-            Expr::Collate(inner, _) => self.figure_colname(&*inner),
+            Expr::Collate(inner, _) => self.figure_colname(inner),
             Expr::Parenthesized(p) => {
                 let p = self.get(p);
                 // A_Indirection: the last field name, if any.
@@ -12792,7 +12791,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 strength: 2,
             },
             // EXPR_SUBLINK: the name of the subquery's single column.
-            Expr::SubSelect(_) => match self.sublink_names.get(&handle) {
+            Expr::SubSelect(_) => match self.sublink_names.get(handle) {
                 Some(name) => Colname {
                     name: Some(name.clone()),
                     strength: 2,
@@ -12803,7 +12802,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 // A_Indirection: the last field name, else the sublink's.
                 let name = self
                     .last_field_name(&self.indirection_parts(&self.get(q).indirection))
-                    .or_else(|| self.sublink_names.get(&handle).cloned());
+                    .or_else(|| self.sublink_names.get(handle).cloned());
                 if name.is_some() {
                     Colname { name, strength: 2 }
                 } else {
@@ -12872,7 +12871,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let location = self.span(cast_type).start;
         let array_dims = match ct.array.as_ref().map(|array| self.get(array)) {
             None => 0,
-            Some(TypeArray::Bounds(bounds)) => self.list(&bounds).len(),
+            Some(TypeArray::Bounds(bounds)) => self.list(bounds).len(),
             Some(TypeArray::Keyword(_)) => 1,
         };
         self.simple_type_name(&ct.head, array_dims, location)
@@ -12904,7 +12903,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             CastTypeHead::Generic(g) => {
                 let g = self.get(g);
                 let typmods = match g.modifiers {
-                    Some(ref p) => self.typmod_args(&p)?,
+                    Some(ref p) => self.typmod_args(p)?,
                     None => Vec::new(),
                 };
                 let (schema, name) = match self.get(&g.name) {
@@ -12916,7 +12915,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         let ident = self.get(ident);
                         let word = match self.get(&ident.first) {
                             pgtk_sql::tokens::type_name_ident::Text(t) => self.plain_word(t),
-                            pgtk_sql::tokens::type_name_ident::Unicode(u) => self.unicode_word(&*u),
+                            pgtk_sql::tokens::type_name_ident::Unicode(u) => self.unicode_word(u),
                         };
                         let mut parts = vec![self.fold_word(word, word.start)?];
                         for attr in self.list(&ident.rest) {
@@ -13075,14 +13074,14 @@ impl<'a, 'c> Walker<'a, 'c> {
             NumericType::Boolean => ("bool", Vec::new()),
             NumericType::Decimal(d) => {
                 let typmods = match self.get(d).modifiers {
-                    Some(ref p) => self.typmod_args(&p)?,
+                    Some(ref p) => self.typmod_args(p)?,
                     None => Vec::new(),
                 };
                 ("numeric", typmods)
             }
             // opt_float: pgtk-sql refuses a precision outside 1..53.
             NumericType::Float(f) => match self.get(f).precision {
-                Some(ref p) if self.float_precision(&p) <= 24 => ("float4", Vec::new()),
+                Some(ref p) if self.float_precision(p) <= 24 => ("float4", Vec::new()),
                 _ => ("float8", Vec::new()),
             },
         })
@@ -13092,7 +13091,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn bit_type(&self, b: &'a BitType<'a>) -> Result<(&'static str, Vec<TypmodArg>)> {
         let b = self.get(b);
         let typmods = match b.modifiers {
-            Some(ref p) => self.typmod_args(&p)?,
+            Some(ref p) => self.typmod_args(p)?,
             None => Vec::new(),
         };
         Ok((if b.varying { "varbit" } else { "bit" }, typmods))
@@ -13446,7 +13445,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 })
             }
             Expr::Neg(inner) => {
-                if let Some((kind, text)) = self.negatable_literal(&*inner) {
+                if let Some((kind, text)) = self.negatable_literal(inner) {
                     // doNegate folds the sign into the constant.
                     return Ok(make_const(
                         self.types(),
@@ -13456,13 +13455,13 @@ impl<'a, 'c> Walker<'a, 'c> {
                     ));
                 }
                 let inner_handle = inner;
-                let arg = self.expr(scope, &inner_handle)?;
-                self.prefix_op(handle, "-", location, &inner_handle, &arg)
+                let arg = self.expr(scope, inner_handle)?;
+                self.prefix_op(handle, "-", location, inner_handle, &arg)
             }
             Expr::Pos(inner) => {
                 let inner_handle = inner;
-                let arg = self.expr(scope, &inner_handle)?;
-                self.prefix_op(handle, "+", location, &inner_handle, &arg)
+                let arg = self.expr(scope, inner_handle)?;
+                self.prefix_op(handle, "+", location, inner_handle, &arg)
             }
             Expr::ColumnRef(c) => {
                 let c = self.get(c);
@@ -13493,15 +13492,15 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::QualRef(q) => {
                 let q_handle = q;
-                if self.qref_typed_literal(&q_handle) {
+                if self.qref_typed_literal(q_handle) {
                     return Err(unsupported(
                         "qualified typed literal",
                         Some(location..location),
                     ));
                 }
-                if let Some(call) = self.qref_call(&q_handle) {
+                if let Some(call) = self.qref_call(q_handle) {
                     // A qualified function call: s.f(...).
-                    let (names, star) = self.qualified_names(&q_handle)?;
+                    let (names, star) = self.qualified_names(q_handle)?;
                     if star {
                         return Err(unsupported(
                             "qualified star in expression",
@@ -13520,7 +13519,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     };
                     return self.func_call(scope, handle, name, call, location);
                 }
-                let (names, star, rest) = self.qualified_parts(&q_handle)?;
+                let (names, star, rest) = self.qualified_parts(q_handle)?;
                 if star {
                     // t.* as a value: the whole row.
                     let (schema, relname) = match names.as_slice() {
@@ -13585,7 +13584,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::SubSelect(q) => {
                 let sub = &self.get(q).inner;
-                self.expr_sublink(scope, handle, &sub, location)
+                self.expr_sublink(scope, handle, sub, location)
             }
             Expr::User => self.sql_value(handle, "user", None, location),
             Expr::SqlValue(v) => {
@@ -13596,7 +13595,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let q = self.get(q);
                 let sub = &self.get(&q.query).inner;
                 let parts = self.indirection_parts(&q.indirection);
-                let base = self.expr_sublink(scope, handle, &sub, location)?;
+                let base = self.expr_sublink(scope, handle, sub, location)?;
                 // transformIndirection locates its errors at the base.
                 let at = base.location;
                 self.indirection(scope, handle, base, None, &parts, at)
@@ -13612,7 +13611,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             Expr::Exists(e) => {
                 self.sublinks.insert(handle);
                 let sub = &self.get(e).subquery;
-                self.sublink_columns(scope, handle, &sub)?;
+                self.sublink_columns(scope, handle, sub)?;
                 Ok(Typed {
                     ty: self.types().builtin(Builtin::Bool),
                     typmod: -1,
@@ -13627,7 +13626,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.quantified(
                     scope,
                     handle,
-                    &l,
+                    l,
                     self.span(&suffix.operator),
                     &suffix.tail,
                     location,
@@ -13639,7 +13638,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.quantified(
                     scope,
                     handle,
-                    &l,
+                    l,
                     self.span(&suffix.operator),
                     &suffix.tail,
                     location,
@@ -13651,7 +13650,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.quantified(
                     scope,
                     handle,
-                    &l,
+                    l,
                     self.span(&suffix.operator),
                     &suffix.tail,
                     location,
@@ -13663,7 +13662,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.quantified(
                     scope,
                     handle,
-                    &l,
+                    l,
                     self.span(&suffix.operator),
                     &suffix.tail,
                     location,
@@ -13675,7 +13674,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.quantified(
                     scope,
                     handle,
-                    &l,
+                    l,
                     self.span(&suffix.operator),
                     &suffix.tail,
                     location,
@@ -13695,21 +13694,21 @@ impl<'a, 'c> Walker<'a, 'c> {
                     schema: None,
                     name: name.to_owned(),
                 };
-                self.quantified_op(scope, handle, &l, name, op_location, &suffix.tail)
+                self.quantified_op(scope, handle, l, name, op_location, &suffix.tail)
             }
             Expr::Cast(inner, cast_type) => {
                 let (inner, cast_type) = (inner, cast_type);
-                let arg = self.cast_operand(scope, &inner, &cast_type)?;
+                let arg = self.cast_operand(scope, inner, cast_type)?;
                 let inner_end = self.span(&inner).end;
                 let cast_location = self.next_token_start(inner_end);
-                self.type_cast(handle, &inner, &arg, &cast_type, cast_location)
+                self.type_cast(handle, inner, &arg, cast_type, cast_location)
             }
             Expr::CastCall(c) => {
                 let c = self.get(c);
                 let inner = self.get(&c.inner);
                 let (value, target) = (&inner.value, &inner.target);
-                let arg = self.cast_operand(scope, &value, &target)?;
-                self.type_cast(handle, &value, &arg, &target, location)
+                let arg = self.cast_operand(scope, value, target)?;
+                self.type_cast(handle, value, &arg, target, location)
             }
             Expr::Treat(t) => {
                 // gram.y: TREAT(expr AS type) is a FuncCall named after the
@@ -13717,12 +13716,12 @@ impl<'a, 'c> Walker<'a, 'c> {
                 // type name, with the expression as its only argument.
                 let inner = self.get(&self.get(t).inner);
                 let (value, target) = (&inner.value, &inner.target);
-                let arg = self.expr(scope, &value)?;
+                let arg = self.expr(scope, value)?;
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
-                    name: self.type_name(&target)?.name,
+                    name: self.type_name(target)?.name,
                 };
-                self.resolve_call(handle, name, &[&value], &[arg], location, None)
+                self.resolve_call(handle, name, &[value], &[arg], location, None)
             }
             Expr::CastFunc(f) => self.typed_literal(handle, f, location),
             Expr::TimestampLit(t) => {
@@ -13781,7 +13780,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     IntervalLitForm::Qualified(q) => {
                         let q = self.get(q);
                         if let Some(qualifier) = &q.qualifier {
-                            let (fields, precision) = self.interval_qualifier(&qualifier);
+                            let (fields, precision) = self.interval_qualifier(qualifier);
                             typmods.push(TypmodArg::Integer(i64::from(fields)));
                             if let Some(p) = precision {
                                 typmods.push(TypmodArg::Integer(p));
@@ -13797,7 +13796,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     array_dims: 0,
                     location,
                 };
-                self.string_const_cast(handle, tn, &value, location)
+                self.string_const_cast(handle, tn, value, location)
             }
             Expr::Array(a) if matches!(self.get(a), ArrayExpr::Subquery(_)) => {
                 let ArrayExpr::Subquery(sub) = self.get(a) else {
@@ -13805,7 +13804,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 };
                 self.sublinks.insert(handle);
                 let sub = &self.get(sub).subquery;
-                let columns = self.sublink_columns(scope, handle, &sub)?;
+                let columns = self.sublink_columns(scope, handle, sub)?;
                 if columns.len() != 1 {
                     return Err(
                         Diagnostic::new("42601", "subquery must return only one column")
@@ -13848,7 +13847,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             },
             Expr::Case(c) => {
                 let body = &self.get(c).body;
-                self.case_expr(scope, &body, location)
+                self.case_expr(scope, body, location)
             }
             Expr::InExpr(l, list) => {
                 let (l, list) = (l, list);
@@ -13860,11 +13859,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                             schema: None,
                             name: "=".to_owned(),
                         };
-                        return self.sublink_comparison(scope, handle, &l, eq, op_location, &*sub);
+                        return self.sublink_comparison(scope, handle, l, eq, op_location, sub);
                     }
-                    InContent::Exprs(list) => self.refs(&list),
+                    InContent::Exprs(list) => self.refs(list),
                 };
-                self.in_list(scope, handle, &l, &items, false, op_location)
+                self.in_list(scope, handle, l, &items, false, op_location)
             }
             Expr::NotInExpr(l, suffix) => {
                 let (l, suffix) = (l, suffix);
@@ -13876,11 +13875,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                             schema: None,
                             name: "=".to_owned(),
                         };
-                        return self.sublink_comparison(scope, handle, &l, eq, op_location, &*sub);
+                        return self.sublink_comparison(scope, handle, l, eq, op_location, sub);
                     }
-                    InContent::Exprs(list) => self.refs(&list),
+                    InContent::Exprs(list) => self.refs(list),
                 };
-                self.in_list(scope, handle, &l, &items, true, op_location)
+                self.in_list(scope, handle, l, &items, true, op_location)
             }
             Expr::Extract(e) => {
                 let inner = self.get(&self.get(e).inner);
@@ -13899,7 +13898,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     }
                 };
                 let source = &inner.source;
-                let st = self.expr(scope, &source)?;
+                let st = self.expr(scope, source)?;
                 let field_const = make_const(self.types(), LiteralKind::String, &field, location);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -13908,7 +13907,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.resolve_call(
                     handle,
                     name,
-                    &[handle, &source],
+                    &[handle, source],
                     &[field_const, st],
                     location,
                     None,
@@ -13917,21 +13916,14 @@ impl<'a, 'c> Walker<'a, 'c> {
             Expr::Position(p) => {
                 let inner = self.get(&self.get(p).inner);
                 let (needle, haystack) = (&inner.needle, &inner.haystack);
-                let nt = self.expr(scope, &needle)?;
-                let ht = self.expr(scope, &haystack)?;
+                let nt = self.expr(scope, needle)?;
+                let ht = self.expr(scope, haystack)?;
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "position".to_owned(),
                 };
                 // position_list: b_expr IN b_expr -> (haystack, needle).
-                self.resolve_call(
-                    handle,
-                    name,
-                    &[&haystack, &needle],
-                    &[ht, nt],
-                    location,
-                    None,
-                )
+                self.resolve_call(handle, name, &[haystack, needle], &[ht, nt], location, None)
             }
             Expr::Overlay(o) => {
                 let inner = self.get(&self.get(o).inner);
@@ -13941,7 +13933,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
                 let mut args = Vec::new();
                 for &h in &handles {
-                    args.push(self.expr(scope, &h)?);
+                    args.push(self.expr(scope, h)?);
                 }
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -13965,7 +13957,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     SubstringTail::For(f) => {
                         // substr_list: a_expr FOR a_expr -> (a, 1, cast(b as int4)).
                         let count = &self.get(f).count;
-                        handles.push(&count);
+                        handles.push(count);
                         extra_int4_cast = Some(1);
                     }
                     SubstringTail::Similar(sim) => {
@@ -13974,14 +13966,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                         handles.push(&sim.escape);
                     }
                     SubstringTail::Args(list) => {
-                        for a in self.list(&list) {
+                        for a in self.list(list) {
                             handles.push(self.get(&self.get(a).value));
                         }
                     }
                 }
                 let mut args = Vec::new();
                 for &h in &handles {
-                    args.push(self.expr(scope, &h)?);
+                    args.push(self.expr(scope, h)?);
                 }
                 if let Some(i) = extra_int4_cast {
                     let int4 = self.types().builtin(Builtin::Int4);
@@ -14004,7 +13996,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         .at(count.location)
                         .into());
                     };
-                    self.record_coercions(&handles[i], steps);
+                    self.record_coercions(handles[i], steps);
                     let one = make_const(self.types(), LiteralKind::Integer, "1", location);
                     args.insert(1, one);
                     args.push(count_typed);
@@ -14061,19 +14053,19 @@ impl<'a, 'c> Walker<'a, 'c> {
                 } else {
                     "OR"
                 };
-                let lt = self.expr(scope, &l)?;
+                let lt = self.expr(scope, l)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&lt, construct)?;
-                self.record_coercions(&l, steps);
-                let rt = self.expr(scope, &r)?;
+                self.record_coercions(l, steps);
+                let rt = self.expr(scope, r)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&rt, construct)?;
-                self.record_coercions(&r, steps);
+                self.record_coercions(r, steps);
                 Ok(self.bool_result(location))
             }
             Expr::Not(inner) => {
                 let inner = self.get(inner);
-                let t = self.expr(scope, &inner)?;
+                let t = self.expr(scope, inner)?;
                 let (_, steps) = self.coercer().coerce_to_boolean(&t, "NOT")?;
-                self.record_coercions(&inner, steps);
+                self.record_coercions(inner, steps);
                 Ok(self.bool_result(location))
             }
             // transformAExprBetween: `a BETWEEN b AND c` is `a >= b AND a <= c`;
@@ -14088,9 +14080,9 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .as_ref()
                     .is_some_and(|m| matches!(self.get(m), BetweenModifier::Symmetric));
                 let negated = matches!(node, Expr::NotBetweenExpr(..));
-                let at = self.expr(scope, &a)?;
-                let bt = self.expr(scope, &b)?;
-                let ct = self.expr(scope, &c)?;
+                let at = self.expr(scope, a)?;
+                let bt = self.expr(scope, b)?;
+                let ct = self.expr(scope, c)?;
                 let (_, op_location) = self.operator_text(self.span(&a).end, self.span(&b).start);
                 let (first, second, construct) = if negated {
                     ("<", ">", "OR")
@@ -14101,28 +14093,28 @@ impl<'a, 'c> Walker<'a, 'c> {
                     schema: None,
                     name: n.to_owned(),
                 };
-                let t1 = self.infix_op(handle, name(first), op_location, &a, &at, &b, &bt)?;
+                let t1 = self.infix_op(handle, name(first), op_location, a, &at, b, &bt)?;
                 self.coercer().coerce_to_boolean(&t1, construct)?;
-                let t2 = self.infix_op(handle, name(second), op_location, &a, &at, &c, &ct)?;
+                let t2 = self.infix_op(handle, name(second), op_location, a, &at, c, &ct)?;
                 self.coercer().coerce_to_boolean(&t2, construct)?;
                 if symmetric {
-                    let t3 = self.infix_op(handle, name(first), op_location, &a, &at, &c, &ct)?;
+                    let t3 = self.infix_op(handle, name(first), op_location, a, &at, c, &ct)?;
                     self.coercer().coerce_to_boolean(&t3, construct)?;
-                    let t4 = self.infix_op(handle, name(second), op_location, &a, &at, &b, &bt)?;
+                    let t4 = self.infix_op(handle, name(second), op_location, a, &at, b, &bt)?;
                     self.coercer().coerce_to_boolean(&t4, construct)?;
                 }
                 Ok(self.bool_result(location))
             }
             #[cfg(feature = "since-pg16")]
-            Expr::JsonObject(o) => self.json_object(scope, handle, &*o, location),
+            Expr::JsonObject(o) => self.json_object(scope, handle, o, location),
             #[cfg(feature = "since-pg16")]
-            Expr::JsonArray(a) => self.json_array(scope, handle, &*a, location),
+            Expr::JsonArray(a) => self.json_array(scope, handle, a, location),
             #[cfg(feature = "since-pg16")]
-            Expr::JsonObjectAgg(a) => self.json_object_agg(scope, handle, &*a, location),
+            Expr::JsonObjectAgg(a) => self.json_object_agg(scope, handle, a, location),
             #[cfg(feature = "since-pg16")]
-            Expr::JsonArrayAgg(a) => self.json_array_agg(scope, handle, &*a, location),
+            Expr::JsonArrayAgg(a) => self.json_array_agg(scope, handle, a, location),
             #[cfg(feature = "since-pg17")]
-            Expr::JsonCtor(c) => self.json_parse(scope, &*c, location),
+            Expr::JsonCtor(c) => self.json_parse(scope, c, location),
             #[cfg(feature = "since-pg17")]
             Expr::JsonScalar(j) => {
                 let j: &JsonScalar = self.get(j);
@@ -14140,13 +14132,13 @@ impl<'a, 'c> Walker<'a, 'c> {
                 })
             }
             #[cfg(feature = "since-pg17")]
-            Expr::JsonSerialize(j) => self.json_serialize(scope, &*j, location),
+            Expr::JsonSerialize(j) => self.json_serialize(scope, j, location),
             #[cfg(feature = "since-pg17")]
             Expr::MergeAction(_) => self.merge_action(location),
             #[cfg(feature = "since-pg16")]
             Expr::IsJson(e, _) => {
                 let e = self.get(e);
-                let (ty, _) = self.json_parse_arg(scope, &e, None)?;
+                let (ty, _) = self.json_parse_arg(scope, e, None)?;
                 let types = self.types();
                 if !(types.is(ty, Builtin::Text)
                     || types.is(ty, Builtin::Json)
@@ -14228,9 +14220,9 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let inner = self.get(&x.inner);
                 if let Some(c) = &inner.content {
                     let e = &self.get(c).expr;
-                    let t = self.expr(scope, &e)?;
+                    let t = self.expr(scope, e)?;
                     let text = self.types().builtin(Builtin::Text);
-                    self.coerce_to_specific_type(&e, &t, text, "XMLPI")?;
+                    self.coerce_to_specific_type(e, &t, text, "XMLPI")?;
                 }
                 Ok(self.xml_result(location))
             }
@@ -14242,9 +14234,9 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.coerce_to_specific_type(&inner.value, &t, xml, "XMLROOT")?;
                 let version: &XmlRootVersion = self.get(&inner.version);
                 if let XmlVersionValue::Expr(e) = self.get(&version.value) {
-                    let t = self.expr(scope, &*e)?;
+                    let t = self.expr(scope, e)?;
                     let text = self.types().builtin(Builtin::Text);
-                    self.coerce_to_specific_type(&*e, &t, text, "XMLROOT")?;
+                    self.coerce_to_specific_type(e, &t, text, "XMLROOT")?;
                 }
                 Ok(self.xml_result(location))
             }
@@ -14262,7 +14254,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let mut names: Vec<String> = Vec::new();
                 if let Some(attrs) = attrs {
                     for arg in self.refs(&self.get(attrs).args) {
-                        let name = self.xml_named_arg(scope, &arg, true)?;
+                        let name = self.xml_named_arg(scope, arg, true)?;
                         if names.contains(&name) {
                             return Err(Diagnostic::new(
                                 "42601",
@@ -14280,14 +14272,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .unwrap_or_default();
                 for e in exprs {
                     // Content is converted at execution, whatever its type.
-                    self.expr(scope, &e)?;
+                    self.expr(scope, e)?;
                 }
                 Ok(self.xml_result(location))
             }
             Expr::XmlForest(x) => {
                 let x: &XmlForest = self.get(x);
                 for arg in self.refs(&x.args) {
-                    self.xml_named_arg(scope, &arg, false)?;
+                    self.xml_named_arg(scope, arg, false)?;
                 }
                 Ok(self.xml_result(location))
             }
@@ -14300,10 +14292,10 @@ impl<'a, 'c> Walker<'a, 'c> {
                     XmlExistsDocument::Plain(d) => d,
                     XmlExistsDocument::Qualified(q) => &self.get(q).doc,
                 };
-                let handles: [&'a Expr<'a>; 2] = [&inner.xpath, &doc];
+                let handles: [&'a Expr<'a>; 2] = [&inner.xpath, doc];
                 let mut args = Vec::with_capacity(2);
                 for &h in &handles {
-                    args.push(self.expr(scope, &h)?);
+                    args.push(self.expr(scope, h)?);
                 }
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
@@ -14356,9 +14348,9 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::IsDocument(e, _) => {
                 let e = self.get(e);
-                let t = self.expr(scope, &e)?;
+                let t = self.expr(scope, e)?;
                 let xml = self.types().builtin(Builtin::Xml);
-                self.coerce_to_specific_type(&e, &t, xml, "IS DOCUMENT")?;
+                self.coerce_to_specific_type(e, &t, xml, "IS DOCUMENT")?;
                 Ok(self.bool_result(location))
             }
             // transformGroupingFunc: like an aggregate of this level.
@@ -14376,7 +14368,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let agg_before = self.agg_refs.len();
                 let cte_before = self.cte_refs.len();
                 for &a in &args {
-                    self.expr(scope, &a)?;
+                    self.expr(scope, a)?;
                 }
                 // check_agglevels_and_constraints: the level of the
                 // columns in the arguments.
@@ -14441,7 +14433,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 handles.extend(esc);
                 let mut args = Vec::with_capacity(handles.len());
                 for &h in &handles {
-                    args.push(self.expr(scope, &h)?);
+                    args.push(self.expr(scope, h)?);
                 }
                 let (_, op_location) = self.operator_text(self.span(&a).end, self.span(&b).start);
                 let name = ObjectName {
@@ -14457,7 +14449,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let resolved = self
                     .resolver
                     .make_op(&op, Some(&at), &pattern, op_location)?;
-                self.record_coercions(&a, resolved.left_coercions);
+                self.record_coercions(a, resolved.left_coercions);
                 Ok(Typed {
                     location: at.location,
                     ..resolved.result
@@ -14466,8 +14458,8 @@ impl<'a, 'c> Walker<'a, 'c> {
             // gram.y: `row OVERLAPS row` is the function overlaps(l1, l2, r1, r2).
             Expr::Overlaps(l, r) => {
                 let (l, r) = (l, r);
-                let left = self.overlaps_row_values(&l);
-                let right = self.overlaps_row_values(&r);
+                let left = self.overlaps_row_values(l);
+                let right = self.overlaps_row_values(r);
                 if left.len() != 2 {
                     return Err(Diagnostic::new(
                         "42601",
@@ -14498,7 +14490,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::Isnull(inner) | Expr::Notnull(inner) => {
                 let inner = self.get(inner);
-                let t = self.expr(scope, &inner)?;
+                let t = self.expr(scope, inner)?;
                 if t.returns_set {
                     return Err(unsupported(
                         "set-returning NullTest argument",
@@ -14509,7 +14501,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::BoolTest(inner, kind) => {
                 let (inner, kind) = (inner, kind);
-                let t = self.expr(scope, &inner)?;
+                let t = self.expr(scope, inner)?;
                 let construct = match self.get(kind) {
                     BoolTestKind::IsTrue => "IS TRUE",
                     BoolTestKind::IsNotTrue => "IS NOT TRUE",
@@ -14522,7 +14514,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     }
                 };
                 let (_, steps) = self.coercer().coerce_to_boolean(&t, construct)?;
-                self.record_coercions(&inner, steps);
+                self.record_coercions(inner, steps);
                 Ok(self.bool_result(location))
             }
             Expr::Like(l, r, esc)
@@ -14536,20 +14528,20 @@ impl<'a, 'c> Walker<'a, 'c> {
                     Expr::NotLike(..) => "!~~",
                     _ => "!~~*",
                 };
-                let lt = self.expr(scope, &l)?;
-                let rt = self.expr(scope, &r)?;
+                let lt = self.expr(scope, l)?;
+                let rt = self.expr(scope, r)?;
                 let op_location = self.next_token_start(self.span(&l).end);
                 let rt = match esc {
                     None => rt,
                     Some(esc) => {
                         // gram.y: the pattern becomes like_escape(pattern, escape).
-                        let et = self.expr(scope, &esc)?;
+                        let et = self.expr(scope, esc)?;
                         let name = ObjectName {
                             schema: Some("pg_catalog".to_owned()),
                             name: "like_escape".to_owned(),
                         };
                         let escaped =
-                            self.resolve_call(&r, name, &[&r, &esc], &[rt, et], op_location, None)?;
+                            self.resolve_call(r, name, &[r, esc], &[rt, et], op_location, None)?;
                         Typed {
                             location: escaped.location,
                             ..escaped
@@ -14563,16 +14555,16 @@ impl<'a, 'c> Walker<'a, 'c> {
                         name: op.to_owned(),
                     },
                     op_location,
-                    &l,
+                    l,
                     &lt,
-                    &r,
+                    r,
                     &rt,
                 )
             }
             Expr::IsDistinctFrom(l, r) | Expr::IsNotDistinctFrom(l, r) => {
                 let (l, r) = (l, r);
-                let lt = self.expr(scope, &l)?;
-                let rt = self.expr(scope, &r)?;
+                let lt = self.expr(scope, l)?;
+                let rt = self.expr(scope, r)?;
                 let op_location = self.next_token_start(self.span(&l).end);
                 // make_distinct_op: the "=" operator, result forced to boolean.
                 let resolved = self.resolver.make_op(
@@ -14593,53 +14585,53 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .into());
                 }
                 self.analysis.operators.insert(handle, resolved.operator);
-                self.record_coercions(&l, resolved.left_coercions);
-                self.record_coercions(&r, resolved.right_coercions);
+                self.record_coercions(l, resolved.left_coercions);
+                self.record_coercions(r, resolved.right_coercions);
                 Ok(self.bool_result(location))
             }
             Expr::CustomInfix(l, op, r) => {
                 let (l, r, op) = (l, r, op.clone());
-                let lt = self.expr(scope, &l)?;
-                let rt = self.expr(scope, &r)?;
+                let lt = self.expr(scope, l)?;
+                let rt = self.expr(scope, r)?;
                 let op_span = self.text_span(&op);
                 let name = ObjectName {
                     schema: None,
                     name: self.text(&op).to_owned(),
                 };
-                self.infix_op(handle, name, op_span.start, &l, &lt, &r, &rt)
+                self.infix_op(handle, name, op_span.start, l, &lt, r, &rt)
             }
             Expr::CustomPrefix(op, inner) => {
                 let (op, inner) = (op.clone(), inner);
-                let arg = self.expr(scope, &inner)?;
+                let arg = self.expr(scope, inner)?;
                 let op_span = self.text_span(&op);
                 let name = self.text(&op).to_owned();
-                self.prefix_op(handle, &name, op_span.start, &inner, &arg)
+                self.prefix_op(handle, &name, op_span.start, inner, &arg)
             }
             Expr::DecoratedInfix(l, op, r) => {
                 let (l, r, op) = (l, r, op);
-                let lt = self.expr(scope, &l)?;
-                let rt = self.expr(scope, &r)?;
-                let (name, op_location) = self.decorated_operator(&op)?;
-                self.infix_op(handle, name, op_location, &l, &lt, &r, &rt)
+                let lt = self.expr(scope, l)?;
+                let rt = self.expr(scope, r)?;
+                let (name, op_location) = self.decorated_operator(op)?;
+                self.infix_op(handle, name, op_location, l, &lt, r, &rt)
             }
             Expr::DecoratedPrefix(op, inner) => {
                 let (op, inner) = (op, inner);
-                let arg = self.expr(scope, &inner)?;
-                let (name, op_location) = self.decorated_operator(&op)?;
-                self.prefix_op_named(handle, name, op_location, &inner, &arg)
+                let arg = self.expr(scope, inner)?;
+                let (name, op_location) = self.decorated_operator(op)?;
+                self.prefix_op_named(handle, name, op_location, inner, &arg)
             }
             Expr::AtTimeZone(l, r) => {
                 // gram.y: timezone(rhs, lhs), located at AT.
                 let (l, r) = (l, r);
-                let lt = self.expr(scope, &l)?;
-                let rt = self.expr(scope, &r)?;
+                let lt = self.expr(scope, l)?;
+                let rt = self.expr(scope, r)?;
                 let at = self.next_token_start(self.span(&l).end);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "timezone".to_owned(),
                 };
                 let typed =
-                    self.resolve_call(handle, name, &[&r, &l], &[rt, lt.clone()], at, None)?;
+                    self.resolve_call(handle, name, &[r, l], &[rt, lt.clone()], at, None)?;
                 Ok(Typed {
                     location: lt.location,
                     ..typed
@@ -14648,14 +14640,14 @@ impl<'a, 'c> Walker<'a, 'c> {
             #[cfg(feature = "since-pg17")]
             Expr::AtLocal(l) => {
                 let l = self.get(l);
-                let lt = self.expr(scope, &l)?;
+                let lt = self.expr(scope, l)?;
                 let at = self.next_token_start(self.span(&l).end);
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "timezone".to_owned(),
                 };
                 let typed =
-                    self.resolve_call(handle, name, &[&l], std::slice::from_ref(&lt), at, None)?;
+                    self.resolve_call(handle, name, &[l], std::slice::from_ref(&lt), at, None)?;
                 Ok(Typed {
                     location: lt.location,
                     ..typed
@@ -14666,7 +14658,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let args = self.refs(&self.get(x).args);
                 let xml = self.types().builtin(Builtin::Xml);
                 for a in args {
-                    let t = self.expr(scope, &a)?;
+                    let t = self.expr(scope, a)?;
                     if t.ty != xml {
                         let coerced = self.coercer().coerce_to_target_type(
                             &t,
@@ -14675,7 +14667,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             CoercionContext::Assignment,
                         )?;
                         match coerced {
-                            Some((_, steps)) => self.record_coercions(&a, steps),
+                            Some((_, steps)) => self.record_coercions(a, steps),
                             None => {
                                 return Err(Diagnostic::new(
                                     "42804",
@@ -14702,7 +14694,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 // gram.y: pg_catalog.normalize(arg [, 'FORM']) as a FuncCall.
                 let n = self.get(n);
                 let arg_handle = &n.arg;
-                let arg = self.expr(scope, &arg_handle)?;
+                let arg = self.expr(scope, arg_handle)?;
                 let mut args = vec![arg];
                 let mut handles: Vec<&'a Expr<'a>> = vec![&arg_handle];
                 if let Some(form) = &n.form {
@@ -14731,18 +14723,18 @@ impl<'a, 'c> Walker<'a, 'c> {
             Expr::CollationFor(c) => {
                 // gram.y: pg_catalog.pg_collation_for(arg) as a FuncCall.
                 let arg_handle = &self.get(c).arg;
-                let arg = self.expr(scope, &arg_handle)?;
+                let arg = self.expr(scope, arg_handle)?;
                 let name = ObjectName {
                     schema: Some("pg_catalog".to_owned()),
                     name: "pg_collation_for".to_owned(),
                 };
-                self.resolve_call(handle, name, &[&arg_handle], &[arg], location, None)
+                self.resolve_call(handle, name, &[arg_handle], &[arg], location, None)
             }
             Expr::IsNormalized(e, tail) => {
                 // gram.y: pg_catalog.is_normalized(arg [, 'FORM']) as a
                 // FuncCall located at IS, under NOT for IS NOT NORMALIZED.
                 let arg_handle = e;
-                let arg = self.expr(scope, &arg_handle)?;
+                let arg = self.expr(scope, arg_handle)?;
                 let location = self.next_token_start(self.span(&arg_handle).end);
                 let mut args = vec![arg];
                 let mut handles: Vec<&'a Expr<'a>> = vec![&arg_handle];
@@ -14782,7 +14774,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             Expr::Collate(arg, name) => {
                 // transformCollateClause: a collatable argument and a
                 // collation the Search Path finds for the encoding.
-                let t = self.expr(scope, &*arg)?;
+                let t = self.expr(scope, arg)?;
                 let at = self.next_token_start(self.span(arg).end);
                 if !self.types().is_unknown(t.ty) && self.type_collation(t.ty).is_none() {
                     return Err(Diagnostic::new(
@@ -14822,8 +14814,8 @@ impl<'a, 'c> Walker<'a, 'c> {
             Expr::NullIf(n) => {
                 let n = self.get(n);
                 let (l, r) = (&n.left, &n.right);
-                let lt = self.expr(scope, &l)?;
-                let rt = self.expr(scope, &r)?;
+                let lt = self.expr(scope, l)?;
+                let rt = self.expr(scope, r)?;
                 let resolved = self.resolver.make_op(
                     &ObjectName {
                         schema: None,
@@ -14855,8 +14847,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .left_coercions
                     .last()
                     .map_or((lt.ty, lt.typmod), |c| (c.target, c.typmod));
-                self.record_coercions(&l, resolved.left_coercions);
-                self.record_coercions(&r, resolved.right_coercions);
+                self.record_coercions(l, resolved.left_coercions);
+                self.record_coercions(r, resolved.right_coercions);
                 Ok(Typed {
                     ty: left_type.0,
                     typmod: left_type.1,
@@ -14897,7 +14889,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 l,
                 ObjectName { schema: None, name },
                 op_location,
-                &sub,
+                sub,
             );
         }
         match operands {
@@ -15297,10 +15289,10 @@ impl<'a, 'c> Walker<'a, 'c> {
         let tail = self.get(tail);
         match self.get(&tail.operand) {
             QuantifiedComparisonOperand::Subquery(sub) => {
-                self.sublink_comparison(scope, handle, left, name, op_location, &*sub)
+                self.sublink_comparison(scope, handle, left, name, op_location, sub)
             }
             QuantifiedComparisonOperand::Expr(right) => {
-                self.scalar_array_op(scope, handle, left, &*right, name, op_location)
+                self.scalar_array_op(scope, handle, left, right, name, op_location)
             }
         }
     }
@@ -15379,7 +15371,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.analysis.operators.insert(handle, resolved.operator);
             }
             if let Some(h) = l_handle {
-                self.record_coercions(*h, resolved.left_coercions);
+                self.record_coercions(h, resolved.left_coercions);
             }
         }
         Ok(Typed {
@@ -15507,7 +15499,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         }
                         FuncArg::Plain(e) => e,
                     };
-                    typmods.push(self.typmod_of_expr(&e)?);
+                    typmods.push(self.typmod_of_expr(e)?);
                 }
                 let tn = TypeName {
                     schema: name.schema,
@@ -15595,7 +15587,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             for item in items {
                 match self.get(item) {
                     FuncArg::Plain(e) => {
-                        arg_handles.push(&*e);
+                        arg_handles.push(e);
                         arg_names.push(None);
                     }
                     FuncArg::Named(n) => {
@@ -15736,7 +15728,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         if is_projection
             && self.resolved_function(site).is_none()
             && let CallSite::Expr(h) = site
-            && let Some((levelsup, item)) = self.whole_rows.get(&arg_handles[0]).cloned()
+            && let Some((levelsup, item)) = self.whole_rows.get(arg_handles[0]).cloned()
         {
             let level = self.scope_at(scope, levelsup);
             if let Some(var) = self.relations.scan_ns_item_for_column(
@@ -15843,9 +15835,9 @@ impl<'a, 'c> Walker<'a, 'c> {
             let expr = &self.get(&self.get(f).body).condition;
             let saved = self.expr_kind;
             self.expr_kind = ExprKind::Filter;
-            let t = self.expr(scope, &expr)?;
+            let t = self.expr(scope, expr)?;
             let (_, steps) = self.coercer().coerce_to_boolean(&t, "FILTER")?;
-            self.record_coercions(&expr, steps);
+            self.record_coercions(expr, steps);
             self.expr_kind = saved;
         }
         if let Some(message) = self.expr_kind.window_refusal() {
@@ -15898,7 +15890,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             Some(ref r) => {
                 let word = match self.get(r) {
                     WindowRefNameIdent::Text(t) => self.plain_word(t),
-                    WindowRefNameIdent::Unicode(u) => self.unicode_word(&*u),
+                    WindowRefNameIdent::Unicode(u) => self.unicode_word(u),
                 };
                 Some(self.fold_word(word, word.start)?)
             }
@@ -16408,7 +16400,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let typed = self.expr(scope, expr)?;
         for (i, e) in target_exprs.iter().enumerate() {
             if let Some(e) = e
-                && self.expr_equal(*e, expr)
+                && self.expr_equal(e, expr)
             {
                 return Ok(i);
             }
@@ -16517,9 +16509,9 @@ impl<'a, 'c> Walker<'a, 'c> {
             let expr = &self.get(&self.get(f).body).condition;
             let saved = self.expr_kind;
             self.expr_kind = ExprKind::Filter;
-            let t = self.expr(scope, &expr)?;
+            let t = self.expr(scope, expr)?;
             let (_, steps) = self.coercer().coerce_to_boolean(&t, "FILTER")?;
-            self.record_coercions(&expr, steps);
+            self.record_coercions(expr, steps);
             self.expr_kind = saved;
             filter_expr = Some(expr);
         }
@@ -17323,7 +17315,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 )
             }
         };
-        let (text, string_span) = self.sconst(&value);
+        let (text, string_span) = self.sconst(value);
         let arg = make_const(self.types(), LiteralKind::String, &text, string_span.start);
         let (target, target_typmod) = self.typenames.resolve(&tn)?;
         match self.coercer().coerce_to_target_type(
@@ -17389,10 +17381,10 @@ impl<'a, 'c> Walker<'a, 'c> {
         match elements.map(|e| self.get(e)) {
             None => Vec::new(),
             Some(ArrayElements::Nested(n)) => {
-                self.refs(&*n).into_iter().map(ArrayItem::Nested).collect()
+                self.refs(n).into_iter().map(ArrayItem::Nested).collect()
             }
             Some(ArrayElements::Exprs(x)) => {
-                self.refs(&*x).into_iter().map(ArrayItem::Expr).collect()
+                self.refs(x).into_iter().map(ArrayItem::Expr).collect()
             }
         }
     }
@@ -17511,7 +17503,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 match coerced {
                     Some((_, steps)) => {
                         if let Some(h) = h {
-                            self.record_coercions(*h, steps);
+                            self.record_coercions(h, steps);
                         }
                     }
                     None => {
@@ -17539,7 +17531,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .coercer()
                     .coerce_to_common_type(t, coerce_type, "ARRAY")?;
                 if let Some(h) = h {
-                    self.record_coercions(*h, steps);
+                    self.record_coercions(h, steps);
                 }
             }
         }
@@ -17578,18 +17570,18 @@ impl<'a, 'c> Walker<'a, 'c> {
         let placeholder = match operand {
             None => None,
             Some(o) => {
-                let mut t = self.expr(scope, &o)?;
+                let mut t = self.expr(scope, o)?;
                 if self.types().is_unknown(t.ty) {
                     let text = self.types().builtin(Builtin::Text);
                     let steps = self.coercer().coerce_to_common_type(&t, text, "CASE")?;
-                    self.record_coercions(&o, steps);
+                    self.record_coercions(o, steps);
                     t.ty = text;
                 }
                 Some(t)
             }
         };
         let mut arms: Vec<&'a pgtk_sql::ast::shared::expr::CaseWhenArm<'a>> = vec![self.get(first)];
-        arms.extend(self.refs(&rest));
+        arms.extend(self.refs(rest));
         let mut results: Vec<(Option<&'a Expr<'a>>, Typed)> = Vec::new();
         for arm in arms {
             let arm = self.get(arm);
@@ -17668,7 +17660,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let construct = if i == 0 { "CASE/ELSE" } else { "CASE/WHEN" };
                 let steps = self.coercer().coerce_to_common_type(t, ptype, construct)?;
                 if let Some(h) = h {
-                    self.record_coercions(&*h, steps);
+                    self.record_coercions(h, steps);
                 }
             }
         }
@@ -17714,7 +17706,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let mut nonvars = Vec::new();
         let mut vars = Vec::new();
         for (h, t) in items.iter().zip(&typed) {
-            if self.contains_var(*h) {
+            if self.contains_var(h) {
                 vars.push((*h, t.clone()));
             } else {
                 nonvars.push((*h, t.clone()));
@@ -17739,7 +17731,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 for (h, t) in &nonvars {
                     if t.ty != scalar {
                         let steps = self.coercer().coerce_to_common_type(t, scalar, "IN")?;
-                        self.record_coercions(*h, steps);
+                        self.record_coercions(h, steps);
                     }
                 }
                 // make_scalar_array_op: the operator over (left, scalar).
@@ -17788,7 +17780,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             if !array_done {
                 self.analysis.operators.insert(handle, resolved.operator);
             }
-            self.record_coercions(*h, resolved.right_coercions);
+            self.record_coercions(h, resolved.right_coercions);
         }
         Ok(self.bool_result(lt.location))
     }
@@ -17881,7 +17873,7 @@ fn fixed_operands<'a>(node: &'a Expr<'a>) -> Option<(Option<&'a Expr<'a>>, &'a E
     match node {
         GeomCenter(a) | BitNot(a) | PathLength(a) | AtHashAtPrefix(a) | PointCount(a) | Abs(a)
         | BangEqMinusPrefix(a) | Sqrt(a) | Cbrt(a) | IsHorizontal(a) | IsVertical(a) => {
-            Some((None, &a))
+            Some((None, a))
         }
         TildeLeqTilde(a, b)
         | TildeGeqTilde(a, b)
@@ -17957,7 +17949,7 @@ fn fixed_operands<'a>(node: &'a Expr<'a>) -> Option<(Option<&'a Expr<'a>>, &'a E
         | Div(a, b)
         | Mod(a, b)
         | Pow(a, b)
-        | AtTimeZone(a, b) => Some((Some(&a), &b)),
+        | AtTimeZone(a, b) => Some((Some(a), b)),
         _ => None,
     }
 }
