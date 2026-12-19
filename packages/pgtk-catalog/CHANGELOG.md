@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.3...pgtk-catalog-v0.1.4) - 2026-12-19
+
+### Other
+
+- run more integration tests under Buck2 ([#182](https://github.com/freshtonic/pgtk/pull/182))
+
 ## [0.1.3](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.2...pgtk-catalog-v0.1.3) - 2026-12-07
 
 ### Added
