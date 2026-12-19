@@ -80,7 +80,5 @@ Open:
 
 ## recursa
 
-- Nothing required. The arena AST cannot yield a span from a node reference,
-  and that is why pgtk-analyze uses the flat AST (ADR 0001). Exposing views from
-  the arena parse would be needed only if a consumer wanted to share
-  Annotations with the arena form.
+- Nothing required. pgtk-analyze reads the arena AST through recursa's
+  `NodeIndex`, `AsNode` and `TokenText` (ADR 0006).

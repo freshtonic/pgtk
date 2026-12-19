@@ -16,7 +16,7 @@ pub(super) struct SublinkInfo {
     pub first: Option<pgtk_catalog::Handle<Collation>>,
 }
 
-impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
+impl<'a, 'c> Walker<'a, 'c> {
     /// `get_typcollation`.
     pub(super) fn type_collation(&self, ty: TypeRef) -> Option<pgtk_catalog::Handle<Collation>> {
         self.catalog()[ty].collation
@@ -52,7 +52,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     pub(super) fn assign_expr_collations(
         &mut self,
         scope: &Scope,
-        e: Handle<FlatExpr>,
+        e: &'a Expr<'a>,
     ) -> Result<Option<pgtk_catalog::Handle<Collation>>> {
         let mut ctx = CollContext::new();
         self.assign_collations_walker(scope, e, &mut ctx)?;
@@ -63,7 +63,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     pub(super) fn select_common_collation(
         &mut self,
         scope: &Scope,
-        exprs: &[Handle<FlatExpr>],
+        exprs: &[&'a Expr<'a>],
         none_ok: bool,
     ) -> Result<Option<pgtk_catalog::Handle<Collation>>> {
         let mut ctx = CollContext::new();
@@ -162,16 +162,16 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 
     /// The direct child expressions of `e` at this level: the ones of a
     /// sublink's subquery belong to the inner level.
-    fn collation_children(&self, e: Handle<FlatExpr>) -> Vec<Handle<FlatExpr>> {
+    fn collation_children(&self, e: &'a Expr<'a>) -> Vec<&'a Expr<'a>> {
         let children = self.child_exprs(e);
-        let Some(info) = self.sublink_info.get(&e) else {
+        let Some(info) = self.sublink_info.get(e) else {
             return children;
         };
         let inner = info.span.clone();
         children
             .into_iter()
             .filter(|h| {
-                let s = self.span(*h);
+                let s = self.span(h);
                 !(s.start >= inner.start && s.end <= inner.end)
             })
             .collect()
@@ -183,7 +183,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn target_entry_collations(
         &mut self,
         scope: &Scope,
-        e: Handle<FlatExpr>,
+        e: &'a Expr<'a>,
         sortgroup: bool,
         ctx: &mut CollContext,
     ) -> Result<CollContext> {
@@ -208,14 +208,14 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     pub(super) fn assign_collations_walker(
         &mut self,
         scope: &Scope,
-        e: Handle<FlatExpr>,
+        e: &'a Expr<'a>,
         ctx: &mut CollContext,
     ) -> Result<()> {
         let mut local = CollContext::new();
         let span = self.span(e);
         let location = span.start;
         let mut result: Option<(Option<pgtk_catalog::Handle<Collation>>, Strength, usize)> = None;
-        if let Some(&(c, at)) = self.collate_exprs.get(&e) {
+        if let Some(&(c, at)) = self.collate_exprs.get(e) {
             // CollateExpr.
             for child in self.collation_children(e) {
                 self.assign_collations_walker(scope, child, &mut local)?;
@@ -239,7 +239,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
                 self.assign_expr_collations(scope, child)?;
             }
             result = Some((None, Strength::None, NO_LOCATION));
-        } else if let Some(info) = self.sublink_info.get(&e).cloned() {
+        } else if let Some(info) = self.sublink_info.get(e).cloned() {
             // SubLink: the test expression, then the subquery as its first
             // output column.
             for child in self.collation_children(e) {
@@ -405,7 +405,7 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         &mut self,
         scope: &Scope,
         target_list: &mut [TargetEntry],
-        target_exprs: &[Option<Handle<FlatExpr>>],
+        target_exprs: &[Option<&'a Expr<'a>>],
         sortgroup: &[usize],
     ) -> Result<()> {
         for (i, entry) in target_list.iter_mut().enumerate() {
@@ -439,7 +439,10 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
         }
         let clause_exprs = std::mem::take(&mut self.clause_exprs);
         for e in clause_exprs {
-            if target_exprs.contains(&Some(e)) {
+            if target_exprs
+                .iter()
+                .any(|t| t.is_some_and(|t| std::ptr::eq(t, e)))
+            {
                 continue;
             }
             self.assign_expr_collations(scope, e)?;
@@ -449,56 +452,59 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
 }
 
 /// The parts of an aggregate call the collation rules tell apart.
-pub(super) struct AggregateParts {
+pub(super) struct AggregateParts<'a> {
     pub kind: pgtk_catalog::AggregateKind,
     /// The arguments before WITHIN GROUP.
-    pub args: Vec<Handle<FlatExpr>>,
+    pub args: Vec<&'a Expr<'a>>,
     /// The ORDER BY expressions, or the WITHIN GROUP ones.
-    pub order: Vec<Handle<FlatExpr>>,
+    pub order: Vec<&'a Expr<'a>>,
     pub within_group: bool,
-    pub filter: Option<Handle<FlatExpr>>,
+    pub filter: Option<&'a Expr<'a>>,
     pub variadic: bool,
 }
 
-impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
+impl<'a, 'c> Walker<'a, 'c> {
     /// The parts of `e` when it is an aggregate call.
-    fn aggregate_call_parts(&self, e: Handle<FlatExpr>) -> Option<AggregateParts> {
+    fn aggregate_call_parts(&self, e: &'a Expr<'a>) -> Option<AggregateParts<'a>> {
         let resolution = self.analysis.functions.get(e)?;
         if resolution.window {
             return None;
         }
         let proc = &self.catalog()[resolution.function];
         let detail = proc.aggregate.as_ref()?;
-        let FlatExpr::Func(fc) = self.get(e) else {
+        let Expr::Func(fc) = self.get(e) else {
             return None;
         };
-        let FlatFunctionCallTail::Call(suffix) = self.get(self.get(*fc).tail) else {
+        let FunctionCallTail::Call(suffix) = self.get(&self.get(fc).tail) else {
             return None;
         };
-        let suffix = self.get(*suffix);
+        let suffix = self.get(suffix);
         let mut args = Vec::new();
         let mut order = Vec::new();
-        if let Some(body) = suffix.body {
+        if let Some(body) = &suffix.body {
             let (items, order_by, _) = self.call_body_items(body);
             for item in items {
                 args.push(match self.get(item) {
-                    FlatFuncArg::Plain(x) => *x,
-                    FlatFuncArg::Named(n) => self.get(*n).value,
+                    FuncArg::Plain(x) => self.get(x),
+                    FuncArg::Named(n) => self.get(&self.get(n).value),
                 });
             }
             if let Some(ob) = order_by {
-                for item in self.list1(self.get(ob).items) {
-                    order.push(self.get(*item).expr);
+                for item in self.list(&self.get(ob).items) {
+                    order.push(self.get(&self.get(item).expr));
                 }
             }
         }
-        if let Some(wg) = suffix.within_group {
-            let clause = self.get(self.get(wg).order_by);
-            for item in self.list1(clause.items) {
-                order.push(self.get(*item).expr);
+        if let Some(wg) = &suffix.within_group {
+            let clause = self.get(&self.get(wg).order_by);
+            for item in self.list(&clause.items) {
+                order.push(self.get(&self.get(item).expr));
             }
         }
-        let filter = suffix.filter.map(|f| self.get(self.get(f).body).condition);
+        let filter = suffix
+            .filter
+            .as_ref()
+            .map(|f| self.get(&self.get(&self.get(f).body).condition));
         Some(AggregateParts {
             kind: detail.kind,
             args,
@@ -514,8 +520,8 @@ impl<'a, 'input, 'c> Walker<'a, 'input, 'c> {
     fn aggregate_collations(
         &mut self,
         scope: &Scope,
-        e: Handle<FlatExpr>,
-        agg: &AggregateParts,
+        e: &'a Expr<'a>,
+        agg: &AggregateParts<'a>,
         local: &mut CollContext,
     ) -> Result<()> {
         let _ = e;

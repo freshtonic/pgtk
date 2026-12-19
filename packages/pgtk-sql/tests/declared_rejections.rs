@@ -12,7 +12,7 @@
 //! `INITIALLY DEFERRED` (REL_17_11 gram.y 6121). This suite proves the
 //! declared rejection reports the right SQLSTATE, the right message, and a
 //! span over the item that completed the pair — never the whole list — and
-//! that the value, arena and flat parse entry points agree.
+//! that the value and arena parse entry points agree.
 
 use pgtk_sql::ast::Statement;
 use pgtk_sql::lex;
@@ -32,13 +32,6 @@ fn parse_err(source: &'static str, entry: Entry) -> ParseError {
             let mut input = lexed.input();
             Statement::parse_arena(&mut input).expect_err("statement must be rejected")
         }
-        Entry::Flat => {
-            let mut input = lexed.input();
-            match Statement::parse_flat(&mut input) {
-                Ok(_) => panic!("{source:?} must be rejected"),
-                Err(error) => error,
-            }
-        }
     }
 }
 
@@ -46,7 +39,6 @@ fn parse_err(source: &'static str, entry: Entry) -> ParseError {
 enum Entry {
     Value,
     Arena,
-    Flat,
 }
 
 /// Asserts that every parse entry point rejects `source` with the same
@@ -58,7 +50,7 @@ fn assert_declared_rejection(
     expect_message: &str,
     #[cfg_attr(not(feature = "spans"), allow(unused_variables))] expect_span_text: &str,
 ) {
-    for entry in [Entry::Value, Entry::Arena, Entry::Flat] {
+    for entry in [Entry::Value, Entry::Arena] {
         let error = parse_err(source, entry);
         assert_eq!(
             error.code(),
@@ -387,13 +379,12 @@ fn assert_postgres_rejection(source: &'static str, code: &str, message: &str, sp
 
 /// Asserts that pgtk-sql and, with the oracle, PostgreSQL accept `source`.
 fn assert_postgres_accepts(source: &'static str) {
-    for entry in [Entry::Value, Entry::Arena, Entry::Flat] {
+    for entry in [Entry::Value, Entry::Arena] {
         let lexed = lex(source);
         let mut input = lexed.input();
         let accepted = match entry {
             Entry::Value => Statement::parse(&mut input).is_ok(),
             Entry::Arena => Statement::parse_arena(&mut input).is_ok(),
-            Entry::Flat => Statement::parse_flat(&mut input).is_ok(),
         };
         assert!(accepted && input.is_eof(), "pgtk-sql accepts {source:?}");
     }

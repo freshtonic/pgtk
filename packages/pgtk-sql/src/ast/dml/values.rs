@@ -59,7 +59,7 @@ recursa::ast_node! {
     /// `WithStatement`, because there the CTE list is also the prefix of
     /// `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::query_with, flat = crate::ast::validation::query_with_flat)]
+    #[validate(crate::ast::validation::query_with)]
     pub struct Subquery {
         #[pretty(break_after = soft)]
         pub with: Option<crate::ast::shared::with_clause::WithClause>,
@@ -74,7 +74,7 @@ recursa::ast_node! {
     /// chain and belong to no `simple_select` member, so
     /// `SELECT 1 UNION SELECT 2 ORDER BY 1` sorts the union.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::query_options, flat = crate::ast::validation::query_options_flat)]
+    #[validate(crate::ast::validation::query_options)]
     pub struct QueryBody {
         pub clause: SelectClause,
         #[pretty(break_before = soft)]
@@ -156,7 +156,6 @@ recursa::ast_node! {
     /// clause breaks of each `SELECT` belong to the query around them
     /// ([`QueryBody`]), so they break together.
     #[derive(Debug)]
-    #[flat(pool)]
     #[pretty(group = none)]
     pub enum SelectClause {
         /// gram.y:12844 `select_clause UNION set_quantifier select_clause`.

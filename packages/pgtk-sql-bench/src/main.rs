@@ -1,17 +1,16 @@
 //! The parser benchmark of issue #69.
 //!
-//! It times five parsers on the frozen PostgreSQL regression corpus that the differential suite of
+//! It times four parsers on the frozen PostgreSQL regression corpus that the differential suite of
 //! pgtk-sql pins (`tests/support/baseline.rs`, `FrozenStatements::pinned()`), one statement per
 //! call, and on the generated stress fixtures of pgtk-sql:
 //!
-//! - **pgtk-sql**: the nested AST, `Statement::parse_without_spans`.
-//! - **pgtk-sql flat AST**: `Statement::parse_flat_without_spans`.
+//! - **pgtk-sql**: the arena AST, `Statement::parse_without_spans`.
 //! - **PostgreSQL**: the raw parser of the pinned release, through `pgtk-oracle`.
 //! - **pg_query.rs**: `pg_query::parse`, and `pg_query::split_with_parser` for the raw parse
 //!   alone. These run in the `pg-query-timer` process (see its crate docs for why).
 //! - **sqlparser-rs**: `PostgreSqlDialect`.
 //!
-//! The **full corpus** is each statement that PostgreSQL accepts. pgtk-sql, its flat AST and
+//! The **full corpus** is each statement that PostgreSQL accepts. pgtk-sql and
 //! pg_query must accept exactly that set: the bench checks each statement first and stops with a
 //! list if any engine disagrees. sqlparser accepts a part of it; the bench counts what it accepts,
 //! rejects and panics on, and times it on the statements that it accepts only.
@@ -53,7 +52,6 @@ use protocol::{ProbeAnswer, Request, TimeAnswer, Workload};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Engine {
     PgtkSql,
-    PgtkSqlFlat,
     Postgres,
     PgQueryParse,
     PgQueryRaw,
@@ -61,9 +59,8 @@ pub enum Engine {
 }
 
 impl Engine {
-    pub const ALL: [Engine; 6] = [
+    pub const ALL: [Engine; 5] = [
         Engine::PgtkSql,
-        Engine::PgtkSqlFlat,
         Engine::Postgres,
         Engine::PgQueryParse,
         Engine::PgQueryRaw,
@@ -74,7 +71,6 @@ impl Engine {
     pub fn id(self) -> &'static str {
         match self {
             Engine::PgtkSql => "pgtk-sql",
-            Engine::PgtkSqlFlat => "pgtk-sql-flat",
             Engine::Postgres => "postgres",
             Engine::PgQueryParse => "pg_query-parse",
             Engine::PgQueryRaw => "pg_query-raw",
@@ -99,22 +95,6 @@ fn parse_pgtk_sql(sql: &str) -> bool {
     match Statement::parse_without_spans(&mut input) {
         Ok(parsed) => {
             black_box(&parsed);
-            input.is_eof()
-        }
-        Err(_) => false,
-    }
-}
-
-/// pgtk-sql's flat AST: the same lex pass and automaton, with the flat reduce actions.
-fn parse_pgtk_sql_flat(sql: &str) -> bool {
-    let lexed = lex_statement_source(sql);
-    if lexed.errors().next().is_some() {
-        return false;
-    }
-    let mut input = lexed.input();
-    match Statement::parse_flat_without_spans(&mut input) {
-        Ok(flat) => {
-            black_box(&flat);
             input.is_eof()
         }
         Err(_) => false,
@@ -161,7 +141,6 @@ pub enum Group {
 pub struct Item {
     pub source: String,
     pub pgtk_sql: bool,
-    pub pgtk_sql_flat: bool,
     pub postgres: bool,
     pub pg_query_parse: bool,
     pub pg_query_raw: bool,
@@ -306,7 +285,6 @@ fn probe(
                 .zip(pg_query)
                 .map(|(source, pg_query)| Item {
                     pgtk_sql: parse_pgtk_sql(&source),
-                    pgtk_sql_flat: parse_pgtk_sql_flat(&source),
                     postgres: parse_postgres(&source),
                     pg_query_parse: pg_query.parse,
                     pg_query_raw: pg_query.raw,
@@ -366,7 +344,6 @@ fn check_parity(workloads: &[ProbedWorkload]) -> Vec<KnownDifference> {
         for (index, item) in workload.items.iter().enumerate() {
             let answers = [
                 ("pgtk-sql", item.pgtk_sql),
-                ("pgtk-sql-flat", item.pgtk_sql_flat),
                 ("pg_query::parse", item.pg_query_parse),
                 ("pg_query::split_with_parser", item.pg_query_raw),
             ];
@@ -478,12 +455,10 @@ fn time_engines(workloads: &[ProbedWorkload], rounds: usize, timer: &Timer) -> V
         .collect();
 
     // sqlparser is timed on the statements that it accepts only, which is the shared set.
-    let plan: [(Engine, Set, Parse); 7] = [
+    let plan: [(Engine, Set, Parse); 5] = [
         (Engine::PgtkSql, Set::Full, parse_pgtk_sql),
-        (Engine::PgtkSqlFlat, Set::Full, parse_pgtk_sql_flat),
         (Engine::Postgres, Set::Full, parse_postgres),
         (Engine::PgtkSql, Set::Shared, parse_pgtk_sql),
-        (Engine::PgtkSqlFlat, Set::Shared, parse_pgtk_sql_flat),
         (Engine::Postgres, Set::Shared, parse_postgres),
         (Engine::Sqlparser, Set::Shared, parse_sqlparser),
     ];

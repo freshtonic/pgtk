@@ -101,9 +101,7 @@ recursa::ast_node! {
     /// `for_locking_clause` tails.
     #[derive(Debug)]
     #[validate(
-        crate::ast::validation::rule_query_options,
-        flat = crate::ast::validation::rule_query_options_flat
-    )]
+        crate::ast::validation::rule_query_options)]
     pub struct RuleQuery {
         pub clause: RuleSelectClause,
         #[pretty(break_before = soft)]

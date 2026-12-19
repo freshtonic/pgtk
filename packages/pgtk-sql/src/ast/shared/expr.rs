@@ -62,7 +62,7 @@ recursa::ast_node! {
     pub enum Sconst {
         Unicode(UnicodeStringLitWithEscape),
         /// scan.l refuses an incorrect Unicode escape (issue #95).
-        #[validate(crate::ast::validation::escape_sconst, flat = crate::ast::validation::escape_sconst_flat)]
+        #[validate(crate::ast::validation::escape_sconst)]
         Escape(literal::EscapeStringLit),
         Dollar(literal::DollarStringLit),
         Sequence(literal::StringLitSequence),
@@ -640,7 +640,6 @@ recursa::ast_node! {
     /// `PARAM`, `'(' a_expr ')'` and `select_with_parens`, so `x::int[1]` is a
     /// cast to an array type and `f(x)[1]` is rejected, as PostgreSQL has it.
     #[derive(Debug)]
-    #[flat(pool)]
     pub struct ColumnRef {
         pub name: crate::tokens::ColId,
         /// The subscript and the elements after it. A `.*` is the last
@@ -1297,7 +1296,7 @@ recursa::ast_node! {
     /// The action refuses an argument `ORDER BY`, `DISTINCT` or `VARIADIC`
     /// with `WITHIN GROUP` (issue #95).
     #[derive(Debug)]
-    #[validate(crate::ast::validation::within_group, flat = crate::ast::validation::within_group_flat)]
+    #[validate(crate::ast::validation::within_group)]
     pub struct FunctionCallSuffix {
         pub open: FunctionCallOpen,
         pub body: Option<FunctionCallBody>,
@@ -1338,7 +1337,7 @@ recursa::ast_node! {
     /// semantic-action gap and remain structurally accepted here. It parts from
     /// [`FunctionCallSuffix`] on the string after `)`.
     #[derive(Debug)]
-    #[validate(crate::ast::validation::typed_literal_arguments, flat = crate::ast::validation::typed_literal_arguments_flat)]
+    #[validate(crate::ast::validation::typed_literal_arguments)]
     pub struct FunctionTypedLiteralTail {
         pub open: FunctionCallOpen,
         /// gram.y `func_arg_list`.
@@ -1366,7 +1365,6 @@ recursa::ast_node! {
     /// Dotted function calls are represented by [`QualifiedRef`], which owns the
     /// common unbounded dotted prefix shared with qualified column references.
     #[derive(Debug)]
-    #[flat(pool)]
     pub struct FuncCall {
         pub name: crate::tokens::type_function_name,
         pub tail: FunctionCallTail,
@@ -3340,7 +3338,7 @@ recursa::ast_node! {
     /// `crate::tokens`).
     #[derive(Debug)]
     #[parse(prec = UNICODE_END)]
-    #[validate(crate::ast::validation::unicode_string, flat = crate::ast::validation::unicode_string_flat)]
+    #[validate(crate::ast::validation::unicode_string)]
     pub struct UnicodeStringLitWithEscape {
         pub lit: literal::UnicodeStringLit,
         pub uescape: Option<UescapeSuffix>,
@@ -4282,11 +4280,6 @@ recursa::ast_node! {
     /// variants. Its operator conflicts are decided by the declared precedence
     /// of `crate::tokens`.
     #[derive(Debug)]
-    // `FlatExpr` measures 16 bytes (a discriminant word plus three handle
-    // words); the bound is that size, so any widening of a variant's payload
-    // fails to compile rather than silently growing the hottest typed pool.
-    // Raising it is a measured decision, not a reflex.
-    #[flat(pool, max_size = 16)]
     // An expression opens no group of its own, so the breaks before `AND` and
     // `OR` belong to the clause that holds the condition: a `WHERE` too wide for
     // one line puts each `AND` on its own line, one level in. Each Node inside an
@@ -4560,7 +4553,7 @@ recursa::ast_node! {
         /// `(start, end) OVERLAPS (start, end)` — SQL time-period overlap test.
         /// gram.y `a_expr: row OVERLAPS row` (REL_17_11 gram.y 14997): each
         /// operand is a [`Row`], not an expression.
-        #[validate(crate::ast::validation::overlaps, flat = crate::ast::validation::overlaps_flat)]
+        #[validate(crate::ast::validation::overlaps)]
         Overlaps(boxed!(Row), #[tok(OVERLAPS, this)] boxed!(Row)),
         /// Record comparison operators: `expr *= expr`, `*<>`, `*<`, `*<=`,
         /// `*>`, `*>=` — compare ROW/composite values field by field.
@@ -4820,7 +4813,7 @@ recursa::ast_node! {
         /// `StringLit` — `CastFunc` is `TypeName StringLit` and would match `e`
         /// as a type name followed by the string literal.
         /// scan.l refuses an incorrect Unicode escape (issue #95).
-        #[validate(crate::ast::validation::escape_expr, flat = crate::ast::validation::escape_expr_flat)]
+        #[validate(crate::ast::validation::escape_expr)]
         EscapeStringLit(literal::EscapeStringLit),
         /// `TIMESTAMP [WITH|WITHOUT TIME ZONE] 'string'`.
         TimestampLit(TimestampLit),

@@ -220,9 +220,9 @@ server.
 - `CONTEXT.md`: the language of the crate. Analysis, Statement, Catalog,
   Search Path, Settings, Session, Session Effect, Target Version, Annotation
   Table, Result Descriptor, Diagnostic, Unsupported, Rewrite, Oracle.
-- `docs/adr/`: the decisions. Annotations over the flat AST rather than a
-  resolved tree; literal text is never validated by the crate; one entry
-  point per PostgreSQL version; the Session is an input and Analysis reports
+- `docs/adr/`: the decisions. Annotations keyed by arena node identity
+  rather than a resolved tree; literal text is never validated by the
+  crate; one entry point per PostgreSQL version; the Session is an input and Analysis reports
   Session Effects.
 - `docs/upstream-work.md`: what the sibling crates provide and what is still
   open there.

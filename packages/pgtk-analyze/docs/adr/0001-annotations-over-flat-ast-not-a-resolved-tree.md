@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: superseded by 0006
 ---
 
 # Analysis produces Annotation Tables keyed by flat-AST handles, not a resolved tree
+
+Superseded by ADR 0006: pgtk-sql no longer has a flat AST, and Annotations are keyed by node identity on the arena AST. The decision against a resolved tree stands.
 
 PostgreSQL's `parse_analyze` builds a new `Query` tree. We do not. Analysis reads the `pgtk-sql` flat AST and produces one Annotation Table per kind of Annotation, each keyed by the flat AST's per-parse `Handle<T>`. Everything PostgreSQL would express as an invented node (expanded `*` columns, implicit casts, the range table, resjunk target entries) is an Annotation that refers to the syntax node it belongs to.
 

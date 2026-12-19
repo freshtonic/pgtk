@@ -79,9 +79,6 @@ The design gives three results:
 - **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
   the whole regression corpus. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
 - **Spans.** With the `spans` feature, each node knows its location in the source text.
-- **An experimental flat AST.** One contiguous store for each parse, with handles in place of
-  pointers. It is experimental and unstable: it is not currently faster than the normal AST, and
-  its API may change or be removed (see [Flat AST](#flat-ast)).
 - **Version answers.** pgtk-sql tells you the oldest PostgreSQL version that accepts a
   statement, and which clause needs it.
 - **More than a parser.** A formatter and railroad diagrams of the grammar.
@@ -316,47 +313,15 @@ pgtk-sql needs Rust 1.88 or later (`rust-version`). In the pgtk workspace,
 `rust-toolchain.toml` pins the toolchain that CI uses. If your shell exports
 `RUSTUP_TOOLCHAIN`, it overrides the file; unset it in this workspace.
 
-## Flat AST
-
-> **Experimental and unstable.** The Flat AST (`parse_flat`, `parse_flat_without_spans`,
-> `FlatAst` and the other flat APIs) is not currently faster than the normal AST: the full-corpus
-> benchmarks measured it about 5% slower. Its API may change in any release, and the feature may
-> be deprecated and removed. Prefer `parse` and `parse_without_spans`. Tracked in
-> [#168](https://github.com/freshtonic/pgtk/issues/168).
-
-The grammar root selects Recursa's `flat` flag, so every `ast_node!`
-declaration has a second concrete representation beside the nested arena AST:
-one contiguous, handle-addressed store per parse. `Statement::parse_flat` and
-`Statement::parse_flat_without_spans` sit beside `parse` and
-`parse_without_spans`, run the same lexer and the same LR automaton, and
-return a `FlatAst` that renders exactly what the detached nested AST renders.
-
-`Expr`, `ColumnRef`, `FuncCall`, `SelectStmt` and `Statement` carry
-`#[flat(pool)]`, which gives each its own typed pool; every other declaration
-reaches the shared word pool. `tests/flat_parity.rs` proves nested/flat
-recognition and rendering parity over every statement the differential
-baseline pins, with no PostgreSQL oracle needed:
-
-```bash
-cargo test -p pgtk-sql --test flat_parity
-cargo test -p pgtk-sql --features spans --test flat_parity
-```
-
-The design lives in Recursa's `docs/flat-ast-design.md`.
-
 ## Benchmarks
 
-[The latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/) compares pgtk-sql and its flat AST with
+[The latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/) compares pgtk-sql with
 PostgreSQL's raw parser, `pg_query` and `sqlparser` on the whole regression corpus. It comes from
 the `pgtk-sql-bench` crate of the repository, which runs on each release.
 
 The `parse` bench measures pgtk-sql parser throughput and compares it against
-its own Flat AST (the `pgtk-sql-flat` engine), `sqlparser-rs`
-(`PostgreSqlDialect`), and the raw parser of the target version's pinned
-PostgreSQL release (19.0 by default). `pgtk-sql` and
-`pgtk-sql-flat` share the lex pass and the automaton, so the pair isolates the
-representation; the harness refuses to report timings unless the two accept
-exactly the same statements.
+`sqlparser-rs` (`PostgreSqlDialect`) and the raw parser of the target version's
+pinned PostgreSQL release (19.0 by default).
 
 Both bench targets need the `postgres-oracle` feature. Without it, Cargo skips
 the target and does not report an error. The first run builds the PostgreSQL
@@ -373,7 +338,7 @@ The bench has no filter. It always runs all of these benchmarks:
 - `corpus/<file>`: one benchmark for each file of the frozen PostgreSQL 17.9
   regression corpus (`src/test/regress/sql`). The bench reads the files from
   the `vendor/postgres` submodule, so that submodule must be checked out. It
-  times only the statements that all four engines accept. The report counts
+  times only the statements that all three engines accept. The report counts
   the statements that it removes.
 - `stress/<file>`: one benchmark for each file in `fixtures/stress/`. The
   shapes are `insert_values`, `bool_chain`, `select_list`, `nested_subquery`
@@ -398,7 +363,7 @@ cargo bench -p pgtk-sql --features postgres-oracle --bench flame -- --list
 cargo bench -p pgtk-sql --features postgres-oracle --bench flame -- corpus --duration 10
 ```
 
-`--engine pgtk-sql-flat`, `--engine sqlparser` or `--engine postgres` times a
+`--engine sqlparser` or `--engine postgres` times a
 different engine. `--count-allocs` counts the allocations of one pass, and
 does not time the loop. `scripts/flame-profile discovery` profiles each
 workload of the discovery suite.

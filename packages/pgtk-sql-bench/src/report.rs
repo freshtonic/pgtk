@@ -111,7 +111,6 @@ pub struct Report<'a> {
 }
 
 const BLUE: &str = "#2563eb";
-const VIOLET: &str = "#7c3aed";
 const GREEN: &str = "#059669";
 const PINK: &str = "#db2777";
 const CYAN: &str = "#0891b2";
@@ -120,7 +119,6 @@ const AMBER: &str = "#d97706";
 fn colour(engine: Engine) -> &'static str {
     match engine {
         Engine::PgtkSql => BLUE,
-        Engine::PgtkSqlFlat => VIOLET,
         Engine::Postgres => GREEN,
         Engine::PgQueryParse => PINK,
         Engine::PgQueryRaw => CYAN,
@@ -157,7 +155,6 @@ impl<'a> Report<'a> {
     pub fn label(&self, engine: Engine) -> String {
         match engine {
             Engine::PgtkSql => "pgtk-sql".to_owned(),
-            Engine::PgtkSqlFlat => "pgtk-sql (flat AST)".to_owned(),
             Engine::Postgres => format!("PostgreSQL {}", self.meta.postgres_release),
             Engine::PgQueryParse => "pg_query.rs".to_owned(),
             Engine::PgQueryRaw => "pg_query.rs (raw parse)".to_owned(),
@@ -167,8 +164,7 @@ impl<'a> Report<'a> {
 
     fn what(&self, engine: Engine) -> String {
         match engine {
-            Engine::PgtkSql => "`Statement::parse`: lex, parse, the nested AST".to_owned(),
-            Engine::PgtkSqlFlat => "`Statement::parse_flat`: lex, parse, the flat AST".to_owned(),
+            Engine::PgtkSql => "`Statement::parse`: lex, parse, the arena AST".to_owned(),
             Engine::Postgres => {
                 "`raw_parser()` of the pinned release, through pgtk-oracle (no tree comes back)"
                     .to_owned()
@@ -405,7 +401,7 @@ impl<'a> Report<'a> {
         let partial = self.full.iter().find(|r| r.partial);
         b.push(Block::Heading(2, "Full corpus".to_owned()));
         b.push(Block::Para(format!(
-            "pgtk-sql, its flat AST, PostgreSQL and pg_query parse **all {} statements** that \
+            "pgtk-sql, PostgreSQL and pg_query parse **all {} statements** that \
              PostgreSQL accepts. Before it times anything, the bench checks that they accept \
              exactly the same statements as PostgreSQL. sqlparser accepts only a part of the \
              corpus, so its row is timed on its own accepted subset and does not compare with \

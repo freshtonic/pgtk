@@ -70,7 +70,7 @@ The collection of all Annotations of one kind for one Statement, keyed by Node H
 _Avoid_: Side table, map, index
 
 **Node Handle**:
-The per-parse identifier of one node of a Statement, as `pgtk-sql`'s flat form issues it. It is meaningful only for the parse that issued it.
+The identity of one node of a Statement in `pgtk-sql`'s arena parse: the node's address and type. It is meaningful only while the parse that holds the node lives.
 _Avoid_: Node key, node id, address, handle (bare)
 
 **Catalog Handle**:

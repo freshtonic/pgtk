@@ -231,9 +231,7 @@ recursa::ast_node! {
     /// WITH statement: WITH clause followed by a query-shaped body.
     #[derive(Debug)]
     #[validate(
-        crate::ast::validation::with_statement,
-        flat = crate::ast::validation::with_statement_flat
-    )]
+        crate::ast::validation::with_statement)]
     pub struct WithStatement {
         pub with_clause: WithClause,
         #[pretty(break_before = soft)]

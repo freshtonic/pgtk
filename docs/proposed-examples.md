@@ -24,7 +24,6 @@ The examples marked ⭐ are the first ones to write. All of them are written.
 | `rewrite` | A `VisitMut` that changes the SQL: rename a table, or add a schema to each table name. Then render the result with the formatter. |
 | `format` | Pretty-print SQL with `PrettyConfig`: width, indentation, and the formatter fixtures as input. |
 | `arbitrary_roundtrip` | Make random statements with `arbitrary`, render them, and parse them again. Shows that each value of the AST is valid SQL. The best demonstration of the AST design. |
-| `flat_ast` | Parse into the flat AST, walk it with `FlatVisitor`, and compare the time with the nested AST. |
 | `railroad` | Write the railroad diagram of one grammar rule to an SVG file. |
 
 ## pgtk-catalog

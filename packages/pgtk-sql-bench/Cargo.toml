@@ -1,4 +1,4 @@
-# The parser benchmark (issue #69): pgtk-sql, its flat AST, PostgreSQL's raw parser (pgtk-oracle),
+# The parser benchmark (issue #69): pgtk-sql, PostgreSQL's raw parser (pgtk-oracle),
 # pg_query.rs and sqlparser-rs on the whole PostgreSQL regression corpus.
 #
 # This is a Cargo workspace of its own, outside the root workspace, with its own Cargo.lock:
@@ -39,7 +39,7 @@ postgres-oracle = []
 # every engine parses with the grammar of the same major release.
 pgtk-sql = { path = "../pgtk-sql", default-features = false, features = ["pg18"] }
 pgtk-oracle = { path = "../pgtk-oracle", default-features = false, features = ["pg18", "parser"] }
-recursa = { version = "0.1.11", default-features = false }
+recursa = { version = "0.2.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sqlparser = "0.64"

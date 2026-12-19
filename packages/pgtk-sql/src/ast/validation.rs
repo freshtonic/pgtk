@@ -5,60 +5,37 @@
 //! the clauses of a parenthesized query into the query around it. A declared
 //! rejection rule cannot say that, so each such Node names one function here
 //! with `#[validate(...)]`. Recursa calls the function when the parse has
-//! built the Node, in the value, arena and flat parses alike, and a refusal
+//! built the Node, in the value and arena parses alike, and a refusal
 //! ends the parse with PostgreSQL's SQLSTATE and message.
-//!
-//! Each check has two functions, one for the nested AST and one for the Flat
-//! AST, because the two storages hold the same Node in other types. The two
-//! functions read the same fields in the same order, so the storages refuse
-//! the same statements.
 
-use recursa::{Pretty as _, PrettyContext, Refusal, RejectionNote};
+use recursa::{Pretty as _, Refusal, RejectionNote};
 
-use crate::FlatAst;
-use crate::ast::ddl::aggregate::{
-    AggregateArg, AggregateArgMode, CreateAggregateArgLists, FlatAggregateArg,
-    FlatAggregateArgMode, FlatCreateAggregateArgLists,
-};
-use crate::ast::ddl::function::{
-    ArgMode, CreateFunctionStmt, FlatArgMode, FlatCreateFunctionStmt, FlatFuncReturnType,
-    FlatFunctionArg, FuncReturnType, FunctionArg,
-};
-use crate::ast::ddl::rule::{FlatRuleQuery, RuleQuery};
+use crate::ast::ddl::aggregate::{AggregateArg, AggregateArgMode, CreateAggregateArgLists};
+use crate::ast::ddl::function::{ArgMode, CreateFunctionStmt, FuncReturnType, FunctionArg};
+use crate::ast::ddl::rule::RuleQuery;
 use crate::ast::dml::select::{
-    FetchFirstBody, FetchMode, FlatFetchFirstBody, FlatFetchMode, FlatForLockingClause,
-    FlatForUpdateWait, FlatLimitLockingClause, FlatLimitOffsetClause, FlatLimitingClause,
-    ForLockingClause, ForUpdateWait, LimitLockingClause, LimitOffsetClause, LimitingClause,
+    FetchFirstBody, FetchMode, ForLockingClause, ForUpdateWait, LimitLockingClause,
+    LimitOffsetClause, LimitingClause,
 };
-use crate::ast::dml::values::{
-    FlatQueryBody, FlatSelectClause, FlatSubquery, QueryBody, SelectClause, Subquery,
-};
+use crate::ast::dml::values::{QueryBody, SelectClause, Subquery};
 use crate::ast::shared::expr::{
-    Expr, FlatExpr, FlatFuncArg, FlatFunctionCallBody, FlatFunctionCallSuffix,
-    FlatFunctionTypedLiteralTail, FlatRow, FlatSconst, FlatUescapeString,
-    FlatUnicodeStringLitWithEscape, FuncArg, FunctionCallBody, FunctionCallSuffix,
-    FunctionTypedLiteralTail, Row, Sconst, UnicodeStringLitWithEscape,
+    Expr, FuncArg, FunctionCallBody, FunctionCallSuffix, FunctionTypedLiteralTail, Row, Sconst,
+    UnicodeStringLitWithEscape,
 };
-use crate::ast::shared::with_clause::{FlatWithBody, FlatWithStatement, WithBody, WithStatement};
+use crate::ast::shared::with_clause::{WithBody, WithStatement};
 use crate::ident::{
     FoldError, escape_string_error, unicode_identifier_error, unicode_string_error,
 };
 use crate::tokens::literal::{
-    AliasName, CreateDbOptWord, FlatAliasName, FlatCreateDbOptWord, FlatIdent, FlatIdentOnly,
-    FlatRelationAliasName, FlatSelectBareAliasName, FlatUtilityOptionName, FlatWindowRefNameIdent,
-    Ident, IdentOnly, RelationAliasName, SelectBareAliasName, UtilityOptionName,
-    WindowRefNameIdent,
+    AliasName, CreateDbOptWord, Ident, IdentOnly, RelationAliasName, SelectBareAliasName,
+    UtilityOptionName, WindowRefNameIdent,
 };
 use crate::tokens::{
-    BareColLabel, ColId, ColLabel, FlatBareColLabel, FlatColId, FlatColLabel, FlatNonReservedWord,
-    FlatRoleSpecWord, FlatUidentName, FlatUnicodeIdent, Flattable_function_name,
-    Flattype_function_name, Flattype_name_ident, NonReservedWord, RoleSpecWord, UnicodeIdent,
+    BareColLabel, ColId, ColLabel, NonReservedWord, RoleSpecWord, UnicodeIdent,
     table_function_name, type_function_name, type_name_ident,
 };
 #[cfg(feature = "since-pg16")]
-use crate::tokens::{
-    FlatRoleGrantOptionWord, FlatRoleRevokeOptionWord, RoleGrantOptionWord, RoleRevokeOptionWord,
-};
+use crate::tokens::{RoleGrantOptionWord, RoleRevokeOptionWord};
 
 /// `wrong number of parameters on left side of OVERLAPS expression`.
 pub static OVERLAPS_LEFT: RejectionNote = RejectionNote::new(
@@ -171,14 +148,6 @@ fn row_len(row: &Row<'_>) -> usize {
     }
 }
 
-/// The number of values of one flat `OVERLAPS` row.
-fn flat_row_len<R: recursa::__private::FlatNode>(row: &FlatRow, ast: &FlatAst<'_, R>) -> usize {
-    match row {
-        FlatRow::Explicit(row) => ast[*row].values.map_or(0, |values| ast[values].len()),
-        FlatRow::Implicit(row) => 1 + ast[ast[*row].rest].len(),
-    }
-}
-
 /// gram.y `a_expr: row OVERLAPS row`: each row holds exactly two values
 /// (REL_17_11 gram.y 14997-15012). The error is at the row.
 pub fn overlaps(expr: &Expr<'_>) -> Result<(), Refusal> {
@@ -189,20 +158,6 @@ pub fn overlaps(expr: &Expr<'_>) -> Result<(), Refusal> {
         return Err(Refusal::new(&OVERLAPS_LEFT).at_field(0));
     }
     if row_len(right) != 2 {
-        return Err(Refusal::new(&OVERLAPS_RIGHT).at_field(1));
-    }
-    Ok(())
-}
-
-/// The flat form of [`overlaps`].
-pub fn overlaps_flat(expr: &FlatExpr, ast: &FlatAst<'_, FlatExpr>) -> Result<(), Refusal> {
-    let FlatExpr::Overlaps(left, right) = expr else {
-        return Ok(());
-    };
-    if flat_row_len(&ast[*left], ast) != 2 {
-        return Err(Refusal::new(&OVERLAPS_LEFT).at_field(0));
-    }
-    if flat_row_len(&ast[*right], ast) != 2 {
         return Err(Refusal::new(&OVERLAPS_RIGHT).at_field(1));
     }
     Ok(())
@@ -220,21 +175,6 @@ pub fn typed_literal_arguments(tail: &FunctionTypedLiteralTail<'_>) -> Result<()
     Ok(())
 }
 
-/// The flat form of [`typed_literal_arguments`].
-pub fn typed_literal_arguments_flat(
-    tail: &FlatFunctionTypedLiteralTail,
-    ast: &FlatAst<'_, FlatFunctionTypedLiteralTail>,
-) -> Result<(), Refusal> {
-    let args = ast[ast[tail.args].0].iter();
-    if args
-        .copied()
-        .any(|arg| matches!(ast[arg], FlatFuncArg::Named(_)))
-    {
-        return Err(Refusal::new(&TYPE_MODIFIER_NAME).at_field(1));
-    }
-    Ok(())
-}
-
 // --- CREATE FUNCTION ... RETURNS TABLE ---
 
 /// Reports whether a function argument is `OUT` or `INOUT`.
@@ -245,19 +185,6 @@ fn is_output(arg: &FunctionArg<'_>) -> bool {
         FunctionArg::Unnamed(arg) => arg.mode.as_ref(),
     };
     matches!(mode, Some(ArgMode::Out | ArgMode::Inout))
-}
-
-/// Reports whether a flat function argument is `OUT` or `INOUT`.
-fn flat_is_output<R: recursa::__private::FlatNode>(
-    arg: &FlatFunctionArg,
-    ast: &FlatAst<'_, R>,
-) -> bool {
-    let mode = match arg {
-        FlatFunctionArg::NameMode(arg) => Some(ast[*arg].mode),
-        FlatFunctionArg::Named(arg) => ast[*arg].mode,
-        FlatFunctionArg::Unnamed(arg) => ast[*arg].mode,
-    };
-    mode.is_some_and(|mode| matches!(ast[mode], FlatArgMode::Out | FlatArgMode::Inout))
 }
 
 /// gram.y `mergeTableFuncParameters`: a function that `RETURNS TABLE`
@@ -275,26 +202,6 @@ pub fn table_function_arguments(stmt: &CreateFunctionStmt<'_>) -> Result<(), Ref
     Ok(())
 }
 
-/// The flat form of [`table_function_arguments`].
-pub fn table_function_arguments_flat(
-    stmt: &FlatCreateFunctionStmt,
-    ast: &FlatAst<'_, FlatCreateFunctionStmt>,
-) -> Result<(), Refusal> {
-    let table = stmt.returns.is_some_and(|returns| {
-        matches!(ast[ast[returns].return_type], FlatFuncReturnType::Table(_))
-    });
-    if !table {
-        return Ok(());
-    }
-    let params = ast[ast[stmt.args].0].iter().copied();
-    for param in params {
-        if flat_is_output(&ast[ast[param].arg], ast) {
-            return Err(Refusal::new(&TABLE_FUNCTION_MODES));
-        }
-    }
-    Ok(())
-}
-
 // --- aggr_args_list ORDER BY aggr_args_list ---
 
 /// The mode of one aggregate argument, and its type as Pretty renders it.
@@ -307,25 +214,6 @@ fn aggregate_arg(arg: &AggregateArg<'_>) -> (bool, String) {
     (
         matches!(mode, Some(AggregateArgMode::Variadic)),
         type_name.render(),
-    )
-}
-
-/// The mode of one flat aggregate argument, and its type as Pretty renders it.
-fn flat_aggregate_arg<R: recursa::__private::FlatNode>(
-    arg: &FlatAggregateArg,
-    ast: &FlatAst<'_, R>,
-) -> (bool, String) {
-    let (mode, type_name) = match arg {
-        FlatAggregateArg::NameMode(arg) => (Some(ast[*arg].mode), ast[*arg].type_name),
-        FlatAggregateArg::Named(arg) => (ast[*arg].mode, ast[*arg].type_name),
-        FlatAggregateArg::Unnamed(arg) => (ast[*arg].mode, ast[*arg].type_name),
-    };
-    let mut context = PrettyContext::new();
-    ast.pretty_node(type_name, &mut context)
-        .expect("rendering into a structured sink cannot fail");
-    (
-        mode.is_some_and(|mode| matches!(ast[mode], FlatAggregateArgMode::Variadic)),
-        context.finish(),
     )
 }
 
@@ -348,28 +236,6 @@ pub fn ordered_set_arguments(args: &CreateAggregateArgLists<'_>) -> Result<(), R
     }
     let (first_variadic, first_type) = aggregate_arg(ordered.ordered.first());
     if ordered.ordered.len() != 1 || !first_variadic || first_type != last_type {
-        return Err(Refusal::new(&ORDERED_SET_VARIADIC).at_field(1));
-    }
-    Ok(())
-}
-
-/// The flat form of [`ordered_set_arguments`].
-pub fn ordered_set_arguments_flat(
-    args: &FlatCreateAggregateArgLists,
-    ast: &FlatAst<'_, FlatCreateAggregateArgLists>,
-) -> Result<(), Refusal> {
-    let Some(ordered) = args.ordered else {
-        return Ok(());
-    };
-    let direct = &ast[args.direct];
-    let last = direct[direct.len() - 1];
-    let (last_variadic, last_type) = flat_aggregate_arg(&ast[ast[last].arg], ast);
-    if !last_variadic {
-        return Ok(());
-    }
-    let ordered = &ast[ast[ordered].ordered];
-    let (first_variadic, first_type) = flat_aggregate_arg(&ast[ordered[0]], ast);
-    if ordered.len() != 1 || !first_variadic || first_type != last_type {
         return Err(Refusal::new(&ORDERED_SET_VARIADIC).at_field(1));
     }
     Ok(())
@@ -513,162 +379,6 @@ pub fn query_with(query: &Subquery<'_>) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// The flat form of [`limit_offset`].
-fn flat_limit_offset<R: recursa::__private::FlatNode>(
-    clause: &FlatLimitOffsetClause,
-    ast: &FlatAst<'_, R>,
-) -> (bool, Option<FlatLimitingClause>) {
-    match clause {
-        FlatLimitOffsetClause::LimitOffset(clause) => {
-            let clause = &ast[*clause];
-            (clause.offset.is_some(), Some(ast[clause.limit]))
-        }
-        FlatLimitOffsetClause::OffsetLimit(clause) => {
-            (true, ast[*clause].limit.map(|limit| ast[limit]))
-        }
-    }
-}
-
-/// The flat form of [`with_ties`].
-fn flat_with_ties<R: recursa::__private::FlatNode>(
-    limit: FlatLimitingClause,
-    ast: &FlatAst<'_, R>,
-) -> bool {
-    let FlatLimitingClause::FetchFirst(fetch) = limit else {
-        return false;
-    };
-    let mode = match ast[ast[fetch].body] {
-        FlatFetchFirstBody::NoCount(body) => ast[body].mode,
-        FlatFetchFirstBody::WithCount(body) => ast[body].mode,
-    };
-    matches!(ast[mode], FlatFetchMode::WithTies)
-}
-
-/// The flat form of [`body_limit`].
-fn flat_body_limit<R: recursa::__private::FlatNode>(
-    body: &FlatQueryBody,
-    ast: &FlatAst<'_, R>,
-) -> Option<FlatLimitOffsetClause> {
-    flat_locking_limit(body.limit_locking?, ast)
-}
-
-/// The flat form of [`locking_limit`].
-fn flat_locking_limit<R: recursa::__private::FlatNode>(
-    clause: recursa::__private::Handle<FlatLimitLockingClause>,
-    ast: &FlatAst<'_, R>,
-) -> Option<FlatLimitOffsetClause> {
-    match ast[clause] {
-        FlatLimitLockingClause::LockingFirst(clause) => {
-            ast[clause].limit_offset.map(|limit| ast[limit])
-        }
-        FlatLimitLockingClause::LimitFirst(clause) => Some(ast[ast[clause].limit_offset]),
-    }
-}
-
-/// The flat form of [`skip_locked`]: the locking clause of one flat limit
-/// and locking tail.
-fn flat_skip_locked<R: recursa::__private::FlatNode>(
-    clause: Option<recursa::__private::Handle<FlatLimitLockingClause>>,
-    ast: &FlatAst<'_, R>,
-) -> bool {
-    let Some(clause) = clause else {
-        return false;
-    };
-    let locking = match ast[clause] {
-        FlatLimitLockingClause::LockingFirst(clause) => Some(ast[clause].locking),
-        FlatLimitLockingClause::LimitFirst(clause) => ast[clause].locking,
-    };
-    let Some(locking) = locking else {
-        return false;
-    };
-    match ast[locking] {
-        FlatForLockingClause::ReadOnly => false,
-        FlatForLockingClause::Items(items) => ast[items].iter().any(|item| {
-            ast[*item]
-                .wait
-                .is_some_and(|wait| matches!(ast[wait], FlatForUpdateWait::SkipLocked))
-        }),
-    }
-}
-
-/// The flat form of [`clause_options`].
-fn flat_clause_options<R: recursa::__private::FlatNode>(
-    clause: &FlatSelectClause,
-    ast: &FlatAst<'_, R>,
-) -> SelectOptions {
-    let FlatSelectClause::Parens(parens) = clause else {
-        return SelectOptions::default();
-    };
-    flat_subquery_options(&ast[ast[*parens].inner], ast)
-}
-
-/// The flat form of [`subquery_options`].
-fn flat_subquery_options<R: recursa::__private::FlatNode>(
-    query: &FlatSubquery,
-    ast: &FlatAst<'_, R>,
-) -> SelectOptions {
-    let mut options = flat_body_options(&ast[query.body], ast);
-    options.with |= query.with.is_some();
-    options
-}
-
-/// The flat form of [`body_options`].
-fn flat_body_options<R: recursa::__private::FlatNode>(
-    body: &FlatQueryBody,
-    ast: &FlatAst<'_, R>,
-) -> SelectOptions {
-    let mut options = flat_clause_options(&ast[body.clause], ast);
-    options.order_by |= body.order_by.is_some();
-    options.skip_locked |= flat_skip_locked(body.limit_locking, ast);
-    if let Some(clause) = flat_body_limit(body, ast) {
-        let (offset, limit) = flat_limit_offset(&clause, ast);
-        options.offset |= offset;
-        options.limit |= limit.is_some();
-    }
-    options
-}
-
-/// The flat form of [`query_options`].
-pub fn query_options_flat(
-    body: &FlatQueryBody,
-    ast: &FlatAst<'_, FlatQueryBody>,
-) -> Result<(), Refusal> {
-    let inner = flat_clause_options(&ast[body.clause], ast);
-    if body.order_by.is_some() && inner.order_by {
-        return Err(Refusal::new(&MULTIPLE_ORDER_BY).at_field(1));
-    }
-    let Some(clause) = flat_body_limit(body, ast) else {
-        return Ok(());
-    };
-    let (offset, limit) = flat_limit_offset(&clause, ast);
-    if offset && inner.offset {
-        return Err(Refusal::new(&MULTIPLE_OFFSET).at_field(2));
-    }
-    if limit.is_some() && inner.limit {
-        return Err(Refusal::new(&MULTIPLE_LIMIT).at_field(2));
-    }
-    if limit.is_some_and(|limit| flat_with_ties(limit, ast)) {
-        if !(body.order_by.is_some() || inner.order_by) {
-            return Err(Refusal::new(&WITH_TIES_WITHOUT_ORDER_BY));
-        }
-        if flat_skip_locked(body.limit_locking, ast) || inner.skip_locked {
-            return Err(Refusal::new(&WITH_TIES_SKIP_LOCKED));
-        }
-    }
-    Ok(())
-}
-
-/// The flat form of [`query_with`].
-pub fn query_with_flat(
-    query: &FlatSubquery,
-    ast: &FlatAst<'_, FlatSubquery>,
-) -> Result<(), Refusal> {
-    if query.with.is_some() && flat_body_options(&ast[query.body], ast).with {
-        return Err(Refusal::new(&MULTIPLE_WITH).at_field(0));
-    }
-    Ok(())
-}
-
 /// gram.y `insertSelectOptions` for a `WITH` statement: its `WITH` refuses a
 /// parenthesized query that already has one (REL_17_11 gram.y 18930-18938).
 pub fn with_statement(stmt: &WithStatement<'_>) -> Result<(), Refusal> {
@@ -676,20 +386,6 @@ pub fn with_statement(stmt: &WithStatement<'_>) -> Result<(), Refusal> {
         return Ok(());
     };
     if body_options(body).with {
-        return Err(Refusal::new(&MULTIPLE_WITH).at_field(0));
-    }
-    Ok(())
-}
-
-/// The flat form of [`with_statement`].
-pub fn with_statement_flat(
-    stmt: &FlatWithStatement,
-    ast: &FlatAst<'_, FlatWithStatement>,
-) -> Result<(), Refusal> {
-    let FlatWithBody::Query(body) = ast[stmt.body] else {
-        return Ok(());
-    };
-    if flat_body_options(&ast[body], ast).with {
         return Err(Refusal::new(&MULTIPLE_WITH).at_field(0));
     }
     Ok(())
@@ -705,21 +401,6 @@ pub fn rule_query_options(query: &RuleQuery<'_>) -> Result<(), Refusal> {
         .and_then(locking_limit)
         .and_then(|clause| limit_offset(clause).1);
     if limit.is_some_and(with_ties) && query.order_by.is_none() {
-        return Err(Refusal::new(&WITH_TIES_WITHOUT_ORDER_BY));
-    }
-    Ok(())
-}
-
-/// The flat form of [`rule_query_options`].
-pub fn rule_query_options_flat(
-    query: &FlatRuleQuery,
-    ast: &FlatAst<'_, FlatRuleQuery>,
-) -> Result<(), Refusal> {
-    let limit = query
-        .limit_locking
-        .and_then(|clause| flat_locking_limit(clause, ast))
-        .and_then(|clause| flat_limit_offset(&clause, ast).1);
-    if limit.is_some_and(|limit| flat_with_ties(limit, ast)) && query.order_by.is_none() {
         return Err(Refusal::new(&WITH_TIES_WITHOUT_ORDER_BY));
     }
     Ok(())
@@ -788,30 +469,6 @@ pub fn within_group(call: &FunctionCallSuffix<'_>) -> Result<(), Refusal> {
             args.order_by.is_some(),
             false,
             args.trailing_variadic.is_some(),
-        ),
-    };
-    within_group_refusal(order_by, distinct, variadic)
-}
-
-/// The flat form of [`within_group`].
-pub fn within_group_flat(
-    call: &FlatFunctionCallSuffix,
-    ast: &FlatAst<'_, FlatFunctionCallSuffix>,
-) -> Result<(), Refusal> {
-    if call.within_group.is_none() {
-        return Ok(());
-    }
-    let (order_by, distinct, variadic) = match call.body.map(|body| ast[body]) {
-        None | Some(FlatFunctionCallBody::Star(_)) => (false, false, false),
-        Some(FlatFunctionCallBody::All(args)) => (ast[args].order_by.is_some(), false, false),
-        Some(FlatFunctionCallBody::Distinct(args)) => (ast[args].order_by.is_some(), true, false),
-        Some(FlatFunctionCallBody::LeadingVariadic(args)) => {
-            (ast[args].order_by.is_some(), false, true)
-        }
-        Some(FlatFunctionCallBody::Args(args)) => (
-            ast[args].order_by.is_some(),
-            false,
-            ast[args].trailing_variadic.is_some(),
         ),
     };
     within_group_refusal(order_by, distinct, variadic)
@@ -922,19 +579,6 @@ fn escape_string_refusal(error: Option<FoldError>) -> Result<(), Refusal> {
     Err(Refusal::new(note))
 }
 
-/// The flat form of [`uescape_text`].
-fn flat_uescape_text<'a, R: recursa::__private::FlatNode>(
-    string: FlatUescapeString,
-    ast: &'a FlatAst<'_, R>,
-) -> &'a str {
-    match string {
-        FlatUescapeString::Escape(string) => ast[string].as_str(),
-        FlatUescapeString::Dollar(string) => ast[string].as_str(),
-        FlatUescapeString::Sequence(string) => ast[string].as_str(),
-        FlatUescapeString::Plain(string) => ast[string].as_str(),
-    }
-}
-
 /// `parser.c` `base_yylex` decodes a `U&'...'` string with `str_udeescape`,
 /// with the escape character of its `UESCAPE` clause, and refuses an
 /// incorrect Unicode escape (REL_17_11 parser.c 316-319 and 380-530).
@@ -944,17 +588,6 @@ pub fn unicode_string(string: &UnicodeStringLitWithEscape<'_>) -> Result<(), Ref
         .as_ref()
         .map(|uescape| uescape.escape_char.text());
     unicode_string_refusal(unicode_string_error(string.lit.text(), uescape))
-}
-
-/// The flat form of [`unicode_string`].
-pub fn unicode_string_flat(
-    string: &FlatUnicodeStringLitWithEscape,
-    ast: &FlatAst<'_, FlatUnicodeStringLitWithEscape>,
-) -> Result<(), Refusal> {
-    let uescape = string
-        .uescape
-        .map(|uescape| flat_uescape_text(ast[ast[uescape].escape_char], ast));
-    unicode_string_refusal(unicode_string_error(ast[string.lit].as_str(), uescape))
 }
 
 /// `scan.l` refuses an `E'...'` string with an incorrect Unicode escape, or
@@ -967,31 +600,12 @@ pub fn escape_sconst(value: &Sconst<'_>) -> Result<(), Refusal> {
     escape_string_refusal(escape_string_error(string.text()))
 }
 
-/// The flat form of [`escape_sconst`].
-pub fn escape_sconst_flat(
-    value: &FlatSconst,
-    ast: &FlatAst<'_, FlatSconst>,
-) -> Result<(), Refusal> {
-    let FlatSconst::Escape(string) = value else {
-        return Ok(());
-    };
-    escape_string_refusal(escape_string_error(ast[*string].as_str()))
-}
-
 /// The [`Expr`] form of [`escape_sconst`].
 pub fn escape_expr(expr: &Expr<'_>) -> Result<(), Refusal> {
     let Expr::EscapeStringLit(string) = expr else {
         return Ok(());
     };
     escape_string_refusal(escape_string_error(string.text()))
-}
-
-/// The flat form of [`escape_expr`].
-pub fn escape_expr_flat(expr: &FlatExpr, ast: &FlatAst<'_, FlatExpr>) -> Result<(), Refusal> {
-    let FlatExpr::EscapeStringLit(string) = expr else {
-        return Ok(());
-    };
-    escape_string_refusal(escape_string_error(ast[*string].as_str()))
 }
 
 // --- Unicode escapes in identifiers ---
@@ -1046,26 +660,11 @@ pub fn unicode_ident(ident: &UnicodeIdent<'_>) -> Result<(), Refusal> {
     )
 }
 
-/// The flat form of [`unicode_ident`].
-pub fn unicode_ident_flat(
-    ident: &FlatUnicodeIdent,
-    ast: &FlatAst<'_, FlatUnicodeIdent>,
-) -> Result<(), Refusal> {
-    let FlatUidentName::Text(text) = ast[ident.name];
-    let uescape = ident
-        .uescape
-        .map(|uescape| flat_uescape_text(ast[ast[uescape].escape_char], ast));
-    unicode_refusal(
-        unicode_identifier_error(ast[text].as_str(), uescape),
-        UNICODE_IDENT_NOTES,
-    )
-}
-
 /// The hooks of the identifier types: a name of the identifier token is
 /// checked by [`identifier_refusal`]. A `U&"..."` name is a [`UnicodeIdent`],
 /// which has its own hook.
 macro_rules! identifier_hooks {
-    ($($(#[$meta:meta])* $hook:ident, $hook_flat:ident, $ty:ident, $flat:ident;)*) => {$(
+    ($($(#[$meta:meta])* $hook:ident, $ty:ident;)*) => {$(
         $(#[$meta])*
         #[doc = concat!("The `str_udeescape` check of a `", stringify!($ty), "`.")]
         pub fn $hook(name: &$ty<'_>) -> Result<(), Refusal> {
@@ -1075,45 +674,28 @@ macro_rules! identifier_hooks {
             }
         }
 
-        $(#[$meta])*
-        #[doc = concat!("The flat form of [`", stringify!($hook), "`].")]
-        pub fn $hook_flat(name: &$flat, ast: &FlatAst<'_, $flat>) -> Result<(), Refusal> {
-            match name {
-                $flat::Text(text) => identifier_refusal(ast[*text].as_str()),
-                #[allow(unreachable_patterns)]
-                _ => Ok(()),
-            }
-        }
     )*};
 }
 
 identifier_hooks! {
-    ident_col_id, ident_col_id_flat, ColId, FlatColId;
-    ident_relation_alias_name, ident_relation_alias_name_flat, RelationAliasName,
-        FlatRelationAliasName;
-    ident_window_ref_name_ident, ident_window_ref_name_ident_flat, WindowRefNameIdent,
-        FlatWindowRefNameIdent;
+    ident_col_id, ColId;
+    ident_relation_alias_name, RelationAliasName;
+    ident_window_ref_name_ident, WindowRefNameIdent;
     #[cfg(feature = "since-pg16")]
-    ident_role_revoke_option_word, ident_role_revoke_option_word_flat, RoleRevokeOptionWord,
-        FlatRoleRevokeOptionWord;
-    ident_col_label, ident_col_label_flat, ColLabel, FlatColLabel;
-    ident_non_reserved_word, ident_non_reserved_word_flat, NonReservedWord, FlatNonReservedWord;
-    ident_role_spec_word, ident_role_spec_word_flat, RoleSpecWord, FlatRoleSpecWord;
-    ident_type_function_name, ident_type_function_name_flat, type_function_name,
-        Flattype_function_name;
-    ident_table_function_name, ident_table_function_name_flat, table_function_name,
-        Flattable_function_name;
-    ident_type_name_ident, ident_type_name_ident_flat, type_name_ident, Flattype_name_ident;
-    ident_bare_col_label, ident_bare_col_label_flat, BareColLabel, FlatBareColLabel;
+    ident_role_revoke_option_word, RoleRevokeOptionWord;
+    ident_col_label, ColLabel;
+    ident_non_reserved_word, NonReservedWord;
+    ident_role_spec_word, RoleSpecWord;
+    ident_type_function_name, type_function_name;
+    ident_table_function_name, table_function_name;
+    ident_type_name_ident, type_name_ident;
+    ident_bare_col_label, BareColLabel;
     #[cfg(feature = "since-pg16")]
-    ident_role_grant_option_word, ident_role_grant_option_word_flat, RoleGrantOptionWord,
-        FlatRoleGrantOptionWord;
-    ident_ident, ident_ident_flat, Ident, FlatIdent;
-    ident_create_db_opt_word, ident_create_db_opt_word_flat, CreateDbOptWord, FlatCreateDbOptWord;
-    ident_utility_option_name, ident_utility_option_name_flat, UtilityOptionName,
-        FlatUtilityOptionName;
-    ident_ident_only, ident_ident_only_flat, IdentOnly, FlatIdentOnly;
-    ident_select_bare_alias_name, ident_select_bare_alias_name_flat, SelectBareAliasName,
-        FlatSelectBareAliasName;
-    ident_alias_name, ident_alias_name_flat, AliasName, FlatAliasName;
+    ident_role_grant_option_word, RoleGrantOptionWord;
+    ident_ident, Ident;
+    ident_create_db_opt_word, CreateDbOptWord;
+    ident_utility_option_name, UtilityOptionName;
+    ident_ident_only, IdentOnly;
+    ident_select_bare_alias_name, SelectBareAliasName;
+    ident_alias_name, AliasName;
 }
