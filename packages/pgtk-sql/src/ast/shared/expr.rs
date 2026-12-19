@@ -645,7 +645,7 @@ recursa::ast_node! {
         /// The subscript and the elements after it. A `.*` is the last
         /// element only (`check_indirection`, REL_17_11 gram.y 18779; issue
         /// #87).
-        pub indirection: Option<SubscriptedIndirection>,
+        pub indirection: Option<boxed!(SubscriptedIndirection)>,
     }
 }
 
@@ -1308,7 +1308,7 @@ recursa::ast_node! {
         /// PostgreSQL 19, "Queries and expressions", commit 25a30bbd4).
         #[config(since = pg19)]
         pub null_treatment: Option<NullTreatment>,
-        pub window: Option<WindowSpec>,
+        pub window: Option<boxed!(WindowSpec)>,
     }
 }
 
@@ -4135,7 +4135,7 @@ recursa::ast_node! {
         #[tok(JSON_OBJECTAGG, LPAREN, this, RPAREN)]
         pub inner: JsonObjectAggInner,
         pub filter: Option<FilterClause>,
-        pub window: Option<WindowSpec>,
+        pub window: Option<boxed!(WindowSpec)>,
     }
 }
 
@@ -4166,7 +4166,7 @@ recursa::ast_node! {
         #[tok(JSON_ARRAYAGG, LPAREN, this, RPAREN)]
         pub inner: JsonArrayAggInner,
         pub filter: Option<FilterClause>,
-        pub window: Option<WindowSpec>,
+        pub window: Option<boxed!(WindowSpec)>,
     }
 }
 
@@ -4353,7 +4353,7 @@ recursa::ast_node! {
         /// `OPERATOR(pg_catalog.-) (a * b)`.
         #[parse(prec = Op)]
         DecoratedPrefix(
-            DecoratedOperator,
+            boxed!(DecoratedOperator),
             #[pretty(break_before = soft)] boxed!(Self),
         ),
 
@@ -4384,7 +4384,7 @@ recursa::ast_node! {
         QuantifiedComparisonLike(boxed!(Self), QuantifiedComparisonLikeSuffix),
         /// `subquery_Op`'s generic operator spellings.
         #[parse(prec = Op)]
-        QuantifiedComparisonOp(boxed!(Self), QuantifiedComparisonOpSuffix),
+        QuantifiedComparisonOp(boxed!(Self), boxed!(QuantifiedComparisonOpSuffix)),
         /// `subquery_Op`'s `+` and `-` and the operator spellings beside them.
         #[parse(prec = Op)]
         QuantifiedComparisonAdd(boxed!(Self), QuantifiedComparisonAddSuffix),
@@ -4749,7 +4749,7 @@ recursa::ast_node! {
         #[parse(prec = Op)]
         DecoratedInfix(
             boxed!(Self),
-            #[pretty(break_before = soft, break_after = soft)] DecoratedOperator,
+            #[pretty(break_before = soft, break_after = soft)] boxed!(DecoratedOperator),
             boxed!(Self),
         ),
 
@@ -4804,11 +4804,11 @@ recursa::ast_node! {
         /// `NORMALIZE(expr [, NFC | NFD | NFKC | NFKD])`.
         Normalize(NormalizeExpr),
         /// CASE expression: `CASE [expr] WHEN ... THEN ... [ELSE ...] END`
-        Case(CaseExpr),
+        Case(boxed!(CaseExpr)),
         /// Unicode string literal: `U&'...'` with optional `UESCAPE 'c'`. Must
         /// come before `CastFunc` and `StringLit` for the same reason as
         /// `EscapeStringLit`.
-        UnicodeStringLit(UnicodeStringLitWithEscape),
+        UnicodeStringLit(boxed!(UnicodeStringLitWithEscape)),
         /// Escape string literal: `E'foo\n'`. Must come before `CastFunc` and
         /// `StringLit` — `CastFunc` is `TypeName StringLit` and would match `e`
         /// as a type name followed by the string literal.
@@ -4816,22 +4816,22 @@ recursa::ast_node! {
         #[validate(crate::ast::validation::escape_expr)]
         EscapeStringLit(literal::EscapeStringLit),
         /// `TIMESTAMP [WITH|WITHOUT TIME ZONE] 'string'`.
-        TimestampLit(TimestampLit),
+        TimestampLit(boxed!(TimestampLit)),
         /// `TIME [WITH|WITHOUT TIME ZONE] 'string'`.
-        TimeLit(TimeLit),
+        TimeLit(boxed!(TimeLit)),
         /// `INTERVAL 'string' [qualifier]`. Must come before `CastFunc` since
         /// `interval` would otherwise parse as an ident-based TypeName.
-        IntervalLit(IntervalLit),
+        IntervalLit(boxed!(IntervalLit)),
         /// Function-style type cast: `bool 't'` -- must come before ColumnRef
         /// since type keywords like `bool` overlap with identifiers
-        CastFunc(TypeCastFunc),
+        CastFunc(boxed!(TypeCastFunc)),
         /// `xmlelement(NAME ident [, xmlattributes(...)] [, content])`. Must come
         /// before `Func` so `xmlelement(` is matched as the special form.
         XmlElement(boxed!(XmlElement)),
         /// `xmlforest(expr [AS alias], ...)`. Before `Func` for the same reason.
         XmlForest(XmlForest),
         /// `xmlpi(NAME ident [, content])`. Before `Func`.
-        XmlPi(XmlPi),
+        XmlPi(boxed!(XmlPi)),
         /// `XMLSERIALIZE({DOCUMENT|CONTENT} expr AS type [[NO] INDENT])`. Before `Func`.
         XmlSerialize(boxed!(XmlSerialize)),
         /// `XMLPARSE({DOCUMENT|CONTENT} expr)`. Before `Func`.
@@ -4842,22 +4842,22 @@ recursa::ast_node! {
         XmlExists(boxed!(XmlExists)),
         /// `TRIM([LEADING|TRAILING|BOTH] [chars] FROM source)`. Before `Func`
         /// since `trim` is also a valid function-call identifier.
-        Trim(TrimCall),
+        Trim(boxed!(TrimCall)),
         /// `CAST(expr AS type)`. Before `Func`.
-        CastCall(CastCall),
+        CastCall(boxed!(CastCall)),
         /// `TREAT(expr AS type)`. `TREAT` is a `COL_NAME` keyword, so `Func`
         /// never takes it as a name.
-        Treat(TreatCall),
+        Treat(boxed!(TreatCall)),
         /// `COLLATION FOR (expr)`. Before `Func`.
         CollationFor(CollationForCall),
         /// `SUBSTRING(source FROM ... | SIMILAR ...)`. Before `Func`.
-        Substring(SubstringCall),
+        Substring(boxed!(SubstringCall)),
         /// `POSITION(needle IN haystack)`. Before `Func`.
         Position(PositionCall),
         /// `OVERLAY(source PLACING new FROM start [FOR len])`. Before `Func`.
         Overlay(OverlayCall),
         /// `EXTRACT(field FROM source)`. Before `Func`.
-        Extract(ExtractCall),
+        Extract(boxed!(ExtractCall)),
         /// `JSON(...)` SQL/JSON value constructor. Before `Func`.
         // Added in 17: see its node.
         #[config(since = pg17)]
@@ -4936,7 +4936,7 @@ recursa::ast_node! {
         /// [`Expr::SubSelect`]; gram.y writes `indirection`, not
         /// `opt_indirection`, for the same reason.
         #[parse(prec = UMINUS)]
-        SubSelectIndirection(SubSelectIndirectionExpr),
+        SubSelectIndirection(boxed!(SubSelectIndirectionExpr)),
         /// Parenthesized scalar, row, or subquery, with optional field
         /// indirection. Its singleton expression route supplies Pretty's authored
         /// precedence grouping syntax.
@@ -4975,7 +4975,7 @@ recursa::ast_node! {
         Default,
         /// Positional parameter reference: `$1`, `$2`, etc. Used in function bodies
         /// and prepared statements.
-        PositionalParam(PositionalParam),
+        PositionalParam(boxed!(PositionalParam)),
         /// Unqualified column reference: `f1` or `"Foo"`, with its subscripts
         ColumnRef(ColumnRef),
     }
