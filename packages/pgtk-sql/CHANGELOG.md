@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0) - 2026-12-19
+
+### Other
+
+- *(deps)* bump recursa to 0.2.1 for the parser speed-ups ([#186](https://github.com/freshtonic/pgtk/pull/186))
+- *(pgtk-sql)* [**breaking**] box the largest AST variants and rarely present fields ([#185](https://github.com/freshtonic/pgtk/pull/185))
+- *(pgtk-sql)* count parse instructions with a fixed-pass flame mode ([#184](https://github.com/freshtonic/pgtk/pull/184))
+- use recursa 0.2.0, which removes the Flat AST
+- *(pgtk-analyze)* read the arena AST instead of the Flat AST
+- *(pgtk-sql)* stop generating the Flat AST
+- run more integration tests under Buck2 ([#182](https://github.com/freshtonic/pgtk/pull/182))
+- compile the grammar crates incrementally in local Buck2 builds ([#181](https://github.com/freshtonic/pgtk/pull/181))
+
 ## [0.4.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.3.0...pgtk-sql-v0.4.0) - 2026-12-07
 
 ### Added

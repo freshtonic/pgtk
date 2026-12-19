@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.4.0...pgtk-analyze-v0.5.0) - 2026-12-19
+
+### Other
+
+- *(pgtk-sql)* [**breaking**] box the largest AST variants and rarely present fields ([#185](https://github.com/freshtonic/pgtk/pull/185))
+- use recursa 0.2.0, which removes the Flat AST
+- *(pgtk-analyze)* read the arena AST instead of the Flat AST
+
 ## [0.4.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.3.0...pgtk-analyze-v0.4.0) - 2026-12-07
 
 ### Added

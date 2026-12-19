@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.2...pgtk-psql-v0.2.3) - 2026-12-19
+
+### Other
+
+- run more integration tests under Buck2 ([#182](https://github.com/freshtonic/pgtk/pull/182))
+- compile the grammar crates incrementally in local Buck2 builds ([#181](https://github.com/freshtonic/pgtk/pull/181))
+
 ## [0.2.2](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.1...pgtk-psql-v0.2.2) - 2026-12-07
 
 ### Added
