@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.4.0...pgtk-analyze-v0.5.0) - 2026-12-19
 
+### Fixed
+
+- build pgtk-sql and pgtk-analyze for pg14 to pg16 again ([#188](https://github.com/freshtonic/pgtk/pull/188))
+
 ### Other
 
 - *(pgtk-sql)* [**breaking**] box the largest AST variants and rarely present fields ([#185](https://github.com/freshtonic/pgtk/pull/185))
