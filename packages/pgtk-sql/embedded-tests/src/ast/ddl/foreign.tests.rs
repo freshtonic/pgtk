@@ -10,7 +10,7 @@ mod tests {
         let lexed = crate::lex("DROP FOREIGN DATA WRAPPER fdw1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropForeignStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropForeignStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(stmt.kind, ForeignObjectKind::DataWrapper(_)));
         assert!(input.is_eof());
@@ -21,7 +21,7 @@ mod tests {
         let lexed = crate::lex("DROP FOREIGN TABLE IF EXISTS ft1, ft2");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropForeignStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropForeignStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let ForeignObjectKind::Table(table) = &stmt.kind else {
             panic!("expected DROP FOREIGN TABLE");
@@ -38,7 +38,7 @@ mod tests {
         let lexed = crate::lex("ALTER FOREIGN DATA WRAPPER foo");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = AlterForeignStmt::parse(&mut input);
+        let parsed = crate::ast::test_support::parse_node::<AlterForeignStmt>(&mut input);
         assert!(parsed.is_err() || !input.is_eof());
     }
 
@@ -50,7 +50,7 @@ mod tests {
         let lexed = crate::lex("ALTER SERVER s0");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = AlterServerStmt::parse(&mut input);
+        let parsed = crate::ast::test_support::parse_node::<AlterServerStmt>(&mut input);
         assert!(parsed.is_err() || !input.is_eof());
     }
 

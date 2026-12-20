@@ -8,7 +8,7 @@ mod tests {
         let lexed = crate::lex("REINDEX (TABLESPACE ts) TABLE tbl");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ReindexStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ReindexStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -18,7 +18,7 @@ mod tests {
         let lexed = crate::lex("REINDEX (VERBOSE) INDEX i");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ReindexStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ReindexStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }

@@ -11,7 +11,7 @@ mod tests {
         let lexed = crate::lex("CREATE DOMAIN domaintext text");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateDomainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateDomainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "domaintext");
         assert!(stmt.quals.before.is_empty() && stmt.quals.collate.is_none());
@@ -23,7 +23,7 @@ mod tests {
         let lexed = crate::lex("CREATE DOMAIN dcheck varchar(15) NOT NULL DEFAULT 'a' CHECK (VALUE = 'a')");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateDomainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateDomainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.quals.constraints().count(), 3);
         assert!(input.is_eof());
@@ -34,7 +34,7 @@ mod tests {
         let lexed = crate::lex("CREATE DOMAIN testdomain1 AS int CONSTRAINT unsigned CHECK (value > 0)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateDomainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateDomainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let quals: Vec<_> = stmt.quals.constraints().collect();
         assert_eq!(quals.len(), 1);
@@ -51,7 +51,7 @@ mod tests {
         let lexed = crate::lex("CREATE DOMAIN domainint4arr int4[1]");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateDomainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateDomainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.type_name.array.as_ref().unwrap().bounds().len(), 1);
         assert!(input.is_eof());
@@ -65,7 +65,7 @@ mod tests {
         let lexed = crate::lex("alter domain connotnull add not null");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = AlterDomainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<AlterDomainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let AlterDomainAction::Add(add) = &stmt.action else {
             panic!("expected an ADD action, got {:?}", stmt.action);
@@ -85,7 +85,7 @@ mod tests {
         let lexed = crate::lex("alter domain connotnull add constraint constr1 not null");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = AlterDomainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<AlterDomainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let AlterDomainAction::Add(add) = &stmt.action else {
             panic!("expected an ADD action, got {:?}", stmt.action);
@@ -108,7 +108,7 @@ mod tests {
         let lexed = crate::lex("alter domain connotnull add not null not deferrable");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = AlterDomainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<AlterDomainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let AlterDomainAction::Add(add) = &stmt.action else {
             panic!("expected an ADD action, got {:?}", stmt.action);
@@ -137,7 +137,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
             let stmt_parsed =
-                AlterDomainStmt::parse(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
+                crate::ast::test_support::parse_node::<AlterDomainStmt>(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
             let AlterDomainAction::Add(add) = &stmt_parsed.ast().action else {
                 panic!("expected an ADD action for {src:?}");

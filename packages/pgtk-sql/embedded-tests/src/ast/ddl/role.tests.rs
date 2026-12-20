@@ -10,7 +10,7 @@ mod tests {
         let lexed = crate::lex("CREATE GROUP g1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateGroupStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateGroupStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -20,7 +20,7 @@ mod tests {
         let lexed = crate::lex("CREATE GROUP g1 WITH USER u1, u2");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateGroupStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateGroupStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -30,7 +30,7 @@ mod tests {
         let lexed = crate::lex("ALTER GROUP g1 ADD USER u1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterGroupStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterGroupStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -40,7 +40,7 @@ mod tests {
         let lexed = crate::lex("ALTER GROUP g1 DROP USER u1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterGroupStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterGroupStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -50,7 +50,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE alice");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.text(), "alice");
         assert!(stmt.options.is_empty());
@@ -65,7 +65,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.options.len(), 7);
         assert!(input.is_eof());
@@ -79,7 +79,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.options.len(), 6);
         assert!(input.is_eof());
@@ -90,7 +90,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE alice PASSWORD 'secret'");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.options.len(), 1);
         assert!(matches!(
@@ -107,7 +107,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE alice PASSWORD NULL");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.options.len(), 1);
         assert!(input.is_eof());
@@ -115,7 +115,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE alice ENCRYPTED PASSWORD NULL");
         let mut input = lexed.input();
         assert!(
-            CreateRoleStmt::parse(&mut input).is_err(),
+            crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).is_err(),
             "ENCRYPTED PASSWORD NULL must be rejected"
         );
     }
@@ -125,7 +125,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE alice CONNECTION LIMIT 5");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.options.len(), 1);
         assert!(matches!(
@@ -140,7 +140,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE alice VALID UNTIL '2030-01-01'");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.options.first().unwrap(),
@@ -154,7 +154,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE bob IN ROLE alice, charlie");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.options.first().unwrap(),
@@ -168,7 +168,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE bob ADMIN alice, charlie");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.options.first().unwrap(),
@@ -182,7 +182,7 @@ mod tests {
         let lexed = crate::lex("CREATE ROLE bob SYSID 12345");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.options.first().unwrap(),
@@ -196,7 +196,7 @@ mod tests {
         let lexed = crate::lex("CREATE USER alice WITH NOLOGIN");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateUserStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateUserStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.text(), "alice");
         assert_eq!(stmt.options.len(), 1);
@@ -208,7 +208,7 @@ mod tests {
         let lexed = crate::lex("CREATE GROUP g1 ROLE alice, bob");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateGroupStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateGroupStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.options.first().unwrap(),
@@ -222,7 +222,7 @@ mod tests {
         let lexed = crate::lex("CREATE GROUP g1 WITH USER u1, u2");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateGroupStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateGroupStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.options.first().unwrap(),
@@ -236,7 +236,7 @@ mod tests {
         let lexed = crate::lex("DROP GROUP g1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropGroupStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropGroupStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.roles.len(), 1);
         assert!(input.is_eof());
@@ -247,43 +247,42 @@ mod tests {
         let lexed = crate::lex("DROP ROLE IF EXISTS a, b, c");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropRoleStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropRoleStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.if_exists.is_some());
         assert_eq!(stmt.roles.len(), 3);
-        assert!(input.is_eof());
+    }
+
+    /// Parses `arg` as the `def_arg` of a `CREATE OPERATOR` definition list.
+    fn def_arg(
+        arg: &str,
+    ) -> crate::ast::test_support::Found<'static, DefArg<'static>> {
+        let src: &'static str =
+            Box::leak(format!("CREATE OPERATOR === (commutator = {arg})").into_boxed_str());
+        crate::ast::test_support::parse_stmt::<DefArg>(src)
     }
 
     #[test]
     fn parse_def_arg_custom_op() {
         // The smallest reproducer: a `def_arg` value that is a 3-char custom
         // operator. Used as the RHS of `COMMUTATOR =` etc.
-        let lexed = crate::lex("===");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let _arg_parsed = DefArg::parse(&mut input).unwrap();
+        // A `def_arg` is the value of a definition list item.
+        let _arg_parsed = def_arg("===");
         let _arg = _arg_parsed.ast();
-        assert!(input.is_eof());
     }
 
     #[test]
     fn parse_def_arg_at_eq() {
-        let lexed = crate::lex("@=");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let _arg_parsed = DefArg::parse(&mut input).unwrap();
+        // A `def_arg` is the value of a definition list item.
+        let _arg_parsed = def_arg("@=");
         let _arg = _arg_parsed.ast();
-        assert!(input.is_eof());
     }
 
     #[test]
     fn parse_def_arg_bang_eq_eq() {
-        let lexed = crate::lex("!==");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let _arg_parsed = DefArg::parse(&mut input).unwrap();
+        // A `def_arg` is the value of a definition list item.
+        let _arg_parsed = def_arg("!==");
         let _arg = _arg_parsed.ast();
-        assert!(input.is_eof());
     }
 
     #[test]
@@ -292,27 +291,20 @@ mod tests {
         // token. `Numeric` is declared first so a signed integer must still
         // win — `+1` and `-2` are common `def_arg` values (`default = -1`,
         // `internallength = +24`) and must not silently demote to QualOp.
-        let lexed = crate::lex("+1");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let arg_parsed = DefArg::parse(&mut input).unwrap();
+        // A `def_arg` is the value of a definition list item.
+        let arg_parsed = def_arg("+1");
         let arg = arg_parsed.ast();
         assert!(
             matches!(arg, DefArg::Numeric(_)),
             "expected Numeric for `+1`, got {arg:?}"
         );
-        assert!(input.is_eof());
 
-        let lexed = crate::lex("-2");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let arg_parsed = DefArg::parse(&mut input).unwrap();
+        let arg_parsed = def_arg("-2");
         let arg = arg_parsed.ast();
         assert!(
             matches!(arg, DefArg::Numeric(_)),
             "expected Numeric for `-2`, got {arg:?}"
         );
-        assert!(input.is_eof());
     }
 
     /// gram.y takes `Iconst` and `SignedIconst` only from an `ICONST` token,

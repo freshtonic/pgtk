@@ -10,7 +10,7 @@ mod tests {
         let lexed = crate::lex("ALTER STATISTICS IF EXISTS ab1_a_b_stats SET STATISTICS 0");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterStatisticsStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterStatisticsStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -20,7 +20,7 @@ mod tests {
         let lexed = crate::lex("ALTER STATISTICS ab1_a_b_stats SET STATISTICS -1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterStatisticsStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterStatisticsStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -30,7 +30,7 @@ mod tests {
         let lexed = crate::lex("CREATE STATISTICS s ON a, b FROM ext_stats_test");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateStatisticsStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateStatisticsStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(!stmt.if_not_exists());
         // The name is a required field before 16.
@@ -46,7 +46,7 @@ mod tests {
         let lexed = crate::lex("CREATE STATISTICS IF NOT EXISTS s (ndistinct, dependencies) ON a, b FROM tab");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateStatisticsStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateStatisticsStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.if_not_exists());
         assert!(stmt.stat_types.is_some());
@@ -58,7 +58,7 @@ mod tests {
         let lexed = crate::lex("CREATE STATISTICS s ON (a + b), c FROM ext_stats_test");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateStatisticsStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateStatisticsStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.on.params.len(), 2);
         assert!(input.is_eof());

@@ -8,18 +8,14 @@ mod tests {
     use crate::ast::shared::expr::Expr;
 
     /// Parse `src` as a complete `SELECT` through the logos lex pass.
-    type SelectFamily =
-        <SelectStmt<'static> as recursa::ArenaParse<crate::Input<'static>>>::Family;
-
     fn parse_select_classified(
         src: &'static str,
-    ) -> recursa::ArenaParsed<'static, SelectFamily> {
+    ) -> crate::ast::test_support::Found<'static, SelectStmt<'static>> {
         let lexed = crate::lex(src);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input)
-            .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-            ;
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+            .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
         assert!(
             input.is_eof(),
             "parser cursor after {src:?}: {}",
@@ -160,7 +156,7 @@ mod tests {
         let lexed = crate::lex("SELECT 1 AS one");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.item_count(), 1);
         assert!(input.is_eof());
@@ -175,9 +171,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let stmt_parsed = SelectStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let stmt = stmt_parsed.ast();
 
             match (stmt.distinct(), expect_on) {
@@ -195,7 +190,7 @@ mod tests {
         let lexed = crate::lex("SELECT distinct_column FROM t");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
 
         assert!(stmt.distinct().is_none());
@@ -208,7 +203,7 @@ mod tests {
         let lexed = crate::lex("SELECT FROM emp");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.item_count(), 0);
         assert!(stmt.from_clause().is_some());
@@ -223,7 +218,7 @@ mod tests {
         let lexed = crate::lex("SELECT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.item_count(), 0);
         assert!(stmt.from_clause().is_none());
@@ -242,7 +237,6 @@ mod tests {
     /// generated decision reaches the absent head.
     #[test]
     fn parse_targetless_select_set_operations() {
-        use crate::ast::dml::values::Subquery;
 
         for src in [
             "select union select",
@@ -259,9 +253,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let _query_parsed = Subquery::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            let _query_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _query = _query_parsed.ast();
             assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
         }
@@ -280,9 +273,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let stmt_parsed = SelectStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let stmt = stmt_parsed.ast();
             assert_eq!(stmt.item_count(), 0, "{src:?}");
             assert!(stmt.into_clause().is_some(), "{src:?}");
@@ -305,9 +297,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let _stmt_parsed = SelectStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
         }
@@ -319,7 +310,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM (a CROSS JOIN b) AS tx");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -329,7 +320,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM (a JOIN b USING (i)) AS x");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -339,7 +330,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM (a t1 (x, y) CROSS JOIN b t2 (p, q)) AS tx (a, b, c, d)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -362,9 +353,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let _stmt_parsed = SelectStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(
                 input.is_eof(),
@@ -379,7 +369,7 @@ mod tests {
         let lexed = crate::lex("SELECT f1 FROM BOOLTBL1 WHERE f1 = true");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.item_count(), 1);
         assert!(stmt.from_clause().is_some());
@@ -391,7 +381,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.item_count(), 1);
         assert!(matches!(stmt.items().next(), Some(SelectItem::Star(_))));
@@ -400,7 +390,7 @@ mod tests {
         let lexed = crate::lex("SELECT * AS everything");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = SelectStmt::parse(&mut input);
+        let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input);
         assert!(
             parsed.is_err() || !input.is_eof(),
             "SELECT * AS alias parsed completely",
@@ -412,7 +402,7 @@ mod tests {
         let lexed = crate::lex("SELECT 1 AS true");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let first = stmt.items().next().unwrap();
         let SelectItem::Expr(first) = first else {
@@ -448,7 +438,7 @@ mod tests {
         let lexed = crate::lex("SELECT f1 FROM t ORDER BY f1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.order_by.is_some());
     }
@@ -462,7 +452,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+            let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
             let stmt = stmt_parsed.ast();
             assert!(stmt.from_clause().is_some());
             assert!(input.is_eof());
@@ -476,7 +466,7 @@ mod tests {
         let lexed = crate::lex("SELECT f1 FROM t ORDER BY f1 using >");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.order_by.is_some());
         assert!(input.is_eof());
@@ -487,7 +477,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY f1 ASC");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.order_by.is_some());
         assert!(input.is_eof());
@@ -498,7 +488,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY f1 DESC");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.order_by.is_some());
         assert!(input.is_eof());
@@ -509,7 +499,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY f1 NULLS FIRST");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.order_by.is_some());
         assert!(input.is_eof());
@@ -520,7 +510,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY f1 DESC NULLS LAST");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.order_by.is_some());
         assert!(input.is_eof());
@@ -533,7 +523,7 @@ mod tests {
         let lexed = crate::lex("SELECT 1 OFFSET 0");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.limit_offset().is_some());
         assert!(input.is_eof());
@@ -544,7 +534,7 @@ mod tests {
         let lexed = crate::lex("SELECT 1 LIMIT 1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.limit_offset().is_some());
         assert!(input.is_eof());
@@ -565,7 +555,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = QueryBody::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input);
             assert!(
                 parsed.is_err() || !input.is_eof(),
                 "invalid duplicate clause parsed to EOF: {src:?}"
@@ -587,7 +577,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = SelectStmt::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input);
             assert!(
                 parsed.is_err() || !input.is_eof(),
                 "empty from-list parsed to EOF: {src:?}"
@@ -620,7 +610,7 @@ mod tests {
         let lexed = crate::lex("SELECT f1 FROM ONLY t");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.from_clause().is_some());
         assert!(input.is_eof());
@@ -631,7 +621,7 @@ mod tests {
         let lexed = crate::lex("SELECT f1 FROM ONLY t AS x");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.from_clause().is_some());
         assert!(input.is_eof());
@@ -642,7 +632,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM myschema.mytable");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.from_clause().is_some());
         assert!(input.is_eof());
@@ -651,13 +641,11 @@ mod tests {
     #[test]
     fn parse_window_clause_standalone() {
         use super::WindowClause;
-        let lexed = crate::lex("WINDOW w AS (PARTITION BY y ORDER BY z)");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let wc_parsed = WindowClause::parse(&mut input).unwrap();
+        let wc_parsed = crate::ast::test_support::parse_stmt::<WindowClause>(
+            "SELECT 1 FROM t WINDOW w AS (PARTITION BY y ORDER BY z)",
+        );
         let wc = wc_parsed.ast();
         assert_eq!(wc.defs.len(), 1);
-        assert!(input.is_eof());
     }
 
     #[test]
@@ -665,7 +653,7 @@ mod tests {
         let lexed = crate::lex("SELECT sum(x) OVER w FROM t WINDOW w AS (PARTITION BY y ORDER BY z)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.window.is_some());
         assert!(input.is_eof());
@@ -678,7 +666,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -688,7 +676,7 @@ mod tests {
         let lexed = crate::lex("SELECT sum(x) OVER w FROM t");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -698,7 +686,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM tbl AS t (a, b, c)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.from_clause().is_some());
         assert!(input.is_eof());
@@ -709,7 +697,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM s.t AS x");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.from_clause().is_some());
         assert!(input.is_eof());
@@ -720,7 +708,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a JOIN b USING (i) AS x");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -730,7 +718,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a JOIN b USING (i) AS x WHERE x.i = 1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -740,7 +728,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM rngfunct(1) WITH ORDINALITY AS z(a, b, ord)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -750,7 +738,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM test_ret_set_rec_dyn(1500) AS (a int, b int, c int)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -772,7 +760,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -782,7 +770,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM unnest(array['a','b']) WITH ORDINALITY AS z(a, ord)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -792,7 +780,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a NATURAL JOIN b");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(input.is_eof());
         let [table] = stmt
@@ -827,7 +815,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a NATURAL LEFT JOIN b");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -837,7 +825,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a LEFT OUTER JOIN b USING (i)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -847,7 +835,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a FULL OUTER JOIN b USING (i)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -857,7 +845,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a RIGHT OUTER JOIN b ON a.i = b.i");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -867,7 +855,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM a LEFT JOIN (b JOIN c ON b.x = c.x) ON a.y = b.y");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        SelectStmt::parse(&mut input).unwrap();
+        crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         assert!(input.is_eof());
     }
 
@@ -878,7 +866,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        SelectStmt::parse(&mut input).unwrap();
+        crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         assert!(input.is_eof());
     }
 
@@ -893,9 +881,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            SelectStmt::parse(&mut input)
-                .unwrap_or_else(|error| panic!("parse {src:?}: {error}"))
-                ;
+            crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+                .unwrap_or_else(|error| panic!("parse {src:?}: {error}"));
             assert!(
                 input.is_eof(),
                 "parser cursor for {src:?}: {}",
@@ -909,7 +896,7 @@ mod tests {
         let lexed = crate::lex("SELECT sum(c) FROM t GROUP BY GROUPING SETS ((), (a), (a,b))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let group_by = stmt.group_by.as_ref().expect("GROUP BY clause");
         assert!(matches!(
@@ -924,7 +911,7 @@ mod tests {
         let lexed = crate::lex("SELECT sum(c) FROM t GROUP BY ROLLUP (a, b)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let group_by = stmt.group_by.as_ref().expect("GROUP BY clause");
         assert!(matches!(group_by.items.as_slice(), [GroupByItem::Rollup(_)]));
@@ -936,7 +923,7 @@ mod tests {
         let lexed = crate::lex("SELECT sum(c) FROM t GROUP BY CUBE (a, b)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let group_by = stmt.group_by.as_ref().expect("GROUP BY clause");
         assert!(matches!(group_by.items.as_slice(), [GroupByItem::Cube(_)]));
@@ -948,7 +935,7 @@ mod tests {
         let lexed = crate::lex("SELECT sum(c) FROM t GROUP BY GROUPING SETS (ROLLUP(a), CUBE(b))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let group_by = stmt.group_by.as_ref().expect("GROUP BY clause");
         let [GroupByItem::GroupingSets(grouping_sets)] = group_by.items.as_slice() else {
@@ -968,7 +955,7 @@ mod tests {
         let lexed = crate::lex("SELECT sum(c) FROM t GROUP BY a, ROLLUP(b), CUBE(c)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let group_by = stmt.group_by.as_ref().expect("GROUP BY clause");
         assert!(matches!(
@@ -993,7 +980,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            SelectStmt::parse(&mut input).unwrap();
+            crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
             assert!(input.is_eof(), "leftover for {src:?}");
         }
     }
@@ -1003,7 +990,7 @@ mod tests {
         let lexed = crate::lex("SELECT f1 FROM t FOR UPDATE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(!stmt.locking_items().is_empty());
         assert!(input.is_eof());
@@ -1021,7 +1008,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let stmt_parsed = QueryBody::parse(&mut input).unwrap();
+            let stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
             let stmt = stmt_parsed.ast();
             assert!(!stmt.locking_items().is_empty(), "no locking clause: {src:?}");
             assert!(input.is_eof(), "leftover for {src:?}");
@@ -1041,9 +1028,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let _stmt_parsed = QueryBody::parse(&mut input)
-                .unwrap_or_else(|e| panic!("{src}: {e}"))
-                ;
+            let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input)
+                .unwrap_or_else(|e| panic!("{src}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(input.is_eof(), "leftover for {src:?}");
         }
@@ -1054,7 +1040,7 @@ mod tests {
         let lexed = crate::lex(r#"SELECT U&'d\0061t\+000061' AS U&"d\0061t\+000061""#);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -1066,7 +1052,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -1079,7 +1065,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x OFFSET 10 LIMIT 5");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1090,7 +1076,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x LIMIT 5 OFFSET 10");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1100,7 +1086,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x FETCH FIRST 5 ROWS ONLY");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1110,7 +1096,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x FETCH FIRST 2 ROW WITH TIES");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1121,7 +1107,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x FETCH FIRST ROWS WITH TIES");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1131,7 +1117,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x FETCH NEXT 1 ROW ONLY");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1141,7 +1127,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x OFFSET 10 FETCH FIRST 5 ROWS ONLY");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1151,7 +1137,7 @@ mod tests {
         let lexed = crate::lex("SELECT * FROM t ORDER BY x FETCH FIRST 5 ROWS WITH TIES OFFSET 10");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = QueryBody::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -1172,9 +1158,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let _stmt_parsed = SelectStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(
                 input.is_eof(),
@@ -1224,7 +1209,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = SelectStmt::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input);
             assert!(
                 parsed.is_err() || !input.is_eof(),
                 "DISTINCT without targets parsed completely: {src:?}",
@@ -1320,7 +1305,7 @@ mod tests {
         for src in ["SELECT 1 FROM t GROUP BY rollup()", "SELECT 1 FROM t GROUP BY cube()"] {
             let lexed = crate::lex(src);
             let mut input = lexed.input();
-            let parsed = SelectStmt::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input);
             assert!(parsed.is_err() || !input.is_eof(), "{src:?} parsed completely");
         }
     }
@@ -1352,7 +1337,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = SelectStmt::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input);
             assert!(parsed.is_err() || !input.is_eof(), "{src:?} parsed completely");
         }
     }
@@ -1365,12 +1350,13 @@ mod tests {
     #[test]
     fn parse_unbounded_frame_bounds_as_their_own_variant() {
         fn bounds(src: &'static str) -> Vec<&'static str> {
-            let lexed = crate::lex(src);
-            assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
-            let mut input = lexed.input();
-            let parsed = crate::ast::shared::expr::WindowFrameClause::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
-            assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
+            // A frame clause is parsed inside a window specification.
+            let select: &'static str = Box::leak(
+                format!("SELECT count(*) OVER (ORDER BY a {src}) FROM t").into_boxed_str(),
+            );
+            let parsed = crate::ast::test_support::parse_stmt::<
+                crate::ast::shared::expr::WindowFrameClause,
+            >(select);
             let tree = format!("{:?}", parsed.ast());
             let mut found = Vec::new();
             for (needle, name) in [
@@ -1456,7 +1442,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = SelectStmt::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input);
             assert!(parsed.is_err() || !input.is_eof(), "{src:?} parsed completely");
         }
     }
@@ -1513,7 +1499,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = SelectStmt::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input);
             assert!(parsed.is_err() || !input.is_eof(), "{src:?} parsed completely");
         }
     }
@@ -1530,7 +1516,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = crate::ast::dml::values::QueryBody::parse(&mut input)
+            let parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input)
                 .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
             format!("{:?}", parsed.ast())
@@ -1576,7 +1562,7 @@ mod tests {
         ] {
             let lexed = crate::lex(src);
             let mut input = lexed.input();
-            let parsed = crate::ast::dml::values::QueryBody::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<QueryBody>(&mut input);
             assert!(
                 parsed.is_err() || !input.is_eof(),
                 "{src:?} parsed completely"
@@ -1604,7 +1590,7 @@ mod tests {
     fn select_alias(src: &'static str) -> Option<Option<String>> {
         let lexed = crate::lex(src);
         let mut input = lexed.input();
-        let parsed = SelectStmt::parse(&mut input).ok()?;
+        let parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).ok()?;
         if !input.is_eof() {
             return None;
         }

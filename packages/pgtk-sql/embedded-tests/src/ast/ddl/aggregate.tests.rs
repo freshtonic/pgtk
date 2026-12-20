@@ -23,8 +23,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
             let _stmt_parsed = crate::ast::Statement::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(
                 input.is_eof(),
@@ -39,7 +38,7 @@ mod tests {
         let lexed = crate::lex("DROP AGGREGATE myavg(numeric)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.targets.len(), 1);
         assert!(input.is_eof());
@@ -50,7 +49,7 @@ mod tests {
         let lexed = crate::lex("DROP AGGREGATE IF EXISTS test_agg(*)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.if_exists.is_some());
         assert!(matches!(
@@ -67,7 +66,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(stmt.signature.form, AggregateForm::Modern(_)));
         assert!(input.is_eof());
@@ -80,7 +79,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(stmt.signature.form, AggregateForm::Old(_)));
         assert!(input.is_eof());
@@ -91,7 +90,7 @@ mod tests {
         let lexed = crate::lex("CREATE AGGREGATE newcnt (*) (sfunc = int8inc, stype = int8)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(stmt.signature.form, AggregateForm::Modern(_)));
         assert!(input.is_eof());
@@ -105,7 +104,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(stmt.signature.form, AggregateForm::Modern(_)));
         assert!(input.is_eof());
@@ -118,7 +117,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.or_replace);
         assert!(input.is_eof());
@@ -181,8 +180,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
             let _stmt_parsed = crate::ast::Statement::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(
                 input.is_eof(),
@@ -200,7 +198,7 @@ mod tests {
         let lexed = crate::lex("CREATE AGGREGATE a(BASETYPE = int, STYPE = int[])");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let AggregateForm::Old(definition) = &stmt.signature.form else {
             panic!("expected an old-style definition");
@@ -218,7 +216,7 @@ mod tests {
         let lexed = crate::lex("CREATE AGGREGATE sum2(int8, int8) (SFUNC = sum3, STYPE = int8)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateAggregateStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let AggregateForm::Modern(ModernAggregateDefinition { args: CreateAggregateArgs::Args(lists), .. }) = &stmt.signature.form else {
             panic!("expected a plain argument group");

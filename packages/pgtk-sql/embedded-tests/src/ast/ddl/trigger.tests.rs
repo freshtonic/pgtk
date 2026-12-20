@@ -10,7 +10,7 @@ mod tests {
         let lexed = crate::lex("DROP TRIGGER IF EXISTS trg ON my_table CASCADE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropTriggerStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropTriggerStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.if_exists.is_some());
         assert_eq!(stmt.name.text(), "trg");
@@ -24,7 +24,7 @@ mod tests {
         let lexed = crate::lex("DROP EVENT TRIGGER et1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropEventTriggerStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropEventTriggerStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.names.len(), 1);
         assert!(input.is_eof());
@@ -37,7 +37,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTriggerStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTriggerStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }

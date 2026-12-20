@@ -7,7 +7,7 @@ mod ident_enum_tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         assert!(
-            Ident::parse(&mut input).is_err(),
+            crate::ast::test_support::parse_node::<Ident>(&mut input).is_err(),
             "Ident should reject FROM"
         );
     }

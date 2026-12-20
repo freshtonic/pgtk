@@ -9,7 +9,7 @@ mod tests {
         let lexed = crate::lex("SET enable_seqscan TO off");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let VariableSetStmt::Unscoped(body) = parsed.ast()
         else {
             panic!("unscoped SET expected");
@@ -26,7 +26,7 @@ mod tests {
         let lexed = crate::lex("SET enable_sort = false");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let VariableSetStmt::Unscoped(body) = parsed.ast()
         else {
             panic!("unscoped SET expected");
@@ -43,7 +43,7 @@ mod tests {
         let lexed = crate::lex("SET work_mem = 4096");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let VariableSetStmt::Unscoped(body) = parsed.ast()
         else {
             panic!("unscoped SET expected");
@@ -63,7 +63,7 @@ mod tests {
         let lexed = crate::lex("SET seq_page_cost = 1.5");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let VariableSetStmt::Unscoped(body) = parsed.ast()
         else {
             panic!("unscoped SET expected");
@@ -83,7 +83,7 @@ mod tests {
         let lexed = crate::lex("SET search_path TO public, pg_catalog");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let VariableSetStmt::Unscoped(body) = parsed.ast()
         else {
             panic!("unscoped SET expected");
@@ -103,7 +103,7 @@ mod tests {
         let lexed = crate::lex("SET SESSION enable_seqscan TO off");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let VariableSetStmt::Session(body) = parsed.ast()
         else {
             panic!("SESSION-scoped SET expected");
@@ -117,7 +117,7 @@ mod tests {
         let lexed = crate::lex("RESET enable_seqscan");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = ResetStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<ResetStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(input.is_eof());
         let _ = stmt;
@@ -128,7 +128,7 @@ mod tests {
         let lexed = crate::lex("RESET ALL");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ResetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ResetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -138,7 +138,7 @@ mod tests {
         let lexed = crate::lex("RESET ROLE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ResetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ResetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -148,7 +148,7 @@ mod tests {
         let lexed = crate::lex("RESET SESSION AUTHORIZATION");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ResetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ResetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -173,7 +173,7 @@ mod tests {
         let lexed = crate::lex("RESET TIME ZONE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ResetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ResetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -243,13 +243,13 @@ mod tests {
             let lexed = crate::lex(source);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+            let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
             assert!(input.is_eof());
         }
         let lexed = crate::lex("SET ROLE DEFAULT");
         let mut input = lexed.input();
         assert!(
-            VariableSetStmt::parse(&mut input).is_err(),
+            crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).is_err(),
             "SET ROLE DEFAULT must be rejected"
         );
     }
@@ -259,7 +259,7 @@ mod tests {
         let lexed = crate::lex("SET ROLE NONE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -269,7 +269,7 @@ mod tests {
         let lexed = crate::lex("SET ROLE alice");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -279,7 +279,7 @@ mod tests {
         let lexed = crate::lex("SET LOCAL ROLE alice");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -289,7 +289,7 @@ mod tests {
         let lexed = crate::lex("SET SESSION AUTHORIZATION DEFAULT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -299,7 +299,7 @@ mod tests {
         let lexed = crate::lex("SET SESSION AUTHORIZATION 'alice'");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -313,7 +313,7 @@ mod tests {
         let lexed = crate::lex("SET SESSION SESSION AUTHORIZATION alice");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -323,7 +323,7 @@ mod tests {
         let lexed = crate::lex("SET LOCAL SESSION AUTHORIZATION DEFAULT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -333,7 +333,7 @@ mod tests {
         let lexed = crate::lex("SET TIME ZONE 'UTC'");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -343,7 +343,7 @@ mod tests {
         let lexed = crate::lex("SET TIME ZONE -8");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -353,7 +353,7 @@ mod tests {
         let lexed = crate::lex("SET TIME ZONE DEFAULT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -363,7 +363,7 @@ mod tests {
         let lexed = crate::lex("SHOW TimeZone");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ShowStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ShowStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -373,7 +373,7 @@ mod tests {
         let lexed = crate::lex("SHOW transaction_read_only");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ShowStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ShowStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -383,7 +383,7 @@ mod tests {
         let lexed = crate::lex("SHOW ALL");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ShowStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ShowStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -393,7 +393,7 @@ mod tests {
         let lexed = crate::lex("SHOW TIME ZONE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ShowStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ShowStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -403,7 +403,7 @@ mod tests {
         let lexed = crate::lex("SHOW TRANSACTION ISOLATION LEVEL");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = ShowStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<ShowStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -413,7 +413,7 @@ mod tests {
         let lexed = crate::lex("SET TIME ZONE LOCAL");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = VariableSetStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<VariableSetStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }

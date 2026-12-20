@@ -14,8 +14,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         let _stmt_parsed = Statement::parse(&mut input)
-            .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-            ;
+            .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
         let _stmt = _stmt_parsed.ast();
         let cursor = input.cursor();
         assert!(input.is_eof(), "parser cursor: {cursor}");
@@ -37,8 +36,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
             let _stmt_parsed = Statement::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(
                 input.is_eof(),
@@ -58,8 +56,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         let _stmt_parsed = Statement::parse(&mut input)
-            .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-            ;
+            .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -87,8 +84,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
             let _stmt_parsed = Statement::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(
                 input.is_eof(),
@@ -114,8 +110,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
             let _stmt_parsed = Statement::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let _stmt = _stmt_parsed.ast();
             assert!(
                 input.is_eof(),
@@ -664,12 +659,9 @@ mod tests {
             ("ONLY (t)", true, true, false),
             ("only ( s.t )", true, true, false),
         ] {
-            let lexed = crate::lex(src);
-            assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
-            let mut input = lexed.input();
-            let parsed =
-                RelationExpr::parse(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
-            assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
+            // A relation_expr is parsed as the table of a TRUNCATE.
+            let truncate: &'static str = Box::leak(format!("TRUNCATE {src}").into_boxed_str());
+            let parsed = crate::ast::test_support::parse_stmt::<RelationExpr>(truncate);
             let relation = parsed.ast();
             assert_eq!(relation.is_only(), only, "{src:?}");
             assert_eq!(
@@ -685,10 +677,11 @@ mod tests {
             assert_eq!(relation.name().object(), "t", "{src:?}");
         }
         for src in ["ONLY t *", "ONLY ((t))", "(t)", "ONLY", "ONLY ()", "t * *"] {
-            let lexed = crate::lex(src);
-            let mut input = lexed.input();
-            let parsed = RelationExpr::parse(&mut input);
-            assert!(parsed.is_err() || !input.is_eof(), "{src:?} parsed completely");
+            let truncate: &'static str = Box::leak(format!("TRUNCATE {src}").into_boxed_str());
+            assert!(
+                !crate::ast::test_support::statement_parses(truncate),
+                "{src:?} parsed completely"
+            );
         }
 
         #[cfg_attr(

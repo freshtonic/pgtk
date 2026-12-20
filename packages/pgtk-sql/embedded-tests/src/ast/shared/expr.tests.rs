@@ -15,8 +15,6 @@ mod tests {
     /// Takes `&'static str` because the returned `Expr` borrows lexical text
     /// from the source for that `'static` lifetime.
     type ExprFamily = <Expr<'static> as recursa::ArenaParse<crate::Input<'static>>>::Family;
-    type TypeNameFamily = <TypeName<'static> as recursa::ArenaParse<crate::Input<'static>>>::Family;
-    type CastTypeFamily = <CastType<'static> as recursa::ArenaParse<crate::Input<'static>>>::Family;
 
     fn parse_expr_classified(src: &'static str) -> recursa::ArenaParsed<'static, ExprFamily> {
         let lexed = crate::lex(src);
@@ -34,34 +32,18 @@ mod tests {
 
     fn parse_type_name_classified(
         src: &'static str,
-    ) -> recursa::ArenaParsed<'static, TypeNameFamily> {
-        let lexed = crate::lex(src);
-        assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
-        let mut input = lexed.input();
-        let ty_parsed = TypeName::parse(&mut input)
-            .unwrap_or_else(|error| panic!("parse type name {src:?}: {error}"));
-        assert!(
-            input.is_eof(),
-            "parser cursor after {src:?}: {}",
-            input.cursor()
-        );
-        ty_parsed
+    ) -> crate::ast::test_support::Found<'static, TypeName<'static>> {
+        // A type name is parsed inside the statement that holds it.
+        let host: &'static str = Box::leak(format!("DROP OPERATOR === ({src}, int4)").into_boxed_str());
+        crate::ast::test_support::parse_stmt::<TypeName>(host)
     }
 
     fn parse_cast_type_classified(
         src: &'static str,
-    ) -> recursa::ArenaParsed<'static, CastTypeFamily> {
-        let lexed = crate::lex(src);
-        assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
-        let mut input = lexed.input();
-        let ty_parsed = CastType::parse(&mut input)
-            .unwrap_or_else(|error| panic!("parse cast type {src:?}: {error}"));
-        assert!(
-            input.is_eof(),
-            "parser cursor after {src:?}: {}",
-            input.cursor()
-        );
-        ty_parsed
+    ) -> crate::ast::test_support::Found<'static, CastType<'static>> {
+        // A type name is parsed inside the statement that holds it.
+        let host: &'static str = Box::leak(format!("SELECT CAST(1 AS {src})").into_boxed_str());
+        crate::ast::test_support::parse_stmt::<CastType>(host)
     }
 
     // Added in 17: research, PostgreSQL 17, "Queries and expressions".
@@ -480,7 +462,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -492,7 +474,7 @@ mod tests {
         let lexed = crate::lex("SELECT 'first line'\n' - next line' AS foo");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -1027,7 +1009,7 @@ mod tests {
             let lexed = crate::lex(sql);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let _stmt_parsed = SelectStmt::parse(&mut input).unwrap();
+            let _stmt_parsed = crate::ast::test_support::parse_node::<SelectStmt>(&mut input).unwrap();
             let _stmt = _stmt_parsed.ast();
             assert!(input.is_eof(), "leftover for {sql}");
         }
@@ -2008,12 +1990,9 @@ mod tests {
         let mut input = lexed.input();
         assert!(Expr::parse(&mut input).is_err());
 
-        let lexed = crate::lex("*");
-        let mut input = lexed.input();
-        let item_parsed = SelectItem::parse(&mut input).unwrap();
+        let item_parsed = crate::ast::test_support::parse_stmt::<SelectItem>("SELECT * FROM t");
         let item = item_parsed.ast();
         assert!(matches!(item, SelectItem::Star(_)));
-        assert!(input.is_eof());
     }
 
     #[test]
@@ -2276,7 +2255,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = Subquery::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<Subquery>(&mut input);
             assert!(
                 parsed.is_err() || !input.is_eof(),
                 "invalid duplicate clause parsed to EOF: {src:?}"
@@ -2299,7 +2278,7 @@ mod tests {
             "(SELECT 1) UNION VALUES (2) OFFSET 3",
             "(SELECT 1) UNION VALUES (2) FETCH FIRST 2 ROWS ONLY",
         ] {
-            assert_eq!(roundtrip::<Subquery>(src), src);
+            assert_eq!(roundtrip::<crate::ast::Statement>(src), src);
         }
     }
 

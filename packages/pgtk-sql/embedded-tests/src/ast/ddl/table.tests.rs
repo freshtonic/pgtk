@@ -9,7 +9,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -24,7 +24,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+            let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
             let _stmt = _stmt_parsed.ast();
             assert!(input.is_eof(), "leftover for {src:?}");
         }
@@ -35,7 +35,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE BOOLTBL1 (f1 bool)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "BOOLTBL1");
         assert_eq!(stmt.items().unwrap().len(), 1);
@@ -47,7 +47,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE BOOLTBL3 (d text, b bool, o int)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "BOOLTBL3");
         assert_eq!(stmt.items().unwrap().len(), 3);
@@ -60,7 +60,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE mvtest_foo(a, b) AS VALUES(1, 10)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             &stmt.body,
@@ -78,7 +78,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.items().unwrap().len(), 7);
         assert!(input.is_eof());
@@ -89,7 +89,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int2[], b int4[][][], c varchar(5)[], d text[])");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.items().unwrap().len(), 4);
         assert!(input.is_eof());
@@ -100,7 +100,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (f1 boolean)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.items().unwrap().len(), 1);
     }
@@ -110,7 +110,7 @@ mod tests {
         let lexed = crate::lex("CREATE TEMP TABLE foo (f1 int)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.persistence,
@@ -125,7 +125,7 @@ mod tests {
         let lexed = crate::lex("create table list_parted_tbl (a int,b int) partition by list (a)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "list_parted_tbl");
         assert!(input.is_eof());
@@ -138,7 +138,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "list_parted_tbl1");
         assert!(input.is_eof());
@@ -149,7 +149,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int CHECK (a > 0))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -161,7 +161,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -171,7 +171,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int CONSTRAINT pos CHECK (a > 0))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -181,7 +181,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int DEFAULT 0)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -191,7 +191,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int, b int, PRIMARY KEY (a, b))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -201,7 +201,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int, UNIQUE (a))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -213,7 +213,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -228,7 +228,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -245,7 +245,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
         crate::ast::test_support::assert_statements_rejected(&[
@@ -258,7 +258,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int, CHECK (a > 0))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -270,7 +270,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -280,7 +280,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int, CHECK (a > 0) NO INHERIT)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -290,7 +290,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE foo (LIKE bar)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -300,7 +300,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE foo (LIKE bar INCLUDING ALL)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -312,7 +312,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -322,7 +322,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE foo (a int, LIKE bar INCLUDING ALL, b text)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -332,7 +332,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (d date, CHECK (false) NO INHERIT NOT VALID)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -342,7 +342,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int, CHECK (a > 0) NOT VALID)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -352,7 +352,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int) WITH (fillfactor = 70, autovacuum_enabled = off)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let super::CreateTableBody::Columns(body) = &stmt.body else {
             panic!("expected columns body");
@@ -368,7 +368,7 @@ mod tests {
         let lexed = crate::lex(src);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let super::CreateTableBody::Columns(body) = &stmt.body else {
             panic!("expected columns body for {src:?}");
@@ -385,7 +385,7 @@ mod tests {
         let lexed = crate::lex("CREATE TEMP TABLE nocols()");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.items().unwrap().len(), 0);
         assert!(input.is_eof());
@@ -396,7 +396,7 @@ mod tests {
         let lexed = crate::lex("CREATE UNLOGGED TABLE t (a int)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.persistence,
@@ -411,7 +411,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         // This uses unqualified Ident only; restrict to the unqualified form.
-        let _stmt = CreateTableStmt::parse(&mut input);
+        let _stmt = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input);
     }
 
     #[test]
@@ -419,7 +419,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE foo (a text COLLATE \"C\")");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -429,7 +429,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -439,7 +439,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE p2 PARTITION OF p FOR VALUES IN (1, 2, 3)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -451,7 +451,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -461,7 +461,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE p4 PARTITION OF p DEFAULT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -473,7 +473,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -485,7 +485,7 @@ mod tests {
         let lexed = crate::lex("ALTER TABLE t ADD PRIMARY KEY (a)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -498,7 +498,7 @@ mod tests {
         let lexed = crate::lex("ALTER TABLE t ADD PRIMARY KEY USING INDEX my_idx");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -510,7 +510,7 @@ mod tests {
         let lexed = crate::lex("ALTER TABLE t ADD UNIQUE USING INDEX my_idx");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -524,7 +524,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -534,7 +534,7 @@ mod tests {
         let lexed = crate::lex("CREATE TEMP TABLE temptest(col) ON COMMIT DELETE ROWS AS SELECT 1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -544,7 +544,7 @@ mod tests {
         let lexed = crate::lex("CREATE TEMP TABLE temptest(col) ON COMMIT DROP AS SELECT 1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -559,7 +559,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+            let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
             let _stmt = _stmt_parsed.ast();
             assert!(input.is_eof(), "leftover for {src:?}");
         }
@@ -572,7 +572,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -582,7 +582,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE persons OF person_type");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(stmt.body, super::CreateTableBody::OfType(_)));
         assert!(input.is_eof());
@@ -595,7 +595,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -607,7 +607,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -619,7 +619,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -631,7 +631,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -642,7 +642,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE deferred_excl (f1 int, EXCLUDE (f1 WITH =))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -653,7 +653,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int4range, EXCLUDE USING GIST (a WITH =))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -666,7 +666,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -677,7 +677,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t (a int4range, EXCLUDE USING GIST (a WITH -|-))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -690,7 +690,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -701,32 +701,22 @@ mod tests {
 
     #[test]
     fn parse_partitioned_table_standalone() {
-        use crate::ast::ddl::table::CreatePartitionedTableStmt;
-        let lexed = crate::lex("create table list_parted_tbl (a int,b int) partition by list (a)");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let stmt_parsed = CreatePartitionedTableStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let stmt_parsed = crate::ast::test_support::parse_stmt::<CreateTableStmt>(
+            "create table list_parted_tbl (a int,b int) partition by list (a)",
+        );
         let stmt = stmt_parsed.ast();
-        assert_eq!(stmt.name.text(), "list_parted_tbl");
-        assert!(input.is_eof());
+        assert_eq!(stmt.name.parts(), ["list_parted_tbl"]);
     }
 
     #[test]
     fn parse_partition_of_standalone() {
-        use crate::ast::ddl::table::CreatePartitionOfStmt;
-        let lexed = crate::lex(
-            "create table list_parted_tbl1 partition of list_parted_tbl for values in (1) partition by list(b)",
-        );
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let stmt_parsed = CreatePartitionOfStmt::parse(&mut input).unwrap();
-        let stmt = stmt_parsed.ast();
-        assert_eq!(stmt.name.text(), "list_parted_tbl1");
-        assert_eq!(stmt.parent.text(), "list_parted_tbl");
-        assert!(stmt.partition_by.is_some());
-        assert!(input.is_eof());
+        let src = "create table list_parted_tbl1 partition of list_parted_tbl for values in (1) partition by list(b)";
+        let stmt_parsed = crate::ast::test_support::parse_stmt::<CreateTableStmt>(src);
+        assert_eq!(stmt_parsed.ast().name.parts(), ["list_parted_tbl1"]);
+        let body_parsed = crate::ast::test_support::parse_stmt::<PartitionOfBody>(src);
+        let body = body_parsed.ast();
+        assert_eq!(body.parent.parts(), ["list_parted_tbl"]);
+        assert!(body.partition_by.is_some());
     }
 
     // -------------------------------------------------------------------
@@ -739,7 +729,7 @@ mod tests {
         let lexed = crate::lex("DROP TABLE BOOLTBL1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.names.len(), 1);
         assert!(input.is_eof());
@@ -751,7 +741,7 @@ mod tests {
         let lexed = crate::lex("drop table my_table");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.names.len(), 1);
     }
@@ -762,7 +752,7 @@ mod tests {
         let lexed = crate::lex("DROP TABLE IF EXISTS foo");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.if_exists);
     }
@@ -773,7 +763,7 @@ mod tests {
         let lexed = crate::lex("DROP TABLE IF EXISTS a, b, c CASCADE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.if_exists);
         assert_eq!(stmt.names.len(), 3);
@@ -787,7 +777,7 @@ mod tests {
         let lexed = crate::lex("DROP TABLE schema1.foo RESTRICT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.behavior.is_some());
         assert!(input.is_eof());
@@ -803,7 +793,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -813,7 +803,7 @@ mod tests {
         let lexed = crate::lex("ALTER TABLE t ALTER COLUMN c SET GENERATED ALWAYS");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -823,7 +813,7 @@ mod tests {
         let lexed = crate::lex("ALTER TABLE t ALTER COLUMN c SET INCREMENT BY 2");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -833,7 +823,7 @@ mod tests {
         let lexed = crate::lex("ALTER TABLE t ALTER COLUMN c RESTART");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -849,7 +839,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -862,7 +852,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE num_typemod_test (millions numeric(3, -6))");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -873,7 +863,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE as_select1 AS EXECUTE select1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let super::CreateTableBody::AsQuery(body) = &stmt.body else {
             panic!("expected an AS-query body");
@@ -894,7 +884,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let super::CreateTableBody::AsQuery(body) = &stmt.body else {
             panic!("expected an AS-query body");
@@ -914,7 +904,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let super::CreateTableBody::AsQuery(body) = &stmt.body else {
             panic!("expected a columns AS-query body");
@@ -932,7 +922,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let super::CreateTableBody::AsQuery(body) = &stmt.body else {
             panic!("expected an AS-query body");
@@ -947,7 +937,7 @@ mod tests {
         let lexed = crate::lex("CREATE TABLE t AS SELECT 1 WITH NO DATA");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateTableStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateTableStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let super::CreateTableBody::AsQuery(body) = &stmt.body else {
             panic!("expected an AS-query body");

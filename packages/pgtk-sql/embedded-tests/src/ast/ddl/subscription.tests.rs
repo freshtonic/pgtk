@@ -10,7 +10,7 @@ mod tests {
         let lexed = crate::lex("DROP SUBSCRIPTION sub1 CASCADE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropSubscriptionStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropSubscriptionStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.text(), "sub1");
         assert!(stmt.behavior.is_some());
@@ -24,7 +24,7 @@ mod tests {
         let lexed = crate::lex("ALTER SUBSCRIPTION regress_testsub4 SET (origin = 'none')");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterSubscriptionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterSubscriptionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -37,7 +37,7 @@ mod tests {
         let lexed = crate::lex("ALTER SUBSCRIPTION regress_testsub4 SET (origin = any)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterSubscriptionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterSubscriptionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }

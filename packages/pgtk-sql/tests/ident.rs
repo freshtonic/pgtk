@@ -252,33 +252,58 @@ fn folds_a_keyword_from_its_token_kind() {
     assert_eq!(fold_keyword(TokenKind::ColIdText), None);
 }
 
+/// Finds a node of one type inside a parsed statement. Shared with the embedded tests.
+#[allow(dead_code)]
+mod node_finder {
+    include!("../embedded-tests/src/ast/node_finder.rs");
+}
+
 /// The identifier nodes call the free function on their own source text.
+///
+/// pgtk-sql parses only statements and expressions, so each node is found inside a statement
+/// that holds it. No statement holds a `BareColLabel` or a `tokens::literal::Ident`, so they are
+/// not checked here.
 #[test]
 fn identifier_nodes_fold_their_own_text() {
-    use pgtk_sql::tokens::literal::Ident;
-    use pgtk_sql::tokens::{BareColLabel, ColId, ColLabel, NonReservedWord, type_function_name};
+    use pgtk_sql::tokens::{ColId, ColLabel, NonReservedWord, type_function_name};
 
     macro_rules! folded_name {
         ($node:ident, $source:expr) => {{
             let lexed = pgtk_sql::lex($source);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {}", $source);
             let mut input = lexed.input();
-            let parsed = $node::parse(&mut input).unwrap_or_else(|e| panic!("{}: {e}", $source));
+            let parsed = node_finder::try_parse_node_via::<$node>(
+                node_finder::Wrapper::Statement,
+                &mut input,
+            )
+            .unwrap_or_else(|e| panic!("{}: {e}", $source))
+            .unwrap_or_else(|| panic!("no {} in {}", stringify!($node), $source));
             assert!(input.is_eof(), "{} not fully consumed", $source);
             parsed.ast().folded().map(|folded| folded.name.into_owned())
         }};
     }
 
-    assert_eq!(folded_name!(ColId, "\"Foo\"\"Bar\"").unwrap(), "Foo\"Bar");
-    assert_eq!(folded_name!(ColId, "VALUE").unwrap(), "value");
-    assert_eq!(folded_name!(ColLabel, "SELECT").unwrap(), "select");
-    assert_eq!(folded_name!(BareColLabel, "Coalesce").unwrap(), "coalesce");
     assert_eq!(
-        folded_name!(NonReservedWord, "U&\"d\\0061t\"").unwrap(),
+        folded_name!(ColId, "SELECT \"Foo\"\"Bar\" FROM t").unwrap(),
+        "Foo\"Bar"
+    );
+    assert_eq!(folded_name!(ColId, "SELECT VALUE FROM t").unwrap(), "value");
+    assert_eq!(
+        folded_name!(ColLabel, "DROP TABLE s.SELECT").unwrap(),
+        "select"
+    );
+    assert_eq!(
+        folded_name!(
+            NonReservedWord,
+            "CREATE TABLESPACE ts OWNER U&\"d\\0061t\" LOCATION '/x'"
+        )
+        .unwrap(),
         "dat"
     );
-    assert_eq!(folded_name!(type_function_name, "Lower").unwrap(), "lower");
-    assert_eq!(folded_name!(Ident, "MyTable").unwrap(), "mytable");
+    assert_eq!(
+        folded_name!(type_function_name, "SELECT Lower(x)").unwrap(),
+        "lower"
+    );
     // The lexer refuses a zero-length quoted identifier (issue #95).
     for source in ["\"\"", "U&\"\""] {
         assert!(
