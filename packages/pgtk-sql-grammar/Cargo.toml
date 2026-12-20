@@ -8,6 +8,7 @@ license = "MIT"
 repository.workspace = true
 keywords = ["postgresql", "postgres", "sql", "parser", "ast"]
 categories = ["parser-implementations", "database"]
+readme = "README.md"
 publish = true
 
 # The grammar is a crate of its own so that an edit to the hand-written code of
