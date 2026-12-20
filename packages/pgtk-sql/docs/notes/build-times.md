@@ -106,5 +106,9 @@ rebuild of the library (codegen included):
 Four threads take a third off the grammar compile, and eight add little on
 four cores. The memory cost is small. The Buck2 out-of-memory failure of
 2026-12-19 does not recur now that the Flat AST is gone. Using it needs a
-nightly toolchain or `RUSTC_BOOTSTRAP=1` on the pinned stable one; it is not
-turned on.
+nightly toolchain or `RUSTC_BOOTSTRAP=1` on the pinned stable one.
+
+Turned on later the same day, in Buck2 only, at 4 threads for the
+pgtk-sql-grammar and pgtk-psql targets (`tools/rust/parallel_frontend.bzl`;
+`PGTK_BUCK2_RUSTC_THREADS=1 tools/buck2 ...` turns it off). Cargo stays
+without it: it cannot give the flag to one crate on stable.

@@ -11,6 +11,9 @@
 #   pgtk-psql). On by default; off when CI is set (GitHub Actions sets it) or when
 #   PGTK_BUCK2_INCREMENTAL=0. An incremental compile runs locally only and uploads nothing to the
 #   remote cache, so a build that should fill the cache needs it off.
+# - [pgtk] rustc_threads: the threads of the parallel rustc front end (`-Z threads`) for the
+#   generated grammar crates (tools/rust/parallel_frontend.bzl). 4 by default;
+#   PGTK_BUCK2_RUSTC_THREADS sets it, and 1 turns it off.
 # - When BUILDBUDDY_API_KEY is set: the BuildBuddy remote cache. Buck2 reads the key from the
 #   environment, so the key is never written to a file. Without the key, the build uses no remote
 #   cache.
@@ -45,10 +48,16 @@ else
   incremental=true
 fi
 
+rustc_threads="${PGTK_BUCK2_RUSTC_THREADS:-4}"
+case "$rustc_threads" in
+  '' | *[!0-9]*) echo "tools/buck2: PGTK_BUCK2_RUSTC_THREADS must be a number" >&2; exit 2 ;;
+esac
+
 config="# Written by tools/buck2. Do not edit.
 [pgtk]
   toolchain_id = $id
-  incremental = $incremental"
+  incremental = $incremental
+  rustc_threads = $rustc_threads"
 if [ -n "${BUILDBUDDY_API_KEY:-}" ]; then
   config+="
   remote_cache = true
