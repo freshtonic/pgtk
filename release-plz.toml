@@ -45,6 +45,12 @@ commit_parsers = [
 [[package]]
 name = "pgtk-sql"
 
+# The generated grammar of pgtk-sql (issue #177), which pgtk-sql re-exports. It has the version
+# features of pgtk-sql, so it is not semver-checked either. release-plz publishes it before
+# pgtk-sql and bumps the requirement of pgtk-sql when it releases it.
+[[package]]
+name = "pgtk-sql-grammar"
+
 # Not semver-checked: it has the version features of pgtk-sql, as pgtk-analyze has.
 [[package]]
 name = "pgtk-psql"

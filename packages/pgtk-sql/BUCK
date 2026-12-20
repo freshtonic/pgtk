@@ -4,12 +4,8 @@
 # need. The other Target Versions and the oracle features are Cargo-only. See
 # docs/adr/0001-dual-buck2-cargo-build.md.
 
-load("//tools/rust:build_script.bzl", "first_party_build_script")
-
-# The generated grammar makes this the slowest crate to compile. tools/buck2 turns on incremental
-# compilation for local builds, which takes a one-line edit from about 140 s to 80 s. CI builds
-# without it, because an incremental compile runs locally only and the remote cache gets nothing.
-INCREMENTAL = read_root_config("pgtk", "incremental", "false") == "true"
+# The generated grammar is the crate //packages/pgtk-sql-grammar (issue #177), so this crate has
+# no build script and an edit to it does not recompile the grammar.
 
 PGTK_SQL_FEATURES = [
     "default",
@@ -42,38 +38,10 @@ export_file(
     visibility = ["//packages/..."],
 )
 
-# The crate sources. The library compiles from this copy, and the build script reads it as
-# CARGO_MANIFEST_DIR, so recursa-codegen and the recursa macros see the same source paths.
+# The crate sources. src/lib.rs includes the README as the crate documentation.
 filegroup(
     name = "pgtk-sql.crate",
-    srcs = glob(["src/**/*.rs"]) + [
-        "Cargo.toml",
-        # src/lib.rs includes the README as the crate documentation.
-        "README.md",
-        "build-support/target_version.rs",
-        "build.rs",
-    ],
-)
-
-rust_binary(
-    name = "pgtk-sql-build-script-build",
-    srcs = [
-        "build-support/target_version.rs",
-        "build.rs",
-    ],
-    crate = "build_script_build",
-    crate_root = "build.rs",
-    edition = "2024",
-    deps = ["//third-party/rust:recursa-codegen"],
-)
-
-first_party_build_script(
-    name = "pgtk-sql-build-script-run",
-    build_script = ":pgtk-sql-build-script-build",
-    features = PGTK_SQL_FEATURES,
-    manifest_dir = ":pgtk-sql.crate",
-    package_name = "pgtk-sql",
-    version = "0.1.0",
+    srcs = glob(["src/**/*.rs"]) + ["README.md"],
 )
 
 rust_library(
@@ -86,11 +54,10 @@ rust_library(
         "CARGO_MANIFEST_DIR": "pgtk-sql.crate",
         "CARGO_PKG_NAME": "pgtk-sql",
         "CARGO_PKG_VERSION": "0.1.0",
-        "OUT_DIR": "$(location :pgtk-sql-build-script-run)",
     },
     features = PGTK_SQL_FEATURES,
-    incremental_enabled = INCREMENTAL,
     deps = [
+        "//packages/pgtk-sql-grammar:pgtk-sql-grammar",
         "//third-party/rust:clap",
         "//third-party/rust:derive_more",
         "//third-party/rust:recursa",

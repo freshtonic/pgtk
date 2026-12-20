@@ -11,7 +11,7 @@ recursa-old's journal:
 
 > **2026-09-16, declared precedence.** `Expr` no longer has a Pratt body.
 > `#[pratt]` and its roles are gone from the grammar; operator shape is decided
-> by the `precedence { ... }` block in `src/tokens.rs`, which mirrors
+> by the `precedence { ... }` block in `pgtk-sql-grammar/src/tokens.rs`, which mirrors
 > `gram.y:829-908`, and by `#[parse(prec = ...)]` overrides. Every figure in
 > this journal that names a Pratt hot path -- `ParseContext::select_pratt`,
 > `Expr::__recursa_parse_bpu`, `Expr::__recursa_parse_pratt_led_*`,

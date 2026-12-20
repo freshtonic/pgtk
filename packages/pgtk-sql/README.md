@@ -214,7 +214,8 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 
 ## Build time
 
-The build script of pgtk-sql generates the parser with `recursa-codegen`.
+The build script of pgtk-sql-grammar, the crate of the generated grammar that
+pgtk-sql re-exports, generates the parser with `recursa-codegen`.
 Cargo compiles a build script and its dependencies with `opt-level = 0` by
 default. At that level, the build script runs for approximately one minute.
 To make it faster, add this to the `Cargo.toml` of your workspace root:

@@ -9,7 +9,7 @@ Important information for the use of these crates:
 - The `spans` feature of pgtk-sql keeps the source span of each node, and adds the `pgtk_sql::document` module (`parse_sql`, `SqlDocument`). pgtk-analyze always turns on `spans`.
 - pgtk-catalog has one build for all server versions, PostgreSQL 14 to 19. Its features are `postgres`, `tokio-postgres`, `async`, `serde` and `fixture` (a built-in catalog of each version, for tests and offline tools). Its enums are `#[non_exhaustive]`, so a `match` needs a `_` arm.
 - In pgtk-analyze, the Grammar Version is the version feature of the build (`pgtk_analyze::GRAMMAR_VERSION`). The Target Version is the server that the SQL will run on. You give it at run time in `Settings`. It must not be newer than the Grammar Version.
-- The build script of pgtk-sql generates the parser with recursa. Set `opt-level = 3` in `[profile.dev.build-override]` and `[profile.release.build-override]` of your workspace, to make the first build approximately 8 times faster.
+- The build script of pgtk-sql-grammar, which pgtk-sql depends on and re-exports, generates the parser with recursa. Set `opt-level = 3` in `[profile.dev.build-override]` and `[profile.release.build-override]` of your workspace, to make the first build approximately 8 times faster.
 - The minimum Rust version is 1.88.
 
 Main entry points:
@@ -61,6 +61,7 @@ Each example has its run command in its first lines. The examples that connect t
 - [pgtk-sql ADR 0010: the version gate is a declaration](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/adr/0010-make-the-version-gate-a-declaration.md): how the minimum version comes from the AST.
 - [pgtk-sql ADR 0007: psql has its own grammar and crate](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/adr/0007-give-psql-its-own-grammar-and-crate.md): why pgtk-psql is a separate crate.
 - [pgtk-sql ADR 0013: most meta-command arguments stay text](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/adr/0013-keep-most-meta-command-arguments-as-text.md): which psql meta-commands pgtk-psql divides, and why most arguments stay text.
+- [pgtk-sql ADR 0014: the generated grammar is its own crate](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/adr/0014-put-the-generated-grammar-in-its-own-crate.md): why the AST lives in pgtk-sql-grammar, which pgtk-sql re-exports.
 - [pgtk-catalog ADR 0001: a semantic model, not a copy of the catalog](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-catalog/docs/adr/0001-semantic-model-not-catalog-mirror.md)
 - [pgtk-catalog ADR 0003: a loader for any driver](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-catalog/docs/adr/0003-driver-agnostic-loader.md)
 - [pgtk-catalog ADR 0004: arena handles for entity identity](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-catalog/docs/adr/0004-arena-handles-for-entity-identity.md)

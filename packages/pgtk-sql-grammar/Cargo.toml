@@ -1,0 +1,49 @@
+[package]
+name = "pgtk-sql-grammar"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.88"
+description = "The generated PostgreSQL grammar of pgtk-sql; use pgtk-sql, which re-exports it"
+license = "MIT"
+repository.workspace = true
+keywords = ["postgresql", "postgres", "sql", "parser", "ast"]
+categories = ["parser-implementations", "database"]
+readme = "README.md"
+publish = true
+
+# The grammar is a crate of its own so that an edit to the hand-written code of
+# pgtk-sql does not rerun recursa-codegen or recompile the generated code
+# (issue #177). Its tests are the tests of pgtk-sql.
+[lib]
+test = false
+doctest = false
+
+[package.metadata.docs.rs]
+features = ["spans"]
+
+[features]
+# Target version (ADR 0009 of pgtk-sql). pgtk-sql forwards its version
+# features here; enable exactly one. The build script stops a build with zero
+# or with two or more.
+default = ["pg19"]
+pg14 = []
+pg15 = ["since-pg15"]
+pg16 = ["since-pg15", "since-pg16"]
+pg17 = ["since-pg15", "since-pg16", "since-pg17"]
+pg18 = ["since-pg15", "since-pg16", "since-pg17", "since-pg18"]
+pg19 = ["since-pg15", "since-pg16", "since-pg17", "since-pg18", "since-pg19"]
+since-pg15 = []
+since-pg16 = []
+since-pg17 = []
+since-pg18 = []
+since-pg19 = []
+arbitrary = ["dep:arbitrary", "recursa/arbitrary"]
+spans = ["recursa/spans", "recursa-codegen/spans"]
+
+[dependencies]
+recursa = { workspace = true, features = ["diagrams", "explorer"] }
+derive_more = { workspace = true, features = ["deref"] }
+arbitrary = { workspace = true, features = ["derive"], optional = true }
+
+[build-dependencies]
+recursa-codegen = { workspace = true, features = ["diagrams", "explorer"] }
