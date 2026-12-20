@@ -161,17 +161,18 @@ enum CallSite<'a> {
     Statement,
 }
 
-/// The alias of a subquery in FROM, which the grammar requires before 16.
+/// The alias of a subquery in FROM, as an `Option` of a reference. The grammar
+/// requires the alias before 16, so the field is not an `Option` there.
 #[cfg(feature = "since-pg16")]
 macro_rules! subquery_alias {
     ($alias:expr) => {
-        $alias
+        $alias.as_ref()
     };
 }
 #[cfg(not(feature = "since-pg16"))]
 macro_rules! subquery_alias {
     ($alias:expr) => {
-        Some($alias)
+        Some(&$alias)
     };
 }
 
@@ -9712,13 +9713,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             let q = self.get(q);
                             let paren = self.span(&q.query).start;
                             let sub = &self.get(&q.query).inner;
-                            self.subquery_ref(
-                                scope,
-                                sub,
-                                subquery_alias!(q.alias.as_ref()),
-                                false,
-                                paren,
-                            )
+                            self.subquery_ref(scope, sub, subquery_alias!(q.alias), false, paren)
                         }
                         ParenTableRef::Join(j) => {
                             let j = self.get(j);
@@ -9734,7 +9729,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                             self.subquery_ref(
                                 scope,
                                 &s.query,
-                                subquery_alias!(s.alias.as_ref()),
+                                subquery_alias!(s.alias),
                                 true,
                                 paren,
                             )
