@@ -84,10 +84,15 @@ rust_test(
     ],
 )
 
+# Files that a standalone test includes beside its own source.
+STANDALONE_TEST_INCLUDES = {
+    "ident": ["embedded-tests/src/ast/node_finder.rs"],
+}
+
 [
     rust_test(
         name = "pgtk-sql-test-{}".format(test),
-        srcs = ["tests/{}.rs".format(test)],
+        srcs = ["tests/{}.rs".format(test)] + STANDALONE_TEST_INCLUDES.get(test, []),
         crate = test,
         crate_root = "tests/{}.rs".format(test),
         edition = "2024",

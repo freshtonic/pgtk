@@ -8,7 +8,7 @@ mod tests {
         let lexed = crate::lex("DROP OWNED BY r1, r2 CASCADE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropOwnedStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropOwnedStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.roles.len(), 2);
         assert!(stmt.behavior.is_some());

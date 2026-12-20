@@ -9,7 +9,7 @@ mod tests {
         let lexed = crate::lex("CREATE FUNCTION f() RETURNS boolean RETURN false");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -21,7 +21,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "sillysrf");
         assert!(input.is_eof());
@@ -32,7 +32,7 @@ mod tests {
         let lexed = crate::lex("drop function sillysrf(int)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropFunctionStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropFunctionStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(
             stmt.targets.first().object(),
@@ -46,7 +46,7 @@ mod tests {
         let lexed = crate::lex("drop function a(), b(), c()");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = DropFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<DropFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -58,7 +58,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -68,7 +68,7 @@ mod tests {
         let lexed = crate::lex("DROP FUNCTION int4_casttesttype(int4) CASCADE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = DropFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<DropFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -78,7 +78,7 @@ mod tests {
         let lexed = crate::lex("drop function polyf(x anyelement)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = DropFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<DropFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -90,7 +90,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -102,7 +102,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -112,7 +112,7 @@ mod tests {
         let lexed = crate::lex("create function f() returns int language sql strict as 'SELECT 1'");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -124,7 +124,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -136,7 +136,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -148,7 +148,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -160,7 +160,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -172,7 +172,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -184,7 +184,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -196,7 +196,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -208,7 +208,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -229,9 +229,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let _stmt_parsed = CreateFunctionStmt::parse(&mut input)
-                .unwrap_or_else(|error| panic!("parse {src:?}: {error:?}"))
-                ;
+            let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input)
+                .unwrap_or_else(|error| panic!("parse {src:?}: {error:?}"));
             let _stmt = _stmt_parsed.ast();
             assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
         }
@@ -244,7 +243,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -256,7 +255,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -268,7 +267,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -280,7 +279,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let body = stmt.func_body().expect("should extract body");
         assert_eq!(body.lang, "plpgsql");
@@ -293,7 +292,7 @@ mod tests {
             crate::lex("CREATE FUNCTION f() RETURNS int AS 'SELECT 1' LANGUAGE sql");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let body = stmt.func_body().expect("should extract body");
         assert_eq!(body.lang, "sql");
@@ -307,7 +306,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         let body = stmt.func_body().expect("should extract body");
         assert_eq!(body.lang, "plpgsql");
@@ -321,7 +320,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -333,7 +332,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -349,7 +348,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }
@@ -368,7 +367,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateFunctionStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateFunctionStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof(), "parser cursor: {}", input.cursor());
     }

@@ -7,7 +7,7 @@ mod tests {
         let lexed = crate::lex("explain (costs off) select * from t");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = ExplainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<ExplainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.options().is_some());
         assert!(input.is_eof());
@@ -20,7 +20,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = ExplainStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<ExplainStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.options().is_some());
         assert!(input.is_eof());
@@ -40,9 +40,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let stmt_parsed = ExplainStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            let stmt_parsed = crate::ast::test_support::parse_node::<ExplainStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let stmt = stmt_parsed.ast();
             assert!(stmt.options().is_some());
             assert!(

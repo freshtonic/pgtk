@@ -7,7 +7,7 @@ mod tests {
         let lexed = crate::lex("INSERT INTO pg_catalog.foo VALUES (1)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.table_name.object(), "foo");
         assert!(input.is_eof());
@@ -18,7 +18,7 @@ mod tests {
         let lexed = crate::lex("INSERT INTO BOOLTBL1 (f1) VALUES (bool 't')");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.table_name.object(), "BOOLTBL1");
         assert!(stmt.rest.columns().is_some());
@@ -38,9 +38,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            InsertStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            crate::ast::test_support::parse_node::<InsertStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             assert!(
                 input.is_eof(),
                 "parser cursor for {src:?}: {}",
@@ -54,7 +53,7 @@ mod tests {
         let lexed = crate::lex("INSERT INTO BOOLTBL3 (d, b, o) VALUES ('true', true, 1)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.rest.columns().unwrap().len(), 3);
     }
@@ -64,7 +63,7 @@ mod tests {
         let lexed = crate::lex("INSERT INTO booltbl4 VALUES (false, true, null)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.rest.columns().is_none());
         assert!(stmt.rest.source().is_some());
@@ -76,7 +75,7 @@ mod tests {
         let lexed = crate::lex("INSERT INTO t DEFAULT VALUES RETURNING *");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(stmt.rest, super::InsertRest::Default));
         assert!(stmt.returning.is_some());
@@ -88,7 +87,7 @@ mod tests {
         let lexed = crate::lex("INSERT INTO y SELECT generate_series(1, 10)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.rest.source().is_some());
         assert!(input.is_eof());
@@ -99,7 +98,7 @@ mod tests {
         let lexed = crate::lex("INSERT INTO t VALUES (1) ON CONFLICT (k) DO NOTHING");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.on_conflict.is_some());
         assert!(input.is_eof());
@@ -112,7 +111,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.on_conflict.is_some());
         assert!(input.is_eof());
@@ -128,7 +127,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.on_conflict.is_some());
         assert!(input.is_eof());
@@ -141,7 +140,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = InsertStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<InsertStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.on_conflict.is_some());
         assert!(input.is_eof());

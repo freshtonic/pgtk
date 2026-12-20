@@ -560,8 +560,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
             let lit_parsed = IntegerLit::parse_arena(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             let lit = lit_parsed.ast();
             assert_eq!(lit.text(), src);
             assert!(
@@ -916,8 +915,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         let first_parsed = DollarStringLit::parse_arena(&mut input)
-            .expect("first $$...$$ must parse")
-            ;
+            .expect("first $$...$$ must parse");
         let first = first_parsed.ast();
         assert_eq!(
             first.text(),
@@ -938,8 +936,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         let lit_parsed = DollarStringLit::parse_arena(&mut input)
-            .expect("named-tag dollar-string must parse")
-            ;
+            .expect("named-tag dollar-string must parse");
         let lit = lit_parsed.ast();
         assert_eq!(
             lit.text(),
@@ -957,8 +954,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         let first_parsed = DollarStringLit::parse_arena(&mut input)
-            .expect("first $foo$...$foo$ must parse")
-            ;
+            .expect("first $foo$...$foo$ must parse");
         let first = first_parsed.ast();
         assert_eq!(
             first.text(),
@@ -979,8 +975,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         let first_parsed = DollarStringLit::parse_arena(&mut input)
-            .expect("first $$...$$ must parse with classifier")
-            ;
+            .expect("first $$...$$ must parse with classifier");
         let first = first_parsed.ast();
         assert_eq!(
             first.text(),
@@ -997,8 +992,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         let lit_parsed = DollarStringLit::parse_arena(&mut input)
-            .expect("empty $$$$ must parse")
-            ;
+            .expect("empty $$$$ must parse");
         let lit = lit_parsed.ast();
         assert_eq!(lit.text(), "$$$$");
     }
@@ -1021,8 +1015,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 1, "invalid tag must be diagnosed");
         let mut input = lexed.input();
         let num_parsed = DollarNum::parse_arena(&mut input)
-            .expect("$1 must parse as DollarNum")
-            ;
+            .expect("$1 must parse as DollarNum");
         let num = num_parsed.ast();
         assert_eq!(num.text(), "$1");
     }
@@ -1096,9 +1089,8 @@ mod tests {
             let lexed = crate::lex(word);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let id_parsed = Ident::parse_arena(&mut input)
-                .unwrap_or_else(|e| panic!("soft keyword {word:?} should parse as ident: {e}"))
-                ;
+            let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input)
+                .unwrap_or_else(|e| panic!("soft keyword {word:?} should parse as ident: {e}"));
             let id = id_parsed.ast();
             assert_eq!(id.text(), word);
             assert!(input.is_eof(), "leftover after {word:?}");
@@ -1116,7 +1108,7 @@ mod tests {
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
             assert!(
-                Ident::parse_arena(&mut input).is_err(),
+                crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).is_err(),
                 "reserved/clause keyword {word:?} must not parse as an identifier"
             );
         }
@@ -1129,7 +1121,7 @@ mod tests {
         let lexed = crate::lex("my_table");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "my_table");
     }
@@ -1139,7 +1131,7 @@ mod tests {
         let lexed = crate::lex("f1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "f1");
     }
@@ -1149,7 +1141,7 @@ mod tests {
         let lexed = crate::lex("BOOLTBL1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "BOOLTBL1");
     }
@@ -1159,23 +1151,31 @@ mod tests {
         let lexed = crate::lex("SELECT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        assert!(Ident::parse_arena(&mut input).is_err());
+        assert!(crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).is_err());
     }
 
     #[test]
     fn unquoted_rejects_keyword_true() {
+        // The expression parses as a constant, so it holds no column identifier.
         let lexed = crate::lex("true");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        assert!(Ident::parse_arena(&mut input).is_err());
+        assert!(!matches!(
+            crate::ast::test_support::try_parse_node::<crate::tokens::ColId>(&mut input),
+            Ok(Some(_))
+        ));
     }
 
     #[test]
     fn unquoted_rejects_keyword_null() {
+        // The expression parses as a constant, so it holds no column identifier.
         let lexed = crate::lex("NULL");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        assert!(Ident::parse_arena(&mut input).is_err());
+        assert!(!matches!(
+            crate::ast::test_support::try_parse_node::<crate::tokens::ColId>(&mut input),
+            Ok(Some(_))
+        ));
     }
 
     #[test]
@@ -1184,11 +1184,11 @@ mod tests {
         let lexed = crate::lex("SELECT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        assert!(Ident::parse_arena(&mut input).is_err());
+        assert!(crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).is_err());
         let input2_lexed = crate::lex("SELECT");
         assert_eq!(input2_lexed.errors().count(), 0, "lex errors in input2");
         let mut input2 = input2_lexed.input();
-        assert!(Ident::parse(&mut input2).is_err());
+        assert!(crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input2).is_err());
     }
 
     #[test]
@@ -1199,9 +1199,8 @@ mod tests {
             let lexed = crate::lex(w);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            let id_parsed = Ident::parse_arena(&mut input)
-                .unwrap_or_else(|_| panic!("{w} should parse as Ident"))
-                ;
+            let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input)
+                .unwrap_or_else(|_| panic!("{w} should parse as Ident"));
             let id = id_parsed.ast();
             assert_eq!(id.text(), w);
         }
@@ -1211,34 +1210,35 @@ mod tests {
     fn window_ref_name_rejects_clause_heads() {
         // Window `ref_name` must reject every following clause head so the
         // optional name cannot consume it before its required continuation.
-        for w in [
-            "partition",
-            "PARTITION",
-            "order",
-            "ORDER",
-            "rows",
-            "ROWS",
-            "range",
-            "RANGE",
-            "groups",
-            "GROUPS",
+        for clause in [
+            "partition BY a",
+            "PARTITION BY a",
+            "order BY a",
+            "ORDER BY a",
+            "rows UNBOUNDED PRECEDING",
+            "ROWS UNBOUNDED PRECEDING",
+            "range UNBOUNDED PRECEDING",
+            "RANGE UNBOUNDED PRECEDING",
+            "groups UNBOUNDED PRECEDING",
+            "GROUPS UNBOUNDED PRECEDING",
         ] {
-            let lexed = crate::lex(w);
-            assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-            let mut input = lexed.input();
+            let src: &'static str =
+                Box::leak(format!("SELECT count(*) OVER ({clause}) FROM t").into_boxed_str());
+            let spec = crate::ast::test_support::parse_stmt::<
+                crate::ast::shared::expr::InlineWindowSpec,
+            >(src);
             assert!(
-                WindowRefNameIdent::parse_arena(&mut input).is_err(),
-                "{w} must not parse as a window ref_name"
+                spec.ast().ref_name.is_none(),
+                "{clause:?} must not start with a window ref_name"
             );
         }
     }
 
     #[test]
     fn window_ref_name_accepts_plain_ident() {
-        let lexed = crate::lex("w1");
-        assert_eq!(lexed.errors().count(), 0, "lex errors in input");
-        let mut input = lexed.input();
-        let id_parsed = WindowRefNameIdent::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_stmt::<WindowRefNameIdent>(
+            "SELECT count(*) OVER (w1 ORDER BY a) FROM t WINDOW w1 AS (PARTITION BY b)",
+        );
         let id = id_parsed.ast();
         let WindowRefNameIdent::Text(inner) = &id else {
             panic!("w1 has no UESCAPE clause");
@@ -1251,7 +1251,7 @@ mod tests {
         let lexed = crate::lex("\"SELECT\"");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "\"SELECT\"");
         assert!(input.is_eof());
@@ -1262,7 +1262,7 @@ mod tests {
         let lexed = crate::lex("isfalse");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "isfalse");
     }
@@ -1272,7 +1272,7 @@ mod tests {
         let lexed = crate::lex("booleq");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "booleq");
     }
@@ -1282,7 +1282,7 @@ mod tests {
         let lexed = crate::lex("boolne");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "boolne");
     }
@@ -1292,7 +1292,7 @@ mod tests {
         let lexed = crate::lex("isnul");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "isnul");
     }
@@ -1302,7 +1302,7 @@ mod tests {
         let lexed = crate::lex("istrue");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "istrue");
     }
@@ -1312,7 +1312,7 @@ mod tests {
         let lexed = crate::lex("pg_input_is_valid");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let id_parsed = Ident::parse_arena(&mut input).unwrap();
+        let id_parsed = crate::ast::test_support::parse_node::<crate::tokens::ColId>(&mut input).unwrap();
         let id = id_parsed.ast();
         assert_eq!(id.text(), "pg_input_is_valid");
     }

@@ -7,7 +7,7 @@ mod tests {
         let lexed = crate::lex("WITH q1(x,y) AS (SELECT 1,2) SELECT * FROM q1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(!stmt.with_clause.is_recursive());
         assert_eq!(stmt.with_clause.ctes.len(), 1);
@@ -21,7 +21,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.with_clause.is_recursive());
         assert!(input.is_eof());
@@ -32,7 +32,7 @@ mod tests {
         let lexed = crate::lex("WITH RECURSIVE recursive AS (SELECT 1) SELECT * FROM recursive");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.with_clause.is_recursive());
         assert_eq!(stmt.with_clause.ctes.len(), 1);
@@ -46,7 +46,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(!stmt.with_clause.is_recursive());
         assert_eq!(stmt.with_clause.ctes.len(), 2);
@@ -58,7 +58,7 @@ mod tests {
         let lexed = crate::lex("WITH recursive AS (SELECT 1) SELECT 1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        assert!(WithStatement::parse(&mut input).is_err());
+        assert!(crate::ast::test_support::parse_node::<WithStatement>(&mut input).is_err());
     }
 
     #[test]
@@ -68,7 +68,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(matches!(
             stmt.with_clause.ctes.first().materialized,
@@ -84,7 +84,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.with_clause.ctes.len(), 2);
         assert!(input.is_eof());
@@ -96,7 +96,7 @@ mod tests {
         let lexed = crate::lex(sql);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.with_clause.ctes.first().search.is_some());
         assert!(input.is_eof());
@@ -108,7 +108,7 @@ mod tests {
         let lexed = crate::lex(sql);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = WithStatement::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.with_clause.ctes.first().cycle.is_some());
         assert!(input.is_eof());
@@ -127,14 +127,14 @@ mod tests {
             let sql = cycle(values);
             let lexed = crate::lex(&sql);
             let mut input = lexed.input();
-            WithStatement::parse(&mut input).unwrap_or_else(|error| panic!("{sql}: {error}"));
+            crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap_or_else(|error| panic!("{sql}: {error}"));
             assert!(input.is_eof(), "{sql}");
         }
         for values in ["TO XMLELEMENT(NAME x) DEFAULT 1", "TO 1 DEFAULT a + 1", "TO -1 DEFAULT 0"] {
             let sql = cycle(values);
             let lexed = crate::lex(&sql);
             let mut input = lexed.input();
-            let parsed = WithStatement::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input);
             assert!(parsed.is_err() || !input.is_eof(), "a non-constant mark parsed: {sql}");
         }
     }

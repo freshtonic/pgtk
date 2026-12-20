@@ -11,7 +11,7 @@ mod tests {
         let lexed = crate::lex(sql);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = MergeStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<MergeStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.when_clauses.len(), 2);
         assert!(input.is_eof());
@@ -21,7 +21,7 @@ mod tests {
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
         assert!(
-            MergeStmt::parse(&mut input).is_err(),
+            crate::ast::test_support::parse_node::<MergeStmt>(&mut input).is_err(),
             "PostgreSQL requires at least one MERGE WHEN clause",
         );
     }
@@ -32,7 +32,7 @@ mod tests {
         let lexed = crate::lex(sql);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = MergeStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<MergeStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -43,7 +43,7 @@ mod tests {
         let lexed = crate::lex(sql);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = MergeStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<MergeStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -66,9 +66,8 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in input");
             let mut input = lexed.input();
-            MergeStmt::parse(&mut input)
-                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"))
-                ;
+            crate::ast::test_support::parse_node::<MergeStmt>(&mut input)
+                .unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             assert!(
                 input.is_eof(),
                 "parser cursor for {src:?}: {}",
@@ -83,7 +82,7 @@ mod tests {
         let lexed = crate::lex(sql);
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = MergeStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<MergeStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -125,7 +124,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            MergeStmt::parse(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
+            crate::ast::test_support::parse_node::<MergeStmt>(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
         }
 
@@ -136,7 +135,7 @@ mod tests {
              WHEN NOT MATCHED THEN INSERT DEFAULT VALUES",
         );
         let mut input = lexed.input();
-        let parsed = MergeStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<MergeStmt>(&mut input).unwrap();
         let clauses = parsed.ast().when_clauses.as_slice();
         assert!(matches!(
             clauses,
@@ -169,7 +168,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            let parsed = MergeStmt::parse(&mut input);
+            let parsed = crate::ast::test_support::parse_node::<MergeStmt>(&mut input);
             assert!(parsed.is_err() || !input.is_eof(), "{src:?} parsed completely");
         }
     }
@@ -186,7 +185,7 @@ mod tests {
              WHEN NOT MATCHED THEN DO NOTHING",
         );
         let mut input = lexed.input();
-        let parsed = MergeStmt::parse(&mut input).unwrap();
+        let parsed = crate::ast::test_support::parse_node::<MergeStmt>(&mut input).unwrap();
         assert!(input.is_eof());
         assert!(matches!(
             parsed.ast().when_clauses.as_slice(),

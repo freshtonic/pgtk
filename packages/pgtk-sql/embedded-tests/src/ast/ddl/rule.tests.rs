@@ -10,7 +10,7 @@ mod tests {
         let lexed = crate::lex("ALTER RULE InsertRule ON rule_v1 RENAME TO NewInsertRule");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterRuleStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterRuleStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -97,12 +97,11 @@ mod tests {
             ("VALUES (1) EXCEPT ((SELECT 2))", "Except(v,((s)))"),
             ("TABLE t UNION ALL (TABLE u)", "Union(t,(t))"),
         ] {
-            let lexed = crate::lex(src);
-            assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
-            let mut input = lexed.input();
-            let parsed =
-                RuleQuery::parse(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
-            assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
+            // A rule action query is parsed as the action of a rule.
+            let rule: &'static str = Box::leak(
+                format!("CREATE RULE r AS ON INSERT TO t DO INSTEAD {src}").into_boxed_str(),
+            );
+            let parsed = crate::ast::test_support::parse_stmt::<RuleQuery>(rule);
             assert_eq!(shape(&parsed.ast().clause), expected, "for {src:?}");
         }
 
@@ -116,7 +115,7 @@ mod tests {
             let lexed = crate::lex(src);
             assert_eq!(lexed.errors().count(), 0, "lex errors in {src:?}");
             let mut input = lexed.input();
-            CreateRuleStmt::parse(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
+            crate::ast::test_support::parse_node::<CreateRuleStmt>(&mut input).unwrap_or_else(|e| panic!("parse {src:?}: {e}"));
             assert!(input.is_eof(), "parser cursor for {src:?}: {}", input.cursor());
         }
     }

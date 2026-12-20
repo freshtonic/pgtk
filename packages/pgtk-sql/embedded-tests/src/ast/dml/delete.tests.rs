@@ -7,7 +7,7 @@ mod tests {
         let lexed = crate::lex("DELETE FROM pg_catalog.pg_class");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DeleteStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DeleteStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.relation.name().object(), "pg_class");
         assert!(input.is_eof());
@@ -18,7 +18,7 @@ mod tests {
         let lexed = crate::lex("DELETE FROM delete_test WHERE a > 25");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DeleteStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DeleteStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.relation.name().object(), "delete_test");
         assert!(stmt.alias.is_none());
@@ -31,7 +31,7 @@ mod tests {
         let lexed = crate::lex("DELETE FROM delete_test AS dt WHERE dt.a > 75");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DeleteStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DeleteStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.relation.name().object(), "delete_test");
         assert!(matches!(
@@ -48,7 +48,7 @@ mod tests {
         let lexed = crate::lex("DELETE FROM delete_test dt WHERE delete_test.a > 25");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DeleteStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DeleteStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.relation.name().object(), "delete_test");
         assert!(matches!(
@@ -65,7 +65,7 @@ mod tests {
         let lexed = crate::lex("DELETE FROM t");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DeleteStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DeleteStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.relation.name().object(), "t");
         assert!(stmt.alias.is_none());
@@ -81,7 +81,7 @@ mod tests {
         let lexed = crate::lex("DELETE FROM ONLY c WHERE aa = 'new'");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DeleteStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DeleteStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.relation.is_only(), "ONLY qualifier should be parsed");
         assert_eq!(stmt.relation.name().object(), "c");

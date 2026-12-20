@@ -32,6 +32,9 @@ recursa::grammar! {
     pretty(breaks = hinted),
     diagrams,
     framing(island = ast::file::SqlDocumentItem, boundary = SEMI),
+    // Only these get a start state and the generated `parse` methods; the document framing
+    // island is one too. Every other node parses inside them.
+    entry_points(ast::Statement, ast::shared::expr::Expr),
 }
 
 #[cfg(not(feature = "arbitrary"))]
@@ -58,6 +61,9 @@ recursa::grammar! {
     pretty(breaks = hinted),
     diagrams,
     framing(island = ast::file::SqlDocumentItem, boundary = SEMI),
+    // Only these get a start state and the generated `parse` methods; the document framing
+    // island is one too. Every other node parses inside them.
+    entry_points(ast::Statement, ast::shared::expr::Expr),
 }
 
 pub mod ast;

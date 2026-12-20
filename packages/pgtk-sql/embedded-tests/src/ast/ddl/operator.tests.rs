@@ -12,7 +12,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -22,7 +22,7 @@ mod tests {
         let lexed = crate::lex("DROP OPERATOR ===(bigint, bigint)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = DropOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<DropOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -34,7 +34,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -54,7 +54,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -66,7 +66,7 @@ mod tests {
         let lexed = crate::lex("ALTER OPERATOR === (boolean, real) SET (COMMUTATOR = ====)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -77,7 +77,7 @@ mod tests {
         let lexed = crate::lex("ALTER OPERATOR === (boolean, real) SET (COMMUTATOR = @=)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -89,7 +89,7 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = CreateOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<CreateOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -99,7 +99,7 @@ mod tests {
         let lexed = crate::lex("DROP OPERATOR <|(bigint, bigint)");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = DropOperatorStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<DropOperatorStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -109,9 +109,8 @@ mod tests {
         let lexed = crate::lex("CREATE OPERATOR FAMILY my_family USING hash");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "my_family");
         assert_eq!(stmt.access_method.text(), "hash");
@@ -125,9 +124,8 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateOperatorClassStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateOperatorClassStmt>(&mut input)
+            .unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "alt_opc1");
         assert!(!stmt.default);
@@ -144,9 +142,8 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateOperatorClassStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateOperatorClassStmt>(&mut input)
+            .unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.default);
         assert!(stmt.family.is_some());
@@ -162,9 +159,8 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -176,9 +172,8 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -188,9 +183,8 @@ mod tests {
         let lexed = crate::lex("ALTER OPERATOR FAMILY alt_opf1 USING hash RENAME TO alt_opf3");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -202,9 +196,8 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -214,9 +207,8 @@ mod tests {
         let lexed = crate::lex("ALTER OPERATOR FAMILY alt_opf2 USING hash SET SCHEMA alt_nsp2");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -231,9 +223,8 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
@@ -243,7 +234,7 @@ mod tests {
         let lexed = crate::lex("DROP OPERATOR CLASS my_ops USING btree CASCADE");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropOperatorClassStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropOperatorClassStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.object(), "my_ops");
         assert_eq!(stmt.access_method.text(), "btree");
@@ -257,9 +248,8 @@ mod tests {
         let lexed = crate::lex("DROP OPERATOR FAMILY IF EXISTS my_family USING hash RESTRICT");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropOperatorFamilyStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropOperatorFamilyStmt>(&mut input)
+            .unwrap();
         let stmt = stmt_parsed.ast();
         assert!(stmt.if_exists.is_some());
         assert!(stmt.behavior.is_some());
@@ -281,9 +271,8 @@ mod tests {
         );
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = CreateOperatorClassStmt::parse(&mut input)
-            .unwrap()
-            ;
+        let stmt_parsed = crate::ast::test_support::parse_node::<CreateOperatorClassStmt>(&mut input)
+            .unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.items.iter().count(), 2);
         assert!(input.is_eof());

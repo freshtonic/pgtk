@@ -10,7 +10,7 @@ mod tests {
         let lexed = crate::lex("DROP POLICY p1 ON document");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let stmt_parsed = DropPolicyStmt::parse(&mut input).unwrap();
+        let stmt_parsed = crate::ast::test_support::parse_node::<DropPolicyStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
         assert_eq!(stmt.name.text(), "p1");
         assert_eq!(stmt.table.object(), "document");

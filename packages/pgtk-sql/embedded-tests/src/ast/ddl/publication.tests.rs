@@ -28,7 +28,7 @@ mod tests {
         let lexed = crate::lex("ALTER PUBLICATION p ADD TABLES IN SCHEMA foo");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        let _stmt_parsed = AlterPublicationStmt::parse(&mut input).unwrap();
+        let _stmt_parsed = crate::ast::test_support::parse_node::<AlterPublicationStmt>(&mut input).unwrap();
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
