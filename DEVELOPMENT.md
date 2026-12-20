@@ -70,7 +70,9 @@ features of a package across the packages of one build, so only a workspace buil
 
 The first run on a machine is slow:
 
-- The pgtk-sql and pgtk-psql build scripts generate the grammar with recursa-codegen.
+- The pgtk-sql-grammar and pgtk-psql build scripts generate the grammar with recursa-codegen.
+  pgtk-sql itself has no build script, so an edit to its hand-written modules does not
+  regenerate or recompile the grammar (pgtk-sql ADR 0014).
 - The tests build PostgreSQL 14, 15, 16 and 17 (about one minute each). See
   [The PostgreSQL builds](#the-postgresql-builds).
 - The oracle harness builds its snapshots (about one minute).

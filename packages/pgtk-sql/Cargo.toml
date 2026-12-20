@@ -28,17 +28,25 @@ features = ["miette", "spans"]
 # consumer and pgtk-sql uses `default-features = false` on pgtk-sql and forwards
 # these features. `postgres-oracle` builds the oracle of the same version.
 default = ["pg19"]
-pg14 = ["pgtk-oracle/pg14"]
-pg15 = ["since-pg15", "pgtk-oracle/pg15"]
-pg16 = ["since-pg15", "since-pg16", "pgtk-oracle/pg16"]
-pg17 = ["since-pg15", "since-pg16", "since-pg17", "pgtk-oracle/pg17"]
-pg18 = ["since-pg15", "since-pg16", "since-pg17", "since-pg18", "pgtk-oracle/pg18"]
+pg14 = ["pgtk-sql-grammar/pg14", "pgtk-oracle/pg14"]
+pg15 = ["since-pg15", "pgtk-sql-grammar/pg15", "pgtk-oracle/pg15"]
+pg16 = ["since-pg15", "since-pg16", "pgtk-sql-grammar/pg16", "pgtk-oracle/pg16"]
+pg17 = ["since-pg15", "since-pg16", "since-pg17", "pgtk-sql-grammar/pg17", "pgtk-oracle/pg17"]
+pg18 = [
+    "since-pg15",
+    "since-pg16",
+    "since-pg17",
+    "since-pg18",
+    "pgtk-sql-grammar/pg18",
+    "pgtk-oracle/pg18",
+]
 pg19 = [
     "since-pg15",
     "since-pg16",
     "since-pg17",
     "since-pg18",
     "since-pg19",
+    "pgtk-sql-grammar/pg19",
     "pgtk-oracle/pg19",
 ]
 # The name of `pg19` before PostgreSQL 19.0: an alias, so existing builds keep building.
@@ -46,18 +54,21 @@ pg19-beta = ["pg19"]
 # Cumulative helpers for version gates: "added in N" is
 # `feature = "since-pgN"`, "removed in N" is `not(feature = "since-pgN")`.
 # Only the version features enable them.
-since-pg15 = []
-since-pg16 = []
-since-pg17 = []
-since-pg18 = []
-since-pg19 = []
-arbitrary = ["dep:arbitrary", "recursa/arbitrary"]
+since-pg15 = ["pgtk-sql-grammar/since-pg15"]
+since-pg16 = ["pgtk-sql-grammar/since-pg16"]
+since-pg17 = ["pgtk-sql-grammar/since-pg17"]
+since-pg18 = ["pgtk-sql-grammar/since-pg18"]
+since-pg19 = ["pgtk-sql-grammar/since-pg19"]
+arbitrary = ["dep:arbitrary", "recursa/arbitrary", "pgtk-sql-grammar/arbitrary"]
 postgres-oracle = ["pgtk-oracle/parser"]
-spans = ["recursa/spans", "recursa-codegen/spans"]
+spans = ["recursa/spans", "pgtk-sql-grammar/spans"]
 # A Rejection implements `miette::Diagnostic`, so a terminal can render its Explanation.
 miette = ["dep:miette"]
 
 [dependencies]
+# The generated grammar (issue #177). pgtk-sql re-exports all of it, and forwards its version
+# features, `spans` and `arbitrary`.
+pgtk-sql-grammar = { version = "0.5.0", path = "../pgtk-sql-grammar", default-features = false }
 clap = { workspace = true, features = ["derive"] }
 recursa = { workspace = true, features = ["diagrams", "explorer"] }
 regex.workspace = true
@@ -139,6 +150,3 @@ required-features = ["arbitrary"]
 [[test]]
 name = "table_parser"
 path = "tests/table_parser.rs"
-
-[build-dependencies]
-recursa-codegen = { workspace = true, features = ["diagrams", "explorer"] }

@@ -7,7 +7,7 @@
 # - [pgtk] toolchain_id: a hash of the system toolchain that the build uses (rustc, clang and the
 #   SDK or C library). The execution platform (platforms/defs.bzl) puts it into the key of every
 #   action, so the remote cache never gives an output of one toolchain to another toolchain.
-# - [pgtk] incremental: incremental compilation of the generated grammar crates (pgtk-sql and
+# - [pgtk] incremental: incremental compilation of the generated grammar crates (pgtk-sql-grammar and
 #   pgtk-psql). On by default; off when CI is set (GitHub Actions sets it) or when
 #   PGTK_BUCK2_INCREMENTAL=0. An incremental compile runs locally only and uploads nothing to the
 #   remote cache, so a build that should fill the cache needs it off.

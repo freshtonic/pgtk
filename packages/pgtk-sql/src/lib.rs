@@ -5,70 +5,21 @@
     doc = include_str!("../README.md")
 )]
 
-// Keep the optional sampling recipe aligned with the facade capability.
-#[cfg(feature = "arbitrary")]
-recursa::grammar! {
-    module = crate,
-    arena_ast,
-    // One name for each target version, in release order, mapped to the
-    // cumulative `since-*` helper that already removes the element (ADR 0009,
-    // ADR 0010). `pg14` is the baseline, which every build admits, so it takes
-    // no feature.
-    configurations(
-        pg14,
-        pg15 = feature("since-pg15"),
-        pg16 = feature("since-pg16"),
-        pg17 = feature("since-pg17"),
-        pg18 = feature("since-pg18"),
-        pg19 = feature("since-pg19"),
-    ),
-    derives(Arbitrary, Pretty, Requires, Visit, VisitMut),
-    keyword_matching = ascii_insensitive,
-    // Only the breaks that the `#[pretty]` hints put, the separators of a list
-    // and the inside of parentheses can break a line. The space between two
-    // tokens never breaks, so a long clause does not put each token on a line.
-    pretty(breaks = hinted),
-    diagrams,
-    framing(island = ast::file::SqlDocumentItem, boundary = SEMI),
-}
+// The generated grammar (the `ast` and `tokens` modules, `ident`, the lexer and the parse
+// entry points) lives in pgtk-sql-grammar, so an edit to the modules below does not rerun
+// recursa-codegen or recompile it (issue #177). pgtk-sql re-exports all of it, so every path
+// stays `pgtk_sql::...`.
+#[doc(inline)]
+pub use pgtk_sql_grammar::*;
 
-#[cfg(not(feature = "arbitrary"))]
-recursa::grammar! {
-    module = crate,
-    arena_ast,
-    // One name for each target version, in release order, mapped to the
-    // cumulative `since-*` helper that already removes the element (ADR 0009,
-    // ADR 0010). `pg14` is the baseline, which every build admits, so it takes
-    // no feature.
-    configurations(
-        pg14,
-        pg15 = feature("since-pg15"),
-        pg16 = feature("since-pg16"),
-        pg17 = feature("since-pg17"),
-        pg18 = feature("since-pg18"),
-        pg19 = feature("since-pg19"),
-    ),
-    derives(Pretty, Requires, Visit, VisitMut),
-    keyword_matching = ascii_insensitive,
-    // Only the breaks that the `#[pretty]` hints put, the separators of a list
-    // and the inside of parentheses can break a line. The space between two
-    // tokens never breaks, so a long clause does not put each token on a line.
-    pretty(breaks = hinted),
-    diagrams,
-    framing(island = ast::file::SqlDocumentItem, boundary = SEMI),
-}
-
-pub mod ast;
 pub mod bench_data;
 #[cfg(feature = "spans")]
 pub mod document;
 pub mod explanation;
 pub mod formatter;
-pub mod ident;
 pub mod minimum_version;
 pub mod rejection;
 mod target_version;
-pub mod tokens;
 
 #[cfg(feature = "spans")]
 pub use document::{SqlDocument, SqlParseError, SqlRejection};

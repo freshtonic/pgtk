@@ -1,0 +1,78 @@
+# Hand-written. Keep the deps the same as the [dependencies] in Cargo.toml.
+#
+# The generated grammar of pgtk-sql (issue #177). Buck builds the features that
+# packages/pgtk-sql/BUCK selects: the default Target Version (pg19) with `spans`. See
+# docs/adr/0001-dual-buck2-cargo-build.md.
+
+load("//tools/rust:build_script.bzl", "first_party_build_script")
+
+# The generated grammar makes this the slowest crate to compile. tools/buck2 turns on incremental
+# compilation for local builds, which takes a one-line edit from about 140 s to 80 s. CI builds
+# without it, because an incremental compile runs locally only and the remote cache gets nothing.
+INCREMENTAL = read_root_config("pgtk", "incremental", "false") == "true"
+
+PGTK_SQL_GRAMMAR_FEATURES = [
+    "default",
+    "pg19",
+    "since-pg15",
+    "since-pg16",
+    "since-pg17",
+    "since-pg18",
+    "since-pg19",
+    "spans",
+]
+
+# The crate sources. The library compiles from this copy, and the build script reads it as
+# CARGO_MANIFEST_DIR, so recursa-codegen and the recursa macros see the same source paths.
+filegroup(
+    name = "pgtk-sql-grammar.crate",
+    srcs = glob(["src/**/*.rs"]) + [
+        "Cargo.toml",
+        "build.rs",
+    ],
+)
+
+# build.rs includes build-support/target_version.rs, a link to the file of pgtk-sql. Buck maps the
+# file of pgtk-sql to that path.
+rust_binary(
+    name = "pgtk-sql-grammar-build-script-build",
+    srcs = [],
+    mapped_srcs = {
+        "//packages/pgtk-sql:target_version.rs": "pgtk-sql-grammar/build-support/target_version.rs",
+        "build.rs": "pgtk-sql-grammar/build.rs",
+    },
+    crate = "build_script_build",
+    crate_root = "pgtk-sql-grammar/build.rs",
+    edition = "2024",
+    deps = ["//third-party/rust:recursa-codegen"],
+)
+
+first_party_build_script(
+    name = "pgtk-sql-grammar-build-script-run",
+    build_script = ":pgtk-sql-grammar-build-script-build",
+    features = PGTK_SQL_GRAMMAR_FEATURES,
+    manifest_dir = ":pgtk-sql-grammar.crate",
+    package_name = "pgtk-sql-grammar",
+    version = "0.1.0",
+)
+
+rust_library(
+    name = "pgtk-sql-grammar",
+    srcs = [":pgtk-sql-grammar.crate"],
+    crate = "pgtk_sql_grammar",
+    crate_root = "pgtk-sql-grammar.crate/src/lib.rs",
+    edition = "2024",
+    env = {
+        "CARGO_MANIFEST_DIR": "pgtk-sql-grammar.crate",
+        "CARGO_PKG_NAME": "pgtk-sql-grammar",
+        "CARGO_PKG_VERSION": "0.1.0",
+        "OUT_DIR": "$(location :pgtk-sql-grammar-build-script-run)",
+    },
+    features = PGTK_SQL_GRAMMAR_FEATURES,
+    incremental_enabled = INCREMENTAL,
+    deps = [
+        "//third-party/rust:derive_more",
+        "//third-party/rust:recursa",
+    ],
+    visibility = ["//packages/..."],
+)
