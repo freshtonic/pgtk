@@ -1,0 +1,2 @@
+# The crate documentation includes a railroad diagram with `include_str!`.
+extra_srcs = ["assets/*.svg"]
