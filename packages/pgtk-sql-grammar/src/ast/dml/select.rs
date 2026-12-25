@@ -1,8 +1,7 @@
 /// SELECT statement AST.
 use crate::ast::dml::values::Subquery;
 use crate::ast::shared::expr::{
-    CastType, Expr, FunctionApplicationExpr, FunctionCallApplication, ParenthesizedClose,
-    ParenthesizedOpen, XmlPassingBy,
+    CastType, Expr, FunctionApplicationExpr, FunctionCallApplication, XmlPassingBy,
 };
 // The SQL/JSON query clauses exist from 17, as `JSON_TABLE` does.
 #[cfg(feature = "since-pg17")]
@@ -144,13 +143,12 @@ recursa::ast_node! {
     /// field would instead require a fresh pair of parentheses around every
     /// element after a comma.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct TableAliasColumnList(
         /// gram.y `name_list`.
         #[sep(COMMA)]
         #[deref]
         pub one_or_many!(crate::tokens::ColId),
-        pub ParenthesizedClose,
     );
 }
 
@@ -169,12 +167,7 @@ recursa::ast_node! {
     /// Subquery in FROM: `(SELECT ...) AS alias`
     #[derive(Debug)]
     pub struct SubqueryRef {
-        pub open: SelectLParen,
-        /// Breaks as [`crate::ast::dml::values::SelectWithParens`] does.
-        #[pretty(indent, break_before = soft)]
-        pub query: boxed!(Subquery),
-        #[pretty(break_before = soft)]
-        pub close: SelectRParen,
+        pub query: boxed!(crate::ast::dml::values::SelectWithParens),
         pub alias: Option<TableAlias>,
     }
 }
@@ -271,16 +264,11 @@ recursa::ast_node! {
     /// [`JoinedTable::Group`] share it, so the parser decides between them on
     /// the token after the `)` and not before it.
     #[derive(Debug)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct ParenJoinGroup {
-        pub open: SelectLParen,
         pub joined: boxed!(JoinedTable),
-        pub close: SelectRParen,
     }
 }
-
-pub type SelectLParen = ParenthesizedOpen;
-
-pub type SelectRParen = ParenthesizedClose;
 
 recursa::ast_node! {
     /// `LATERAL (subquery) [alias]` — the parenthesized-subquery LATERAL form.
@@ -449,11 +437,10 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `'(' TableFuncElementList ')'`.
     #[derive(Debug)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct FuncTableDefinitionList {
-        pub open: SelectLParen,
         #[sep(COMMA)]
         pub columns: one_or_many!(FuncTableColumnDef),
-        pub close: SelectRParen,
     }
 }
 
@@ -481,10 +468,9 @@ recursa::ast_node! {
     /// The parenthesized list of a function table alias: gram.y's `'('
     /// name_list ')'` or `'(' TableFuncElementList ')'`.
     #[derive(Debug)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct FuncTableAliasColumns {
-        pub open: SelectLParen,
         pub columns: FuncTableAliasColumnList,
-        pub close: SelectRParen,
     }
 }
 
@@ -765,10 +751,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `'(' path ')'`: a [`JsonTablePath`] in parentheses.
     #[derive(Debug)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct JsonTableParenPath {
-        pub open: crate::ast::shared::expr::ParenthesizedOpen,
         pub path: boxed!(JsonTablePath),
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 
@@ -2192,12 +2177,10 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `GROUPING SETS ( item, ... )`.
     #[derive(Debug)]
-    #[tok(GROUPING, SETS, LPAREN, this)]
+    #[tok(GROUPING, SETS, LPAREN, this, RPAREN)]
     pub struct GroupingSetsItem {
         #[sep(COMMA)]
         pub groups: one_or_many!(boxed!(GroupByItem)),
-        /// The `)`.
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 
@@ -2212,12 +2195,10 @@ recursa::ast_node! {
     /// parenthesized `(rollup(a, b))` and a qualified `s.rollup(a, b)` stay
     /// function calls, because neither starts a `group_by_item` with the word.
     #[derive(Debug)]
-    #[tok(ROLLUP, LPAREN, this)]
+    #[tok(ROLLUP, LPAREN, this, RPAREN)]
     pub struct RollupItem {
         #[sep(COMMA)]
         pub items: one_or_many!(Expr),
-        /// The `)`.
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 
@@ -2226,12 +2207,10 @@ recursa::ast_node! {
     /// `GroupingSet` of kind `GROUPING_SET_CUBE`. [`RollupItem`] describes how
     /// it wins over the function call of the same spelling.
     #[derive(Debug)]
-    #[tok(CUBE, LPAREN, this)]
+    #[tok(CUBE, LPAREN, this, RPAREN)]
     pub struct CubeItem {
         #[sep(COMMA)]
         pub items: one_or_many!(Expr),
-        /// The `)`.
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 
@@ -2339,30 +2318,11 @@ pub enum SelectDistinctRef<'view, 'input> {
 }
 
 recursa::ast_node! {
-    /// The closing `)` of a parenthesized list that a target list follows:
-    /// `DISTINCT ON (a)` and, from 18, `RETURNING WITH (OLD AS o)`.
-    ///
-    /// A target list can start with a string literal, and the lexer makes a
-    /// `)` before a string literal pgtk-sql's own merged kind
-    /// `RPAREN_TYPED_LA` (`crate::tokens`). The substitution is absolute, so
-    /// this rule names the merged kind too: `SELECT DISTINCT ON (a) 'x'`
-    /// (issue #107). Each arm renders `)`.
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum TargetListClose {
-        #[tok(RPAREN)]
-        Value,
-        #[tok(RPAREN_TYPED_LA)]
-        MergedTyped,
-    }
-}
-
-recursa::ast_node! {
     #[derive(Debug)]
-    #[tok(DISTINCT, ON, LPAREN, this)]
+    #[tok(DISTINCT, ON, LPAREN, this, RPAREN)]
     pub struct SelectDistinctOn {
         #[sep(COMMA)]
         pub exprs: one_or_many!(crate::ast::shared::expr::Expr),
-        pub close: TargetListClose,
     }
 }
 
@@ -2577,14 +2537,11 @@ recursa::ast_node! {
     /// One row of a `VALUES` list: gram.y `'(' expr_list ')'` of
     /// `values_clause` (REL_17_11 gram.y 12935).
     #[derive(Debug)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct ValuesRow {
-        pub open: ParenthesizedOpen,
         /// Breaks as the column list of an INSERT does.
         #[sep(COMMA)]
-        #[pretty(indent, break_before = soft)]
         pub values: one_or_many!(Expr),
-        #[pretty(break_before = soft)]
-        pub close: ParenthesizedClose,
     }
 }
 

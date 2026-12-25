@@ -481,18 +481,16 @@ impl<'a, 'c> Walker<'a, 'c> {
         let suffix = self.get(suffix);
         let mut args = Vec::new();
         let mut order = Vec::new();
-        if let Some(body) = &suffix.body {
-            let (items, order_by, _) = self.call_body_items(body);
-            for item in items {
-                args.push(match self.get(item) {
-                    FuncArg::Plain(x) => self.get(x),
-                    FuncArg::Named(n) => self.get(&self.get(n).value),
-                });
-            }
-            if let Some(ob) = order_by {
-                for item in self.list(&self.get(ob).items) {
-                    order.push(self.get(&self.get(item).expr));
-                }
+        let (items, order_by, _) = self.call_items(&suffix.application);
+        for item in items {
+            args.push(match self.get(item) {
+                FuncArg::Plain(x) => self.get(x),
+                FuncArg::Named(n) => self.get(&self.get(n).value),
+            });
+        }
+        if let Some(ob) = order_by {
+            for item in self.list(&self.get(ob).items) {
+                order.push(self.get(&self.get(item).expr));
             }
         }
         if let Some(wg) = &suffix.within_group {

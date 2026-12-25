@@ -554,6 +554,20 @@ pub(crate) fn declared_error(
             };
             return PostgresError::new(source, sqlstate, message.to_owned(), location);
         }
+        // The action of `func_name '(' func_arg_list opt_sort_clause ')'
+        // Sconst` reports the first named argument, or the sort clause
+        // (REL_17_11 gram.y 17250 and 17257).
+        "type modifier cannot have parameter name" => {
+            let location = named_argument(source, &span).unwrap_or(start);
+            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+        }
+        "type modifier cannot have ORDER BY" => {
+            let location = argument_tokens(source, &span)
+                .into_iter()
+                .find(|(text, _)| text.eq_ignore_ascii_case("ORDER"))
+                .map_or(start, |(_, range)| range.start);
+            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+        }
         // `mergeTableFuncParameters` reports the first OUT or INOUT argument,
         // from 18 at its location (REL_18_6 gram.y 19296), and with no
         // position before 18 (REL_17_11 gram.y 19129).
@@ -765,6 +779,57 @@ fn first_ordered_type(source: &str, span: std::ops::Range<usize>) -> Option<usiz
         [(_, start), ..] => Some(*start),
         [] => None,
     }
+}
+
+/// The tokens of the argument list in `span` that no inner parenthesis or
+/// bracket holds. The span can include the parentheses of the list.
+fn argument_tokens<'s>(
+    source: &'s str,
+    span: &std::ops::Range<usize>,
+) -> Vec<(&'s str, std::ops::Range<usize>)> {
+    let tokens = tokens_in(source, span);
+    let whole = match tokens.as_slice() {
+        // The first `(` closes at the end only when it opens the list.
+        [(first, _), .., (last, _)] if *first == "(" && *last == ")" => {
+            let mut depth = 0_usize;
+            let close = tokens.iter().position(|(text, _)| {
+                match *text {
+                    "(" => depth += 1,
+                    ")" => depth -= 1,
+                    _ => {}
+                }
+                depth == 0
+            });
+            close == Some(tokens.len() - 1)
+        }
+        _ => false,
+    };
+    let list = if whole {
+        &tokens[1..tokens.len() - 1]
+    } else {
+        &tokens[..]
+    };
+    let mut depth = 0_usize;
+    let mut top = Vec::new();
+    for (text, range) in list {
+        match *text {
+            "(" | "[" => depth += 1,
+            ")" | "]" => depth = depth.saturating_sub(1),
+            _ if depth == 0 => top.push((*text, range.clone())),
+            _ => {}
+        }
+    }
+    top
+}
+
+/// The byte offset of the first `name := value` or `name => value` of the
+/// argument list in `span`.
+fn named_argument(source: &str, span: &std::ops::Range<usize>) -> Option<usize> {
+    let tokens = argument_tokens(source, span);
+    tokens
+        .windows(2)
+        .find(|window| matches!(window[1].0, ":=" | "=>"))
+        .map(|window| window[0].1.start)
 }
 
 /// The byte offset of the token after the first `ORDER BY` in `span`.

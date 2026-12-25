@@ -19,8 +19,8 @@ use crate::ast::dml::select::{
 };
 use crate::ast::dml::values::{QueryBody, SelectClause, Subquery};
 use crate::ast::shared::expr::{
-    Expr, FuncArg, FunctionCallBody, FunctionCallSuffix, FunctionTypedLiteralTail, Row, Sconst,
-    UnicodeStringLitWithEscape,
+    Expr, FuncArg, FunctionCallApplication, FunctionCallSuffix, FunctionTypedLiteralTail, Row,
+    Sconst, UnicodeStringLitWithEscape,
 };
 use crate::ast::shared::with_clause::{WithBody, WithStatement};
 use crate::ident::{
@@ -62,6 +62,15 @@ pub static TYPE_MODIFIER_NAME: RejectionNote = RejectionNote::new(
     "type modifier cannot have parameter name",
     None,
     "gram.y REL_17_11 17250, AexprConst: func_name '(' func_arg_list opt_sort_clause ')' Sconst",
+);
+
+/// `type modifier cannot have ORDER BY`.
+pub static TYPE_MODIFIER_ORDER_BY: RejectionNote = RejectionNote::new(
+    "FunctionTypedLiteralTail",
+    Some("42601"),
+    "type modifier cannot have ORDER BY",
+    None,
+    "gram.y REL_17_11 17258, AexprConst: func_name '(' func_arg_list opt_sort_clause ')' Sconst",
 );
 
 /// `OUT and INOUT arguments aren't allowed in TABLE functions`.
@@ -166,11 +175,16 @@ pub fn overlaps(expr: &Expr<'_>) -> Result<(), Refusal> {
 // --- func_name '(' func_arg_list ')' Sconst ---
 
 /// gram.y `AexprConst: func_name '(' func_arg_list opt_sort_clause ')'
-/// Sconst` refuses a named argument in the type modifier list (REL_17_11
-/// gram.y 17243-17251).
+/// Sconst` refuses a named argument and an `ORDER BY` in the type modifier
+/// list (REL_17_11 gram.y 17243-17262). PostgreSQL reports the error at the
+/// argument or at the `ORDER`, which `crate::rejection` of pgtk-sql finds.
 pub fn typed_literal_arguments(tail: &FunctionTypedLiteralTail<'_>) -> Result<(), Refusal> {
-    if tail.args.iter().any(|arg| matches!(arg, FuncArg::Named(_))) {
-        return Err(Refusal::new(&TYPE_MODIFIER_NAME).at_field(1));
+    let refuse = |note| Err(Refusal::new(note).at_field(0));
+    if (tail.args.args.iter()).any(|arg| matches!(arg, FuncArg::Named(_))) {
+        return refuse(&TYPE_MODIFIER_NAME);
+    }
+    if tail.args.order_by.is_some() {
+        return refuse(&TYPE_MODIFIER_ORDER_BY);
     }
     Ok(())
 }
@@ -438,7 +452,7 @@ pub static WITHIN_GROUP_VARIADIC: RejectionNote = RejectionNote::new(
 /// The `WITHIN GROUP` checks of one call, in the order of gram.y: an
 /// argument `ORDER BY`, `DISTINCT`, then `VARIADIC`.
 fn within_group_refusal(order_by: bool, distinct: bool, variadic: bool) -> Result<(), Refusal> {
-    // The error is at the `WITHIN GROUP` clause, field 3.
+    // The error is at the `WITHIN GROUP` clause, field 1.
     let note = if order_by {
         &WITHIN_GROUP_ORDER_BY
     } else if distinct {
@@ -448,7 +462,7 @@ fn within_group_refusal(order_by: bool, distinct: bool, variadic: bool) -> Resul
     } else {
         return Ok(());
     };
-    Err(Refusal::new(note).at_field(3))
+    Err(Refusal::new(note).at_field(1))
 }
 
 /// gram.y `func_expr: func_application within_group_clause filter_clause
@@ -460,16 +474,13 @@ pub fn within_group(call: &FunctionCallSuffix<'_>) -> Result<(), Refusal> {
     if call.within_group.is_none() {
         return Ok(());
     }
-    let (order_by, distinct, variadic) = match &call.body {
-        None | Some(FunctionCallBody::Star(_)) => (false, false, false),
-        Some(FunctionCallBody::All(args)) => (args.order_by.is_some(), false, false),
-        Some(FunctionCallBody::Distinct(args)) => (args.order_by.is_some(), true, false),
-        Some(FunctionCallBody::LeadingVariadic(args)) => (args.order_by.is_some(), false, true),
-        Some(FunctionCallBody::Args(args)) => (
-            args.order_by.is_some(),
-            false,
-            args.trailing_variadic.is_some(),
-        ),
+    let (order_by, distinct, variadic) = match &call.application {
+        FunctionCallApplication::Empty | FunctionCallApplication::Star => (false, false, false),
+        FunctionCallApplication::All(args) => (args.order_by.is_some(), false, false),
+        FunctionCallApplication::Distinct(args) => (args.order_by.is_some(), true, false),
+        FunctionCallApplication::LeadingVariadic(args) => (args.order_by.is_some(), false, true),
+        FunctionCallApplication::TrailingVariadic(args) => (args.order_by.is_some(), false, true),
+        FunctionCallApplication::Args(args) => (args.order_by.is_some(), false, false),
     };
     within_group_refusal(order_by, distinct, variadic)
 }

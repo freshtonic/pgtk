@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use crate::ast::shared::expr::{
-        CastType, CastTypeHead, ColumnRef, Expr, FunctionCallBody, FunctionCallTail, ImplicitRow,
+        CastType, CastTypeHead, ColumnRef, Expr, FunctionCallApplication, FunctionCallTail, ImplicitRow,
         Indirection, IndirectionEl, ParenthesizedDotStar, ParenthesizedExpr, StringLitSeq0,
         TypeName,
     };
@@ -852,17 +852,15 @@ mod tests {
             let (actual_body, actual_tail) = match &call.tail {
                 FunctionCallTail::TypedLiteral(_) => ("typed", "typed-literal"),
                 FunctionCallTail::Call(tail) => {
-                    let body = match tail.body.as_ref() {
-                        None => "empty",
-                        Some(FunctionCallBody::Star(_)) => "star",
-                        Some(FunctionCallBody::All(_)) => "all",
-                        Some(FunctionCallBody::Distinct(_)) => "distinct",
-                        Some(FunctionCallBody::LeadingVariadic(_)) => "leading-variadic",
-                        Some(FunctionCallBody::Args(args)) if args.trailing_variadic.is_some() => {
-                            "trailing-variadic"
-                        }
-                        Some(FunctionCallBody::Args(args)) if args.order_by.is_some() => "ordered",
-                        Some(FunctionCallBody::Args(_)) => "args",
+                    let body = match &tail.application {
+                        FunctionCallApplication::Empty => "empty",
+                        FunctionCallApplication::Star => "star",
+                        FunctionCallApplication::All(_) => "all",
+                        FunctionCallApplication::Distinct(_) => "distinct",
+                        FunctionCallApplication::LeadingVariadic(_) => "leading-variadic",
+                        FunctionCallApplication::TrailingVariadic(_) => "trailing-variadic",
+                        FunctionCallApplication::Args(args) if args.order_by.is_some() => "ordered",
+                        FunctionCallApplication::Args(_) => "args",
                     };
                     let kind = if tail.within_group.is_some() {
                         "within-group"
@@ -892,7 +890,7 @@ mod tests {
         assert!(matches!(
             &call.tail,
             FunctionCallTail::Call(crate::ast::shared::expr::FunctionCallSuffix {
-                body: Some(FunctionCallBody::All(_)),
+                application: FunctionCallApplication::All(_),
                 ..
             })
         ));
@@ -2038,7 +2036,7 @@ mod tests {
                 expr,
                 indirection,
                 ..
-            }) if matches!(**expr, Expr::IntegerLit(_)) && indirection.is_none()
+            }) if matches!(***expr, Expr::IntegerLit(_)) && indirection.is_none()
         ));
         assert!(input.is_eof());
     }
