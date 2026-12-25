@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+Each AST node that holds a `(` or a `[` now also holds its closing delimiter. The delimiters are
+no longer fields, so code that names these types or fields must change:
+
+- The marker types `ParenthesizedOpen`, `ParenthesizedClose`, `TypeModifierOpen`,
+  `TypeModifierClose`, `FunctionCallOpen`, `FunctionCallClose`, `SubscriptOpen`,
+  `SubscriptClose`, `SelectLParen`, `SelectRParen` and `TargetListClose` are gone, and so is each
+  `open` and `close` field that had one of these types.
+- `FunctionCallApplication` is an enum with one variant for each form of argument list: `Empty`,
+  `Star`, `All`, `Distinct`, `LeadingVariadic`, `TrailingVariadic` and `Args`. It replaces
+  `FunctionCallBody` and `FunctionCallStar`. `FunctionCallSuffix` holds it in `application`, in
+  place of `open`, `body` and `close`.
+- `f(a, VARIADIC b)` is `FunctionCallApplication::TrailingVariadic`, which holds a
+  `FunctionTrailingVariadicArguments`. It was the `trailing_variadic` field of
+  `FunctionOrdinaryArguments`.
+- `FunctionTypedLiteralTail::args` is a `FunctionOrdinaryArguments`.
+- `ParenthesizedExpr::expr` is a `ParenthesizedValue`, which dereferences to the boxed `Expr`.
+- `SubqueryRef::query` is a boxed `SelectWithParens`.
+- `DecoratedOperator` is a struct with the field `name`. It was an enum.
+- The token kind `RPAREN_TYPED_LA` is gone. A `)` before a string literal is a plain `RPAREN`.
+
+The formatter puts the content of a call or of a parenthesis that is too wide for the line on its
+own indented lines, with the `)` below it. Before, the arguments had no indentation.
+
+A typed literal with an `ORDER BY` in its modifiers, such as `char(20 ORDER BY 1) 'x'`, now gets
+PostgreSQL's message, "type modifier cannot have ORDER BY".
+
 ## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0) - 2026-12-19
 
 ### Fixed

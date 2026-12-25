@@ -11,30 +11,6 @@ use crate::ast::dml::values::Subquery;
 use crate::tokens::literal;
 
 recursa::ast_node! {
-    /// Required opening delimiter for structurally parenthesized SQL forms.
-    #[derive(Debug)]
-    pub enum ParenthesizedOpen {
-        #[tok(LPAREN)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
-    /// Required closing delimiter for structurally parenthesized SQL forms,
-    /// the pair of [`ParenthesizedOpen`].
-    ///
-    /// It is a rule of its own, not a fixed `RPAREN` of each form, so that a
-    /// form can name it as a field. A `)` before a set operator needs no
-    /// other kind here: gram.y has no lookahead token for it, and neither has
-    /// pgtk-sql (`crate::tokens`, issue #74).
-    #[derive(Debug)]
-    pub enum ParenthesizedClose {
-        #[tok(RPAREN)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
     /// One PostgreSQL string value, either a single literal or a scanner-valid
     /// newline-concatenated sequence. The sequence is one lexical token so ignored
     /// block-comment trivia cannot disappear between its fragments.
@@ -115,50 +91,16 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Opening `(` of a parenthesized type-modifier list.
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum TypeModifierOpen {
-        #[tok(LPAREN)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
-    /// Closing `)` of a parenthesized type-modifier list.
-    ///
-    /// `RPAREN` is this rule's last token, so the rule says nothing about what
-    /// follows it and lookahead substitution, which reads `FIRST` of the rest
-    /// of the rule only, cannot reach the position. A type-modifier list ends
-    /// a type name, and a type name stands before the string of a
-    /// function-style typed literal, which makes pgtk-sql's own merged kind
-    /// `RPAREN_TYPED_LA` (`crate::tokens`): `numeric(10, 2) '1234.50'` and
-    /// `timestamp(3) '2000-01-01'` (gram.y `AexprConst: ConstTypename Sconst`,
-    /// REL_17_11 15403). So the rule names it here, the way gram.y writes
-    /// `any_with: WITH | WITH_LA` by hand (REL_17_11 gram.y 11691-11692).
-    ///
-    /// Each arm renders `)`: a merged kind is the same record read
-    /// differently, and keeps the source token's spelling and span.
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum TypeModifierClose {
-        #[tok(RPAREN)]
-        Value,
-        #[tok(RPAREN_TYPED_LA)]
-        MergedTyped,
-    }
-}
-
-recursa::ast_node! {
     /// `'(' Iconst ')'`: the precision of `TIMESTAMP`, `TIME`, `INTERVAL` and
     /// `SECOND` (REL_17_11 gram.y `ConstDatetime` 14622, `ConstInterval '('
     /// Iconst ')'` 14350 and 17274, `interval_second` 14737). Unlike the
     /// `expr_list` of [`TypePrecision`], it takes one unsigned integer that
     /// fits in `int32` (issue #88).
     #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct IconstPrecision {
-        pub open: TypeModifierOpen,
         #[deref]
         pub value: literal::IntegerLit,
-        pub close: TypeModifierClose,
     }
 }
 
@@ -176,12 +118,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized precision/scale for type names: `(10,2)`, `(3)`, `(3,-6)`.
     #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct TypePrecision {
-        pub open: TypeModifierOpen,
         #[sep(COMMA)]
         #[deref]
         pub args: one_or_many!(TypeModifierArg),
-        pub close: TypeModifierClose,
     }
 }
 
@@ -242,11 +183,10 @@ recursa::ast_node! {
         cite = "REL_17_11 gram.y 14483, opt_float",
     )]
     #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct FloatPrecision {
-        pub open: TypeModifierOpen,
         #[deref]
         pub value: literal::IntegerLit,
-        pub close: TypeModifierClose,
     }
 }
 
@@ -1048,12 +988,6 @@ recursa::ast_node! {
     /// with that field, whereas these modifiers occur exactly once before the
     /// complete list.
     #[derive(Debug, derive_more :: Deref)]
-    #[parse(lr_conflict(
-    action = reduce,
-    against = ast::shared::expr::FunctionOrdinaryArguments,
-    lookahead = { RPAREN_TYPED_LA },
-    expect = 1
-))]
     pub struct FunctionArgumentList(
         #[sep(COMMA)]
         #[deref]
@@ -1071,33 +1005,31 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// The final `, VARIADIC func_arg_expr` of a function application.
+    /// gram.y `func_arg_list ',' VARIADIC func_arg_expr opt_sort_clause`.
     ///
-    /// It immediately follows the ordinary comma-separated argument list. The
-    /// list lowering recognises that its separator is this suffix's first token,
-    /// and that `VARIADIC` cannot start [`FuncArg`], producing the same shared
-    /// `func_arg_list ',' VARIADIC func_arg_expr` production as gram.y.
+    /// The list lowering recognises that its separator is also the first token
+    /// of `variadic`, and that `VARIADIC` cannot start a [`FuncArg`].
     #[derive(Debug)]
-    pub struct FunctionTrailingVariadicArgument {
+    pub struct FunctionTrailingVariadicArguments {
+        #[sep(COMMA)]
+        pub args: one_or_many!(FuncArg),
         #[tok(COMMA, this)]
         pub variadic: FunctionVariadicArgument,
+        pub order_by: Option<boxed!(crate::ast::dml::select::OrderByClause)>,
     }
 }
 
 recursa::ast_node! {
-    /// A plain non-empty argument list, optionally ending in one variadic
-    /// argument, followed by the aggregate's optional inner `ORDER BY`.
+    /// gram.y `func_arg_list opt_sort_clause`: a plain non-empty argument
+    /// list and the aggregate's optional inner `ORDER BY`.
+    ///
+    /// A call ([`FunctionCallApplication::Args`]) and a typed literal
+    /// ([`FunctionTypedLiteralTail`]) share it, as they do in gram.y. So the
+    /// parser reads the `)` before it decides between the two.
     #[derive(Debug)]
-    #[parse(lr_conflict(
-    action = reduce,
-    against = ast::shared::expr::FunctionArgumentList,
-    lookahead = { RPAREN },
-    expect = 1
-))]
     pub struct FunctionOrdinaryArguments {
         #[sep(COMMA)]
         pub args: one_or_many!(FuncArg),
-        pub trailing_variadic: Option<FunctionTrailingVariadicArgument>,
         pub order_by: Option<boxed!(crate::ast::dml::select::OrderByClause)>,
     }
 }
@@ -1124,37 +1056,33 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// The dedicated PostgreSQL `func_name '(' '*' ')'` application body.
-    #[derive(Debug)]
-    pub enum FunctionCallStar {
-        #[tok(STAR)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
-    /// Non-empty content inside a PostgreSQL `func_application`.
+    /// gram.y `func_application` after its `func_name` (REL_17_11 gram.y
+    /// 15457): one variant for each production, each with its own parentheses.
     ///
-    /// A wildcard is not an expression in PostgreSQL. Its exclusive alternative
-    /// here prevents invalid authored states such as `f(*, 1)` or
-    /// `f(DISTINCT *)`.
+    /// The parentheses are in the variants, and not around one shared body,
+    /// because [`FunctionTypedLiteralTail`] starts with the same text as
+    /// [`Args`](Self::Args). A shared body would make the parser choose
+    /// between the two before the `)`, but only the token after the `)` tells
+    /// them apart.
+    ///
+    /// A wildcard is not an expression in PostgreSQL, so `f(*, 1)` and
+    /// `f(DISTINCT *)` have no variant.
     #[derive(Debug)]
-    pub enum FunctionCallBody {
-        Star(FunctionCallStar),
+    pub enum FunctionCallApplication {
+        #[tok(LPAREN, RPAREN)]
+        Empty,
+        #[tok(LPAREN, STAR, RPAREN)]
+        Star,
+        #[tok(LPAREN, this, RPAREN)]
         All(FunctionAllArguments),
+        #[tok(LPAREN, this, RPAREN)]
         Distinct(FunctionDistinctArguments),
+        #[tok(LPAREN, this, RPAREN)]
         LeadingVariadic(FunctionLeadingVariadicArguments),
+        #[tok(LPAREN, this, RPAREN)]
+        TrailingVariadic(FunctionTrailingVariadicArguments),
+        #[tok(LPAREN, this, RPAREN)]
         Args(FunctionOrdinaryArguments),
-    }
-}
-
-recursa::ast_node! {
-    /// A complete PostgreSQL `func_application` after its function name.
-    #[derive(Debug)]
-    pub struct FunctionCallApplication {
-        pub open: FunctionCallOpen,
-        pub body: Option<FunctionCallBody>,
-        pub close: FunctionCallClose,
     }
 }
 
@@ -1253,40 +1181,6 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Required opening delimiter shared by ordinary and quoted function calls.
-    #[derive(Debug)]
-    pub enum FunctionCallOpen {
-        #[tok(LPAREN)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
-    /// Required closing delimiter shared by ordinary and quoted function calls.
-    ///
-    /// `RPAREN` is this rule's last token, so the rule itself says nothing
-    /// about what follows it and the lookahead substitution, which reads
-    /// `FIRST` of the rest of the rule only, cannot reach the position. The
-    /// grammar therefore names the merged kind here, the way gram.y writes
-    /// `any_with: WITH | WITH_LA` by hand (REL_17_11 gram.y 11691-11692).
-    ///
-    /// `RPAREN_TYPED_LA` is pgtk-sql's own merged kind and has no gram.y
-    /// counterpart (`crate::tokens`). It marks the `)` of
-    /// [`FunctionTypedLiteralTail`], where a string payload follows and
-    /// gram.y's `AexprConst: func_name '(' func_arg_list opt_sort_clause ')'
-    /// Sconst` parts from `func_application`. Each arm renders `)`: a merged
-    /// kind is the same record read differently, and keeps the source token's
-    /// spelling and span.
-    #[derive(Debug)]
-    pub enum FunctionCallClose {
-        #[tok(RPAREN)]
-        Value,
-        #[tok(RPAREN_TYPED_LA)]
-        MergedTyped,
-    }
-}
-
-recursa::ast_node! {
     /// gram.y `func_expr: func_application within_group_clause filter_clause
     /// over_clause`: the argument list and every optional suffix in one shape.
     /// One shape rather than a "plain" and a "within group" tail: the two ended
@@ -1298,9 +1192,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[validate(crate::ast::validation::within_group)]
     pub struct FunctionCallSuffix {
-        pub open: FunctionCallOpen,
-        pub body: Option<FunctionCallBody>,
-        pub close: FunctionCallClose,
+        pub application: FunctionCallApplication,
         pub within_group: Option<WithinGroupClause>,
         pub filter: Option<FilterClause>,
         /// Added in 19: gram.y `func_expr ... filter_clause null_treatment
@@ -1328,21 +1220,16 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `AexprConst: func_name '(' func_arg_list opt_sort_clause ')'
     /// Sconst`: a typed literal spelled like a call, `char(20) 'x'`. The
-    /// argument list is `func_arg_list` and nothing more: `*`, `DISTINCT`,
-    /// `ALL`, `VARIADIC`, and `ORDER BY` belong to `func_application` and are
-    /// syntax errors here. PostgreSQL's `AexprConst` includes `opt_sort_clause`
-    /// only to avoid a bison reduce/reduce conflict, then rejects that clause in
-    /// its rule action. pgtk-sql has no rule actions, so its declarative grammar
-    /// must exclude it. Named function arguments are a separate pre-existing
-    /// semantic-action gap and remain structurally accepted here. It parts from
-    /// [`FunctionCallSuffix`] on the string after `)`.
+    /// argument list is [`FunctionOrdinaryArguments`] and nothing more: `*`,
+    /// `DISTINCT`, `ALL` and `VARIADIC` belong to `func_application` and are
+    /// syntax errors here. As in gram.y, the grammar takes a named argument and
+    /// an `ORDER BY`, and the rule action refuses each with its own message.
+    /// It parts from [`FunctionCallSuffix`] on the string after `)`.
     #[derive(Debug)]
     #[validate(crate::ast::validation::typed_literal_arguments)]
     pub struct FunctionTypedLiteralTail {
-        pub open: FunctionCallOpen,
-        /// gram.y `func_arg_list`.
-        pub args: FunctionArgumentList,
-        pub close: FunctionCallClose,
+        #[tok(LPAREN, this, RPAREN)]
+        pub args: FunctionOrdinaryArguments,
         pub value: Sconst,
     }
 }
@@ -1406,13 +1293,12 @@ recursa::ast_node! {
     /// gram.y's `expr_list ',' a_expr`, so that the row is the first value
     /// and a non-empty list of the rest.
     #[derive(Debug)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct ImplicitRow {
-        pub open: ParenthesizedOpen,
         #[tok(this, COMMA)]
         pub first: boxed!(Expr),
         #[sep(COMMA)]
         pub rest: one_or_many!(Expr),
-        pub close: ParenthesizedClose,
     }
 }
 
@@ -1460,13 +1346,25 @@ recursa::ast_node! {
     /// grammar" (gram.y 12658-12661), and [`Expr::SubSelect`] mirrors that.
     #[derive(Debug)]
     pub struct ParenthesizedExpr {
-        pub open: ParenthesizedOpen,
-        pub expr: boxed!(Expr),
-        pub close: ParenthesizedClose,
+        #[tok(LPAREN, this, RPAREN)]
+        pub expr: ParenthesizedValue,
         /// gram.y `opt_indirection`, with a `.*` as the last element only
         /// (`check_indirection`, REL_17_11 gram.y 18779; issue #55).
         pub indirection: Option<Indirection>,
     }
+}
+
+recursa::ast_node! {
+    /// The `a_expr` between the parentheses of a [`ParenthesizedExpr`].
+    ///
+    /// [`Expr`] opens no layout group, and this Node opens one. So the breaks of
+    /// the value do not depend on the break after the `(`, and a parsed
+    /// parenthesis renders as one that Pretty adds for precedence.
+    #[derive(Debug, derive_more :: Deref)]
+    pub struct ParenthesizedValue(
+        #[deref]
+        pub boxed!(Expr),
+    );
 }
 
 recursa::ast_node! {
@@ -1523,26 +1421,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Shared payload for both an index and a slice.
     #[derive(Debug)]
+    #[tok(LBRACKET, this, RBRACKET)]
     pub struct BracketSubscript {
-        pub open: SubscriptOpen,
         pub content: BracketSubscriptValue,
-        pub close: SubscriptClose,
-    }
-}
-
-recursa::ast_node! {
-    #[derive(Debug)]
-    pub enum SubscriptOpen {
-        #[tok(LBRACKET)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
-    #[derive(Debug)]
-    pub enum SubscriptClose {
-        #[tok(RBRACKET)]
-        Value,
     }
 }
 
@@ -1801,37 +1682,18 @@ recursa::ast_node! {
     ///
     /// A string literal can follow the `)`, because `qual_Op a_expr` and
     /// `a_expr qual_Op a_expr` take each `a_expr` (REL_17_11 gram.y 14844,
-    /// 14846): `SELECT 1 OPERATOR(+) '2'` (issue #89). Before a string
-    /// literal, the token feed gives the `)` as pgtk-sql's own merged kind
-    /// `RPAREN_TYPED_LA` (`crate::tokens`). `RPAREN` is the last token of the
-    /// rule, so lookahead substitution, which reads `FIRST` of the rest of the
-    /// rule only, cannot reach the position. Thus the rule names the merged
-    /// kind in the `MergedTyped` arm, the way gram.y writes `any_with: WITH |
-    /// WITH_LA` by hand (REL_17_11 gram.y 11691-11692).
-    ///
-    /// Each arm keeps the full `OPERATOR ( ... )` attachment, so the two arms
-    /// render the same text: a merged kind is the same record read
-    /// differently, and keeps the spelling and the span of the source token.
-    /// A close as a separate Node would render `OPERATOR( = )` as
-    /// `OPERATOR( =)`.
+    /// 14846): `SELECT 1 OPERATOR(+) '2'` (issue #89).
     #[derive(Debug)]
-    pub enum DecoratedOperator {
-        Value(
-            #[tok(OPERATOR, LPAREN, this, RPAREN)] crate::ast::shared::names::QualifiedOperatorName,
-        ),
-        MergedTyped(
-            #[tok(OPERATOR, LPAREN, this, RPAREN_TYPED_LA)]
-            crate::ast::shared::names::QualifiedOperatorName,
-        ),
+    #[tok(OPERATOR, LPAREN, this, RPAREN)]
+    pub struct DecoratedOperator {
+        pub name: crate::ast::shared::names::QualifiedOperatorName,
     }
 }
 
 impl<'input> DecoratedOperator<'input> {
-    /// The operator name between the parentheses, in each arm.
+    /// The operator name between the parentheses.
     pub fn name(&self) -> &crate::ast::shared::names::QualifiedOperatorName<'input> {
-        match self {
-            Self::Value(name) | Self::MergedTyped(name) => name,
-        }
+        &self.name
     }
 }
 

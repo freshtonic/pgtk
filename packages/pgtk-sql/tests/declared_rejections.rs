@@ -428,6 +428,17 @@ fn a_type_modifier_has_no_parameter_name() {
     assert_postgres_accepts("SELECT foo(20) 'x'");
 }
 
+/// The same action refuses an `ORDER BY` (REL_17_11 gram.y 17257).
+#[test]
+fn a_type_modifier_has_no_order_by() {
+    assert_postgres_rejection(
+        "SELECT foo(20 ORDER BY 1) 'x'",
+        "42601",
+        "type modifier cannot have ORDER BY",
+        "20 ORDER BY 1",
+    );
+}
+
 /// gram.y `mergeTableFuncParameters` refuses an `OUT` or `INOUT` argument of
 /// a `RETURNS TABLE` function (REL_17_11 gram.y 19129; issue #55). The error
 /// has no position, so the span is the statement.

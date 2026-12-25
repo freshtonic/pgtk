@@ -302,20 +302,14 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Column list: `(col1, col2[1], col3.field, ...)`.
     #[derive(Debug, derive_more :: Deref)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct ColumnList {
-        /// The shared parenthesis markers: after `INSERT INTO t` a `(` opens
-        /// either this list or a parenthesized query, and both reduce the same
-        /// marker before the next token decides (gram.y `insert_rest`).
-        pub open: crate::ast::shared::expr::ParenthesizedOpen,
         /// gram.y `insert_column_list`: one or more items. A list too wide for
         /// the line starts on the line after `(`, puts each item on its own
         /// line, one level in, and puts `)` on its own line.
         #[sep(COMMA)]
         #[deref]
-        #[pretty(indent, break_before = soft)]
         pub items: one_or_many!(InsertColumnItem),
-        #[pretty(break_before = soft)]
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 

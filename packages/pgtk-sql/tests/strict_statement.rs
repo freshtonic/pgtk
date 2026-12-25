@@ -1721,8 +1721,7 @@ fn an_assignment_target_takes_an_indirection() {
 
 /// gram.y `qual_Op: OPERATOR '(' any_operator ')'` stands before an `a_expr`
 /// or a `b_expr`, and a string literal can start it (REL_17_11 gram.y 14844,
-/// 14846, 15324). Before a string literal, the `)` is the merged kind
-/// `RPAREN_TYPED_LA`, and `DecoratedOperator` takes it (issue #89).
+/// 14846, 15324; issue #89).
 #[test]
 fn an_operator_call_takes_a_string_literal_after_its_close() {
     assert_accepts(&[
@@ -1743,8 +1742,7 @@ fn an_operator_call_takes_a_string_literal_after_its_close() {
 /// A target list can start with a string literal, and two lists in
 /// parentheses come before one: `DISTINCT ON (...)` (REL_17_11 gram.y
 /// `distinct_clause`) and, from 18, `RETURNING WITH (...)` (REL_18_6 gram.y
-/// `returning_with_clause`). Before a string literal, the `)` is the merged
-/// kind `RPAREN_TYPED_LA`, and `TargetListClose` takes it (issue #107).
+/// `returning_with_clause`; issue #107).
 #[test]
 fn a_target_list_takes_a_string_literal_after_a_close() {
     assert_accepts(&[
@@ -1766,8 +1764,7 @@ fn a_target_list_takes_a_string_literal_after_a_close() {
 /// string. parser.c makes a Unicode string an `SCONST` too (REL_17_11
 /// parser.c 316-319). Each typed literal of `AexprConst` (REL_17_11 gram.y
 /// 17223-17281), `zone_value` (1840-1877), the `CYCLE` mark values and the
-/// `extract_arg` take an `Sconst`. Before each of these spellings, the `)`
-/// is the merged kind `RPAREN_TYPED_LA` (issue #93).
+/// `extract_arg` take an `Sconst` (issue #93).
 #[test]
 fn a_typed_literal_takes_each_sconst_spelling() {
     assert_accepts(&[

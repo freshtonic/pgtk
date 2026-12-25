@@ -796,10 +796,9 @@ recursa::ast_node! {
     /// `'(' qualified_name ')'` after `ONLY`.
     #[derive(Debug, derive_more :: Deref)]
     pub struct ParenthesizedQualifiedName {
-        #[tok(LPAREN, this)]
+        #[tok(LPAREN, this, RPAREN)]
         #[deref]
         pub name: QualifiedName,
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 

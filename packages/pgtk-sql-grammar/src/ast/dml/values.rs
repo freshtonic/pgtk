@@ -119,14 +119,11 @@ recursa::ast_node! {
     /// (gram.y:12658): spelling the parenthesized query once is what stops the
     /// two from carrying duplicate copies of every production below them.
     #[derive(Debug)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct SelectWithParens {
-        pub open: crate::ast::shared::expr::ParenthesizedOpen,
         /// A query too wide for the line starts on the line after `(`, one
         /// level in, and `)` is on its own line.
-        #[pretty(indent, break_before = soft)]
         pub inner: boxed!(Subquery),
-        #[pretty(break_before = soft)]
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 

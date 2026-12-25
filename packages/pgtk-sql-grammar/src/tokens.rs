@@ -1155,38 +1155,13 @@ recursa::tokens! {
         // position, the leading token of a prefix rule included, so the
         // filter lowers everywhere gram.y writes `NOT_LA`.
         NOT_LA = NOT before { BETWEEN, IN, LIKE, ILIKE, SIMILAR },
-        // The function-style typed literal spelling `type(args) 'value'`
-        // shares its argument list with an ordinary function call. Mark only
-        // the closing delimiter followed by its string payload so the LR
-        // table reduces ordinary arguments on `)` and shifts the typed-literal
-        // close on this distinct lookahead.
+        // There is no filter for a `)` before a string literal, as in
+        // parser.c. The typed literal `type(args) 'value'` and the call
+        // `f(args)` share their argument list and part after the `)`
+        // (`crate::ast::shared::expr::FunctionCallApplication`). Such a filter
+        // (`RPAREN_TYPED_LA`) was here before, and each closing rule that did
+        // not name it rejected a valid statement (issues #89 and #107).
         //
-        // parser.c has no such filter. gram.y gives the typed literal the
-        // same `func_arg_list opt_sort_clause ')'` as `func_application`, so
-        // the two part only at the `Sconst` after the `)`, and a rule action
-        // refuses a named argument and the ORDER BY (REL_17_11 gram.y 17231).
-        // pgtk-sql's typed literal takes `FunctionArgumentList` only, and a
-        // call reduces `FunctionOrdinaryArguments`, so the two reduce other
-        // nonterminals before the `)`. This filter resolves that
-        // reduce/reduce conflict (the two `lr_conflict` declarations in
-        // `crate::ast::shared::expr`).
-        //
-        // The triggers are the token kinds of gram.y `Sconst`
-        // (`crate::ast::shared::expr::Sconst`): the plain string, the
-        // continued string, the escape string, the dollar-quoted string and
-        // the Unicode string, which parser.c makes an `SCONST` (issue #93).
-        //
-        // The substitution is absolute: each rule whose `)` can stand before a
-        // string literal must name the merged kind too. These rules are
-        // `TypeModifierClose`, `FunctionCallClose` and `DecoratedOperator`
-        // (`OPERATOR(+) '2'`, issue #89).
-        RPAREN_TYPED_LA = RPAREN before {
-            StringLit,
-            StringLitSequence,
-            EscapeStringLit,
-            DollarStringLit,
-            UnicodeStringLit,
-        },
         // There is no filter for a `)` before a set operator. parser.c has
         // none: gram.y makes `select_with_parens` its own nonterminal
         // (REL_17_11 gram.y 12658-12663, second production at 12685), so the

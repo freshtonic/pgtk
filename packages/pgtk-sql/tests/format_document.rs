@@ -155,7 +155,7 @@ fn a_line_comment_forces_a_line_break() {
     );
     assert_eq!(
         format("SELECT f(-- argument\n1)", WIDE),
-        "SELECT\n  f(-- argument\n  1)\n"
+        "SELECT\n  f(\n    -- argument\n    1\n  )\n"
     );
 }
 

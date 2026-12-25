@@ -769,8 +769,8 @@ mod tests {
             // filter now: the `UESCAPE` precedence level of `crate::tokens`
             // shifts it.
             "SELECT U&'\\0041' UESCAPE '\\'",
-            // `RPAREN_TYPED_LA`, pgtk-sql's own: the `)` of a function-style
-            // typed literal, before its string payload.
+            // The `)` of a function-style typed literal, before its string,
+            // has no lookahead filter, as in parser.c.
             "SELECT char(20) 'x'",
             "SELECT numeric(10, 2) '1234.50'",
             // A `)` that a set operator follows has no lookahead filter, as

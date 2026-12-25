@@ -42,15 +42,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Explain options: `(opt, ...)`.
     #[derive(Debug, derive_more :: Deref)]
+    #[tok(LPAREN, this, RPAREN)]
     pub struct ExplainOptions {
-        /// The shared parenthesis markers: after `EXPLAIN` a `(` opens either
-        /// this list or a parenthesized query, and both reduce the same marker
-        /// before the next token decides.
-        pub open: crate::ast::shared::expr::ParenthesizedOpen,
         #[sep(COMMA)]
         #[deref]
         pub options: one_or_many!(ExplainOption),
-        pub close: crate::ast::shared::expr::ParenthesizedClose,
     }
 }
 

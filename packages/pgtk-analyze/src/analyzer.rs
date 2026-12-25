@@ -35,8 +35,8 @@ use pgtk_sql::ast::shared::expr::{
 };
 use pgtk_sql::ast::shared::expr::{
     BitType, BoolTestKind, CastTypeHead, CharacterType, CharacterTypeName, DateTimeCastTypeName,
-    Expr, FixedTypeCastFuncName, FloatPrecision, FuncArg, FunctionCallBody, FunctionCallTail,
-    GenericTypeName, IconstPrecision, IntervalCastTypeModifier, IntervalQualifier, NumericType,
+    Expr, FixedTypeCastFuncName, FloatPrecision, FuncArg, FunctionCallTail, GenericTypeName,
+    IconstPrecision, IntervalCastTypeModifier, IntervalQualifier, NumericType,
     PrecisionSqlValueFuncName, Sconst, SqlValueFunction, StringLitSeq0, TimeZoneQualifier,
     TypeCastFunc, TypeModifierSign, UescapeString, UescapeSuffix,
 };
@@ -1017,7 +1017,7 @@ enum ResultClass {
 /// A `Var` with `varlevelsup > 0`, as seen from the level it refers to.
 /// The argument items of a function call body, its ORDER BY, and whether
 /// it is `(*)`, `DISTINCT` or `VARIADIC`.
-type CallBodyItems<'a> = (
+type CallItems<'a> = (
     Vec<&'a FuncArg<'a>>,
     Option<&'a OrderByClause<'a>>,
     (bool, bool, bool),
@@ -2954,28 +2954,25 @@ impl<'a, 'c> Walker<'a, 'c> {
             &scope,
             CallSite::Statement,
             name,
-            application.body.as_ref(),
+            application,
             None,
             None,
             None,
             location,
         )?;
         // The argument count and names, for the parameter order.
-        let mut nargs = 0;
         let mut argnames: Vec<String> = Vec::new();
         let mut arg_handles: Vec<&'a Expr<'a>> = Vec::new();
-        if let Some(ref body) = application.body {
-            let (items, _, _) = self.call_body_items(body);
-            nargs = items.len();
-            for item in items {
-                match self.get(item) {
-                    FuncArg::Plain(e) => arg_handles.push(e),
-                    FuncArg::Named(n) => {
-                        let n = self.get(n);
-                        let word = self.type_function_word(&n.name);
-                        argnames.push(self.fold_word(word, word.start)?);
-                        arg_handles.push(&n.value);
-                    }
+        let (items, _, _) = self.call_items(application);
+        let nargs = items.len();
+        for item in items {
+            match self.get(item) {
+                FuncArg::Plain(e) => arg_handles.push(e),
+                FuncArg::Named(n) => {
+                    let n = self.get(n);
+                    let word = self.type_function_word(&n.name);
+                    argnames.push(self.fold_word(word, word.start)?);
+                    arg_handles.push(&n.value);
                 }
             }
         }
@@ -5338,7 +5335,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                                     scope,
                                     CallSite::From(application),
                                     func.name.clone(),
-                                    app.body.as_ref(),
+                                    app,
                                     None,
                                     None,
                                     None,
@@ -7633,10 +7630,10 @@ impl<'a, 'c> Walker<'a, 'c> {
             return Vec::new();
         };
         let suffix = self.get(suffix);
-        let (Some(_), Some(body)) = (suffix.within_group.as_ref(), suffix.body.as_ref()) else {
+        if suffix.within_group.is_none() {
             return Vec::new();
-        };
-        self.call_body_items(body)
+        }
+        self.call_items(&suffix.application)
             .0
             .into_iter()
             .map(|item| match self.get(item) {
@@ -7646,35 +7643,39 @@ impl<'a, 'c> Walker<'a, 'c> {
             .collect()
     }
 
-    /// The argument items of a function call body, its ORDER BY, and
-    /// whether it is `(*)`, `DISTINCT` or `VARIADIC`.
-    fn call_body_items(&self, body: &'a FunctionCallBody<'a>) -> CallBodyItems<'a> {
+    /// The argument items of a function call, its ORDER BY, and whether it
+    /// is `(*)`, `DISTINCT` or `VARIADIC`.
+    fn call_items(&self, application: &'a FunctionCallApplication<'a>) -> CallItems<'a> {
         let mut items: Vec<&'a FuncArg<'a>> = Vec::new();
         let mut order_by = None;
         let (mut star, mut distinct, mut variadic) = (false, false, false);
-        match self.get(body) {
-            FunctionCallBody::Star(_) => star = true,
-            FunctionCallBody::Args(args) => {
+        match self.get(application) {
+            FunctionCallApplication::Empty => {}
+            FunctionCallApplication::Star => star = true,
+            FunctionCallApplication::Args(args) => {
                 let args = self.get(args);
                 items.extend(self.refs(&args.args));
-                if let Some(tv) = &args.trailing_variadic {
-                    items.push(self.get(&self.get(&self.get(tv).variadic).argument));
-                    variadic = true;
-                }
                 order_by = self.opt(&args.order_by);
             }
-            FunctionCallBody::All(all) => {
+            FunctionCallApplication::TrailingVariadic(args) => {
+                let args = self.get(args);
+                items.extend(self.refs(&args.args));
+                items.push(self.get(&self.get(&args.variadic).argument));
+                variadic = true;
+                order_by = self.opt(&args.order_by);
+            }
+            FunctionCallApplication::All(all) => {
                 let all = self.get(all);
                 items.extend(self.refs(&self.get(&all.args).0));
                 order_by = self.opt(&all.order_by);
             }
-            FunctionCallBody::Distinct(d) => {
+            FunctionCallApplication::Distinct(d) => {
                 let d = self.get(d);
                 distinct = true;
                 items.extend(self.refs(&self.get(&d.args).0));
                 order_by = self.opt(&d.order_by);
             }
-            FunctionCallBody::LeadingVariadic(l) => {
+            FunctionCallApplication::LeadingVariadic(l) => {
                 let l = self.get(l);
                 items.push(self.get(&self.get(&l.variadic).argument));
                 variadic = true;
@@ -8620,11 +8621,9 @@ impl<'a, 'c> Walker<'a, 'c> {
             if f.name.schema.is_none()
                 && f.name.name == "unnest"
                 && f.coldef.is_none()
-                && let Some(ref body) = app.body
-                && let FunctionCallBody::Args(args) = self.get(body)
+                && let FunctionCallApplication::Args(args) = app
                 && let args = self.get(args)
                 && args.order_by.is_none()
-                && args.trailing_variadic.is_none()
                 && self.list(&args.args).len() > 1
             {
                 for arg in self.list(&args.args) {
@@ -8697,7 +8696,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 scope,
                 CallSite::From(site),
                 f.name.clone(),
-                app.body.as_ref(),
+                app,
                 None,
                 None,
                 None,
@@ -8725,11 +8724,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     (Some(r.function), r.declared.clone())
                 });
             let mut actual = Vec::new();
-            for (i, arg) in self
-                .call_arg_types(app.body.as_ref())
-                .into_iter()
-                .enumerate()
-            {
+            for (i, arg) in self.call_arg_types(app).into_iter().enumerate() {
                 match arg {
                     Some(t) if !self.types().is_unknown(t) => actual.push(t),
                     _ => match declared.get(i) {
@@ -9412,31 +9407,9 @@ impl<'a, 'c> Walker<'a, 'c> {
         Ok((item.clone(), vec![item]))
     }
 
-    /// The recorded type of each plain argument of a call body.
-    fn call_arg_types(&self, body: Option<&'a FunctionCallBody<'a>>) -> Vec<Option<TypeRef>> {
-        let Some(body) = body else {
-            return Vec::new();
-        };
-        let mut items: Vec<&'a FuncArg<'a>> = Vec::new();
-        match self.get(body) {
-            FunctionCallBody::Args(args) => {
-                let args = self.get(args);
-                items.extend(self.refs(&args.args));
-                if let Some(tv) = &args.trailing_variadic {
-                    items.push(self.get(&self.get(&self.get(tv).variadic).argument));
-                }
-            }
-            FunctionCallBody::All(all) => {
-                items.extend(self.refs(&self.get(&self.get(all).args).0));
-            }
-            FunctionCallBody::Distinct(d) => {
-                items.extend(self.refs(&self.get(&self.get(d).args).0));
-            }
-            FunctionCallBody::LeadingVariadic(l) => {
-                items.push(self.get(&self.get(&self.get(l).variadic).argument));
-            }
-            FunctionCallBody::Star(_) => {}
-        }
+    /// The recorded type of each argument of a call.
+    fn call_arg_types(&self, application: &'a FunctionCallApplication<'a>) -> Vec<Option<TypeRef>> {
+        let (items, _, _) = self.call_items(application);
         items
             .iter()
             .map(|a| {
@@ -14968,9 +14941,7 @@ impl<'a, 'c> Walker<'a, 'c> {
 
     fn decorated_operator(&self, op: &'a DecoratedOperator<'a>) -> Result<(ObjectName, usize)> {
         let location = self.span(op).start;
-        // The two arms differ only in the token kind of the `)`.
-        let (DecoratedOperator::Value(name) | DecoratedOperator::MergedTyped(name)) = self.get(op);
-        let name = match self.get(name) {
+        let name = match self.get(&self.get(op).name) {
             QualifiedOperatorName::Plain(n) => {
                 let span = self.span(n);
                 ObjectName {
@@ -15483,7 +15454,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 // whose type name takes the arguments as modifiers.
                 let tl = self.get(tl);
                 let mut typmods = Vec::new();
-                for arg in self.refs(&self.get(&tl.args).0) {
+                for arg in self.refs(&self.get(&tl.args).args) {
                     let e = match self.get(arg) {
                         FuncArg::Named(_) => {
                             return Err(Diagnostic::new(
@@ -15511,7 +15482,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             scope,
             CallSite::Expr(handle),
             name,
-            suffix.body.as_ref(),
+            &suffix.application,
             suffix.within_group.as_ref(),
             suffix.filter.as_ref(),
             suffix.window.as_deref(),
@@ -15557,7 +15528,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         scope: &Scope,
         site: CallSite<'a>,
         name: ObjectName,
-        body: Option<&'a FunctionCallBody<'a>>,
+        application: &'a FunctionCallApplication<'a>,
         within_group: Option<&'a WithinGroupClause<'a>>,
         filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
         window: Option<&'a WindowSpec<'a>>,
@@ -15573,25 +15544,21 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         let mut arg_handles: Vec<&'a Expr<'a>> = Vec::new();
         let mut arg_names: Vec<Option<(String, usize)>> = Vec::new();
-        let mut order_by: Option<&'a OrderByClause<'a>> = None;
-        if let Some(body) = body {
-            let (items, body_order_by, (star, distinct, variadic)) = self.call_body_items(body);
-            deco.star = star;
-            deco.distinct = distinct;
-            deco.variadic = variadic;
-            order_by = body_order_by;
-            for item in items {
-                match self.get(item) {
-                    FuncArg::Plain(e) => {
-                        arg_handles.push(e);
-                        arg_names.push(None);
-                    }
-                    FuncArg::Named(n) => {
-                        let n = self.get(n);
-                        let word = self.type_function_word(&n.name);
-                        arg_handles.push(&n.value);
-                        arg_names.push(Some((self.fold_word(word, word.start)?, word.start)));
-                    }
+        let (items, order_by, (star, distinct, variadic)) = self.call_items(application);
+        deco.star = star;
+        deco.distinct = distinct;
+        deco.variadic = variadic;
+        for item in items {
+            match self.get(item) {
+                FuncArg::Plain(e) => {
+                    arg_handles.push(e);
+                    arg_names.push(None);
+                }
+                FuncArg::Named(n) => {
+                    let n = self.get(n);
+                    let word = self.type_function_word(&n.name);
+                    arg_handles.push(&n.value);
+                    arg_names.push(Some((self.fold_word(word, word.start)?, word.start)));
                 }
             }
         }
@@ -15696,7 +15663,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         // ParseComplexProjection: f(composite) may be the field f.
         let projection = if name.schema.is_none()
             && args.len() == 1
-            && body.is_some()
+            && !matches!(self.get(application), FunctionCallApplication::Empty)
             && !deco.star
             && !deco.distinct
             && !deco.variadic
