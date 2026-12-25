@@ -729,9 +729,9 @@ checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
 
 [[package]]
 name = "recursa"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1a45223901cbd903c0962b218c8c3c56c4732bd264db5ff38b64759ac92632a"
+checksum = "a5917ae05bad38ab05b63918d0f2ae8b75f148060be6e92e3f15a9e13cdad55e"
 dependencies = [
  "recursa-core",
  "recursa-macros",
@@ -739,9 +739,9 @@ dependencies = [
 
 [[package]]
 name = "recursa-codegen"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80530b91f7dbcb597f3b0a256e68f58dfb21a4827589f55537931babcc539933"
+checksum = "b1872986c807074158bf96f554f2c967654a91629472b238f3c4663c7677f53e"
 dependencies = [
  "phf_codegen",
  "prettyplease",
@@ -756,9 +756,9 @@ dependencies = [
 
 [[package]]
 name = "recursa-core"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f9378884e7bb8b1d842c0d14ab8f2437a836f7166191027d9407c939b4d3320"
+checksum = "fa621776936e2605f9ec8af5c3cf1c2aba24ec43ec0904bcd204509a459de7bb"
 dependencies = [
  "bumpalo",
  "logos",
@@ -769,18 +769,18 @@ dependencies = [
 
 [[package]]
 name = "recursa-diagrams"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d38faf153161679f1746f00d2327c8ee92bc526ae0ec02d71f7f43b08415c972"
+checksum = "f404f7560818971426d58cf561558d50203a0769a681e9d7095a4491d06ba9ac"
 dependencies = [
  "railroad",
 ]
 
 [[package]]
 name = "recursa-macros"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "980e5cc74f3574433de59f6cf48f3a21a6a15f0f1ad9297f4ef3cf55cb4fbc08"
+checksum = "58f72b3ff755c0da5fe6bfe733fbfed5321edfdcbea1cd9586ebb188fd429a17"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
