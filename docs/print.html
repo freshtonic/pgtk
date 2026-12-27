@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-989d75bb.js";
+            window.path_to_searchindex_js = "searchindex-1e3733df.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-7ace3d69.js"></script>
+        <script src="toc-35c97c20.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -381,6 +381,401 @@ statements of PostgreSQL's regression suite that PostgreSQL 18 accepts:</p>
 regression suite tests unusual syntax on purpose, so everyday SQL is likely to be accepted more often
 than these percentages suggest.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="parse-a-statement"><a class="header" href="#parse-a-statement">Parse a statement</a></h1>
+<p><code>parse_sql</code> reads a text that holds any number of statements. The documentation assumes the <code>spans</code>
+feature, which keeps the location of each part of the SQL:</p>
+<pre><code class="language-console">cargo add pgtk-sql --features spans
+</code></pre>
+<p><code>items()</code> returns each statement with its location. The result borrows from the text, so keep the text
+for as long as you use the statements.</p>
+<pre><code class="language-rust ignore">use pgtk_sql::{ast::Statement, document::parse_sql};
+
+let sql = "DELETE FROM app.orders;\nSELECT 1;";
+let document = parse_sql(sql).expect("PostgreSQL accepts it");
+
+for item in document.items() {
+    let text = &amp;sql[item.source_bounds().unwrap().range()];
+    match &amp;item.ast().statement {
+        Some(Statement::Delete(delete)) =&gt; {
+            println!("{text}  deletes from {:?}", delete.relation.name().parts());
+        }
+        Some(_) =&gt; println!("{text}  something else"),
+        // Two semicolons in a row.
+        None =&gt; println!("empty"),
+    }
+}</code></pre>
+<pre><code class="language-text">DELETE FROM app.orders;  deletes from ["app", "orders"]
+SELECT 1;  something else
+</code></pre>
+<p>If you don't need locations, <code>statements()</code> returns the statements alone.</p>
+<p>A colon variable such as <code>:name</code>, or a line such as <code>\d orders</code>, belongs to psql. PostgreSQL's parser
+rejects them, so <code>parse_sql</code> does too. <a href="../pgtk-psql/index.html">pgtk-psql</a> turns a psql script into
+SQL.</p>
+<h2 id="continue-after-an-error"><a class="header" href="#continue-after-an-error">Continue after an error</a></h2>
+<p><code>parse_sql</code> stops at the first statement that PostgreSQL would reject. An editor needs to know about the
+others too, and <code>parse_sql_recovering</code> starts again after the next semicolon:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::document::{RecoveredItem, parse_sql_recovering};
+
+let sql = "SELECT 1; SELECT FROM WHERE; SELECT 2;";
+let document = parse_sql_recovering(sql).expect("the text can be divided");
+
+for item in document.items() {
+    let text = &amp;sql[item.span().range()];
+    match item {
+        RecoveredItem::Statement { .. } =&gt; println!("ok: {text}"),
+        RecoveredItem::Rejected(item) =&gt; {
+            let error = item.rejection().postgres();
+            println!("rejected: {text}");
+            println!("  {}", error.message());
+        }
+    }
+}</code></pre>
+<pre><code class="language-text">ok: SELECT 1;
+rejected: SELECT FROM WHERE;
+  syntax error at or near "WHERE"
+ok: SELECT 2;
+</code></pre>
+<p>It ignores a semicolon in a string, in parentheses, or inside a <code>BEGIN ATOMIC … END</code> function body. If the
+error is an unclosed quote, there is no reliable place to restart, so the rejected part can include the
+rest of the file.</p>
+<h2 id="parse-without-the-spans-feature"><a class="header" href="#parse-without-the-spans-feature">Parse without the spans feature</a></h2>
+<p>Without <code>spans</code>, the <code>document</code> module isn't available. Parse one statement with <code>lex</code> and
+<code>Statement::parse</code>:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::{ast::Statement, lex};
+
+let lexed = lex("SELECT id FROM orders");
+let mut input = lexed.input();
+let statement = Statement::parse(&amp;mut input)?;</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-syntax-tree"><a class="header" href="#the-syntax-tree">The syntax tree</a></h1>
+<p>The types in <code>pgtk_sql::ast</code> follow PostgreSQL's grammar. A struct holds the parts of a clause in order,
+and an enum holds its alternatives. <code>Statement</code> has a variant for each kind of statement.</p>
+<p>This is <code>DELETE</code>, with the attributes that control its layout left out:</p>
+<pre><code class="language-rust ignore">pub struct DeleteStmt {
+    #[tok(DELETE, FROM, this)]
+    pub relation: RelationExpr,
+    pub alias: Option&lt;boxed!(DeleteTableAlias)&gt;,
+    pub using_clause: Option&lt;boxed!(DeleteUsingClause)&gt;,
+    pub where_clause: Option&lt;boxed!(WhereOrCurrentClause)&gt;,
+    pub returning: Option&lt;boxed!(ReturningClause)&gt;,
+}</code></pre>
+<p>pgtk-sql generates its parser from these declarations, so the tree and the grammar can't disagree. An
+optional clause is an <code>Option</code>. A list that needs at least one element has a type that can't be empty.
+<code>WHERE CURRENT OF</code> is only allowed in <code>UPDATE</code> and <code>DELETE</code>, so it has a type that appears only there.</p>
+<h2 id="find-the-type-you-need"><a class="header" href="#find-the-type-you-need">Find the type you need</a></h2>
+<p>The quickest way is to parse an example and print it with <code>{:#?}</code>. The type names in the output are the
+ones to search for in the <a href="https://docs.rs/pgtk-sql">API reference</a>.</p>
+<p>The modules follow the kinds of statement:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Module</th><th>Contents</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ast::dml</code></td><td><code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code> and <code>VALUES</code></td></tr>
+<tr><td><code>ast::ddl</code></td><td><code>CREATE</code>, <code>ALTER</code> and <code>DROP</code>, with a module for each kind of object</td></tr>
+<tr><td><code>ast::tcl</code></td><td>Transactions</td></tr>
+<tr><td><code>ast::cursor</code></td><td>Cursors</td></tr>
+<tr><td><code>ast::session</code></td><td><code>SET</code>, <code>SHOW</code> and similar statements</td></tr>
+<tr><td><code>ast::utility</code></td><td><code>EXPLAIN</code>, <code>VACUUM</code>, <code>COPY</code> and others</td></tr>
+<tr><td><code>ast::shared</code></td><td>Expressions, names, and <code>WITH</code></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="names"><a class="header" href="#names">Names</a></h2>
+<p>The tree keeps each name as it was written, with its quotes. PostgreSQL changes an unquoted name to lower
+case, and <code>fold_identifier</code> does the same:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::ident::fold_identifier;
+
+println!("{}", fold_identifier("Orders")?.name);
+println!("{}", fold_identifier("\"Orders\"")?.name);</code></pre>
+<pre><code class="language-text">orders
+Orders
+</code></pre>
+<p>Compare names after folding them. Otherwise <code>Orders</code> and <code>orders</code> look like different tables.</p>
+<h2 id="changes-between-versions"><a class="header" href="#changes-between-versions">Changes between versions</a></h2>
+<p>The tree changes with the PostgreSQL version of the build. <code>MergeStmt</code> has a <code>returning</code> field from
+PostgreSQL 17, for example, and earlier builds don't have the field. New versions of pgtk-sql can also
+change the types, because the project is before version 1.0.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="find-something-in-a-query"><a class="header" href="#find-something-in-a-query">Find something in a query</a></h1>
+<p>A table can appear in a subquery, in a <code>WITH</code> clause or under <code>EXPLAIN</code>. A visitor finds it wherever it
+is, so you don't have to write a function that walks the tree. You name the types that interest you, and
+<code>enter</code> is called for each value of those types.</p>
+<p>This program lists the tables that a statement changes:</p>
+<pre><code class="language-rust ignore">use std::{convert::Infallible, ops::ControlFlow};
+
+use pgtk_sql::ast::shared::names::RelationExpr;
+use pgtk_sql::document::parse_sql;
+use recursa::{TotalVisitor, Visit, VisitBreak, Visitor};
+
+#[derive(Default, TotalVisitor)]
+#[total_visitor(
+    dispatch = [pgtk_sql::ast::shared::names::RelationExpr&lt;'a&gt;],
+    error = Infallible,
+    event = pgtk_sql::__RecursaVisitEvent,
+)]
+struct Changed {
+    tables: Vec&lt;String&gt;,
+}
+
+impl Visitor&lt;RelationExpr&lt;'_&gt;&gt; for Changed {
+    type Error = Infallible;
+
+    fn enter(&amp;mut self, relation: &amp;RelationExpr&lt;'_&gt;) -&gt; ControlFlow&lt;VisitBreak&lt;Infallible&gt;&gt; {
+        self.tables.push(relation.name().parts().join("."));
+        ControlFlow::Continue(())
+    }
+}
+
+fn main() {
+    let sql = "WITH old AS (DELETE FROM app.orders RETURNING id)
+               UPDATE totals SET count = count - (SELECT count(*) FROM old)";
+    let document = parse_sql(sql).expect("PostgreSQL accepts it");
+
+    let mut changed = Changed::default();
+    for statement in document.statements() {
+        let _ = statement.visit(&amp;mut changed);
+    }
+    println!("{:?}", changed.tables);
+}</code></pre>
+<pre><code class="language-text">["app.orders", "totals"]
+</code></pre>
+<p><code>old</code> isn't in the list, because the tables of a <code>FROM</code> clause have another type. <code>RelationExpr</code> is the
+target of <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code>, and of commands such as <code>ALTER TABLE</code> and <code>TRUNCATE</code>. A few
+statements that only read or lock a table use it as well. The target of <code>INSERT</code> has a type of its own, so
+a complete tool would handle that type too.</p>
+<p>The visitor traits are in <a href="https://docs.rs/recursa">recursa</a>, the parser generator behind pgtk-sql. Add
+it with <code>cargo add recursa</code>.</p>
+<h2 id="the-attributes"><a class="header" href="#the-attributes">The attributes</a></h2>
+<ul>
+<li><code>dispatch</code> lists the types to visit. Write each one with its full path and the lifetime <code>'a</code>.</li>
+<li><code>error</code> is the type that <code>enter</code> can fail with. <code>Infallible</code> says that it never fails.</li>
+<li><code>event</code> is always <code>pgtk_sql::__RecursaVisitEvent</code>.</li>
+</ul>
+<p>Implement <code>Visitor</code> once for each type in <code>dispatch</code>.</p>
+<h2 id="stop-early"><a class="header" href="#stop-early">Stop early</a></h2>
+<p><code>enter</code> decides what happens next through its return value:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Return value</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ControlFlow::Continue(())</code></td><td>Visit what is inside this value</td></tr>
+<tr><td><code>ControlFlow::Break(VisitBreak::SkipChildren)</code></td><td>Skip what is inside it, and carry on</td></tr>
+<tr><td><code>ControlFlow::Break(VisitBreak::Finished)</code></td><td>Stop the walk</td></tr>
+<tr><td><code>ControlFlow::Break(VisitBreak::Error(error))</code></td><td>Stop the walk with an error</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>exit</code> is called after the contents of a value have been visited. Use it to keep track of how deep you are
+in nested queries.</p>
+<p>A visitor sees names as text and doesn't know what they refer to. <code>old</code> above could be a table or the name
+of a <code>WITH</code> query. <a href="../pgtk-analyze/index.html">pgtk-analyze</a> looks names up as PostgreSQL does.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="format-sql"><a class="header" href="#format-sql">Format SQL</a></h1>
+<p><code>format_sql</code> lays out a document again to fit a line width:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::formatter::{FormatStyle, format_sql};
+
+let sql = "select id, total from orders
+    where placed_at &gt; now() - interval '1 day' -- today
+    and total &gt; 100 order by total desc";
+
+let formatted = format_sql(sql, FormatStyle::new(60, 2)).expect("valid SQL");
+println!("{}", formatted.text());</code></pre>
+<pre><code class="language-sql">select id, total
+from orders
+where placed_at &gt; now() - interval '1 day'
+  -- today
+  and total &gt; 100
+order by total desc
+
+</code></pre>
+<p>The arguments of <code>FormatStyle::new</code> are the maximum width and the size of an indent. The layout has no
+other settings yet. Keywords keep the case you wrote them in, and commas go at the end of a line.</p>
+<p>Every comment is kept. Before returning, the formatter parses its own output and checks that it has the
+same statements and comments as the input. If that fails, or if a comment has no safe place in the new
+layout, you get an error and no output.</p>
+<p>SQL that PostgreSQL rejects isn't formatted.</p>
+<h2 id="print-part-of-a-tree"><a class="header" href="#print-part-of-a-tree">Print part of a tree</a></h2>
+<p><code>format_tokens_sql</code> prints any value from the tree, such as a single expression. A value doesn't carry its
+comments, so they are lost, and keywords are printed in upper case if the value was built in code.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="handle-a-rejection"><a class="header" href="#handle-a-rejection">Handle a rejection</a></h1>
+<p>A rejected statement comes with the error that PostgreSQL would report. pgtk-sql adds an explanation of
+its own, which says what was expected and sometimes suggests a fix:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::document::{SqlParseError, parse_sql};
+
+let sql = "SELEC id FROM orders";
+let Err(SqlParseError::Rejected(rejection)) = parse_sql(sql) else {
+    return println!("accepted");
+};
+
+let error = rejection.postgres();
+println!("code: {}", error.sqlstate());
+println!("message: {}", error.message());
+println!("position: {:?}", error.position());
+
+let explanation = rejection.explanation();
+for label in &amp;explanation.labels {
+    println!("label: `{}` {}", &amp;sql[label.span.clone()], label.text);
+}
+for help in &amp;explanation.help {
+    println!("help: {help}");
+}</code></pre>
+<pre><code class="language-text">code: 42601
+message: syntax error at or near "SELEC"
+position: Some(1)
+label: `SELEC` expected a statement or `(`
+help: did you mean `SELECT`?
+</code></pre>
+<p><code>postgres()</code> has the code, the message and the position that a PostgreSQL client sees. PostgreSQL counts
+the position in characters from 1. The ranges in the explanation are byte offsets into your text, so you
+can slice it with them.</p>
+<p>The explanation is plain data without colours. To print it in a terminal with the SQL underlined, turn on
+the <code>miette</code> feature, which makes a <code>Rejection</code> a <a href="https://docs.rs/miette">miette</a> diagnostic.</p>
+<p><code>SqlParseError</code> has a second variant, <code>Fatal</code>. It means that pgtk-sql couldn't divide the text into
+statements because of a bug in pgtk-sql, so please
+<a href="https://github.com/freshtonic/pgtk/issues">report it</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="postgresql-versions"><a class="header" href="#postgresql-versions">PostgreSQL versions</a></h1>
+<p>Each PostgreSQL release changes the grammar. pgtk-sql follows one release in each build, and a Cargo feature
+selects it:</p>
+<pre><code class="language-toml">[dependencies]
+pgtk-sql = { version = "0.5", default-features = false, features = ["pg16", "spans"] }
+</code></pre>
+<p>The features are <code>pg14</code> to <code>pg19</code>, and <code>pg19</code> is the default. Each one follows a specific minor release:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>PostgreSQL</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pg14</code></td><td>14.24</td></tr>
+<tr><td><code>pg15</code></td><td>15.19</td></tr>
+<tr><td><code>pg16</code></td><td>16.15</td></tr>
+<tr><td><code>pg17</code></td><td>17.11</td></tr>
+<tr><td><code>pg18</code></td><td>18.6</td></tr>
+<tr><td><code>pg19</code></td><td>19.0</td></tr>
+</tbody>
+</table>
+</div>
+<p>If your tool has to work with several server versions, build for the newest one. A build for PostgreSQL 19
+can <a href="#find-the-oldest-version-that-runs-a-statement">find the oldest version</a> that accepts each statement.</p>
+<h2 id="in-a-library"><a class="header" href="#in-a-library">In a library</a></h2>
+<p>A build can only have one version. Cargo combines the features that every crate in the build asks for, so
+two crates that ask for different versions make the build fail. If you publish a library, turn off the
+default and pass the choice on:</p>
+<pre><code class="language-toml">[dependencies]
+pgtk-sql = { version = "0.5", default-features = false, features = ["spans"] }
+
+[features]
+default = ["pg19"]
+# and the same for pg14 to pg17
+pg18 = ["pgtk-sql/pg18"]
+pg19 = ["pgtk-sql/pg19"]
+</code></pre>
+<p><code>pgtk_sql::TARGET_VERSION</code> tells your code which version it was built for.</p>
+<h2 id="build-time"><a class="header" href="#build-time">Build time</a></h2>
+<p>The parser is generated when you build, which takes about a minute the first time. Cargo repeats it when
+you change the version feature or update pgtk-sql, but not when you edit your own code.
+<a href="#make-the-first-build-faster">Two settings</a> shorten it to about 7 seconds.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="check-migrations-for-risky-changes"><a class="header" href="#check-migrations-for-risky-changes">Check migrations for risky changes</a></h1>
+<p>Some statements are valid and still cause an outage. <code>CREATE INDEX</code> blocks writes to the table until it
+finishes, unless you add <code>CONCURRENTLY</code>. A linter can find these before they reach production.</p>
+<p>A rule is a <a href="#find-something-in-a-query">visitor</a> that looks at one field. This one finds <code>CREATE INDEX</code> without
+<code>CONCURRENTLY</code>:</p>
+<pre><code class="language-rust ignore">fn enter(&amp;mut self, node: &amp;CreateIndexStmt&lt;'_&gt;) -&gt; ControlFlow&lt;VisitBreak&lt;Infallible&gt;&gt; {
+    if !node.concurrently {
+        println!("CREATE INDEX without CONCURRENTLY blocks writes to the table");
+    }
+    ControlFlow::Continue(())
+}</code></pre>
+<p>The <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/migration_lint.rs">migration_lint</a>
+example is a complete linter that you can copy. It also finds:</p>
+<ul>
+<li><code>ADD COLUMN … NOT NULL</code> without a default, which fails if the table has rows</li>
+<li><code>DROP COLUMN</code>, which breaks programs that still read the column</li>
+<li><code>ALTER COLUMN … TYPE</code>, which can rewrite the whole table</li>
+<li><code>UPDATE</code> and <code>DELETE</code> without <code>WHERE</code></li>
+</ul>
+<p>Run it from a copy of the repository:</p>
+<pre><code class="language-console">cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.sql
+</code></pre>
+<p>It prints the file, line and rule of each problem, and exits with status 1 if it finds any, so a CI job
+fails.</p>
+<h2 id="rules-that-need-the-database"><a class="header" href="#rules-that-need-the-database">Rules that need the database</a></h2>
+<p>The linter sees only the SQL. It can't tell that a table is small enough to lock, or that it was created
+earlier in the same migration. The <a href="../pgtk-catalog/index.html">catalog</a> of your database has the
+columns and indexes that exist already, but not the number of rows.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="find-the-oldest-version-that-runs-a-statement"><a class="header" href="#find-the-oldest-version-that-runs-a-statement">Find the oldest version that runs a statement</a></h1>
+<p>You develop with a new PostgreSQL, and a customer runs an old one. pgtk-sql can tell you which statements
+the old server won't parse, and which part of each statement is the problem:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::{MinimumVersion, TargetVersion, document::parse_sql};
+
+let sql = "MERGE INTO stock s USING orders o ON s.sku = o.sku
+           WHEN MATCHED THEN DO NOTHING
+           RETURNING s.sku";
+let document = parse_sql(sql).expect("PostgreSQL 19 accepts it");
+
+for item in document.items() {
+    // Our server runs PostgreSQL 16.
+    if let Some(found) = item.minimum_version_above(TargetVersion::Pg16) {
+        println!("needs {:?}", found.version());
+        println!("because of: {}", &amp;sql[found.span().unwrap().range()]);
+    }
+}</code></pre>
+<pre><code class="language-text">needs Pg17
+because of: RETURNING s.sku
+</code></pre>
+<p><code>minimum_version_above</code> returns the first part, in source order, that the given version rejects.
+<code>minimum_version</code> returns the oldest version that accepts the whole statement, or <code>None</code> if PostgreSQL 14
+does.</p>
+<h2 id="check-numbers-as-well"><a class="header" href="#check-numbers-as-well">Check numbers as well</a></h2>
+<p>PostgreSQL 16 added numbers such as <code>0x42F</code> and <code>1_000</code>. They don't change the tree, so a second function,
+<code>lexical_minimum_version_above</code>, looks for them in the tokens. A complete check calls both.</p>
+<p>The <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/version_check.rs">version_check</a>
+example does this for a set of files, and fails if a statement needs a newer server. Run it from a copy of
+the repository:</p>
+<pre><code class="language-console">cargo run -p pgtk-sql --features spans --example version_check -- --server 15 migrations/*.sql
+</code></pre>
+<h2 id="what-it-cant-tell-you"><a class="header" href="#what-it-cant-tell-you">What it can't tell you</a></h2>
+<p>The check covers syntax. A function or a system column that the old server doesn't have isn't found, so use
+<a href="../pgtk-analyze/index.html">pgtk-analyze</a> with a catalog from that version.</p>
+<p><code>CREATE PUBLICATION … FOR TABLE t</code> is reported as needing PostgreSQL 15, although 14 accepts it.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="test-with-random-statements"><a class="header" href="#test-with-random-statements">Test with random statements</a></h1>
+<p>A program that reads SQL will meet syntax that its author never thought of. With the <code>arbitrary</code> feature,
+pgtk-sql makes random statements from bytes, which you can use to test your own code:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::ast::Statement;
+use recursa::{PrettyConfig, SampleMode};
+
+let explorer = Statement::explorer();
+for seed in 0..100_u8 {
+    let bytes: Vec&lt;u8&gt; = (0..64_u8)
+        .map(|i| i.wrapping_mul(37).wrapping_add(seed.wrapping_mul(91)))
+        .collect();
+    let sampled = explorer
+        .sample_with_mode(&amp;bytes, SampleMode::Plausible)
+        .expect("the arbitrary feature is on");
+
+    // Some byte strings are too short to finish a statement.
+    if let Ok(statement) = sampled {
+        let printed = statement.pretty(&amp;PrettyConfig::default()).unwrap();
+        your_code(&amp;printed.rendered);
+    }
+}</code></pre>
+<p>The same bytes always give the same statement, so you can repeat a failure. With
+<a href="https://github.com/rust-fuzz/cargo-fuzz">cargo-fuzz</a>, use the bytes that the fuzzer supplies.</p>
+<p>Statements can be deeply nested. Run the code on a thread with a large stack, such as 64 MiB, or it may
+overflow.</p>
+<p>PostgreSQL rejects about 20% of the statements, because some types in the tree still allow more than the
+grammar does. If your test needs valid SQL, parse each statement first and skip those that are rejected.
+<code>SampleMode::Plausible</code> leaves out forms that parse but always fail later, such as a name with four parts.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="how-pgtk-is-tested"><a class="header" href="#how-pgtk-is-tested">How pgtk is tested</a></h1>
 <p>PostgreSQL has a regression suite of about 44,000 SQL statements, which covers its unusual syntax as
 well as the common cases. pgtk runs the same statements through its own code and through PostgreSQL,
@@ -431,7 +826,7 @@ first, then load the catalog again.</p>
 <p>PostgreSQL doesn't look at the tables named in a statement such as <code>ALTER TABLE</code> until it runs, so
 pgtk-analyze accepts it too. A separate function, <code>check_utility_sql</code>, finds a few of these errors, such
 as a missing column in <code>ALTER TABLE … DROP COLUMN</code> or a missing type in <code>DROP TYPE</code>.</p>
-<h2 id="postgresql-versions"><a class="header" href="#postgresql-versions">PostgreSQL versions</a></h2>
+<h2 id="postgresql-versions-1"><a class="header" href="#postgresql-versions-1">PostgreSQL versions</a></h2>
 <p>Each build parses the SQL of one version, from 14 to 19, which a Cargo feature selects. Cargo combines
 the features of all the crates in a build, so the build fails if two of them ask for different
 versions. If you write a library, turn off the default features of pgtk-sql and let the application
