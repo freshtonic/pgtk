@@ -40,6 +40,24 @@ pub enum OracleOutcome {
     Rejected(OracleError),
 }
 
+/// The settings of a session that Analysis reads.
+#[derive(Clone, Debug)]
+pub struct SessionSettings {
+    pub search_path: Vec<String>,
+    pub standard_conforming_strings: bool,
+    pub restrict_nonsystem_views: bool,
+}
+
+impl Default for SessionSettings {
+    fn default() -> Self {
+        Self {
+            search_path: Vec::new(),
+            standard_conforming_strings: true,
+            restrict_nonsystem_views: false,
+        }
+    }
+}
+
 /// One open cursor of the server's session.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenCursor {
@@ -182,12 +200,24 @@ impl Oracle {
         }
     }
 
-    /// The effective search path, with `$user` resolved, missing schemas
-    /// dropped, and the session's temporary schema and `pg_catalog` in the
-    /// places PostgreSQL puts them, as `current_schemas(true)` reports it.
-    pub fn search_path(&mut self) -> Result<Vec<String>, postgres::Error> {
-        let row = self.client.query_one("SELECT current_schemas(true)", &[])?;
-        Ok(row.get::<_, Vec<String>>(0))
+    /// The settings of the session that Analysis reads.
+    ///
+    /// The search path has `$user` resolved, missing schemas dropped, and the
+    /// session's temporary schema and `pg_catalog` in the places PostgreSQL
+    /// puts them, as `current_schemas(true)` reports it.
+    pub fn settings(&mut self) -> Result<SessionSettings, postgres::Error> {
+        let row = self.client.query_one(
+            "SELECT current_schemas(true),
+                    current_setting('standard_conforming_strings')::bool,
+                    coalesce(current_setting('restrict_nonsystem_relation_kind', true), '')
+                        LIKE '%view%'",
+            &[],
+        )?;
+        Ok(SessionSettings {
+            search_path: row.get(0),
+            standard_conforming_strings: row.get(1),
+            restrict_nonsystem_views: row.get(2),
+        })
     }
 
     /// Every open cursor of the session, as `pg_cursors` shows it.

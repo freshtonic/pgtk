@@ -41,9 +41,9 @@ fn databases(test: &str) -> Vec<String> {
 mod sync_tests {
     use super::databases;
     use pgtk_catalog::{
-        ArgMode, Builtin, CastMethod, Catalog, ConstraintKind, FiresWhen, FunctionKind, Generated,
-        Identity, Loaded, Name, ParameterKind, PrimaryKey, QualifiedName, RelationKind, RuleEvent,
-        SearchPath, TriggerTiming, TypeKind,
+        ArgMode, BtreeStrategy, Builtin, CastMethod, Catalog, ConstraintKind, FiresWhen,
+        FunctionKind, Generated, Identity, Loaded, Name, ParameterKind, PrimaryKey, QualifiedName,
+        RelationKind, RuleEvent, SearchPath, TriggerTiming, TypeKind,
     };
     use postgres::{Client, NoTls};
     use std::panic::AssertUnwindSafe;
@@ -121,6 +121,10 @@ mod sync_tests {
             let handle =
                 infix_operator(catalog, &plus, "int4", "int4").expect("int4 + int4 is an operator");
             let operator = &catalog[handle];
+            assert!(operator.btree_strategies.is_empty());
+            let less = QualifiedName::new("pg_catalog", "<");
+            let less = infix_operator(catalog, &less, "int4", "int8").expect("int4 < int8");
+            assert_eq!(catalog[less].btree_strategies, [BtreeStrategy::Less]);
             assert_eq!(operator.result, int4);
             assert_eq!(
                 catalog.qualified_name_of_function(operator.function).name,

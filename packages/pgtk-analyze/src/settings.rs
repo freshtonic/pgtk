@@ -27,6 +27,24 @@ pub struct Settings {
     /// PostgreSQL's `transform_null_equals`: rewrite `x = NULL` to
     /// `x IS NULL`.
     pub transform_null_equals: bool,
+    /// PostgreSQL's `standard_conforming_strings`, which is on by default.
+    /// When it is off, PostgreSQL refuses a string constant with Unicode
+    /// escapes (`U&'...'`).
+    ///
+    /// When it is off, PostgreSQL also reads a backslash in an ordinary
+    /// string constant as an escape. A constant that has a backslash before a
+    /// quote then ends in another place, and
+    /// [`Analyzer::analyze_sql`](crate::Analyzer::analyze_sql) answers
+    /// [`AnalyzeError::Unsupported`](crate::AnalyzeError::Unsupported).
+    ///
+    /// [`Analyzer::analyze`](crate::Analyzer::analyze) takes a parsed
+    /// Statement, so it does not read this setting. PostgreSQL 19 always has
+    /// it on.
+    pub standard_conforming_strings: bool,
+    /// Whether PostgreSQL's `restrict_nonsystem_relation_kind` has `view`,
+    /// which refuses each view that is not PostgreSQL's own. It is empty by
+    /// default. `pg_dump` sets it.
+    pub restrict_nonsystem_views: bool,
 }
 
 impl Settings {
@@ -69,6 +87,8 @@ impl Settings {
             target_version,
             search_path: SearchPath::new(catalog, search_path),
             transform_null_equals: false,
+            standard_conforming_strings: true,
+            restrict_nonsystem_views: false,
         })
     }
 

@@ -4,12 +4,9 @@
   "causes": {
     "harness-session": "The harness's Session does not hold a cursor that the server holds, because the table that its columns come from was dropped.",
     "literal-text": "PostgreSQL reads the text of an untyped literal with the input function of its type, and rejects it. Analysis never checks literal text (ADR 0002).",
-    "parse-analysis-check": "PostgreSQL's parse analysis rejects the statement. Analysis does not make this check yet (#215).",
     "parse-error-message": "Both parsers reject the statement, but pgtk-sql reports a plain syntax error where PostgreSQL's grammar has an error of its own (#221).",
     "postgresql-19": "Analysis applies the rules of PostgreSQL 17, and PostgreSQL 18 or 19 changed them (#216, #217).",
-    "rewriter-check": "The rewriter rejects the statement. Analysis does not make this check yet (#215).",
     "row-level-security": "The rewriter rejects the statement when it adds the row-level security policies, which the Catalog does not hold.",
-    "session-setting": "The error depends on a session setting that Settings does not hold yet (#215).",
     "toast-schema": "The statement names a table of the pg_toast schema, which pgtk-catalog does not load."
   },
   "files": {
@@ -373,44 +370,6 @@
         "sql": "FETCH FIRST FROM c3_ver;"
       }
     ],
-    "bit.sql": [
-      {
-        "item": 14,
-        "cause": "literal-text",
-        "sql": "SELECT b' 0';",
-        "oracle": {
-          "sqlstate": "22P02",
-          "message": "\" \" is not a valid binary digit"
-        }
-      },
-      {
-        "item": 15,
-        "cause": "literal-text",
-        "sql": "SELECT b'0 ';",
-        "oracle": {
-          "sqlstate": "22P02",
-          "message": "\" \" is not a valid binary digit"
-        }
-      },
-      {
-        "item": 16,
-        "cause": "literal-text",
-        "sql": "SELECT x' 0';",
-        "oracle": {
-          "sqlstate": "22P02",
-          "message": "\" \" is not a valid hexadecimal digit"
-        }
-      },
-      {
-        "item": 17,
-        "cause": "literal-text",
-        "sql": "SELECT x'0 ';",
-        "oracle": {
-          "sqlstate": "22P02",
-          "message": "\" \" is not a valid hexadecimal digit"
-        }
-      }
-    ],
     "boolean.sql": [
       {
         "item": 6,
@@ -659,26 +618,6 @@
         "oracle": {
           "sqlstate": "42P01",
           "message": "relation \"mytab\" does not exist"
-        }
-      }
-    ],
-    "create_view.sql": [
-      {
-        "item": 304,
-        "cause": "session-setting",
-        "sql": "select a from tt27v where a > 0;",
-        "oracle": {
-          "sqlstate": "55000",
-          "message": "access to non-system view \"tt27v\" is restricted"
-        }
-      },
-      {
-        "item": 305,
-        "cause": "session-setting",
-        "sql": "insert into tt27v values (1);",
-        "oracle": {
-          "sqlstate": "55000",
-          "message": "access to non-system view \"tt27v\" is restricted"
         }
       }
     ],
@@ -5617,15 +5556,6 @@
     ],
     "merge.sql": [
       {
-        "item": 33,
-        "cause": "parse-analysis-check",
-        "sql": "MERGE INTO mv t\nUSING source s\nON t.tid = s.sid\nWHEN NOT MATCHED THEN\n\tINSERT DEFAULT VALUES;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "cannot execute MERGE on relation \"mv\""
-        }
-      },
-      {
         "item": 64,
         "cause": "postgresql-19",
         "sql": "MERGE INTO target t\nUSING source AS s\nON t.tid = s.sid\nWHEN NOT MATCHED BY SOURCE THEN\n\tDELETE\nWHEN NOT MATCHED BY TARGET THEN\n\tINSERT VALUES (s.sid, s.delta)\nRETURNING merge_action(), old, new, t.*;",
@@ -8255,15 +8185,6 @@
           "sqlstate": "22P02",
           "message": "malformed record literal: \"(Joe,Blow) /\""
         }
-      },
-      {
-        "item": 55,
-        "cause": "parse-analysis-check",
-        "sql": "select ROW('ABC','DEF') ~~ ROW('DEF','ABC') as fail;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "could not determine interpretation of row comparison operator ~~"
-        }
       }
     ],
     "rowtypes_alter.sql": [
@@ -8790,24 +8711,6 @@
     ],
     "tsrf.sql": [
       {
-        "item": 27,
-        "cause": "parse-analysis-check",
-        "sql": "SELECT q1, case when q1 > 0 then generate_series(1,3) else 0 end FROM int8_tbl;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "set-returning functions are not allowed in CASE"
-        }
-      },
-      {
-        "item": 28,
-        "cause": "parse-analysis-check",
-        "sql": "SELECT q1, coalesce(generate_series(1,3), 0) FROM int8_tbl;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "set-returning functions are not allowed in COALESCE"
-        }
-      },
-      {
         "item": 33,
         "cause": "postgresql-19",
         "sql": "SELECT sum(id) OVER (PARTITION BY generate_series(1, 3)) FROM few;",
@@ -8903,33 +8806,6 @@
         "subject": {
           "sqlstate": "42703",
           "message": "column \"old\" does not exist"
-        }
-      },
-      {
-        "item": 70,
-        "cause": "rewriter-check",
-        "sql": "INSERT INTO rw_view15 (a) VALUES (4);",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "cannot insert into column \"upper\" of view \"rw_view15\""
-        }
-      },
-      {
-        "item": 76,
-        "cause": "rewriter-check",
-        "sql": "INSERT INTO rw_view16 VALUES (3, 'Row 3', 3);",
-        "oracle": {
-          "sqlstate": "42601",
-          "message": "multiple assignments to same column \"a\""
-        }
-      },
-      {
-        "item": 78,
-        "cause": "rewriter-check",
-        "sql": "UPDATE rw_view16 SET a=3, aa=-3 WHERE a=3;",
-        "oracle": {
-          "sqlstate": "42601",
-          "message": "multiple assignments to same column \"a\""
         }
       },
       {
@@ -9050,17 +8926,6 @@
         }
       }
     ],
-    "update.sql": [
-      {
-        "item": 21,
-        "cause": "rewriter-check",
-        "sql": "UPDATE update_test SET (c,b) = ('car', a+b), b = a + 1 WHERE a = 10;",
-        "oracle": {
-          "sqlstate": "42601",
-          "message": "multiple assignments to same column \"b\""
-        }
-      }
-    ],
     "uuid.sql": [
       {
         "item": 3,
@@ -9152,71 +9017,6 @@
         "oracle": {
           "sqlstate": "42809",
           "message": "aggregate functions do not accept RESPECT/IGNORE NULLS"
-        }
-      }
-    ],
-    "with.sql": [
-      {
-        "item": 69,
-        "cause": "parse-analysis-check",
-        "sql": "with recursive x(col) as (\n\tselect 1\n\tunion\n\t(with x as (select * from x)\n\t select * from x)\n) search depth first by col set seq\nselect * from x;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "with a SEARCH or CYCLE clause, the recursive reference to WITH query \"x\" must be at the top level of its right-hand SELECT"
-        }
-      },
-      {
-        "item": 188,
-        "cause": "rewriter-check",
-        "sql": "WITH t1 AS ( DELETE FROM bug6051 RETURNING * )\nINSERT INTO bug6051 SELECT * FROM t1;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "INSERT ... SELECT rule actions are not supported for queries having data-modifying statements in WITH"
-        }
-      },
-      {
-        "item": 289,
-        "cause": "rewriter-check",
-        "sql": "WITH t AS (\n\tINSERT INTO y VALUES(0)\n)\nVALUES(FALSE);",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "conditional DO INSTEAD rules are not supported for data-modifying statements in WITH"
-        }
-      },
-      {
-        "item": 291,
-        "cause": "rewriter-check",
-        "sql": "WITH t AS (\n\tINSERT INTO y VALUES(0)\n)\nVALUES(FALSE);",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "DO INSTEAD NOTHING rules are not supported for data-modifying statements in WITH"
-        }
-      },
-      {
-        "item": 293,
-        "cause": "rewriter-check",
-        "sql": "WITH t AS (\n\tINSERT INTO y VALUES(0)\n)\nVALUES(FALSE);",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "DO INSTEAD NOTIFY rules are not supported for data-modifying statements in WITH"
-        }
-      },
-      {
-        "item": 295,
-        "cause": "rewriter-check",
-        "sql": "WITH t AS (\n\tINSERT INTO y VALUES(0)\n)\nVALUES(FALSE);",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "DO ALSO rules are not supported for data-modifying statements in WITH"
-        }
-      },
-      {
-        "item": 297,
-        "cause": "rewriter-check",
-        "sql": "WITH t AS (\n\tINSERT INTO y VALUES(0)\n)\nVALUES(FALSE);",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "multi-statement DO INSTEAD rules are not supported for data-modifying statements in WITH"
         }
       }
     ],

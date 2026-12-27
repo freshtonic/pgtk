@@ -235,6 +235,7 @@ fn small_catalog() -> (Catalog, Handles) {
         function: catalog_f_int4,
         commutator: None,
         negator: None,
+        btree_strategies: Vec::new(),
         extension: None,
     });
     builder.operator_mut(plus).commutator = Some(plus);
@@ -816,6 +817,7 @@ fn a_type_answers_with_its_btree_operators_and_its_hash_equality() {
             function: h.catalog_f_int4,
             commutator: None,
             negator: None,
+            btree_strategies: Vec::new(),
             extension: None,
         })
     };

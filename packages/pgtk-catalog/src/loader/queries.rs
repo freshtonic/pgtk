@@ -574,6 +574,8 @@ ORDER BY a.aggfnoid::oid
 //   7  oprcode      OID of the function that implements the operator
 //   8  oprcom       OID of the commutator, 0 when there is none
 //   9  oprnegate    OID of the negator, 0 when there is none
+//   10 strategies   one digit, 1 to 5, for each btree strategy that the
+//                   operator has in some operator family, in order
 //@sql Operators
 const OPERATORS: &str = r#"
 SELECT
@@ -586,7 +588,16 @@ SELECT
     o.oprresult::text,
     o.oprcode::oid::text,
     o.oprcom::text,
-    o.oprnegate::text
+    o.oprnegate::text,
+    COALESCE((
+        SELECT pg_catalog.string_agg(DISTINCT m.amopstrategy::text, ''
+                                     ORDER BY m.amopstrategy::text)
+        FROM pg_catalog.pg_amop m
+        JOIN pg_catalog.pg_am am ON am.oid = m.amopmethod
+        WHERE m.amopopr = o.oid
+          AND m.amoppurpose = 's'
+          AND am.amname = 'btree'
+    ), '')::text AS strategies
 FROM pg_catalog.pg_operator o
 JOIN pg_catalog.pg_namespace n ON n.oid = o.oprnamespace
 WHERE n.nspname NOT LIKE 'pg\_toast%'

@@ -35,7 +35,7 @@ use crate::loader::queries::QueryId;
 use crate::loader::{Loaded, Rows};
 use crate::name::Name;
 use crate::oid::Oid;
-use crate::operator::{Operator, OperatorKind};
+use crate::operator::{BtreeStrategy, Operator, OperatorKind};
 use crate::operator_class::OperatorClass;
 use crate::parameter::{Parameter, ParameterKind};
 use crate::relation::{Column, Generated, Identity, PrimaryKey, Relation, RelationKind};
@@ -288,6 +288,8 @@ struct OperatorRow {
     commutator: Oid,
     /// The OID of the negator, or 0.
     negator: Oid,
+    /// The btree strategies of the operator.
+    btree_strategies: Vec<BtreeStrategy>,
 }
 
 /// One row of [`QueryId::Casts`].
@@ -522,6 +524,14 @@ fn operator_rows(rows: &Rows) -> Result<Vec<OperatorRow>, LoadError> {
             code: row.oid(7)?,
             commutator: row.oid(8)?,
             negator: row.oid(9)?,
+            btree_strategies: {
+                let digits = row.text(10)?;
+                digits
+                    .chars()
+                    .map(btree_strategy)
+                    .collect::<Option<_>>()
+                    .ok_or_else(|| row.fail(10, digits))?
+            },
         })
     })
 }
@@ -1935,6 +1945,18 @@ fn aggregate_kind(letter: char) -> Option<AggregateKind> {
     }
 }
 
+/// The btree strategy of one digit of the `strategies` column.
+fn btree_strategy(digit: char) -> Option<BtreeStrategy> {
+    match digit {
+        '1' => Some(BtreeStrategy::Less),
+        '2' => Some(BtreeStrategy::LessEqual),
+        '3' => Some(BtreeStrategy::Equal),
+        '4' => Some(BtreeStrategy::GreaterEqual),
+        '5' => Some(BtreeStrategy::Greater),
+        _ => None,
+    }
+}
+
 /// The kind of an operator, from `oprkind`.
 fn operator_kind(letter: char) -> Option<OperatorKind> {
     match letter {
@@ -2247,6 +2269,7 @@ fn build_operators(
             function: functions[&row.code],
             commutator,
             negator,
+            btree_strategies: row.btree_strategies.clone(),
             extension: members.get(&(MemberClass::Operator, row.oid)).copied(),
         });
     }
@@ -2425,6 +2448,7 @@ mod tests {
     use crate::loader::{Loaded, Rows};
     use crate::name::{Name, QualifiedName};
     use crate::oid::Oid;
+    use crate::operator::BtreeStrategy;
     use crate::relation::{Generated, Identity, PrimaryKey, RelationKind};
     use crate::rule::{FiresWhen, Rule, RuleEvent};
     use crate::trigger::TriggerTiming;
@@ -2551,10 +2575,12 @@ mod tests {
             QueryId::Operators,
             vec![
                 row(&[
-                    "50000", "===", "2200", "b", "16", "16", "16", "40000", "0", "0",
+                    "50000", "===", "2200", "b", "16", "16", "16", "40000", "0", "0", "13",
                 ]),
                 // A shell operator: it has no function.
-                row(&["50001", "?!", "2200", "b", "16", "16", "16", "0", "0", "0"]),
+                row(&[
+                    "50001", "?!", "2200", "b", "16", "16", "16", "0", "0", "0", "",
+                ]),
             ],
         );
         rows.insert(
@@ -2717,6 +2743,10 @@ mod tests {
         assert_eq!(operator.function, function);
         assert_eq!(operator.commutator, None);
         assert_eq!(operator.negator, None);
+        assert_eq!(
+            operator.btree_strategies,
+            [BtreeStrategy::Less, BtreeStrategy::Equal]
+        );
         assert_eq!(catalog.operator_by_oid(Oid(50001)), None);
 
         let handle = catalog.cast(boolean, row_type).unwrap();

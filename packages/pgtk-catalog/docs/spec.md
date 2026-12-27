@@ -323,8 +323,11 @@ pub struct Operator {
     pub left: Option<Handle<Type>>, pub right: Handle<Type>, pub result: Handle<Type>,
     pub function: Handle<Function>,
     pub commutator: Option<Handle<Operator>>, pub negator: Option<Handle<Operator>>,
+    /// pg_amop.amopstrategy of the btree families that have the operator.
+    pub btree_strategies: Vec<BtreeStrategy>,
     pub extension: Option<Handle<Extension>>,
 }
+pub enum BtreeStrategy { Less, LessEqual, Equal, GreaterEqual, Greater }   // 1 to 5
 pub enum OperatorKind { Prefix, Infix }   // oprkind l b
 
 pub struct Cast {
@@ -437,6 +440,7 @@ impl Catalog {
                                          // 8: Catalog gained parameters
                                          // 9: collations; Type.collation, Column.collation, Metadata.encoding
                                          // 10: Relation.constraints, operator classes, Rule.definition
+                                         // 12: Operator.btree_strategies
     pub fn metadata(&self) -> &Metadata;
 
     // Built-ins

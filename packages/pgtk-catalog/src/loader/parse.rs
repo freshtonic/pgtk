@@ -42,7 +42,7 @@ impl<'a> Cells<'a> {
     }
 
     /// Make the error for one cell.
-    fn fail(&self, column: usize, value: &str) -> LoadError {
+    pub(crate) fn fail(&self, column: usize, value: &str) -> LoadError {
         LoadError::Parse {
             query: self.query,
             row: self.index,

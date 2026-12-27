@@ -26,7 +26,7 @@ use crate::analysis::NodeHandle;
 use crate::analysis::{CollContext, Strength};
 use collate::SublinkInfo;
 use node_map::{NodeMap, NodeSet};
-use pgtk_catalog::Collation;
+use pgtk_catalog::{BtreeStrategy, Collation};
 use pgtk_sql::ast::shared::expr::DecoratedOperator;
 use pgtk_sql::ast::shared::expr::IsNormalizedTail;
 use pgtk_sql::ast::shared::expr::{
@@ -274,7 +274,10 @@ impl<'c> Analyzer<'c> {
         }
         let mut walker = self.walker(source, statement, session);
         *walker.resolver.coercer.params.borrow_mut() = declared_params.to_vec();
-        match walker.statement() {
+        match walker
+            .statement()
+            .and_then(|()| walker.nonsystem_view_check())
+        {
             Ok(()) => Ok(walker.analysis),
             Err(AnalyzeError::Diagnostic(mut d)) => {
                 d.resolve(source);
@@ -314,6 +317,7 @@ impl<'c> Analyzer<'c> {
             relations: Relations {
                 types: Types::new(self.catalog),
                 search_path: &self.settings.search_path,
+                nonsystem_views: std::cell::RefCell::default(),
             },
             typenames: TypeNames {
                 types: Types::new(self.catalog),
@@ -337,6 +341,7 @@ impl<'c> Analyzer<'c> {
             last_target_exprs: Vec::new(),
             allow_into: false,
             into_consumed: false,
+            has_modifying_cte: false,
             set_op_member: false,
             pending_ctes: Vec::new(),
             defer_to: None,
@@ -576,6 +581,9 @@ impl<'c> Analyzer<'c> {
     fn parsed<T>(&self, sql: &str, f: impl FnOnce(&ParsedStatement<'_>) -> Result<T>) -> Result<T> {
         let lexed = pgtk_sql::lex(sql);
         if lexed.errors().next().is_some() {
+            if !self.settings.standard_conforming_strings {
+                nonstandard_strings(sql, &lexed)?;
+            }
             return Err(self.rejected(sql, "statement does not lex"));
         }
         // A trailing semicolon is the document's terminator, not part of
@@ -599,6 +607,9 @@ impl<'c> Analyzer<'c> {
                 builder.finish()
             }
         };
+        if !self.settings.standard_conforming_strings {
+            nonstandard_strings(sql, &lexed)?;
+        }
         let mut input = lexed.input();
         let statement = pgtk_sql::ast::Statement::parse(&mut input).ok();
         let complete = input.is_eof();
@@ -627,6 +638,92 @@ impl<'c> Analyzer<'c> {
             Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
         }
     }
+}
+
+/// What PostgreSQL does differently with the string constants of a text when
+/// `standard_conforming_strings` is off: it refuses `U&'...'`, and it reads
+/// each backslash in `'...'` as an escape.
+fn nonstandard_strings(sql: &str, lexed: &pgtk_sql::LexResult<'_>) -> Result<()> {
+    for token in lexed.tokens() {
+        let text = token.text();
+        let at = token.span().start() as usize;
+        if text.starts_with('\'') && escapes_a_quote(text) {
+            return Err(unsupported(
+                "backslash before a quote with standard_conforming_strings off",
+                Some(token.span().range()),
+            ));
+        }
+        if text.len() > 2 && text.is_char_boundary(3) && text[..3].eq_ignore_ascii_case("u&'") {
+            // The scanner reads no further than the token that the parser
+            // refuses, so an error before this one comes first.
+            let earlier = match pgtk_sql::document::parse_sql(sql) {
+                Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection
+                    .rejection()
+                    .location()
+                    .is_some_and(|location| location < at),
+                _ => false,
+            };
+            if earlier {
+                return Ok(());
+            }
+            let mut d = Diagnostic::new(
+                "0A000",
+                "unsafe use of string constant with Unicode escapes",
+            )
+            .detail(
+                "String constants with Unicode escapes cannot be used when \"standard_conforming_strings\" is off.",
+            )
+            .at(at);
+            d.resolve(sql);
+            return Err(d.into());
+        }
+    }
+    Ok(())
+}
+
+/// `bit_in`'s check of the digits of a `b'...'` or `x'...'` constant, which
+/// PostgreSQL makes when it reads the constant. The scanner takes any
+/// character.
+fn check_bit_digits(text: &str, location: usize) -> Result<()> {
+    let (radix, what) = if text.starts_with(['x', 'X']) {
+        (16, "hexadecimal")
+    } else {
+        (2, "binary")
+    };
+    // A constant can go on after a line break, with comments between its
+    // parts.
+    let mut rest = &text[1..];
+    while let Some(start) = rest.find('\'') {
+        if let Some(comment) = rest.find("--").filter(|comment| *comment < start) {
+            rest = rest[comment..]
+                .find(['\n', '\r'])
+                .map_or("", |end| &rest[comment + end..]);
+            continue;
+        }
+        let part = &rest[start + 1..];
+        let end = part.find('\'').unwrap_or(part.len());
+        if let Some(c) = part[..end].chars().find(|c| !c.is_digit(radix)) {
+            return Err(
+                Diagnostic::new("22P02", format!("\"{c}\" is not a valid {what} digit"))
+                    .at(location)
+                    .into(),
+            );
+        }
+        rest = part.get(end + 1..).unwrap_or("");
+    }
+    Ok(())
+}
+
+/// Whether a backslash escapes a quote of the string constant `text`, when
+/// backslashes are escapes.
+fn escapes_a_quote(text: &str) -> bool {
+    let mut bytes = text.bytes();
+    while let Some(byte) = bytes.next() {
+        if byte == b'\\' && bytes.next() == Some(b'\'') {
+            return true;
+        }
+    }
+    false
 }
 
 /// The part of a number of PostgreSQL 16 that the scanner of 15 refuses: the
@@ -725,6 +822,8 @@ struct Walker<'a, 'c> {
     allow_into: bool,
     /// A SELECT with INTO was accepted: the statement creates a table.
     into_consumed: bool,
+    /// `p_hasModifyingCTE`: a WITH item of the Statement modifies data.
+    has_modifying_cte: bool,
     /// The SELECT being analysed is a member of a set operation other than
     /// the first.
     set_op_member: bool,
@@ -884,6 +983,9 @@ struct RecursionState {
     /// Whether the left and the right side of the UNION are plain
     /// SELECTs, which SEARCH and CYCLE require.
     sides_leaf: (bool, bool),
+    /// The self-reference is in the FROM clause of the recursive term's own
+    /// SELECT, which SEARCH and CYCLE require.
+    top_level_reference: bool,
     /// The subquery depth of the recursive term.
     term_depth: usize,
     /// The query's own WITH clause is being analysed, which
@@ -988,10 +1090,20 @@ enum MergeKind {
     Nothing,
 }
 
+/// One column that a command assigns.
+#[derive(Clone, Copy)]
+struct AssignedColumn {
+    attnum: i16,
+    /// Whether every value written for it is `DEFAULT`.
+    all_default: bool,
+    /// Whether the assignment is to a field or an element of the column.
+    partial: bool,
+}
+
 /// One `rewriteTargetListIU` check: the columns a command assigns, its
 /// OVERRIDING clause, and whether it inserts.
 struct AssignedSet<'a> {
-    assigned: Vec<(i16, bool)>,
+    assigned: Vec<AssignedColumn>,
     override_kind: Option<&'a OverridingKind>,
     insert: bool,
 }
@@ -1150,6 +1262,91 @@ fn rule_action_returns(statement: &Statement<'_>) -> bool {
         },
         RuleActionStmt::Query(_) | RuleActionStmt::Notify(_) => false,
     })
+}
+
+/// What the rewriter has to know of one action of a rule.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RuleActionKind {
+    Notify,
+    InsertSelect,
+    Other,
+}
+
+/// The actions of a CREATE RULE statement: none for `DO NOTHING`.
+fn rule_action_kinds(statement: &Statement<'_>) -> Vec<RuleActionKind> {
+    use pgtk_sql::ast::ddl::rule::{RuleActionStmt, RuleActions, RuleWithBody};
+    fn insert(stmt: &InsertStmt<'_>) -> RuleActionKind {
+        let source = match &stmt.rest {
+            InsertRest::Default => return RuleActionKind::Other,
+            InsertRest::Columns(c) => &c.source,
+            InsertRest::Plain(p) => &p.source,
+        };
+        let plain_values = source.with.is_none()
+            && source.body.order_by.is_none()
+            && source.body.limit_locking.is_none()
+            && matches!(&source.body.clause, SelectClause::Values(_));
+        if plain_values {
+            RuleActionKind::Other
+        } else {
+            RuleActionKind::InsertSelect
+        }
+    }
+    let Statement::CreateRule(r) = statement else {
+        return Vec::new();
+    };
+    let actions: &[RuleActionStmt<'_>] = match &r.do_clause.actions {
+        RuleActions::Nothing => &[],
+        RuleActions::Single(a) => std::slice::from_ref(a),
+        RuleActions::Multi(l) => &l.actions,
+    };
+    actions
+        .iter()
+        .map(|action| match action {
+            RuleActionStmt::Notify(_) => RuleActionKind::Notify,
+            RuleActionStmt::Insert(i) => insert(i),
+            RuleActionStmt::With(w) => match &w.body {
+                RuleWithBody::Insert(i) => insert(i),
+                RuleWithBody::Query(_) | RuleWithBody::Update(_) | RuleWithBody::Delete(_) => {
+                    RuleActionKind::Other
+                }
+            },
+            RuleActionStmt::Query(_) | RuleActionStmt::Update(_) | RuleActionStmt::Delete(_) => {
+                RuleActionKind::Other
+            }
+        })
+        .collect()
+}
+
+/// `RewriteQuery`'s check on what the rules made of a data-modifying WITH
+/// query: `products` are the actions of the rules that fired, and `kept` is
+/// whether the query itself is still there. One query has to be left.
+fn check_rewritten_cte(
+    products: &[(&pgtk_catalog::Rule, RuleActionKind)],
+    kept: bool,
+) -> Result<()> {
+    let what = match products {
+        [] if kept => return Ok(()),
+        [] => "DO INSTEAD NOTHING",
+        [(_, kind)] if !kept => {
+            if *kind != RuleActionKind::Notify {
+                return Ok(());
+            }
+            "DO INSTEAD NOTIFY"
+        }
+        _ => products
+            .iter()
+            .find_map(|(rule, _)| match (rule.instead, rule.unconditional) {
+                (true, true) => None,
+                (true, false) => Some("conditional DO INSTEAD"),
+                (false, _) => Some("DO ALSO"),
+            })
+            .unwrap_or("multi-statement DO INSTEAD"),
+    };
+    Err(Diagnostic::new(
+        "0A000",
+        format!("{what} rules are not supported for data-modifying statements in WITH"),
+    )
+    .into())
 }
 
 /// The items of one WITH clause while they are analysed.
@@ -3290,6 +3487,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 locking: false,
                 fixed: None,
                 sides_leaf: (false, false),
+                top_level_reference: false,
                 term_depth: 0,
                 in_with: false,
                 extra_columns: Vec::new(),
@@ -3378,6 +3576,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         self.recursive_top = saved_top;
         let state = self.recursion.take();
         let sides_leaf = state.as_ref().map_or((false, false), |s| s.sides_leaf);
+        let top_level_reference = state.as_ref().is_some_and(|s| s.top_level_reference);
         self.recursion = if pushed {
             self.outer_recursions.pop().map(|(s, _)| s)
         } else {
@@ -3385,6 +3584,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         self.recursion_context = saved_context;
         let target_list = result?;
+        self.has_modifying_cte |= entry.modifying;
         if entry.modifying && self.level() > 0 {
             return Err(Diagnostic::new(
                 "0A000",
@@ -3589,6 +3789,16 @@ impl<'a, 'c> Walker<'a, 'c> {
                     }
                 }
                 cycle_names = Some((mark, path));
+            }
+            if !top_level_reference {
+                return Err(Diagnostic::new(
+                    "0A000",
+                    format!(
+                        "with a SEARCH or CYCLE clause, the recursive reference to WITH query \"{}\" must be at the top level of its right-hand SELECT",
+                        entry.name
+                    ),
+                )
+                .into());
             }
             // rewriteSearchAndCycle adds the columns in this order.
             let record = self.types().builtin(Builtin::Record);
@@ -3867,6 +4077,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             // The recursive reference inside the recursive term.
             self_reference = true;
             let subquery_depth = self.subquery_depth;
+            let level = self.level();
             let Some((state, context)) = self.recursion_state(entry_level, index) else {
                 return Err(Diagnostic::new(
                     "42P19",
@@ -3938,6 +4149,9 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .into());
             }
             state.references += 1;
+            // The WITH query is one level below its clause, and the recursive
+            // term one below that.
+            state.top_level_reference |= level == state.level + 2;
             if state.references > 1 {
                 return Err(Diagnostic::new(
                     "42P19",
@@ -4735,24 +4949,38 @@ impl<'a, 'c> Walker<'a, 'c> {
     }
 
     /// `rewriteTargetListIU`'s checks on generated and identity columns,
-    /// which the rewriter raises at parse time. `assigned` holds, for each
-    /// column of the relation, whether every value written for it is
-    /// `DEFAULT`, and is absent for a column not written.
+    /// which the rewriter raises at parse time. `assigned` holds each column
+    /// of the relation that is written.
     fn generated_column_checks(
         &self,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
-        assigned: &[(i16, bool)],
+        assigned: &[AssignedColumn],
         override_kind: Option<&'a OverridingKind>,
         insert: bool,
     ) -> Result<()> {
         let rel = &self.catalog()[relation];
-        for column in &rel.columns {
-            let entry = assigned
+        // process_matched_tle merges assignments to the fields and the
+        // elements of one column, and refuses each other repeat.
+        for (i, set) in assigned.iter().enumerate() {
+            if assigned[..i]
                 .iter()
-                .find(|(attnum, _)| *attnum == column.position);
+                .any(|prior| prior.attnum == set.attnum && !(prior.partial && set.partial))
+            {
+                let name = rel
+                    .column_at(set.attnum)
+                    .map_or_else(String::new, |c| c.name.to_string());
+                return Err(Diagnostic::new(
+                    "42601",
+                    format!("multiple assignments to same column \"{name}\""),
+                )
+                .into());
+            }
+        }
+        for column in &rel.columns {
+            let entry = assigned.iter().find(|set| set.attnum == column.position);
             let mut apply_default = match entry {
                 None => insert,
-                Some((_, all_default)) => *all_default,
+                Some(set) => set.all_default,
             };
             let name = column.name.to_string();
             if insert {
@@ -5267,15 +5495,19 @@ impl<'a, 'c> Walker<'a, 'c> {
         let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
         // The rewriter's generated and identity column checks.
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
-        let assigned: Vec<(i16, bool)> = attnums
+        let assigned: Vec<AssignedColumn> = attnums
             .iter()
             .take(width)
             .enumerate()
-            .map(|(j, attnum)| {
+            .map(|(j, &attnum)| {
                 let all_default = rows
                     .iter()
                     .all(|vals| matches!(vals.get(j), Some(InsertValue::Default(_))));
-                (*attnum, all_default)
+                AssignedColumn {
+                    attnum,
+                    all_default,
+                    partial: !icolumns[j].4.is_empty(),
+                }
             })
             .collect();
         let mut sets = vec![AssignedSet {
@@ -5310,7 +5542,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         oc: &'a OnConflictClause<'a>,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         relname: &str,
-    ) -> Result<Option<Vec<(i16, bool)>>> {
+    ) -> Result<Option<Vec<AssignedColumn>>> {
         let clause = self.get(oc);
         let location = self.span(oc).start;
         let update = match self.get(&clause.action) {
@@ -5511,6 +5743,26 @@ impl<'a, 'c> Walker<'a, 'c> {
         Ok(returning)
     }
 
+    /// The rewriter's check of `restrict_nonsystem_relation_kind` on each
+    /// view that the Statement reads or writes. A Utility Statement is not
+    /// rewritten before it runs.
+    fn nonsystem_view_check(&self) -> Result<()> {
+        if !self.settings.restrict_nonsystem_views || self.analysis.utility {
+            return Ok(());
+        }
+        match self.relations.nonsystem_views.borrow().first() {
+            None => Ok(()),
+            Some(&view) => Err(Diagnostic::new(
+                "55000",
+                format!(
+                    "access to non-system view \"{}\" is restricted",
+                    self.catalog()[view].name
+                ),
+            )
+            .into()),
+        }
+    }
+
     /// `RewriteQuery` for the target relation of a data-modifying
     /// statement: the rewriter's generated-column checks, its rules, and
     /// the rewriting of an automatically updatable view onto its base
@@ -5526,6 +5778,8 @@ impl<'a, 'c> Walker<'a, 'c> {
     ) -> Result<()> {
         let mut relation = relation;
         let mut sets = sets;
+        // The rule actions that take the place of the command or run with it.
+        let mut products = Vec::new();
         for depth in 0.. {
             if depth > 32 {
                 return Err(unsupported("views nested too deeply", None));
@@ -5567,7 +5821,41 @@ impl<'a, 'c> Walker<'a, 'c> {
             let instead = matching.iter().any(|r| r.instead && r.unconditional);
             let qual_instead = matching.iter().any(|r| r.instead && !r.unconditional);
             let product = !matching.is_empty();
+            for rule in &matching {
+                let kinds = parse_definition(&rule.definition)
+                    .map(|parsed| rule_action_kinds(parsed.ast()))
+                    .unwrap_or_default();
+                if self.level() == 0
+                    && self.has_modifying_cte
+                    && kinds.contains(&RuleActionKind::InsertSelect)
+                {
+                    // PostgreSQL 16 put the spaces into the message.
+                    let select = if self.settings.target_version() < TargetVersion::Pg16 {
+                        "INSERT...SELECT"
+                    } else {
+                        "INSERT ... SELECT"
+                    };
+                    return Err(Diagnostic::new(
+                        "0A000",
+                        format!(
+                            "{select} rule actions are not supported for queries having data-modifying statements in WITH"
+                        ),
+                    )
+                    .into());
+                }
+                products.extend(kinds.into_iter().map(|kind| (*rule, kind)));
+            }
             let mut updatable_view = false;
+            // An INSERT that a trigger takes over does not expand the view.
+            if event == DmlEvent::Insert
+                && rel.kind == RelationKind::View
+                && self.view_has_instead_trigger(relation, event, merge_kinds)
+            {
+                let mut views = self.relations.nonsystem_views.borrow_mut();
+                if let Some(i) = views.iter().position(|view| *view == relation) {
+                    views.remove(i);
+                }
+            }
             if !instead
                 && rel.kind == RelationKind::View
                 && !self.view_has_instead_trigger(relation, event, merge_kinds)
@@ -5600,10 +5888,20 @@ impl<'a, 'c> Walker<'a, 'c> {
                 if insert_or_update {
                     // view_cols_are_auto_updatable: the first modified column
                     // that is not updatable, in the view's column order.
-                    let modified: std::collections::HashSet<i16> = sets
+                    // rewriteTargetListIU has added the defaults of the view
+                    // to an INSERT, so a column with one is modified too.
+                    let mut modified: std::collections::HashSet<i16> = sets
                         .iter()
-                        .flat_map(|set| set.assigned.iter().map(|(a, _)| *a))
+                        .flat_map(|set| set.assigned.iter().map(|c| c.attnum))
                         .collect();
+                    if sets.iter().any(|set| set.insert) {
+                        modified.extend(
+                            rel.columns
+                                .iter()
+                                .filter(|c| c.has_default)
+                                .map(|c| c.position),
+                        );
+                    }
                     for (i, col) in info.columns.iter().enumerate() {
                         let attnum = i16::try_from(i + 1).expect("column count");
                         if let Err(reason) = col
@@ -5651,15 +5949,20 @@ impl<'a, 'c> Walker<'a, 'c> {
                         assigned: set
                             .assigned
                             .iter()
-                            .filter_map(|(a, d)| {
+                            .filter_map(|set| {
                                 // rewriteTargetListIU replaces DEFAULT on a
                                 // view column that has a default with that
                                 // default; otherwise DEFAULT reaches the base.
-                                let has_default = rel.column_at(*a).is_some_and(|c| c.has_default);
+                                let has_default =
+                                    rel.column_at(set.attnum).is_some_and(|c| c.has_default);
                                 info.columns
-                                    .get(usize::try_from(*a - 1).ok()?)
+                                    .get(usize::try_from(set.attnum - 1).ok()?)
                                     .and_then(|c| c.ok())
-                                    .map(|b| (b, *d && !has_default))
+                                    .map(|attnum| AssignedColumn {
+                                        attnum,
+                                        all_default: set.all_default && !has_default,
+                                        partial: set.partial,
+                                    })
                             })
                             .collect(),
                         override_kind: set.override_kind,
@@ -5698,6 +6001,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .into());
             }
             if !updatable_view {
+                // A data-modifying statement below the top level is the query
+                // of a WITH item.
+                if self.level() > 0 {
+                    check_rewritten_cte(&products, !instead)?;
+                }
                 return Ok(());
             }
         }
@@ -6148,7 +6456,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         relname: &str,
         assignments: &[&'a SetAssignment<'a>],
-    ) -> Result<Vec<(i16, bool)>> {
+    ) -> Result<Vec<AssignedColumn>> {
         // Each target: its column handle, its indirection, and its value.
         let mut values: Vec<(&'a ColId<'a>, Vec<&'a IndirectionEl<'a>>, InsertValue<'a>)> =
             Vec::new();
@@ -6251,7 +6559,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
         }
-        let mut assigned: Vec<(i16, bool)> = Vec::new();
+        let mut assigned: Vec<AssignedColumn> = Vec::new();
         for (column, parts, value) in values {
             let span = self.span(column);
             let name = self.fold(&self.source[span.clone()], span.start)?;
@@ -6272,7 +6580,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .into());
             }
             self.assign(scope, &value, &name, ty, typmod, &parts, span.start)?;
-            assigned.push((attnum, matches!(value, InsertValue::Default(_))));
+            assigned.push(AssignedColumn {
+                attnum,
+                all_default: matches!(value, InsertValue::Default(_)),
+                partial: !parts.is_empty(),
+            });
         }
         Ok(assigned)
     }
@@ -6322,7 +6634,32 @@ impl<'a, 'c> Walker<'a, 'c> {
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
-        let relname = self.catalog()[relation].name.to_string();
+        let rel = &self.catalog()[relation];
+        let relname = rel.name.to_string();
+        // Before 17, MERGE takes no view and no table with rules.
+        let before_17 = self.settings.target_version() < TargetVersion::Pg17;
+        let detail = match rel.kind {
+            RelationKind::MaterializedView => {
+                Some("This operation is not supported for materialized views.")
+            }
+            RelationKind::ForeignTable => {
+                Some("This operation is not supported for foreign tables.")
+            }
+            RelationKind::Sequence => Some("This operation is not supported for sequences."),
+            RelationKind::View if before_17 => Some("This operation is not supported for views."),
+            _ if before_17 && !rel.rules.is_empty() => {
+                Some("MERGE is not supported for relations with rules.")
+            }
+            _ => None,
+        };
+        if let Some(detail) = detail {
+            return Err(Diagnostic::new(
+                "0A000",
+                format!("cannot execute MERGE on relation \"{relname}\""),
+            )
+            .detail(detail)
+            .into());
+        }
         // The source, then the target, in the namespace.
         self.transform_from_items(&mut scope, &[&stmt.source])?;
         let source_index = scope.rtable.len();
@@ -6517,11 +6854,15 @@ impl<'a, 'c> Walker<'a, 'c> {
                     for (v, col) in vals.iter().zip(&icolumns) {
                         self.assign(&scope, v, &col.0, col.1, col.2, &col.4, col.3)?;
                     }
-                    let assigned: Vec<(i16, bool)> = attnums
+                    let assigned: Vec<AssignedColumn> = attnums
                         .iter()
                         .take(vals.len())
                         .enumerate()
-                        .map(|(j, attnum)| (*attnum, matches!(vals[j], InsertValue::Default(_))))
+                        .map(|(j, &attnum)| AssignedColumn {
+                            attnum,
+                            all_default: matches!(vals[j], InsertValue::Default(_)),
+                            partial: !icolumns[j].4.is_empty(),
+                        })
                         .collect();
                     sets.push(AssignedSet {
                         assigned,
@@ -12032,6 +12373,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             );
         }
         let bool_type = self.types().builtin(Builtin::Bool);
+        let mut operators = Vec::with_capacity(left.len());
         for (&l, &r) in left.iter().zip(right) {
             let lt = match self.element_typed.get(l) {
                 Some(t) => t.clone(),
@@ -12061,10 +12403,70 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .at(location)
                 .into());
             }
+            operators.push(resolved.operator);
             self.record_coercions(l, resolved.left_coercions);
             self.record_coercions(r, resolved.right_coercions);
         }
+        self.row_comparison_strategy(name, &operators, location)?;
         Ok(self.bool_result(location))
+    }
+
+    /// The end of `make_row_comparison_op`: the operators of a comparison of
+    /// more than one column have a btree strategy in common. `<>` has none of
+    /// its own, but its negator is the `=` of a btree operator family.
+    fn row_comparison_strategy(
+        &self,
+        name: &ObjectName,
+        operators: &[pgtk_catalog::Handle<pgtk_catalog::Operator>],
+        location: usize,
+    ) -> Result<()> {
+        /// The strategies of an operator, with `None` for `<>`.
+        fn strategies(
+            catalog: &Catalog,
+            operator: pgtk_catalog::Handle<pgtk_catalog::Operator>,
+        ) -> Vec<Option<BtreeStrategy>> {
+            let operator = &catalog[operator];
+            if !operator.btree_strategies.is_empty() {
+                return operator
+                    .btree_strategies
+                    .iter()
+                    .copied()
+                    .map(Some)
+                    .collect();
+            }
+            let negates_equal = operator
+                .negator
+                .is_some_and(|n| catalog[n].btree_strategies.contains(&BtreeStrategy::Equal));
+            if negates_equal {
+                vec![None]
+            } else {
+                Vec::new()
+            }
+        }
+        let [first, rest @ ..] = operators else {
+            return Ok(());
+        };
+        if rest.is_empty() {
+            return Ok(());
+        }
+        let mut common = strategies(self.catalog(), *first);
+        for operator in rest {
+            let others = strategies(self.catalog(), *operator);
+            common.retain(|strategy| others.contains(strategy));
+        }
+        if common.is_empty() {
+            return Err(Diagnostic::new(
+                "0A000",
+                format!(
+                    "could not determine interpretation of row comparison operator {}",
+                    name.name
+                ),
+            )
+            .hint("Row comparison operators must be associated with btree operator families.")
+            .at(location)
+            .into());
+        }
+        Ok(())
     }
 
     /// `transformContainerSubscripts`: subscripts applied to an array,
@@ -13467,6 +13869,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::BitStringLit(t) => {
                 let text = self.text(t);
+                check_bit_digits(text, location)?;
                 Ok(make_const(
                     self.types(),
                     LiteralKind::BitString,
@@ -13476,6 +13879,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Expr::HexStringLit(t) => {
                 let text = self.text(t);
+                check_bit_digits(text, location)?;
                 Ok(make_const(
                     self.types(),
                     LiteralKind::BitString,
@@ -15427,6 +15831,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         // make_row_comparison_op over PARAM_SUBLINK outputs.
         let bool_type = self.types().builtin(Builtin::Bool);
+        let mut operators = Vec::with_capacity(columns.len());
         for ((l_handle, l), column) in left_list.iter().zip(&columns) {
             let right = Typed {
                 ty: column.ty,
@@ -15455,6 +15860,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .at(location)
                 .into());
             }
+            operators.push(resolved.operator);
             if left_list.len() == 1 {
                 self.analysis.operators.insert(handle, resolved.operator);
             }
@@ -15462,6 +15868,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.record_coercions(h, resolved.left_coercions);
             }
         }
+        self.row_comparison_strategy(&name, &operators, location)?;
         Ok(Typed {
             ty: bool_type,
             typmod: -1,
@@ -17654,6 +18061,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 )
             }
         };
+        let srf_before = self.last_srf;
         // The operand: an unknown one becomes text.
         let placeholder = match operand {
             None => None,
@@ -17752,6 +18160,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
         }
+        self.no_srf_since(srf_before, "CASE")?;
         let typmod = {
             let first = all[0].1.typmod;
             if all.iter().all(|(_, t)| t.ty == ptype && t.typmod == first) {
@@ -17767,6 +18176,21 @@ impl<'a, 'c> Walker<'a, 'c> {
             location,
             returns_set: false,
         })
+    }
+
+    /// Refuses a set-returning call among the arguments of `construct`:
+    /// `before` is [`Self::last_srf`] from before their analysis.
+    fn no_srf_since(&self, before: Option<usize>, construct: &str) -> Result<()> {
+        match self.last_srf {
+            Some(location) if self.last_srf != before => Err(Diagnostic::new(
+                "0A000",
+                format!("set-returning functions are not allowed in {construct}"),
+            )
+            .hint("You might be able to move the set-returning function into a LATERAL FROM item.")
+            .at(location)
+            .into()),
+            _ => Ok(()),
+        }
     }
 
     /// `transformAExprIn` for a value list: the non-variable items share a
@@ -17884,6 +18308,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         location: usize,
     ) -> Result<Typed> {
         let _ = handle;
+        let srf_before = self.last_srf;
         let mut typed = Vec::with_capacity(args.len());
         for &a in args {
             typed.push(self.expr(scope, a)?);
@@ -17924,6 +18349,10 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let steps = self.coercer().coerce_to_common_type(t, common, construct)?;
                 self.record_coercions(a, steps);
             }
+        }
+        // GREATEST and LEAST, which also come here, take such a call.
+        if construct == "COALESCE" {
+            self.no_srf_since(srf_before, construct)?;
         }
         // select_common_typmod: shared only when every argument has it.
         let typmod = {
