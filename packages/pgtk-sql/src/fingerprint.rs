@@ -2,8 +2,7 @@
 //! constants and their spelling.
 //!
 //! An application sends the same query many times with different values. A fingerprint puts those
-//! statements in one group, for a query log, a cache, a rate limit or a list of permitted
-//! queries:
+//! statements in one group, for example for a query log, a cache or a rate limit:
 //!
 //! ```
 //! use pgtk_sql::fingerprint::fingerprint;
@@ -51,6 +50,9 @@
 //! no catalog, so `t` and `public.t` differ.
 //!
 //! The values are not those of `pg_stat_statements` or of `pg_query`, which hash other trees.
+//!
+//! The hash has 64 bits and its key is public, so a person can search for two statements with one
+//! fingerprint. Do not decide what a user is permitted to run by the fingerprint alone.
 //!
 //! # Stability
 //!
