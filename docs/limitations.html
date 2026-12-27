@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-fa04283a.js";
+            window.path_to_searchindex_js = "searchindex-9cca4bba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -199,8 +199,6 @@ versions. If you write a library, turn off the default features of pgtk-sql and 
 choose.</p>
 <p>A build for PostgreSQL 19 can still tell you what an older server would say, with pgtk-analyze or with
 the minimum version of a statement. It can't do the reverse.</p>
-<p>pgtk-analyze applies the rules of PostgreSQL 18 to 19, so it gets some new syntax wrong, such as
-<code>ON CONFLICT DO SELECT</code>. <a href="testing.html#types-and-errors">How pgtk is tested</a> has the numbers for each version.</p>
 <h2 id="the-parser"><a class="header" href="#the-parser">The parser</a></h2>
 <p>The first build has to generate the grammar, which takes about a minute unless you
 <a href="getting-started.html#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
