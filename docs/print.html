@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-bb9ed0a1.js";
+            window.path_to_searchindex_js = "searchindex-223c6df7.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-d4c60378.js"></script>
+        <script src="toc-ea2ede50.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -339,15 +339,16 @@ page compares pgtk-sql 0.5 with <a href="https://github.com/pganalyze/pg_query.r
 <tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
 <tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Syntax tree</td><td>A type for each part of the grammar</td><td>PostgreSQL's parse tree</td><td>One set of types for all dialects</td></tr>
-<tr><td>Fingerprints and normalised queries</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>Fingerprints</td><td>Yes, from the next release</td><td>Yes</td><td>No</td></tr>
+<tr><td>Text of a query without its constants</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Types and result columns</td><td>With pgtk-analyze</td><td>No</td><td>No</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="when-pg_queryrs-is-the-better-choice"><a class="header" href="#when-pg_queryrs-is-the-better-choice">When pg_query.rs is the better choice</a></h2>
-<p>It contains PostgreSQL's parser, so it's correct by definition for its version. Choose it to group
-similar queries, because it can fingerprint a query and replace its constants with parameters. It can
-also shorten a long query for display. Its tree has the same shape as the tree inside PostgreSQL,
+<p>It contains PostgreSQL's parser, so it's correct by definition for its version. Choose it to display
+queries from a log, because it can replace their constants with parameters and shorten long ones. If you
+already store fingerprints that pg_query made, note that pgtk-sql's are different. Its tree has the same shape as the tree inside PostgreSQL,
 which helps if you already know that structure.</p>
 <p>It builds C code, so you need a C compiler for each platform you target.</p>
 <h2 id="when-sqlparser-rs-is-the-better-choice"><a class="header" href="#when-sqlparser-rs-is-the-better-choice">When sqlparser-rs is the better choice</a></h2>
@@ -1442,6 +1443,43 @@ the repository:</p>
 <a href="../pgtk-analyze/index.html">pgtk-analyze</a> with a catalog from that version.</p>
 <p><code>CREATE PUBLICATION … FOR TABLE t</code> is reported as needing PostgreSQL 15, although 14 accepts it.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="group-similar-queries"><a class="header" href="#group-similar-queries">Group similar queries</a></h1>
+<p>An application sends the same query many times with different values. A fingerprint is the same number for
+all of them, so you can count queries in a log or cache something for each query.</p>
+<p>Fingerprints aren't in a published version of pgtk-sql yet. Until the next release, use the Git
+repository:</p>
+<pre><code class="language-console">cargo add pgtk-sql --git https://github.com/freshtonic/pgtk --features spans
+</code></pre>
+<pre><code class="language-rust ignore">use pgtk_sql::fingerprint::fingerprint;
+
+let first = fingerprint("SELECT * FROM users WHERE id IN (1, 2, 3)")?;
+let second = fingerprint("select * from Users where id in ($1)")?;
+let third = fingerprint("SELECT * FROM users WHERE email IN ('a@example.com')")?;
+
+println!("{}", first == second);
+println!("{}", first == third);</code></pre>
+<pre><code class="language-text">true
+false
+</code></pre>
+<p>If you already have a parsed statement, <code>fingerprint_parsed</code> saves parsing it again.</p>
+<h2 id="what-counts-as-the-same"><a class="header" href="#what-counts-as-the-same">What counts as the same</a></h2>
+<p>A fingerprint ignores constants, parameters, comments, layout and the case of keywords. It also ignores how
+many constants are in a list, so an <code>INSERT</code> of 100 rows matches an <code>INSERT</code> of one. The names of cursors,
+savepoints and prepared statements don't count, because drivers make them up.</p>
+<p>The names of tables, columns and aliases do count. pgtk-sql doesn't know your search path, so <code>orders</code> and
+<code>public.orders</code> are different.</p>
+<p>A few unusual spellings of the same query, such as <code>TABLE orders</code> and <code>SELECT * FROM orders</code>, get different
+fingerprints.</p>
+<h2 id="store-a-fingerprint"><a class="header" href="#store-a-fingerprint">Store a fingerprint</a></h2>
+<p>The number is the same on every machine, so you can keep it in a database. Store <code>FINGERPRINT_VERSION</code> next
+to it. A release that calculates fingerprints differently has a higher version, and numbers from different
+versions can't be compared.</p>
+<p>Don't use a fingerprint alone to decide whether a query is allowed. The number has 64 bits and the method is
+public, so an attacker could look for a harmful query with the same fingerprint as a permitted one.</p>
+<p>Fingerprints don't match the query IDs of <code>pg_stat_statements</code> or the fingerprints of pg_query.rs.</p>
+<p>pgtk-sql can't return the text of the query with its constants replaced. For a readable label, keep one
+example of each query, and remember that it may contain personal data.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="log-the-sql-an-application-sends"><a class="header" href="#log-the-sql-an-application-sends">Log the SQL an application sends</a></h1>
 <p>If you can't change an application, put a proxy between it and the database. The
 <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/sql_logging_proxy/main.rs">sql_logging_proxy</a>
@@ -1491,9 +1529,104 @@ for seed in 0..100_u8 {
 <a href="https://github.com/rust-fuzz/cargo-fuzz">cargo-fuzz</a>, use the bytes that the fuzzer supplies.</p>
 <p>Statements can be deeply nested. Run the code on a thread with a large stack, such as 64 MiB, or it may
 overflow.</p>
-<p>PostgreSQL rejects about 20% of the statements, because some types in the tree still allow more than the
-grammar does. If your test needs valid SQL, parse each statement first and skip those that are rejected.
-<code>SampleMode::Plausible</code> leaves out forms that parse but always fail later, such as a name with four parts.</p>
+<p>PostgreSQL's parser rejects fewer than 1 in 1,000 of the statements. Those break a rule that the types can't
+express, and pgtk-sql rejects them with the same error. If your test needs valid syntax every time, parse
+each statement first and skip those that are rejected. The names of tables and columns are made up, so most
+statements won't run on a real database.</p>
+<p><code>SampleMode::Plausible</code> leaves out long names such as <code>a.b.c.d</code> in statements like <code>DROP TABLE</code>. They parse,
+but PostgreSQL refuses them when it looks for the table.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="cargo-features"><a class="header" href="#cargo-features">Cargo features</a></h1>
+<h2 id="postgresql-version"><a class="header" href="#postgresql-version">PostgreSQL version</a></h2>
+<p>pgtk-sql, pgtk-analyze and pgtk-psql have the features <code>pg14</code>, <code>pg15</code>, <code>pg16</code>, <code>pg17</code>, <code>pg18</code> and
+<code>pg19</code>. Turn on exactly one, and the same one for all three crates. The default is <code>pg19</code>.
+<a href="#postgresql-versions">PostgreSQL versions</a> explains how to choose.</p>
+<p>pgtk-catalog and pgtk-proto work with every version they support in one build. pgtk-catalog accepts <code>pg19</code>,
+but it has no effect.</p>
+<h2 id="pgtk-sql"><a class="header" href="#pgtk-sql">pgtk-sql</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>spans</code></td><td>Keeps the location of each part of the SQL. The <code>document</code> module, <code>format_sql</code> and fingerprints need it.</td></tr>
+<tr><td><code>miette</code></td><td>Rejections can be printed in a terminal with miette.</td></tr>
+<tr><td><code>arbitrary</code></td><td>Makes random statements for tests.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="pgtk-catalog"><a class="header" href="#pgtk-catalog">pgtk-catalog</a></h2>
+<p>None of these are on by default.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>postgres</code></td><td>Loads a catalog with the <code>postgres</code> crate.</td></tr>
+<tr><td><code>tokio-postgres</code></td><td>Loads a catalog with the <code>tokio-postgres</code> crate. Turns on <code>async</code>.</td></tr>
+<tr><td><code>async</code></td><td>Adds <code>AsyncExecutor</code> and <code>load_async</code>, for another async driver.</td></tr>
+<tr><td><code>serde</code></td><td>Saves a catalog and reads it back.</td></tr>
+<tr><td><code>fixture</code></td><td>Includes a built-in catalog for each PostgreSQL version. Turns on <code>serde</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="pgtk-analyze"><a class="header" href="#pgtk-analyze">pgtk-analyze</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td><code>miette</code></td><td>Errors can be printed in a terminal with miette.</td></tr>
+</tbody>
+</table>
+</div>
+<p>pgtk-psql and pgtk-proto have no other features for users. A feature whose name contains <code>oracle</code> is for
+the tests of pgtk, and builds PostgreSQL from its source.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="glossary"><a class="header" href="#glossary">Glossary</a></h1>
+<p><strong>Analysis.</strong> The step after parsing, in which PostgreSQL looks up names and works out types. pgtk-analyze
+does this step.</p>
+<p><strong>Built-in catalog.</strong> The catalog of a new, empty database that comes with pgtk-catalog. The API calls it a
+fixture.</p>
+<p><strong>Catalog.</strong> A description of a database: its schemas, tables, types, functions and operators. PostgreSQL
+keeps it in the tables of <code>pg_catalog</code>.</p>
+<p><strong>Diagnostic.</strong> An error from pgtk-analyze about a query that parses but isn't valid.</p>
+<p><strong>Explanation.</strong> What pgtk adds to an error from PostgreSQL, such as the nearest matching name.</p>
+<p><strong>Handle.</strong> A small value that stands for a table, type or function in one catalog.</p>
+<p><strong>Known difference.</strong> A statement for which pgtk-analyze gives a different answer from PostgreSQL, with a
+recorded reason. The repository calls it a known divergence.</p>
+<p><strong>Rejection.</strong> An error from pgtk-sql about text that PostgreSQL's parser doesn't accept.</p>
+<p><strong>Search path.</strong> The list of schemas in which PostgreSQL looks for a name that has no schema.</p>
+<p><strong>Session.</strong> The prepared statements, cursors and custom settings that earlier statements created.</p>
+<p><strong>Span.</strong> A range of bytes in the source text.</p>
+<p><strong>SQLSTATE.</strong> The five-character code of a PostgreSQL error, such as <code>42703</code> for a column that doesn't exist.</p>
+<p><strong>Target version.</strong> The PostgreSQL version that the SQL will run on. In pgtk-sql it's fixed by the build, and
+in pgtk-analyze you choose it for each analyzer.</p>
+<p><strong>Wire protocol.</strong> The messages that a PostgreSQL client and server exchange.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="how-the-crates-fit-together"><a class="header" href="#how-the-crates-fit-together">How the crates fit together</a></h1>
+<p>PostgreSQL handles a query in steps, and pgtk follows the first few. The crates split where those steps do:</p>
+<ol>
+<li>psql turns a script into SQL. pgtk-psql does this, and you can skip it if you have plain SQL.</li>
+<li>PostgreSQL's parser turns the text into a tree without looking at the database. pgtk-sql does this.</li>
+<li>PostgreSQL looks up every name in its catalog and works out the types. pgtk-analyze does this with a
+catalog from pgtk-catalog.</li>
+</ol>
+<p>PostgreSQL then plans the query and runs it. pgtk stops before that.</p>
+<p>The split decides which crate finds an error. A missing comma is found in step 2, so pgtk-sql is enough. A
+misspelled column is found in step 3, so you need a catalog.</p>
+<p>pgtk-proto isn't part of this chain. It carries the text of a query between a client and a server, and
+doesn't read it. A proxy that changes queries uses pgtk-proto for the messages and pgtk-sql for the text.</p>
+<h2 id="no-connection-after-loading"><a class="header" href="#no-connection-after-loading">No connection after loading</a></h2>
+<p>Only pgtk-catalog talks to a database, and only while it loads. The other crates work on values in memory.
+You can check queries in a browser, in a CI job or on a laptop without a network.</p>
+<h2 id="the-generated-grammar"><a class="header" href="#the-generated-grammar">The generated grammar</a></h2>
+<p>pgtk-sql has no parser code written by hand. Its syntax tree types describe the grammar, and
+<a href="https://freshtonic.github.io/recursa/">Recursa</a> generates the parser, the visitors and the printer from
+them. That is why the tree matches the grammar so closely, and also why the first build takes a while.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="how-pgtk-is-tested"><a class="header" href="#how-pgtk-is-tested">How pgtk is tested</a></h1>
 <p>PostgreSQL has a regression suite of about 44,000 SQL statements, which covers its unusual syntax as
@@ -1557,14 +1690,42 @@ the minimum version of a statement. It can't do the reverse.</p>
 <p>The first build has to generate the grammar, which takes about a minute unless you
 <a href="#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
 <a href="#speed-and-coverage">faster</a>.</p>
-<p>There is no way yet to fingerprint a query or to replace its constants with parameters.</p>
-<p>If you generate random statements, PostgreSQL rejects about 20% of them, because some types in the
-tree still allow more than the grammar does.</p>
+<p><a href="#group-similar-queries">Fingerprints</a> of queries are in the repository but not in a published version yet.
+pgtk-sql can't replace the constants in a query with parameters.</p>
+<p>A <a href="#test-with-random-statements">random statement</a> is valid syntax, but the tables and columns in it are made
+up, so it usually won't run.</p>
 <h2 id="psql-scripts-1"><a class="header" href="#psql-scripts-1">psql scripts</a></h2>
 <p>pgtk-psql runs no command, so <code>\i</code> doesn't include a file and a variable set by <code>\gset</code> has no value.</p>
 <h2 id="the-wire-protocol"><a class="header" href="#the-wire-protocol">The wire protocol</a></h2>
 <p>pgtk-proto isn't on crates.io yet. It supports PostgreSQL 14 to 18. It has no connection pool, routing
 or storage for credentials, and it leaves the platform side of Kerberos and SSPI to you.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="design-decisions"><a class="header" href="#design-decisions">Design decisions</a></h1>
+<h2 id="do-what-postgresql-does-even-when-its-odd"><a class="header" href="#do-what-postgresql-does-even-when-its-odd">Do what PostgreSQL does, even when it's odd</a></h2>
+<p>If PostgreSQL accepts a strange statement, pgtk accepts it, and if an error message is unhelpful, pgtk
+returns the same message. A tool that is stricter or more lenient than the server gives wrong answers.
+Extra help goes in a separate explanation, so you can always tell the two apart.</p>
+<h2 id="one-postgresql-version-for-each-build-of-the-parser"><a class="header" href="#one-postgresql-version-for-each-build-of-the-parser">One PostgreSQL version for each build of the parser</a></h2>
+<p>The syntax tree has different fields in different versions. With a feature for each version, the compiler
+knows which fields exist. The drawback is that one program can't contain two parsers, and that Cargo stops
+the build if two crates disagree. <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/docs/adr/0009-select-one-target-version-per-build.md">More about the choice</a>.</p>
+<p>pgtk-catalog has one build for all versions, because a table or a type has the same shape in each of them.</p>
+<h2 id="errors-in-values-are-left-out"><a class="header" href="#errors-in-values-are-left-out">Errors in values are left out</a></h2>
+<p>PostgreSQL rejects <code>'abc'::int</code> during analysis, because it converts the text at that moment. To do the
+same, pgtk would need the input rules of every type, including types from extensions.
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/docs/adr/0002-literal-text-is-never-validated-by-the-crate.md">pgtk-analyze leaves this out</a>,
+which causes many of its known differences.</p>
+<h2 id="the-catalog-leaves-out-storage"><a class="header" href="#the-catalog-leaves-out-storage">The catalog leaves out storage</a></h2>
+<p>pgtk-catalog keeps what decides the meaning of a query. It drops details such as the byte size of a type,
+which PostgreSQL needs to store data. New PostgreSQL versions often change those details, and the API
+doesn't have to change with them.</p>
+<h2 id="no-insecure-defaults-in-the-protocol"><a class="header" href="#no-insecure-defaults-in-the-protocol">No insecure defaults in the protocol</a></h2>
+<p>pgtk-proto makes you choose encryption and authentication each time.
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/docs/adr/0004-explicit-security-policies.md">A default would hide the choice</a>
+from people who review the code.</p>
+<p>The repository has the full records for
+<a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql/docs/adr">pgtk-sql</a>, <a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-catalog/docs/adr">pgtk-catalog</a>,
+<a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-analyze/docs/adr">pgtk-analyze</a> and <a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/docs/adr">pgtk-proto</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="workspace-crates"><a class="header" href="#workspace-crates">Workspace crates</a></h1>
 <p>The five main crates have a page each: <a href="../pgtk-sql/index.html">pgtk-sql</a>,

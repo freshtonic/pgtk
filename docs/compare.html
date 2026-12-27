@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-bb9ed0a1.js";
+            window.path_to_searchindex_js = "searchindex-223c6df7.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-d4c60378.js"></script>
+        <script src="toc-ea2ede50.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,15 +195,16 @@ page compares pgtk-sql 0.5 with <a href="https://github.com/pganalyze/pg_query.r
 <tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
 <tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Syntax tree</td><td>A type for each part of the grammar</td><td>PostgreSQL's parse tree</td><td>One set of types for all dialects</td></tr>
-<tr><td>Fingerprints and normalised queries</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>Fingerprints</td><td>Yes, from the next release</td><td>Yes</td><td>No</td></tr>
+<tr><td>Text of a query without its constants</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Types and result columns</td><td>With pgtk-analyze</td><td>No</td><td>No</td></tr>
 </tbody>
 </table>
 </div>
 <h2 id="when-pg_queryrs-is-the-better-choice"><a class="header" href="#when-pg_queryrs-is-the-better-choice">When pg_query.rs is the better choice</a></h2>
-<p>It contains PostgreSQL's parser, so it's correct by definition for its version. Choose it to group
-similar queries, because it can fingerprint a query and replace its constants with parameters. It can
-also shorten a long query for display. Its tree has the same shape as the tree inside PostgreSQL,
+<p>It contains PostgreSQL's parser, so it's correct by definition for its version. Choose it to display
+queries from a log, because it can replace their constants with parameters and shorten long ones. If you
+already store fingerprints that pg_query made, note that pgtk-sql's are different. Its tree has the same shape as the tree inside PostgreSQL,
 which helps if you already know that structure.</p>
 <p>It builds C code, so you need a C compiler for each platform you target.</p>
 <h2 id="when-sqlparser-rs-is-the-better-choice"><a class="header" href="#when-sqlparser-rs-is-the-better-choice">When sqlparser-rs is the better choice</a></h2>
