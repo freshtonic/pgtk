@@ -20,6 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sql = std::env::args()
         .nth(2)
         .unwrap_or_else(|| "SELECT version()".into());
+    // ANCHOR: client
     let client = Client::builder()
         .connector(move |_| tokio::net::TcpStream::connect(upstream))
         .tls(ClientTlsPolicy::Disabled)
@@ -42,6 +43,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             _ => {}
         }
     }
+    // ANCHOR_END: client
     // The query consumes the clean connection and returns ConnectionChanged,
     // preventing code from accidentally treating it as unconditionally reusable.
     finish_changed(connection);

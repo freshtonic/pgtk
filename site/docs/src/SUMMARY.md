@@ -26,11 +26,24 @@
 - [Settings and sessions](analyze/sessions.md)
 - [Check several server versions](analyze/versions.md)
 
+# pgtk-psql
+
+- [Render a psql script](psql/render.md)
+- [Read meta-commands](psql/commands.md)
+
+# pgtk-proto
+
+- [Connect to a server](proto/client.md)
+- [Accept clients](proto/server.md)
+- [Build a proxy](proto/proxy.md)
+- [Security choices](proto/security.md)
+
 # How do I…?
 
 - [Check every query in CI](how-to/check-queries.md)
 - [Check migrations for risky changes](how-to/lint-migrations.md)
 - [Find the oldest version that runs a statement](how-to/oldest-version.md)
+- [Log the SQL an application sends](how-to/log-queries.md)
 - [Test with random statements](how-to/random-statements.md)
 
 # How it works

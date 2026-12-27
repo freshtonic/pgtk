@@ -1,0 +1,3 @@
+set [Some("name"), Some("Ada Lovelace")]
+pset [Some("null"), Some("(null)")]
+gset []
