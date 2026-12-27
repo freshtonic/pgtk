@@ -20,6 +20,7 @@ use pgtk_analyze::{Cursor, PreparedStatement, ResultDescriptor, SessionEffect, T
 use pgtk_catalog::Catalog;
 use pgtk_sql::ast::Statement;
 
+use super::known::KnownDivergence;
 use super::oracle::{Oracle, OracleOutcome, Server};
 use super::plan::PlannedFile;
 use super::subject::{Subject, SubjectOutcome};
@@ -48,9 +49,7 @@ pub enum Verdict {
     Skipped(SkipReason),
     Unsupported,
     Agree,
-    /// The Oracle rejected for a reason this crate never checks by design:
-    /// literal text (SQLSTATE class 22) or scanner-level syntax the parser
-    /// accepts (`42601`, `0A000`), while the Subject analysed the statement.
+    /// The answers differ as a pin of the known divergences records.
     KnownDivergence,
     Disagree,
 }
@@ -98,6 +97,8 @@ pub struct FileResult {
     pub counts: Counts,
     pub report: String,
     pub catalog_loads: usize,
+    /// The pinned divergences of the file that did not occur.
+    pub stale: Vec<KnownDivergence>,
 }
 
 /// What the replay needs to know about a statement's syntax.
@@ -116,8 +117,6 @@ pub struct Shape {
     /// It loads a shared library, which deletes the placeholders in the
     /// extension's namespace.
     pub loads_library: bool,
-    /// Its whole answer is read from the Session: EXECUTE, FETCH and MOVE.
-    pub reads_session: bool,
 }
 
 /// Parse one statement with `pgtk-sql`, dropping its terminator, the way
@@ -160,10 +159,6 @@ pub fn parse(sql: &str) -> Option<Shape> {
         ),
         rolls_back: matches!(statement, Statement::Rollback(_) | Statement::Abort(_)),
         loads_library: matches!(statement, Statement::Load(_)),
-        reads_session: matches!(
-            statement,
-            Statement::Execute(_) | Statement::Fetch(_) | Statement::Move(_)
-        ),
     })
 }
 
@@ -304,7 +299,8 @@ fn has_query(statement: &Statement<'_>) -> bool {
         )
 }
 
-fn compare(oracle: &OracleOutcome, subject: &SubjectOutcome, shape: Shape) -> Verdict {
+/// Compare the two answers, without the known divergences.
+fn compare(oracle: &OracleOutcome, subject: &SubjectOutcome) -> Verdict {
     match (oracle, subject) {
         (_, SubjectOutcome::Unsupported(_)) => Verdict::Unsupported,
         (
@@ -312,7 +308,6 @@ fn compare(oracle: &OracleOutcome, subject: &SubjectOutcome, shape: Shape) -> Ve
             SubjectOutcome::Analysed {
                 params: subject_params,
                 columns: subject_columns,
-                ..
             },
         ) => {
             let same_columns = columns.len() == subject_columns.len()
@@ -325,49 +320,9 @@ fn compare(oracle: &OracleOutcome, subject: &SubjectOutcome, shape: Shape) -> Ve
                 });
             if params == subject_params && same_columns {
                 Verdict::Agree
-            } else if shape.reads_session && subject_columns.is_empty() {
-                // The Session the harness keeps holds only what the
-                // statements it replays made, so it misses a cursor a
-                // function or a plpgsql body opened, and one whose columns
-                // come from a table that was dropped, since a Catalog
-                // Handle names a live relation. Analysis then answers with
-                // the empty descriptor `UtilityTupleDescriptor` gives a
-                // name it does not find, while the server answers from the
-                // entry it holds.
-                Verdict::KnownDivergence
             } else {
                 Verdict::Disagree
             }
-        }
-        // Rejections raised outside parse analysis while the Subject
-        // analysed: data errors from input functions (class 22, 54 and 55,
-        // and 42602), domain checks folded at parse time (class 23),
-        // scanner-level syntax (42601, 0A000), the rewriter's
-        // policy recursion and restricted-view checks (42P17, 55000), and
-        // catalog lookups done by reg* input functions.
-        (OracleOutcome::Rejected(error), SubjectOutcome::Analysed { reg_literals, .. })
-            if error.sqlstate.starts_with("22")
-                || error.sqlstate.starts_with("23")
-                || error.sqlstate.starts_with("54")
-                || error.sqlstate.starts_with("55")
-                || matches!(
-                    error.sqlstate.as_str(),
-                    "42601" | "42602" | "0A000" | "42P17" | "42501" | "42P21"
-                )
-                || (*reg_literals
-                    && matches!(
-                        error.sqlstate.as_str(),
-                        "42883"
-                            | "42P01"
-                            | "42704"
-                            | "42P03"
-                            | "42725"
-                            | "42P05"
-                            | "42501"
-                            | "3F000"
-                    )) =>
-        {
-            Verdict::KnownDivergence
         }
         (
             OracleOutcome::Rejected(error),
@@ -551,11 +506,18 @@ pub fn execute_file(server: &Server, file: &PlannedFile) {
 }
 
 /// Replay `file` on `server`, in a fresh session, comparing the Oracle and
-/// the Subject on every statement.
-pub fn replay_file(server: &Server, file: &PlannedFile, subject: &mut dyn Subject) -> FileResult {
+/// the Subject on every statement. `known` holds the pinned divergences of
+/// the file.
+pub fn replay_file(
+    server: &Server,
+    file: &PlannedFile,
+    known: &[KnownDivergence],
+    subject: &mut dyn Subject,
+) -> FileResult {
     let mut session = Session::open(server);
     let mut counts = Counts::default();
     let mut report = String::new();
+    let mut stale = known.to_vec();
     let mut unsupported: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
 
@@ -566,6 +528,7 @@ pub fn replay_file(server: &Server, file: &PlannedFile, subject: &mut dyn Subjec
                 subject,
                 sql,
                 shape,
+                &mut stale,
                 &mut report,
                 &mut unsupported,
                 &file.name,
@@ -587,6 +550,7 @@ pub fn replay_file(server: &Server, file: &PlannedFile, subject: &mut dyn Subjec
         counts,
         report,
         catalog_loads: session.catalog_loads,
+        stale,
     }
 }
 
@@ -596,6 +560,7 @@ fn replay_one(
     subject: &mut dyn Subject,
     sql: &str,
     shape: Shape,
+    pins: &mut Vec<KnownDivergence>,
     report: &mut String,
     unsupported: &mut std::collections::BTreeMap<String, usize>,
     file: &str,
@@ -661,16 +626,24 @@ fn replay_one(
     let catalog = session.catalog.as_ref().expect("catalog loaded above");
     let answer = subject.analyze(catalog, &search_path, sql, &session.session);
     let subject_outcome = answer.outcome;
-    let verdict = compare(&oracle_outcome, &subject_outcome, shape);
+    let mut verdict = compare(&oracle_outcome, &subject_outcome);
     if let SubjectOutcome::Unsupported(reason) = &subject_outcome {
         *unsupported.entry(reason.clone()).or_default() += 1;
     }
 
     if verdict == Verdict::Disagree {
-        let _ = writeln!(
-            report,
-            "--- {file} item {index}\n{sql}\n  oracle:  {oracle_outcome:?}\n  subject: {subject_outcome:?}\n"
-        );
+        let difference = KnownDivergence::of(index, sql, &oracle_outcome, &subject_outcome);
+        // A pin that matches is used up, so the pins that are left are stale.
+        if let Some(pin) = pins.iter().position(|pin| pin.matches(&difference)) {
+            pins.remove(pin);
+            verdict = Verdict::KnownDivergence;
+        } else {
+            let pin = serde_json::to_string(&difference).expect("serialise a divergence");
+            let _ = writeln!(
+                report,
+                "--- {file} item {index}\n{sql}\n  oracle:  {oracle_outcome:?}\n  subject: {subject_outcome:?}\n  pin:     {pin}\n"
+            );
+        }
     }
 
     // The statement changes the session only when the server accepted it.

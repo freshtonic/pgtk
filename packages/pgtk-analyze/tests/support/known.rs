@@ -1,0 +1,151 @@
+//! The known divergences: every statement for which the Subject is expected
+//! to answer differently from the Oracle, pinned one by one with its cause.
+//!
+//! A pin names one statement of one file and both answers. A difference that
+//! matches no pin is a disagreement, and a pin that no difference matches is
+//! stale. Both fail the run, so no difference is accepted by its SQLSTATE
+//! alone.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use super::oracle::OracleOutcome;
+use super::subject::SubjectOutcome;
+
+/// An error, as a pin records it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PinnedError {
+    pub sqlstate: String,
+    pub message: String,
+}
+
+/// One statement whose two answers are known to differ.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KnownDivergence {
+    /// The index of the item in its file.
+    pub item: usize,
+    /// A key of [`KnownDivergences::causes`].
+    pub cause: String,
+    /// The statement, as psql sends it.
+    pub sql: String,
+    /// The error of the Oracle, or nothing when it accepts the statement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oracle: Option<PinnedError>,
+    /// The error of the Subject, or nothing when it analyses the statement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<PinnedError>,
+}
+
+impl KnownDivergence {
+    /// The pin that would record this difference, with an empty cause.
+    pub fn of(item: usize, sql: &str, oracle: &OracleOutcome, subject: &SubjectOutcome) -> Self {
+        Self {
+            item,
+            cause: String::new(),
+            sql: sql.to_owned(),
+            oracle: match oracle {
+                OracleOutcome::Accepted { .. } => None,
+                OracleOutcome::Rejected(error) => Some(PinnedError {
+                    sqlstate: error.sqlstate.clone(),
+                    message: error.message.clone(),
+                }),
+            },
+            subject: match subject {
+                SubjectOutcome::Diagnostic {
+                    sqlstate, message, ..
+                } => Some(PinnedError {
+                    sqlstate: sqlstate.clone(),
+                    message: message.clone(),
+                }),
+                SubjectOutcome::Analysed { .. } | SubjectOutcome::Unsupported(_) => None,
+            },
+        }
+    }
+
+    /// Whether the two pins record the same difference, whatever its cause.
+    pub fn matches(&self, other: &Self) -> bool {
+        self.item == other.item
+            && self.sql == other.sql
+            && self.oracle == other.oracle
+            && self.subject == other.subject
+    }
+}
+
+/// Every known divergence of one PostgreSQL major version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KnownDivergences {
+    pub schema_version: u32,
+    pub postgres_major: u32,
+    /// What each cause means.
+    pub causes: BTreeMap<String, String>,
+    pub files: BTreeMap<String, Vec<KnownDivergence>>,
+}
+
+impl KnownDivergences {
+    fn path(postgres_major: u32) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("baselines")
+            .join(format!(
+                "known-divergences-postgresql-{postgres_major}.json"
+            ))
+    }
+
+    /// Read the pins, and check that each one names a cause that the file
+    /// describes.
+    pub fn load(postgres_major: u32) -> Self {
+        let path = Self::path(postgres_major);
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+        let known: Self = serde_json::from_str(&text)
+            .unwrap_or_else(|error| panic!("cannot parse {}: {error}", path.display()));
+        assert_eq!(known.postgres_major, postgres_major, "{}", path.display());
+        for (file, pins) in &known.files {
+            for pin in pins {
+                assert!(
+                    known.causes.contains_key(&pin.cause),
+                    "{file} item {}: the cause {:?} is not described in {}",
+                    pin.item,
+                    pin.cause,
+                    path.display()
+                );
+            }
+        }
+        known
+    }
+
+    pub fn save(&self) {
+        let path = Self::path(self.postgres_major);
+        let mut text = serde_json::to_string_pretty(self).expect("serialise known divergences");
+        text.push('\n');
+        std::fs::write(&path, text)
+            .unwrap_or_else(|error| panic!("cannot write {}: {error}", path.display()));
+    }
+
+    /// The pins of one corpus file.
+    pub fn of_file(&self, name: &str) -> &[KnownDivergence] {
+        self.files.get(name).map_or(&[], Vec::as_slice)
+    }
+
+    /// Remove the pins that a run of `file` did not match.
+    pub fn remove(&mut self, file: &str, stale: &[KnownDivergence]) {
+        if let Some(pins) = self.files.get_mut(file) {
+            pins.retain(|pin| !stale.contains(pin));
+            if pins.is_empty() {
+                self.files.remove(file);
+            }
+        }
+    }
+
+    /// The number of pins for each cause.
+    pub fn counts(&self) -> BTreeMap<&str, usize> {
+        let mut counts = BTreeMap::new();
+        for pin in self.files.values().flatten() {
+            *counts.entry(pin.cause.as_str()).or_default() += 1;
+        }
+        counts
+    }
+}

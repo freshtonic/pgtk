@@ -44,7 +44,7 @@ FROM pg_class</code></pre>
 <h2>Tested against PostgreSQL itself</h2>
 <p>The tests run PostgreSQL's own regression suite through pgtk and compare the answers with the real thing. They fail if a single answer changes.</p>
 <div class="figs"><div><b>44,132</b><p>statements get the same accept or reject answer as PostgreSQL's parser, on each version from 14 to 19. There are no differences.</p></div>
-<div><b>42,516</b><p>statements get the same types, columns or error as a PostgreSQL 17 server. Another 773 differ for known, recorded reasons, mostly errors that PostgreSQL raises after type checking.</p></div></div>
+<div><b>42,516</b><p>statements get the same types, columns or error as a PostgreSQL 17 server. Another 773 differ for known, recorded reasons. Most have a value that is not valid for its type, which pgtk doesn't check.</p></div></div>
 <p style="margin-top:28px">Read <a href="docs/testing.html">how the comparison works</a>, or see the <a href="benchmarks/latest/index.html">latest parser benchmark</a>.</p>
 </div></section>
 <section class="band butter"><div class="in two"><div><h2>What you can build</h2><ul class="rules" style="margin-top:20px">

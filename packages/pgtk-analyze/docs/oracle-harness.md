@@ -20,6 +20,7 @@ the same question in the same terms. The verdict for a statement is one of:
 | Skipped | Not compared: a psql submission that is not server SQL, text `pgtk-sql` cannot parse, or the Oracle's session was in a failed transaction. |
 | Unsupported | The Subject cannot analyse it yet. Never a wrong answer. |
 | Agree | Both accepted with the same descriptor, or both rejected with the same SQLSTATE, message and position. |
+| Known divergence | The answers differ as a pinned known divergence records. |
 | Disagree | Anything else. Written to `target/oracle/<file>.txt` with both answers. |
 
 A whole-row reference has a source table and no source column: the wire
@@ -115,15 +116,24 @@ These details follow:
   whatever Catalog the session holds, so it costs no reload. The list of
   statement kinds that keep the catalog is in `replay.rs`; anything not
   listed counts as DDL.
-- **Known divergences.** A rejection the Oracle raises outside parse
-  analysis while the Subject analysed counts as a known divergence, not a
-  disagreement: data errors from input functions (classes 22, 54 and 55,
-  and 42602), domain checks folded at parse time (class 23), scanner-level
-  syntax (42601, 0A000), the rewriter's policy and view checks (42P17,
-  55000), and catalog lookups done by `reg*` input functions on unknown
-  literals. One divergence runs the other way: an EXECUTE or a FETCH whose
-  name the harness's Session misses, although the server holds it. The rule
-  is `compare` in `replay.rs`.
+- **Known divergences.** `baselines/known-divergences-postgresql-<major>.json`
+  pins each statement for which the two answers are known to differ: its file
+  and item, its text, both errors and the cause. The file describes each
+  cause. A difference that matches no pin is a disagreement, whatever its
+  SQLSTATE, and a pin that does not occur fails the run. The report of a
+  disagreement ends with the pin that would record it, so that a new known
+  divergence is added by hand, with a cause.
+  `PG_ANALYZE_UPDATE_BASELINE=1` removes the pins that did not occur, and
+  never adds one.
+
+  | Cause | Statements | Reason |
+  |---|--:|---|
+  | `literal-text` | 738 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
+  | `rewriter-check` | 10 | The rewriter makes a check that Analysis does not make yet. |
+  | `row-level-security` | 9 | The rewriter adds policies that the Catalog does not hold. |
+  | `harness-session` | 6 | The server holds a cursor that the harness's Session misses. |
+  | `parse-analysis-check` | 5 | Parse analysis makes a check that Analysis does not make yet. |
+  | `session-setting` | 5 | The error depends on a setting that Settings does not hold. |
 - **Search path.** `current_schemas(false)` is read before every comparison,
   so `SET search_path` and `SET ROLE` need no tracking.
 - **The Session.** EXECUTE, FETCH and SHOW of a custom parameter are
@@ -143,7 +153,7 @@ These details follow:
   is invisible to it, and so is one whose columns come from a table that
   was dropped, because a Catalog Handle names a live relation. The Subject
   then answers with no columns while the server answers with the cursor's,
-  which is the known divergence above.
+  which is the `harness-session` cause above.
 - **Failed transactions.** PostgreSQL rejects everything after an error inside
   a transaction with `25P02`, which is not an analysis outcome. The harness
   probes the session before each statement and skips while it is failed.

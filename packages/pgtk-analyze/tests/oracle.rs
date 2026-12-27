@@ -18,7 +18,8 @@
 //! - `PG_ANALYZE_ORACLE_REBUILD=1` rebuilds the group snapshots that the harness
 //!   keeps between runs.
 //! - `PG_ANALYZE_UPDATE_BASELINE=1` pins the run's counts instead of checking
-//!   them.
+//!   them, and removes the known divergences that did not occur. It never adds
+//!   one: `baselines/known-divergences-postgresql-17.json` is edited by hand.
 //!
 //! Every disagreement is written to `target/oracle/<file>.txt`.
 //!
@@ -36,6 +37,7 @@ use std::time::Instant;
 use support::baseline::{Baseline, FileCounts};
 use support::cluster::{Host, MAX_WORKERS};
 use support::corpus::FrozenSplit;
+use support::known::KnownDivergences;
 use support::plan::Plan;
 use support::scheduler;
 use support::snapshots::Snapshots;
@@ -99,8 +101,10 @@ fn regression_corpus_matches_the_pinned_baseline() {
     let report_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/oracle");
     std::fs::create_dir_all(&report_dir).expect("create report dir");
 
+    let mut known = KnownDivergences::load(major);
+    eprintln!("known divergences by cause: {:?}", known.counts());
     let replay_started = Instant::now();
-    let results = scheduler::run(&host, &snapshots, &plan, &selected, jobs, || {
+    let results = scheduler::run(&host, &snapshots, &plan, &selected, &known, jobs, || {
         Box::new(AnalyzerSubject) as Box<dyn Subject>
     });
     let loads = results
@@ -114,6 +118,7 @@ fn regression_corpus_matches_the_pinned_baseline() {
     );
 
     let mut files = BTreeMap::new();
+    let mut stale = Vec::new();
     for (name, result) in results {
         let report_path = report_dir.join(format!("{name}.txt"));
         if result.report.is_empty() {
@@ -121,6 +126,13 @@ fn regression_corpus_matches_the_pinned_baseline() {
         } else {
             std::fs::write(&report_path, &result.report).expect("write report");
         }
+        for pin in &result.stale {
+            stale.push(format!(
+                "{name} item {} ({}): {}",
+                pin.item, pin.cause, pin.sql
+            ));
+        }
+        known.remove(&name, &result.stale);
         files.insert(name, FileCounts::from(result.counts));
     }
 
@@ -131,9 +143,15 @@ fn regression_corpus_matches_the_pinned_baseline() {
             _ => Baseline::from_results(major, files),
         };
         updated.save();
+        known.save();
         eprintln!("pinned {}", Baseline::path(major).display());
         return;
     }
+    assert!(
+        stale.is_empty(),
+        "these known divergences did not occur; remove them with {UPDATE_VARIABLE}=1:\n{}",
+        stale.join("\n")
+    );
     let Some(pinned) = pinned else {
         panic!(
             "no baseline at {}; run once with {UPDATE_VARIABLE}=1 to pin one",
@@ -151,4 +169,25 @@ fn regression_corpus_matches_the_pinned_baseline() {
         "the run differs from the pinned baseline; pin it with {UPDATE_VARIABLE}=1 if the change is intended:\n{}",
         differences.join("\n")
     );
+}
+
+/// The two pinned files agree on the number of known divergences of each
+/// corpus file. This needs no server.
+#[test]
+fn every_counted_divergence_has_a_pin() {
+    let baseline = Baseline::load(17).expect("the baseline for PostgreSQL 17");
+    let known = KnownDivergences::load(17);
+    for (name, counts) in &baseline.files {
+        assert_eq!(
+            counts.known_divergence,
+            known.of_file(name).len(),
+            "{name}: the counts and the pinned divergences differ"
+        );
+    }
+    for name in known.files.keys() {
+        assert!(
+            baseline.files.contains_key(name),
+            "{name} is not in the baseline"
+        );
+    }
 }

@@ -32,9 +32,9 @@ Rust.
   as PostgreSQL, for each statement, including the strange cases.
 - **Proven on PostgreSQL's own tests.** The Oracle harness replays PostgreSQL's regression suite
   against a live PostgreSQL 17 server and against this crate. **42,516** statements get the same
-  answer, with **0 disagreements** and **0 unsupported** statements. Most of the 773 known
-  divergences are errors that PostgreSQL raises outside parse analysis, for example when a literal is not
-  valid input for its type.
+  answer, with **0 disagreements** and **0 unsupported** statements. The other 773
+  are known divergences, each pinned with its cause. In 738 of them a literal is not valid input for its
+  type, as in `'abc'::int`, which this crate does not check.
 - **Errors that users understand.** A typo in a column name gives the same `42703 column
   "relnmae" does not exist` as the server, at the same position.
 - **Version aware.** Analyse for the server that the SQL will run on, from PostgreSQL 14.
