@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.13.0](https://github.com/freshtonic/pgtk/releases/tag/pgtk-proto-v0.13.0) - 2026-12-27
+
+This is the first release of `pgtk-proto` and `pgtk-proto-fsm`. They replace the `pg-proto` and
+`pg-proto-fsm` crates, whose releases are listed below. To move from pg-proto 0.12.0, change the
+crate name in `Cargo.toml` and `pg_proto` to `pgtk_proto` in the code.
+
+### Added
+
+- support PostgreSQL 19
+
+### Fixed
+
+- send `NegotiateProtocolVersion` to a client that asks for a newer protocol version or for an
+  unsupported `_pq_.` option
+- relay the notices that PostgreSQL sends during startup to the client of an intermediary, such as
+  the PostgreSQL 19 warning about MD5 passwords
+- stop passing the `_pq_.` protocol options of a client to PostgreSQL
+
+### Changed
+
+- [**breaking**] rename the crates from `pg-proto` and `pg-proto-fsm`
+
 ## [0.12.0](https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.3...pg-proto-v0.12.0) - 2026-08-25
 
 ### Added

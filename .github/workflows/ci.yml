@@ -273,7 +273,6 @@ jobs:
       - run: cargo +1.88.0 check --locked -j 2 -p pgtk-catalog --lib --all-features
       - run: cargo +1.88.0 check --locked -j 2 -p pgtk-analyze --lib
       - run: cargo +1.88.0 check --locked -j 2 -p pgtk-psql --lib
-      # pgtk-proto is not published yet, but it declares the same rust-version.
       - run: cargo +1.88.0 check --locked -j 2 -p pgtk-proto -p pgtk-proto-fsm --lib
 
   wasm32:
@@ -309,6 +308,12 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: packages/pgtk-psql/Cargo.toml
+          command: check licenses
+          arguments: --exclude-dev
+      # pgtk-proto includes pgtk-proto-fsm.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: packages/pgtk-proto/Cargo.toml
           command: check licenses
           arguments: --exclude-dev
 

@@ -1,6 +1,6 @@
 [package]
 name = "pgtk-proto-fsm"
-version = "0.12.0"
+version = "0.13.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["James Sadler <freshtonic@gmail.com>"]
@@ -12,6 +12,7 @@ documentation = "https://docs.rs/pgtk-proto-fsm"
 homepage = "https://github.com/freshtonic/pgtk"
 repository.workspace = true
 readme = "README.md"
+exclude = ["/BUCK"]
 
 [lib]
 proc-macro = true

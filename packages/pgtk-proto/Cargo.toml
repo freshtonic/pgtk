@@ -1,6 +1,6 @@
 [package]
 name = "pgtk-proto"
-version = "0.12.0"
+version = "0.13.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["James Sadler <freshtonic@gmail.com>"]
@@ -12,6 +12,20 @@ documentation = "https://docs.rs/pgtk-proto"
 homepage = "https://github.com/freshtonic/pgtk"
 readme = "README.md"
 repository.workspace = true
+# The files that only the development of the crate uses.
+exclude = [
+    "/.github",
+    "/AGENTS.md",
+    "/BENCHES.md",
+    "/BUCK",
+    "/PLAN.md",
+    "/benchmark-results",
+    "/deny.toml",
+    "/docs/agents",
+    "/docs/design",
+    "/docs/security-review-2026-08-04.md",
+    "/scripts",
+]
 
 [lib]
 path = "src/lib.rs"
@@ -40,7 +54,7 @@ bytes.workspace = true
 base64.workspace = true
 hmac.workspace = true
 postgres-protocol.workspace = true
-pgtk-proto-fsm = { version = "0.12.0", path = "pgtk-proto-fsm" }
+pgtk-proto-fsm = { version = "0.13.0", path = "pgtk-proto-fsm" }
 rand.workspace = true
 rustls.workspace = true
 sha2.workspace = true
