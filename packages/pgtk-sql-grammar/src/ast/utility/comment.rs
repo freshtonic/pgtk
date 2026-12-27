@@ -169,7 +169,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CommentColumnObject {
         #[tok(COLUMN, this)]
-        pub name: crate::ast::shared::names::AnyName,
+        pub name: crate::ast::shared::names::AnyColumnName,
     }
 }
 
