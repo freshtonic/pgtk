@@ -30,7 +30,7 @@ The names of tables, columns and aliases do count. pgtk-sql doesn't know your se
 `public.orders` are different.
 
 A few unusual spellings of the same query, such as `TABLE orders` and `SELECT * FROM orders`, get different
-fingerprints.
+fingerprints. The [full rules](../sql/fingerprint-algorithm.md) cover each case.
 
 ## Store a fingerprint
 

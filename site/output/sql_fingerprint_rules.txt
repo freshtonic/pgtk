@@ -1,0 +1,8 @@
+same       SELECT CAST(a AS integer) FROM t  SELECT a::int FROM t
+same       SELECT a + (b * c)                SELECT a + b * c
+different  SELECT (a + b) * c                SELECT a + b * c
+same       SELECT a IN (1, 2, 3)             SELECT a IN ($1)
+different  SELECT a IN (b, b)                SELECT a IN (b)
+different  SELECT a IN (1, b, 2)             SELECT a IN (1, b)
+different  SELECT * FROM t                   SELECT * FROM public.t
+different  SELECT a::varchar(10)             SELECT a::varchar(20)

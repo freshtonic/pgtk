@@ -13,6 +13,7 @@
 - [Format SQL](sql/format.md)
 - [Handle a rejection](sql/rejections.md)
 - [PostgreSQL versions](sql/versions.md)
+- [How fingerprints work](sql/fingerprint-algorithm.md)
 
 # pgtk-catalog
 
