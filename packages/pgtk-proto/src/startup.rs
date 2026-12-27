@@ -97,6 +97,12 @@ impl ProtocolVersion {
     pub const V3_2: Self = Self { major: 3, minor: 2 };
 }
 
+/// Reports whether a startup parameter name is a protocol option, which the
+/// server answers with `NegotiateProtocolVersion` if it does not support it.
+pub(crate) fn is_protocol_option(name: &[u8]) -> bool {
+    name.starts_with(b"_pq_.")
+}
+
 fn put_cstr(value: &[u8], output: &mut BytesMut) -> io::Result<()> {
     if value.contains(&0) {
         return Err(io::Error::new(
