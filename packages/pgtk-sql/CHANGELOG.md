@@ -40,11 +40,20 @@ The name of a column in `COMMENT ON COLUMN`, `SECURITY LABEL ON COLUMN` and the 
 sequence is an `AnyColumnName`. It was an `AnyName`. A name of four parts
 (`database.schema.table.column`) is its `Database` variant, and `SampleMode::Plausible` now samples it.
 
+The name of a parameter in `SET`, `SHOW` and `RESET` is a `ParameterName`. It was an `AnyName`.
+`ParameterName` and `ParameterNamePart` moved from `ast::utility::grant` to `ast::shared::names`, and
+builds for PostgreSQL 14 have them too.
+
 The formatter puts the content of a call or of a parenthesis that is too wide for the line on its
 own indented lines, with the `)` below it. Before, the arguments had no indentation.
 
 A typed literal with an `ORDER BY` in its modifiers, such as `char(20 ORDER BY 1) 'x'`, now gets
 PostgreSQL's message, "type modifier cannot have ORDER BY".
+
+### Fixed
+
+- `SET a.select = 1` is a syntax error, as it is in PostgreSQL. pgtk-sql accepted a reserved keyword
+  after a dot in the name of a parameter in `SET`, `SHOW` and `RESET`.
 
 ## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0) - 2026-12-19
 

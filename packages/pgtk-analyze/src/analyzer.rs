@@ -131,7 +131,7 @@ use pgtk_sql::ast::shared::expr::{
     JsonBehavior, JsonBehaviorClause, JsonConstructor, JsonExists, JsonPassing, JsonQuery,
     JsonQuotes, JsonScalar, JsonSerialize, JsonValue, JsonWrapper, KeepOrOmit,
 };
-use pgtk_sql::ast::shared::names::{AnyName, QualifiedName};
+use pgtk_sql::ast::shared::names::{AnyName, ParameterName, QualifiedName};
 use pgtk_sql::ast::shared::names::{OnlyRelation, RelationExpr};
 use pgtk_sql::ast::shared::with_clause::{
     CteDefinition, WithBody, WithClause, WithClauseHead, WithStatement,
@@ -2596,8 +2596,15 @@ impl<'a, 'c> Walker<'a, 'c> {
     }
 
     /// The name a SHOW or a SET writes, folded and joined with dots.
-    fn parameter_name(&self, q: &'a AnyName<'a>) -> Result<String> {
-        Ok(self.any_name_parts(q)?.join("."))
+    fn parameter_name(&self, name: &'a ParameterName<'a>) -> Result<String> {
+        let name = self.get(name);
+        let (first, _) = self.col_id(&name.first)?;
+        let mut parts = vec![first];
+        for part in self.list(&name.rest) {
+            let (part, _) = self.col_id(&self.get(part).0)?;
+            parts.push(part);
+        }
+        Ok(parts.join("."))
     }
 
     /// The folded parts of a `qualified_name`, the first one first.

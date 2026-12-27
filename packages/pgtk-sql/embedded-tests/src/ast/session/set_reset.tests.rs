@@ -17,8 +17,39 @@ mod tests {
         let VariableSetRest::Generic(rest) = &body.rest else {
             panic!("generic SET expected");
         };
-        assert_eq!(rest.param.object(), "enable_seqscan");
+        assert_eq!(rest.param.parts(), ["enable_seqscan"]);
         assert!(input.is_eof());
+    }
+
+    /// gram.y `var_name: ColId | var_name '.' ColId` (issue #204): a reserved
+    /// or a `type_func_name` keyword is no part of the name.
+    #[test]
+    fn a_parameter_name_has_col_id_parts() {
+        let parses = |sql: &str| {
+            let lexed = crate::lex(sql);
+            let mut input = lexed.input();
+            crate::ast::Statement::parse(&mut input).is_ok() && input.is_eof()
+        };
+        for name in ["a", "a.b", "a.b.c.d.e", "a.between", "a.\"select\"", "a.set"] {
+            assert!(parses(&format!("SET {name} = 1")), "{name}");
+            assert!(parses(&format!("SHOW {name}")), "{name}");
+            assert!(parses(&format!("RESET {name}")), "{name}");
+            assert!(parses(&format!("ALTER SYSTEM RESET {name}")), "{name}");
+            assert!(
+                parses(&format!("ALTER ROLE r SET {name} FROM CURRENT")),
+                "{name}"
+            );
+        }
+        for name in ["a.select", "a.b.select", "a.left", "a.b.c.d.table"] {
+            assert!(!parses(&format!("SET {name} = 1")), "{name}");
+            assert!(!parses(&format!("SHOW {name}")), "{name}");
+            assert!(!parses(&format!("RESET {name}")), "{name}");
+            assert!(!parses(&format!("ALTER SYSTEM RESET {name}")), "{name}");
+            assert!(
+                !parses(&format!("ALTER ROLE r SET {name} FROM CURRENT")),
+                "{name}"
+            );
+        }
     }
 
     #[test]
@@ -34,7 +65,7 @@ mod tests {
         let VariableSetRest::Generic(rest) = &body.rest else {
             panic!("generic SET expected");
         };
-        assert_eq!(rest.param.object(), "enable_sort");
+        assert_eq!(rest.param.parts(), ["enable_sort"]);
         assert!(input.is_eof());
     }
 

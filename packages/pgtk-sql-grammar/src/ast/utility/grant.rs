@@ -310,26 +310,6 @@ recursa::ast_node! {
 }
 
 // Added in 15: research, PostgreSQL 15, "Changes to existing statements"
-// (REL_15_19 gram.y `parameter_name: ColId | parameter_name '.' ColId`).
-#[cfg(feature = "since-pg15")]
-recursa::ast_node! {
-    /// `. ColId` — one more part of a dotted parameter name.
-    #[derive(Debug, derive_more :: Deref)]
-    #[tok(DOT, this)]
-    pub struct ParameterNamePart(#[deref] pub crate::tokens::ColId);
-}
-
-#[cfg(feature = "since-pg15")]
-recursa::ast_node! {
-    /// gram.y `parameter_name`: `ColId [. ColId ...]`.
-    #[derive(Debug)]
-    pub struct ParameterName {
-        pub first: crate::tokens::ColId,
-        pub rest: zero_or_many!(ParameterNamePart),
-    }
-}
-
-// Added in 15: research, PostgreSQL 15, "Changes to existing statements"
 // (REL_15_19 gram.y `privilege_target: PARAMETER parameter_name_list`).
 #[cfg(feature = "since-pg15")]
 recursa::ast_node! {
@@ -338,7 +318,7 @@ recursa::ast_node! {
     #[tok(PARAMETER, this)]
     pub struct ParameterTarget {
         #[sep(COMMA)]
-        pub names: one_or_many!(ParameterName),
+        pub names: one_or_many!(crate::ast::shared::names::ParameterName),
     }
 }
 

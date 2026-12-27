@@ -646,6 +646,7 @@ embedded-tests/src/ast/session/discard.tests.rs	discard_temp_roundtrips	false	14
 embedded-tests/src/ast/session/notify.tests.rs	listen_is_modelled	false	14-
 embedded-tests/src/ast/session/notify.tests.rs	notify_with_payload_keeps_payload	false	14-
 embedded-tests/src/ast/session/notify.tests.rs	notify_without_payload_is_modelled	false	14-
+embedded-tests/src/ast/session/set_reset.tests.rs	a_parameter_name_has_col_id_parts	false	14-
 embedded-tests/src/ast/session/set_reset.tests.rs	parse_reset	false	14-
 embedded-tests/src/ast/session/set_reset.tests.rs	parse_reset_all	false	14-
 embedded-tests/src/ast/session/set_reset.tests.rs	parse_reset_role	false	14-

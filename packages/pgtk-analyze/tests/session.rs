@@ -218,6 +218,12 @@ fn a_set_of_a_custom_parameter_makes_a_placeholder() {
         describe(&catalog, &session, "SHOW custom.thing"),
         "custom.thing:text(-1)"
     );
+    // The name can have any number of parts, and each part is folded.
+    run(&catalog, &mut session, "SET a.B.\"C\".d = 1");
+    assert_eq!(
+        describe(&catalog, &session, "SHOW a.b.\"C\".D"),
+        "a.b.C.d:text(-1)"
+    );
     // A parameter the Catalog knows is answered from the Catalog.
     assert_eq!(
         describe(&catalog, &session, "SHOW work_mem"),
