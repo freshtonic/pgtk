@@ -440,3 +440,103 @@ fn a_row_comparison_needs_a_btree_operator() {
         refused("=", 40)
     );
 }
+
+/// `OLD` and `NEW` in `RETURNING`, from 18 on (issue #216).
+#[cfg(feature = "since-pg18")]
+#[test]
+fn returning_old_and_new() {
+    let catalog = pgtk_catalog::fixture::pg18();
+    let target = TargetVersion::Pg18;
+    let delete = |returning: &str| {
+        describe_for(
+            &catalog,
+            target,
+            &format!("DELETE FROM pg_am AS a RETURNING {returning}"),
+        )
+    };
+    let columns = "oid:oid(-1), amname:name(-1), amhandler:regproc(-1), amtype:char(-1)";
+    assert_eq!(delete("*"), columns);
+    assert_eq!(delete("old.*"), columns);
+    assert_eq!(
+        delete("WITH (OLD AS o, NEW AS n) o.oid, n.ctid, o"),
+        "oid:oid(-1), ctid:tid(-1), o:pg_am(-1)"
+    );
+    assert_eq!(
+        delete("(SELECT max(old.amname || typname) FROM pg_type)"),
+        "max:text(-1)"
+    );
+    // The names are the target's only where nothing else has them.
+    assert_eq!(
+        describe_for(
+            &catalog,
+            target,
+            "DELETE FROM pg_am USING pg_type old WHERE true RETURNING old.typname, new.amname"
+        ),
+        "typname:name(-1), amname:name(-1)"
+    );
+    for (returning, error) in [
+        (
+            "old.nosuch",
+            "42703 column old.nosuch does not exist @Some(34)",
+        ),
+        (
+            "WITH (OLD AS o) old.oid",
+            "42P01 missing FROM-clause entry for table \"old\" @Some(50)",
+        ),
+        (
+            "WITH (OLD AS o, OLD AS p) 1",
+            "42601 OLD cannot be specified multiple times @Some(50)",
+        ),
+        (
+            "WITH (NEW AS a) 1",
+            "42712 table name \"a\" specified more than once @Some(40)",
+        ),
+    ] {
+        assert_eq!(delete(returning), format!("ERROR {error}"), "{returning}");
+    }
+    assert_eq!(
+        describe_for(
+            &catalog,
+            TargetVersion::Pg17,
+            "DELETE FROM pg_am RETURNING old.oid"
+        ),
+        "ERROR 42P01 missing FROM-clause entry for table \"old\" @Some(29)"
+    );
+}
+
+/// PostgreSQL 18 refuses `WHERE CURRENT OF` on a view when it analyses the
+/// statement. Before, it does so when the statement runs (issue #216).
+#[cfg(feature = "since-pg18")]
+#[test]
+fn where_current_of_a_view() {
+    let catalog = catalog();
+    let sql = "DELETE FROM pg_roles WHERE CURRENT OF c";
+    assert_eq!(
+        describe_for(&catalog, TargetVersion::Pg18, sql),
+        "ERROR 0A000 WHERE CURRENT OF on a view is not implemented @None"
+    );
+}
+
+/// An expression that equals a grouping expression can hold a subquery with
+/// a reference to an ungrouped column (issue #216).
+#[test]
+fn a_grouped_subquery_refers_to_an_ungrouped_column() {
+    let catalog = catalog();
+    let subquery = "(SELECT a.amname FROM pg_am b WHERE b.oid = a.oid)";
+    assert_eq!(
+        describe(
+            &catalog,
+            &format!(
+                "SELECT grouping({subquery}), {subquery} AS s FROM pg_am a GROUP BY GROUPING SETS (s)"
+            )
+        ),
+        "grouping:int4(-1), s:name(-1)"
+    );
+    assert_eq!(
+        describe(
+            &catalog,
+            &format!("SELECT {subquery} AS s, a.amtype FROM pg_am a GROUP BY a.oid::text || 'x'")
+        ),
+        "ERROR 42803 subquery uses ungrouped column \"a.amname\" from outer query @Some(16)"
+    );
+}

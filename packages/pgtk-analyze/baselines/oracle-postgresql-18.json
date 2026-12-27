@@ -7,9 +7,9 @@
     "skipped_not_a_statement": 264,
     "skipped_no_answer": 0,
     "skipped_catalog_unavailable": 0,
-    "unsupported": 6,
-    "agree": 48559,
-    "known_divergence": 836,
+    "unsupported": 0,
+    "agree": 48629,
+    "known_divergence": 772,
     "disagree": 0
   },
   "files": {
@@ -845,8 +845,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 432,
-      "known_divergence": 3,
+      "agree": 434,
+      "known_divergence": 1,
       "disagree": 0
     },
     "generated_virtual.sql": {
@@ -856,8 +856,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 458,
-      "known_divergence": 3,
+      "agree": 460,
+      "known_divergence": 1,
       "disagree": 0
     },
     "geometry.sql": {
@@ -900,8 +900,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 213,
-      "known_divergence": 4,
+      "agree": 217,
+      "known_divergence": 0,
       "disagree": 0
     },
     "guc.sql": {
@@ -1351,8 +1351,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 566,
-      "known_divergence": 6,
+      "agree": 572,
+      "known_divergence": 0,
       "disagree": 0
     },
     "misc.sql": {
@@ -1659,8 +1659,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 351,
-      "known_divergence": 3,
+      "agree": 353,
+      "known_divergence": 1,
       "disagree": 0
     },
     "portals_p2.sql": {
@@ -1845,9 +1845,9 @@
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
-      "unsupported": 6,
-      "agree": 103,
-      "known_divergence": 35,
+      "unsupported": 0,
+      "agree": 144,
+      "known_divergence": 0,
       "disagree": 0
     },
     "roleattributes.sql": {
@@ -2418,8 +2418,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 1092,
-      "known_divergence": 13,
+      "agree": 1105,
+      "known_divergence": 0,
       "disagree": 0
     },
     "update.sql": {

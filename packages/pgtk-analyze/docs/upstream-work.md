@@ -73,11 +73,6 @@ for the Result Descriptor of SHOW; collations: the `Collation` Entity with
 (`operator_class_visible`) for the operator class of an ON CONFLICT target;
 `Rule.definition` for RETURNING through a DO INSTEAD rule.
 
-Open:
-
-- `Column.generated` is a bool. PostgreSQL 18 adds virtual generated columns,
-  so it becomes an enum then.
-
 ## recursa
 
 - Nothing required. pgtk-analyze reads the arena AST through recursa's
