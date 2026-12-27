@@ -36,6 +36,10 @@ no longer fields, so code that names these types or fields must change:
 - `DecoratedOperator` is a struct with the field `name`. It was an enum.
 - The token kind `RPAREN_TYPED_LA` is gone. A `)` before a string literal is a plain `RPAREN`.
 
+The name of a column in `COMMENT ON COLUMN`, `SECURITY LABEL ON COLUMN` and the `OWNED BY` of a
+sequence is an `AnyColumnName`. It was an `AnyName`. A name of four parts
+(`database.schema.table.column`) is its `Database` variant, and `SampleMode::Plausible` now samples it.
+
 The formatter puts the content of a call or of a parenthesis that is too wide for the line on its
 own indented lines, with the `)` below it. Before, the arguments had no indentation.
 

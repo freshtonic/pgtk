@@ -41,6 +41,23 @@ mod tests {
         let stmt = stmt.ast();
         assert!(matches!(stmt.object, CommentObject::Column(_)));
         reparse_stable::<CommentStmt>("COMMENT ON COLUMN ctlt1.a IS 'A'");
+
+        for (sql, parts) in [
+            ("COMMENT ON COLUMN a IS NULL", 1),
+            ("COMMENT ON COLUMN s.t.a IS NULL", 3),
+            ("COMMENT ON COLUMN d.s.t.a IS NULL", 4),
+            ("COMMENT ON COLUMN x.d.s.t.a IS NULL", 5),
+            ("COMMENT ON COLUMN y.x.d.s.t.a IS NULL", 6),
+        ] {
+            let stmt = parse_stmt::<CommentStmt>(sql);
+            let CommentObject::Column(object) = &stmt.ast().object else {
+                panic!("a column: {sql}");
+            };
+            assert_eq!(object.name.len(), parts, "{sql}");
+            assert_eq!(object.name.parts().len(), parts, "{sql}");
+            assert_eq!(object.name.column(), "a", "{sql}");
+            reparse_stable::<CommentStmt>(sql);
+        }
     }
 
     #[test]

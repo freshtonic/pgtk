@@ -315,6 +315,9 @@ recursa::ast_node! {
     /// refuses every name of four parts or more with `42601 improper qualified
     /// name (too many dotted names)`, so a plausible sample does not choose it
     /// (issue #116). The round trip still samples it.
+    ///
+    /// Where the last part names a column, four parts are correct, and the
+    /// type is [`AnyColumnName`].
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub enum AnyName {
         /// Four parts or more.
@@ -370,6 +373,103 @@ impl<'input> AnyName<'input> {
     pub fn len(&self) -> usize {
         match self {
             Self::Long(name) => 3 + name.more.len(),
+            Self::Short(name) => name.len(),
+        }
+    }
+
+    /// A name always has one part.
+    pub fn is_empty(&self) -> bool {
+        false
+    }
+}
+
+recursa::ast_node! {
+    /// gram.y `any_name` where the last part names a column: `COMMENT ON
+    /// COLUMN`, `SECURITY LABEL ON COLUMN` and the `OWNED BY` of a sequence.
+    /// The raw parser takes every length, as it does for an [`AnyName`].
+    ///
+    /// The parts before the column are the name of its relation, so
+    /// `database.schema.table.column` is correct (issue #203).
+    ///
+    /// Variant ordering: all start with the same parts, and the longest is
+    /// first.
+    ///
+    /// `Long` is `#[implausible]`: `makeRangeVarFromNameList` (`namespace.c`)
+    /// refuses a relation of four parts or more with `42601 improper relation
+    /// name (too many dotted names)`.
+    #[derive(Debug, PartialEq, Eq, Hash)]
+    pub enum AnyColumnName {
+        /// Five parts or more.
+        #[implausible]
+        Long(boxed!(LongColumnName)),
+        /// `database.schema.table.column`.
+        Database(boxed!(DatabaseColumnName)),
+        /// One, two or three parts.
+        Short(QualifiedName),
+    }
+}
+
+recursa::ast_node! {
+    /// An [`AnyColumnName`] of four parts: `database.schema.table.column`.
+    #[derive(Debug, PartialEq, Eq, Hash)]
+    pub struct DatabaseColumnName {
+        pub database: crate::tokens::ColId,
+        pub schema: QualifiedNamePart,
+        pub table: QualifiedNamePart,
+        pub column: QualifiedNamePart,
+    }
+}
+
+recursa::ast_node! {
+    /// An [`AnyColumnName`] of five parts or more.
+    #[derive(Debug, PartialEq, Eq, Hash)]
+    pub struct LongColumnName {
+        pub first: crate::tokens::ColId,
+        pub second: QualifiedNamePart,
+        pub third: QualifiedNamePart,
+        pub fourth: QualifiedNamePart,
+        pub more: one_or_many!(QualifiedNamePart),
+    }
+}
+
+impl<'input> AnyColumnName<'input> {
+    /// The parts, the first one first.
+    pub fn parts(&self) -> Vec<&str> {
+        match self {
+            Self::Long(name) => {
+                let mut parts = vec![
+                    name.first.text(),
+                    name.second.name.text(),
+                    name.third.name.text(),
+                    name.fourth.name.text(),
+                ];
+                parts.extend(name.more.iter().map(|part| part.name.text()));
+                parts
+            }
+            Self::Database(name) => vec![
+                name.database.text(),
+                name.schema.name.text(),
+                name.table.name.text(),
+                name.column.name.text(),
+            ],
+            Self::Short(name) => name.parts(),
+        }
+    }
+
+    /// The last part: the name of the column.
+    pub fn column(&self) -> &str {
+        match self {
+            Self::Long(name) => name.more.last().name.text(),
+            Self::Database(name) => name.column.name.text(),
+            Self::Short(name) => name.object(),
+        }
+    }
+
+    /// Number of dotted parts.
+    pub fn len(&self) -> usize {
+        match self {
+            Self::Long(name) => 4 + name.more.len(),
+            Self::Database(_) => 4,
             Self::Short(name) => name.len(),
         }
     }
