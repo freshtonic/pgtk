@@ -73,7 +73,7 @@ recursa::ast_node! {
         Routine(CommentRoutineObject),
         // `OPERATOR op(args)` — same `operator_with_argtypes` grammar as
         // `DROP OPERATOR`.
-        Operator(CommentOperatorObject),
+        Operator(boxed!(CommentOperatorObject)),
         // `LARGE OBJECT NumericOnly` — gram.y's `COMMENT ON LARGE_P OBJECT_P
         // NumericOnly` arm. Two-keyword lead but disjoint from the other
         // variants once the discriminator (`LARGE`) is reached.

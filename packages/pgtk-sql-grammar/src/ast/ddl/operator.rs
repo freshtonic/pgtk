@@ -164,7 +164,7 @@ recursa::ast_node! {
     /// (`OPERATOR` / `FUNCTION` / `STORAGE`), so order is for clarity.
     #[derive(Debug)]
     pub enum OpclassItem {
-        Operator(OpclassItemOperator),
+        Operator(boxed!(OpclassItemOperator)),
         Function(OpclassItemFunction),
         Storage(OpclassItemStorage),
     }
