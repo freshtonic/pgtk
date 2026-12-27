@@ -1,7 +1,8 @@
 //! Smoke checks against the bundled PostgreSQL 17 Catalog: no server needed.
 
 use pgtk_analyze::{
-    AnalyzeError, Analyzer, GRAMMAR_VERSION, Session, Settings, TargetVersion, TargetVersionError,
+    AnalyzeError, Analyzer, GRAMMAR_VERSION, Literal, LiteralError, LiteralValidator,
+    LiteralVerdict, Session, Settings, TargetVersion, TargetVersionError,
 };
 use pgtk_catalog::Catalog;
 
@@ -175,6 +176,90 @@ fn target_older_than_grammar_applies_its_rules() {
         describe_for(&catalog, TargetVersion::Pg15, sql),
         "ERROR 42601 subquery in FROM must have an alias @Some(15)"
     );
+}
+
+/// A Literal Validator sees each literal that gets a type, and its error is
+/// the error of the Statement (issue #218).
+#[test]
+fn a_literal_validator_can_reject_a_literal() {
+    struct Record(std::sync::Mutex<Vec<String>>);
+    impl LiteralValidator for Record {
+        fn check(&self, literal: &Literal<'_>) -> LiteralVerdict {
+            self.0.lock().unwrap().push(format!(
+                "{}:{}({}) @{:?}",
+                literal.text, literal.catalog[literal.ty].name, literal.typmod, literal.offset
+            ));
+            if literal.text == "wrong" {
+                return LiteralVerdict::Rejected(LiteralError::new("22P02", "no"));
+            }
+            LiteralVerdict::NotChecked
+        }
+    }
+
+    let catalog = catalog();
+    for (sql, checked, expected) in [
+        ("SELECT 'a''b'::name", "a'b:name(-1) @Some(7)", "ok"),
+        ("SELECT E'\\x41'::text", "A:text(-1) @Some(7)", "ok"),
+        // Only `interval` gets the typmod with the text.
+        ("SELECT 'a'::varchar(3)", "a:varchar(-1) @Some(7)", "ok"),
+        (
+            "SELECT 'a'::interval day",
+            "a:interval(589823) @Some(7)",
+            "ok",
+        ),
+        // A domain reads the text as its base type.
+        (
+            "SELECT 'a'::information_schema.cardinal_number",
+            "a:int4(-1) @Some(7)",
+            "ok",
+        ),
+        (
+            "SELECT 1 + 'wrong'",
+            "wrong:int4(-1) @Some(11)",
+            "22P02 no @Some(12)",
+        ),
+        // The elements of an IN list get their common type, not the one of
+        // the operator.
+        (
+            "SELECT 1::regclass IN ('a', 'a')",
+            "a:regclass(-1) @Some(23)|a:regclass(-1) @Some(28)",
+            "ok",
+        ),
+        ("SELECT 1 UNION SELECT 'a'", "a:int4(-1) @Some(22)", "ok"),
+        (
+            "INSERT INTO pg_am (oid) SELECT 'a'",
+            "a:oid(-1) @Some(31)",
+            "ok",
+        ),
+        // The answer of 19 for a query without rows.
+        #[cfg(feature = "since-pg19")]
+        (
+            "SELECT JSON_ARRAY(SELECT 1 RETURNING varchar(1))",
+            "[]:varchar(5) @None",
+            "ok",
+        ),
+        // The analysis stops at the first error.
+        (
+            "SELECT 'wrong'::int, 'b'::int",
+            "wrong:int4(-1) @Some(7)",
+            "22P02 no @Some(8)",
+        ),
+    ] {
+        let seen = Record(std::sync::Mutex::new(Vec::new()));
+        let settings = Settings::new(&catalog, GRAMMAR_VERSION, ["public"]).unwrap();
+        let analyzer = Analyzer::new(&catalog, settings).with_literal_validator(&seen);
+        let answer = match analyzer.analyze_sql(sql, &[], &Session::new()) {
+            Ok(_) => "ok".to_owned(),
+            Err(AnalyzeError::Diagnostic(d)) => {
+                format!("{} {} @{:?}", d.sqlstate, d.message, d.position)
+            }
+            Err(other) => panic!("{sql}: {other}"),
+        };
+        assert_eq!(answer, expected, "{sql}");
+        let mut seen = seen.0.into_inner().unwrap();
+        seen.dedup();
+        assert_eq!(seen.join("|"), checked, "{sql}");
+    }
 }
 
 /// `json '...'` reads the same on every version, and the errors that the

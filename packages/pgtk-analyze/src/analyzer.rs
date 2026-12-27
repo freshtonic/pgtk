@@ -38,13 +38,14 @@ use pgtk_sql::ast::shared::expr::{
     Expr, FixedTypeCastFuncName, FloatPrecision, FuncArg, FunctionCallTail, GenericTypeName,
     IconstPrecision, IntervalCastTypeModifier, IntervalQualifier, NumericType,
     PrecisionSqlValueFuncName, Sconst, SqlValueFunction, StringLitSeq0, TimeZoneQualifier,
-    TypeCastFunc, TypeModifierSign, UescapeString, UescapeSuffix,
+    TypeCastFunc, TypeModifierSign, UescapeString, UescapeSuffix, UnicodeStringLitWithEscape,
 };
 #[cfg(feature = "since-pg16")]
 use pgtk_sql::ast::shared::expr::{CastType, JsonEncoding};
 use pgtk_sql::ast::shared::expr::{IntervalLitForm, TypeArray};
 use pgtk_sql::ast::shared::names::QualifiedOperatorName;
 use pgtk_sql::ast::shared::numbers::UnsignedNumberLit;
+use pgtk_sql::ident::{DEFAULT_UESCAPE, string_value};
 use pgtk_sql::tokens::literal::AliasName;
 use pgtk_sql::tokens::{ColId, NonReservedWord};
 use recursa::Span;
@@ -58,6 +59,7 @@ use crate::coerce::Coercer;
 use crate::consts::{LiteralKind, make_const};
 use crate::diagnostic::{AnalyzeError, Diagnostic, NO_LOCATION, Result, unsupported};
 use crate::func::{Decoration, FuncResolver, ObjectName, Projection, ResolvedFunc};
+use crate::literal::LiteralValidator;
 use crate::relation::{
     CteColumn, CteEntry, JoinType, NamespaceItem, Relations, RteKind, Scope, Var,
 };
@@ -211,12 +213,24 @@ pub type ParsedStatement<'input> = recursa::ArenaParsed<'input, StatementFamily>
 pub struct Analyzer<'c> {
     catalog: &'c Catalog,
     settings: Settings,
+    literal_validator: Option<&'c dyn LiteralValidator>,
 }
 
 impl<'c> Analyzer<'c> {
     /// An Analyzer over a Catalog with the given Settings.
     pub fn new(catalog: &'c Catalog, settings: Settings) -> Self {
-        Self { catalog, settings }
+        Self {
+            catalog,
+            settings,
+            literal_validator: None,
+        }
+    }
+
+    /// The Analyzer with a Literal Validator, which can reject a literal for
+    /// its text. [`LiteralValidator`] has an example.
+    pub fn with_literal_validator(mut self, validator: &'c dyn LiteralValidator) -> Self {
+        self.literal_validator = Some(validator);
+        self
     }
 
     /// The Catalog.
@@ -307,7 +321,10 @@ impl<'c> Analyzer<'c> {
         statement: &'a ParsedStatement<'input>,
         session: &'a Session,
     ) -> Walker<'a, 'a> {
-        let coercer = Coercer::new(self.catalog);
+        let mut coercer = Coercer::new(self.catalog);
+        coercer.literals = self
+            .literal_validator
+            .map(|validator| (validator, self.settings.target_version()));
         let resolver = FuncResolver {
             coercer,
             search_path: &self.settings.search_path,
@@ -1194,6 +1211,8 @@ struct SetColumn {
     location: usize,
     /// The location of the leftmost leaf's expression.
     leftmost_location: usize,
+    /// The text of a leaf's expression that is a literal without a type yet.
+    literal: Option<String>,
 }
 
 /// `TypeFuncClass`.
@@ -1793,20 +1812,39 @@ impl<'a, 'c> Walker<'a, 'c> {
         self.index.span(token).map_or(0..0, span_range)
     }
 
-    /// The value and the span of a gram.y `Sconst`. A plain or a continued
-    /// string gives its body; the other spellings are returned as written, as
-    /// the string constants of an expression are.
+    /// The value and the span of a gram.y `Sconst`.
     fn sconst(&self, handle: &'a Sconst<'a>) -> (String, std::ops::Range<usize>) {
-        match self.get(handle) {
-            Sconst::Plain(t) => (string_literal_body(self.text(t)), self.text_span(t)),
-            Sconst::Sequence(t) => (string_literal_body(self.text(t)), self.text_span(t)),
-            Sconst::Escape(t) => (self.text(t).to_owned(), self.text_span(t)),
-            Sconst::Dollar(t) => (self.text(t).to_owned(), self.text_span(t)),
+        let (text, span) = match self.get(handle) {
+            Sconst::Plain(t) => (self.text(t), self.text_span(t)),
+            Sconst::Sequence(t) => (self.text(t), self.text_span(t)),
+            Sconst::Escape(t) => (self.text(t), self.text_span(t)),
+            Sconst::Dollar(t) => (self.text(t), self.text_span(t)),
             Sconst::Unicode(u) => {
-                let lit = self.get(u).lit.clone();
-                (self.text(&lit).to_owned(), self.text_span(&lit))
+                let u = self.get(u);
+                return (self.unicode_string_value(u), self.text_span(&u.lit));
             }
-        }
+        };
+        (self.string_value(text), span)
+    }
+
+    /// The value of a string constant that is not a `U&'...'` one.
+    fn string_value(&self, text: &str) -> String {
+        let value = if text.starts_with('\'') && !self.settings.standard_conforming_strings {
+            string_value(&format!("E{text}"), DEFAULT_UESCAPE)
+        } else {
+            string_value(text, DEFAULT_UESCAPE)
+        };
+        value.unwrap_or_else(|| text.to_owned())
+    }
+
+    /// The value of a `U&'...'` string constant, with its `UESCAPE` clause.
+    fn unicode_string_value(&self, literal: &'a UnicodeStringLitWithEscape<'a>) -> String {
+        let text = self.text(&literal.lit);
+        let escape = literal.uescape.as_ref().map_or_else(
+            || DEFAULT_UESCAPE.to_owned(),
+            |suffix| self.uescape_value(suffix),
+        );
+        string_value(text, &escape).unwrap_or_else(|| text.to_owned())
     }
 
     /// The value of the string after `UESCAPE`, in each of its spellings.
@@ -2351,6 +2389,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 junk: false,
                 location: c.leftmost_location,
                 fields: None,
+                literal: None,
             })
             .collect();
         let count = target_list.len();
@@ -2543,11 +2582,19 @@ impl<'a, 'c> Walker<'a, 'c> {
                         }
                     };
                     for c in [lc, rc] {
-                        if !types.is_unknown(c.ty) && c.ty != rescoltype {
+                        let known = !types.is_unknown(c.ty);
+                        if (known && c.ty != rescoltype) || c.literal.is_some() {
+                            let form = match c.literal {
+                                None => Form::Other,
+                                Some(ref text) => Form::Const {
+                                    is_null: false,
+                                    text: Some(text.clone()),
+                                },
+                            };
                             let typed = Typed {
                                 ty: c.ty,
                                 typmod: c.typmod,
-                                form: Form::Other,
+                                form,
                                 location: c.location,
                                 returns_set: false,
                             };
@@ -2622,6 +2669,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         origin: lc.origin,
                         location: best,
                         leftmost_location: lc.leftmost_location,
+                        literal: None,
                     });
                 }
                 Ok(out)
@@ -2716,6 +2764,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 origin: t.origin,
                 location: t.location,
                 leftmost_location: t.location,
+                literal: t.literal,
             })
             .collect())
     }
@@ -2854,6 +2903,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 junk: false,
                 location: NO_LOCATION,
                 fields: None,
+                literal: None,
             })
             .collect();
         let mut target_exprs: Vec<Option<&'a Expr<'a>>> = vec![None; count];
@@ -3197,6 +3247,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             junk: false,
             location: 0,
             fields: None,
+            literal: None,
         };
         let name = match self.get(&self.get(s).target) {
             ShowTarget::All => {
@@ -3343,6 +3394,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 junk: false,
                 location,
                 fields: None,
+                literal: None,
             });
         }
         self.set_result(&columns)
@@ -5611,7 +5663,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                                     }
                                     _ => Form::Const {
                                         is_null: false,
-                                        text: None,
+                                        text: t.literal.clone(),
                                     },
                                 }
                             } else {
@@ -8024,6 +8076,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             junk: true,
             location: self.span(expr).start,
             fields: None,
+            literal: None,
         });
         target_exprs.push(Some(expr));
         Ok(target_list.len() - 1)
@@ -10792,6 +10845,12 @@ impl<'a, 'c> Walker<'a, 'c> {
                 } else {
                     None
                 };
+                let literal = match typed.form {
+                    Form::Const { ref text, .. } if self.types().is_unknown(typed.ty) => {
+                        text.clone()
+                    }
+                    _ => None,
+                };
                 out.push(TargetEntry {
                     collation_state: CollContext::new(),
                     collation: None,
@@ -10802,6 +10861,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     junk: false,
                     location: self.span(&e.expr).start,
                     fields,
+                    literal,
                 });
                 Ok(())
             }
@@ -11693,7 +11753,15 @@ impl<'a, 'c> Walker<'a, 'c> {
                     col.ty = self.types().builtin(Builtin::Text);
                 }
                 let returning = self.json_constructor_output(q.returning.as_ref(), &[col])?;
-                self.json_constructor_result(&returning, location)
+                let array = self.json_constructor_result(&returning, location)?;
+                if self.settings.target_version() >= TargetVersion::Pg19 {
+                    // The answer for a query without rows, which the input
+                    // function makes of `[]`.
+                    let (ty, typmod) = self.types().base_type_and_typmod(array.ty, array.typmod);
+                    self.coercer()
+                        .check_literal("[]", ty, typmod, NO_LOCATION)?;
+                }
+                Ok(array)
             }
         }
     }
@@ -12573,6 +12641,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 junk: false,
                 location,
                 fields: None,
+                literal: None,
             })
             .collect())
     }
@@ -13061,6 +13130,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 junk: false,
                 location: NO_LOCATION,
                 fields,
+                literal: None,
             });
         }
         out
@@ -14015,7 +14085,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     StringLitSeq0::Single(t) => self.text(t),
                     StringLitSeq0::Sequence(t) => self.text(t),
                 };
-                Some(TypmodArg::Ident(string_literal_body(text)))
+                Some(TypmodArg::Ident(self.string_value(text)))
             }
             Expr::ColumnRef(c) => {
                 let c = self.get(c);
@@ -14169,7 +14239,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     StringLitSeq0::Single(t) => self.text(t),
                     StringLitSeq0::Sequence(t) => self.text(t),
                 };
-                let inner = string_literal_body(text);
+                let inner = self.string_value(text);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::String,
@@ -14178,30 +14248,30 @@ impl<'a, 'c> Walker<'a, 'c> {
                 ))
             }
             Expr::EscapeStringLit(t) => {
-                let text = self.text(t);
+                let text = self.string_value(self.text(t));
                 Ok(make_const(
                     self.types(),
                     LiteralKind::String,
-                    text,
+                    &text,
                     location,
                 ))
             }
             Expr::DollarStringLit(t) => {
-                let text = self.text(t);
+                let text = self.string_value(self.text(t));
                 Ok(make_const(
                     self.types(),
                     LiteralKind::String,
-                    text,
+                    &text,
                     location,
                 ))
             }
             Expr::UnicodeStringLit(u) => {
                 let u = self.get(u);
-                let text = self.text(&u.lit);
+                let text = self.unicode_string_value(u);
                 Ok(make_const(
                     self.types(),
                     LiteralKind::String,
-                    text,
+                    &text,
                     location,
                 ))
             }
@@ -17286,6 +17356,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             junk: true,
             location: self.span(expr).start,
             fields: None,
+            literal: None,
         });
         target_exprs.push(Some(expr));
         Ok(target_list.len() - 1)
@@ -18636,9 +18707,6 @@ impl<'a, 'c> Walker<'a, 'c> {
                     }
                 }
                 // make_scalar_array_op: the operator over (left, scalar).
-                let _resolved =
-                    self.resolver
-                        .make_op(&op, Some(&lt), &nonvars[0].1, op_location)?;
                 let elem_typed = Typed {
                     ty: scalar,
                     typmod: -1,
@@ -18870,20 +18938,6 @@ fn variant_name(node: &Expr) -> String {
 
 fn span_range(span: Span) -> std::ops::Range<usize> {
     span.range()
-}
-
-/// The body of a plain string literal: the text between the quotes with
-/// doubled quotes collapsed. Other literal forms are returned as written.
-fn string_literal_body(text: &str) -> String {
-    let trimmed = text.trim();
-    if let Some(inner) = trimmed
-        .strip_prefix('\'')
-        .and_then(|s| s.strip_suffix('\''))
-    {
-        inner.replace("''", "'")
-    } else {
-        trimmed.to_owned()
-    }
 }
 
 /// A `Typed` for a `Var` that no node of the statement carries.
