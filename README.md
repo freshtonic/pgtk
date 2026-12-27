@@ -1,4 +1,9 @@
-# pgtk
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/wordmark-dark.svg">
+    <img src="site/wordmark.svg" alt="pgtk" width="200">
+  </picture>
+</h1>
 
 **PostgreSQL's own understanding of SQL, as Rust libraries.**
 
