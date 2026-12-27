@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-a2ccce4c.js";
+            window.path_to_searchindex_js = "searchindex-1cf9d40f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -182,7 +182,7 @@
                     <main>
                         <h1 id="compare-sql-parsers"><a class="header" href="#compare-sql-parsers">Compare SQL parsers</a></h1>
 <p>pg_query.rs and sqlparser-rs are the other two common ways to parse PostgreSQL's SQL in Rust. This
-page compares pgtk-sql 0.5 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
+page compares pgtk-sql 0.6 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
 <a href="https://github.com/apache/datafusion-sqlparser-rs">sqlparser-rs</a> 0.64.</p>
 <div class="table-wrapper">
 <table>
@@ -195,7 +195,7 @@ page compares pgtk-sql 0.5 with <a href="https://github.com/pganalyze/pg_query.r
 <tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
 <tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Syntax tree</td><td>A type for each part of the grammar</td><td>PostgreSQL's parse tree</td><td>One set of types for all dialects</td></tr>
-<tr><td>Fingerprints</td><td>Yes, from the next release</td><td>Yes</td><td>No</td></tr>
+<tr><td>Fingerprints</td><td>Yes</td><td>Yes</td><td>No</td></tr>
 <tr><td>Text of a query without its constants</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Types and result columns</td><td>With pgtk-analyze</td><td>No</td><td>No</td></tr>
 </tbody>

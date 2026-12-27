@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-a2ccce4c.js";
+            window.path_to_searchindex_js = "../searchindex-1cf9d40f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -185,7 +185,7 @@
 their spelling. It aims to follow PostgreSQL's raw parser: if PostgreSQL builds the same tree for two
 statements once the constants are set aside, they get the same fingerprint. The usual reason to want one is to
 <a href="../how-to/group-queries.html">group similar queries</a>.</p>
-<p>Fingerprints are on the main branch and not yet in a crates.io release. They need the <code>spans</code> feature.</p>
+<p>Fingerprints need the <code>spans</code> feature.</p>
 <h2 id="the-steps"><a class="header" href="#the-steps">The steps</a></h2>
 <ol>
 <li>Parse the statement. If PostgreSQL would reject it, there is no fingerprint.</li>

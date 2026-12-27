@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-a2ccce4c.js";
+            window.path_to_searchindex_js = "searchindex-1cf9d40f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -205,15 +205,15 @@ the minimum version of a statement. It can't do the reverse.</p>
 <p>The first build has to generate the grammar, which takes about a minute unless you
 <a href="getting-started.html#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
 <a href="compare.html#speed-and-coverage">faster</a>.</p>
-<p><a href="how-to/group-queries.html">Fingerprints</a> of queries are in the repository but not in a published version yet.
-pgtk-sql can't replace the constants in a query with parameters.</p>
+<p>pgtk-sql can <a href="how-to/group-queries.html">fingerprint</a> a query, but it can't replace the constants in it with
+parameters.</p>
 <p>A <a href="how-to/random-statements.html">random statement</a> is valid syntax, but the tables and columns in it are made
 up, so it usually won't run.</p>
 <h2 id="psql-scripts"><a class="header" href="#psql-scripts">psql scripts</a></h2>
 <p>pgtk-psql runs no command, so <code>\i</code> doesn't include a file and a variable set by <code>\gset</code> has no value.</p>
 <h2 id="the-wire-protocol"><a class="header" href="#the-wire-protocol">The wire protocol</a></h2>
-<p>pgtk-proto isn't on crates.io yet. It supports PostgreSQL 14 to 19. It has no connection pool, routing
-or storage for credentials, and it leaves the platform side of Kerberos and SSPI to you.</p>
+<p>pgtk-proto supports PostgreSQL 14 to 19. It has no connection pool, routing or storage for credentials, and
+it leaves the platform side of Kerberos and SSPI to you.</p>
 
                     </main>
 

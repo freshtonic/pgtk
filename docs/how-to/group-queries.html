@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-a2ccce4c.js";
+            window.path_to_searchindex_js = "../searchindex-1cf9d40f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -183,9 +183,8 @@
                         <h1 id="group-similar-queries"><a class="header" href="#group-similar-queries">Group similar queries</a></h1>
 <p>An application sends the same query many times with different values. A fingerprint is the same number for
 all of them, so you can count queries in a log or cache something for each query.</p>
-<p>Fingerprints aren't in a published version of pgtk-sql yet. Until the next release, use the Git
-repository:</p>
-<pre><code class="language-console">cargo add pgtk-sql --git https://github.com/freshtonic/pgtk --features spans
+<p>Fingerprints need the <code>spans</code> feature of pgtk-sql, from version 0.6:</p>
+<pre><code class="language-console">cargo add pgtk-sql --features spans
 </code></pre>
 <pre><code class="language-rust ignore">use pgtk_sql::fingerprint::fingerprint;
 

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-a2ccce4c.js";
+            window.path_to_searchindex_js = "searchindex-1cf9d40f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -326,7 +326,7 @@ checks a folder of SQL files against the result.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="compare-sql-parsers"><a class="header" href="#compare-sql-parsers">Compare SQL parsers</a></h1>
 <p>pg_query.rs and sqlparser-rs are the other two common ways to parse PostgreSQL's SQL in Rust. This
-page compares pgtk-sql 0.5 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
+page compares pgtk-sql 0.6 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
 <a href="https://github.com/apache/datafusion-sqlparser-rs">sqlparser-rs</a> 0.64.</p>
 <div class="table-wrapper">
 <table>
@@ -339,7 +339,7 @@ page compares pgtk-sql 0.5 with <a href="https://github.com/pganalyze/pg_query.r
 <tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
 <tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Syntax tree</td><td>A type for each part of the grammar</td><td>PostgreSQL's parse tree</td><td>One set of types for all dialects</td></tr>
-<tr><td>Fingerprints</td><td>Yes, from the next release</td><td>Yes</td><td>No</td></tr>
+<tr><td>Fingerprints</td><td>Yes</td><td>Yes</td><td>No</td></tr>
 <tr><td>Text of a query without its constants</td><td>No</td><td>Yes</td><td>No</td></tr>
 <tr><td>Types and result columns</td><td>With pgtk-analyze</td><td>No</td><td>No</td></tr>
 </tbody>
@@ -644,7 +644,7 @@ statements because of a bug in pgtk-sql, so please
 <p>Each PostgreSQL release changes the grammar. pgtk-sql follows one release in each build, and a Cargo feature
 selects it:</p>
 <pre><code class="language-toml">[dependencies]
-pgtk-sql = { version = "0.5", default-features = false, features = ["pg16", "spans"] }
+pgtk-sql = { version = "0.6", default-features = false, features = ["pg16", "spans"] }
 </code></pre>
 <p>The features are <code>pg14</code> to <code>pg19</code>, and <code>pg19</code> is the default. Each one follows a specific minor release:</p>
 <div class="table-wrapper">
@@ -669,7 +669,7 @@ can <a href="#find-the-oldest-version-that-runs-a-statement">find the oldest ver
 two crates that ask for different versions make the build fail. If you publish a library, turn off the
 default and pass the choice on:</p>
 <pre><code class="language-toml">[dependencies]
-pgtk-sql = { version = "0.5", default-features = false, features = ["spans"] }
+pgtk-sql = { version = "0.6", default-features = false, features = ["spans"] }
 
 [features]
 default = ["pg19"]
@@ -688,7 +688,7 @@ you change the version feature or update pgtk-sql, but not when you edit your ow
 their spelling. It aims to follow PostgreSQL's raw parser: if PostgreSQL builds the same tree for two
 statements once the constants are set aside, they get the same fingerprint. The usual reason to want one is to
 <a href="#group-similar-queries">group similar queries</a>.</p>
-<p>Fingerprints are on the main branch and not yet in a crates.io release. They need the <code>spans</code> feature.</p>
+<p>Fingerprints need the <code>spans</code> feature.</p>
 <h2 id="the-steps"><a class="header" href="#the-steps">The steps</a></h2>
 <ol>
 <li>Parse the statement. If PostgreSQL would reject it, there is no fingerprint.</li>
@@ -1251,8 +1251,8 @@ for message in messages {
 <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/administrative_client.rs">administrative_client</a>
 example. It connects without encryption and without a password, which only suits a local database.
 <a href="#security-choices">Security choices</a> describes the alternatives.</p>
-<p>pgtk-proto isn't on crates.io yet, so add it from Git:</p>
-<pre><code class="language-console">cargo add pgtk-proto --git https://github.com/freshtonic/pgtk
+<p>Add pgtk-proto and Tokio:</p>
+<pre><code class="language-console">cargo add pgtk-proto
 cargo add tokio --features full
 </code></pre>
 <h2 id="the-type-of-a-connection"><a class="header" href="#the-type-of-a-connection">The type of a connection</a></h2>
@@ -1576,9 +1576,8 @@ the repository:</p>
 <h1 id="group-similar-queries"><a class="header" href="#group-similar-queries">Group similar queries</a></h1>
 <p>An application sends the same query many times with different values. A fingerprint is the same number for
 all of them, so you can count queries in a log or cache something for each query.</p>
-<p>Fingerprints aren't in a published version of pgtk-sql yet. Until the next release, use the Git
-repository:</p>
-<pre><code class="language-console">cargo add pgtk-sql --git https://github.com/freshtonic/pgtk --features spans
+<p>Fingerprints need the <code>spans</code> feature of pgtk-sql, from version 0.6:</p>
+<pre><code class="language-console">cargo add pgtk-sql --features spans
 </code></pre>
 <pre><code class="language-rust ignore">use pgtk_sql::fingerprint::fingerprint;
 
@@ -1830,15 +1829,15 @@ the minimum version of a statement. It can't do the reverse.</p>
 <p>The first build has to generate the grammar, which takes about a minute unless you
 <a href="#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
 <a href="#speed-and-coverage">faster</a>.</p>
-<p><a href="#group-similar-queries">Fingerprints</a> of queries are in the repository but not in a published version yet.
-pgtk-sql can't replace the constants in a query with parameters.</p>
+<p>pgtk-sql can <a href="#group-similar-queries">fingerprint</a> a query, but it can't replace the constants in it with
+parameters.</p>
 <p>A <a href="#test-with-random-statements">random statement</a> is valid syntax, but the tables and columns in it are made
 up, so it usually won't run.</p>
 <h2 id="psql-scripts-1"><a class="header" href="#psql-scripts-1">psql scripts</a></h2>
 <p>pgtk-psql runs no command, so <code>\i</code> doesn't include a file and a variable set by <code>\gset</code> has no value.</p>
 <h2 id="the-wire-protocol"><a class="header" href="#the-wire-protocol">The wire protocol</a></h2>
-<p>pgtk-proto isn't on crates.io yet. It supports PostgreSQL 14 to 19. It has no connection pool, routing
-or storage for credentials, and it leaves the platform side of Kerberos and SSPI to you.</p>
+<p>pgtk-proto supports PostgreSQL 14 to 19. It has no connection pool, routing or storage for credentials, and
+it leaves the platform side of Kerberos and SSPI to you.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="design-decisions"><a class="header" href="#design-decisions">Design decisions</a></h1>
 <h2 id="do-what-postgresql-does-even-when-its-odd"><a class="header" href="#do-what-postgresql-does-even-when-its-odd">Do what PostgreSQL does, even when it's odd</a></h2>
