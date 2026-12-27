@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>pgtk-proto</title>
+<meta name="description" content="The PostgreSQL wire protocol for async Rust. Build a client, a server, or a proxy that reads and changes the messages between them.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="band sky hero"><div class="in">
+<nav aria-label="Main"><a class="brand" href="../index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 18H60M20 18v18a12 12 0 0 0 24 0V18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="18" r="9" fill="#ff5a2c"/></svg>pgtk</a>
+<a href="../docs/getting-started.html">Getting started</a><a href="../index.html#crates">Crates</a><a href="../docs/index.html">Docs</a><a href="https://freshtonic.github.io/pgtk-playground/">Playground</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></nav>
+<div class="two"><div>
+<h1>pgtk-proto</h1>
+<p>The PostgreSQL wire protocol for async Rust. Build a client, a server, or a proxy that reads and changes the messages between them.</p>
+<pre class="install"><code>cargo add pgtk-proto \
+  --git https://github.com/freshtonic/pgtk</code></pre>
+<div class="row gap"><a class="btn go" href="../docs/getting-started.html">Get started</a><a class="btn" href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto#readme">README</a></div>
+</div>
+<div><div class="answer"><svg class="flow small" viewBox="0 0 520 300" role="img" aria-label="A proxy passes a Query message from the client to the server, and passes RowDescription, DataRow and ReadyForQuery messages back."><path d="M62 50V290M260 50V290M458 50V290"/><rect x="7" y="10" width="110" height="40" rx="20"/><text x="62" y="36">Client</text><rect x="185" y="10" width="150" height="40" rx="20"/><text x="260" y="36">Your proxy</text><rect x="403" y="10" width="110" height="40" rx="20"/><text x="458" y="36">Server</text><path d="M72 105H238"/><path class="tip" d="M250 105l-14 -9v18z"/><text x="161" y="95">Query</text><path d="M270 105H436"/><path class="tip" d="M448 105l-14 -9v18z"/><text x="359" y="95"></text><path d="M250 155H84"/><path class="tip" d="M72 155l14 -9v18z"/><text x="161" y="145">RowDescription</text><path d="M448 155H282"/><path class="tip" d="M270 155l14 -9v18z"/><text x="359" y="145"></text><path d="M250 205H84"/><path class="tip" d="M72 205l14 -9v18z"/><text x="161" y="195">DataRow</text><path d="M448 205H282"/><path class="tip" d="M270 205l14 -9v18z"/><text x="359" y="195"></text><path d="M250 255H84"/><path class="tip" d="M72 255l14 -9v18z"/><text x="161" y="245">ReadyForQuery</text><path d="M448 255H282"/><path class="tip" d="M270 255l14 -9v18z"/><text x="359" y="245"></text></svg></div></div></div>
+</div></header>
+<main>
+<section class="band"><div class="in"><h2>Accept a PostgreSQL client</h2>
+<div class="two wide" style="margin-top:20px"><div><p>The server takes any async stream. In this sample a pgtk-proto client is at the other end, and connects to the database <code>shop</code> as <code>ada</code>.</p>
+<p>Encryption and authentication have no defaults, so an insecure server is visible in the code. This one is for local development.</p></div>
+<div><pre class="rust"><code><span class="k">let</span> server = Server::builder()
+    .tls(ServerTlsPolicy::Disabled)
+    .authentication(TrustServerAuthentication)
+    .build()?;
+
+match server.accept(stream, <span class="s">"peer"</span>, ()).await? {
+    ServerAccept::Session(connection) =&gt; {
+        <span class="k">for</span> (name, value) <span class="k">in</span> &amp;connection.startup().parameters {
+            println!(<span class="s">"{} = {}"</span>, name.escape_ascii(), value.escape_ascii());
+        }
+        <span class="k">let</span> _ = connection.teardown();
+    }
+    ServerAccept::Cancellation(_) =&gt; println!(<span class="s">"a request to cancel a query"</span>),
+}</code></pre>
+<pre class="out"><code>database = shop
+user = ada</code></pre></div></div></div></section>
+<section class="band butter" id="features"><div class="in"><h2>Key features</h2><div class="cols"><div><h3>Three roles</h3><p>Connect to a server, accept clients, or do both at once as a proxy.</p></div>
+<div><h3>Order checked by the compiler</h3><p>The type of a connection decides which messages you can send next.</p></div>
+<div><h3>Middleware</h3><p>Read, replace or stop any message, in either direction.</p></div>
+<div><h3>Authentication</h3><p>Cleartext, MD5 and SCRAM-SHA-256, with channel binding over TLS. Each side of a proxy authenticates on its own.</p></div>
+<div><h3>Whole protocol</h3><p>Simple and extended queries, pipelining, <code>COPY</code>, cancellation and replication.</p></div>
+<div><h3>Safe to reuse</h3><p>A connection pool can tell whether a connection is clean before it hands it to someone else.</p></div></div></div></section>
+<section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>pgtk-proto handles the messages and their order. The policy is yours to write.</p></div><ul class="rules"><li>It isn't on crates.io yet. Use the Git dependency above until the <a href="https://github.com/freshtonic/pgtk/issues/128">first release</a>.</li>
+<li>PostgreSQL 14 to 18 are supported. PostgreSQL 19 isn't tested yet.</li>
+<li>With the Git dependency, the first download is large, because the repository includes the PostgreSQL source.</li>
+<li>Pooling, routing and the storage of passwords and certificates are left to your application.</li>
+<li>Kerberos and SSPI messages are supported, but you have to supply the code that talks to the platform.</li>
+<li>A message type that PostgreSQL adds in the future is rejected until pgtk-proto knows about it.</li></ul></div></section>
+<section class="band butter"><div class="in"><h2>Documentation</h2><div class="cols"><div><h3>Learn</h3><ul><li><a href="../docs/limitations.html">Limitations</a></li></ul></div>
+<div><h3>Example programs</h3><ul><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/examples/sql_logging_proxy">SQL logging proxy</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/connection_pooler.rs">Connection pool</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/mock_postgres_server.rs">Mock PostgreSQL server</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/rewriting_intermediary.rs">Rewrite queries and results</a></li></ul></div>
+<div><h3>Reference</h3><ul><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto#readme">README</a></li><li><a href="../docs/changelog/pgtk-proto.html">Changelog</a></li></ul></div></div></div></section>
+</main>
+<footer class="band sky" style="padding-block:28px"><div class="in row"><a href="../pgtk-sql/index.html">pgtk-sql</a><a href="../pgtk-catalog/index.html">pgtk-catalog</a><a href="../pgtk-analyze/index.html">pgtk-analyze</a><a href="../pgtk-psql/index.html">pgtk-psql</a><a href="../pgtk-proto/index.html">pgtk-proto</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></div></footer>
+
+</body></html>

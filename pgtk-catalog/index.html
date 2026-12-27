@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>pgtk-catalog</title>
+<meta name="description" content="A PostgreSQL database&#x27;s tables, types, functions and operators as a Rust value. Load it from a server once, then look things up with no connection.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="band sky hero"><div class="in">
+<nav aria-label="Main"><a class="brand" href="../index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 18H60M20 18v18a12 12 0 0 0 24 0V18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="18" r="9" fill="#ff5a2c"/></svg>pgtk</a>
+<a href="../docs/getting-started.html">Getting started</a><a href="../index.html#crates">Crates</a><a href="../docs/index.html">Docs</a><a href="https://freshtonic.github.io/pgtk-playground/">Playground</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></nav>
+<div class="two"><div>
+<h1>pgtk-catalog</h1>
+<p>A PostgreSQL database's tables, types, functions and operators as a Rust value. Load it from a server once, then look things up with no connection.</p>
+<pre class="install"><code>cargo add pgtk-catalog --features postgres</code></pre>
+<div class="row gap"><a class="btn go" href="../docs/getting-started.html">Get started</a><a class="btn" href="https://docs.rs/pgtk-catalog">API reference</a></div>
+</div>
+<div><div class="answer"><svg class="flow small" viewBox="0 0 520 330" role="img" aria-label="In the catalog, the columns of a table, the arguments of a function, the operands of an operator and both ends of a cast all point to types."><path d="M110 50C110 165 180 165 195 165M110 280C110 165 180 165 195 165M410 50C410 165 340 165 325 165M410 280C410 165 340 165 325 165"/><rect x="40" y="30" width="140" height="40" rx="20"/><text x="110" y="56">Table</text><rect x="340" y="30" width="140" height="40" rx="20"/><text x="410" y="56">Function</text><rect x="40" y="260" width="140" height="40" rx="20"/><text x="110" y="286">Cast</text><rect x="340" y="260" width="140" height="40" rx="20"/><text x="410" y="286">Operator</text><rect x="195" y="145" width="130" height="40" rx="20"/><text x="260" y="171">Type</text><text class="n" x="52" y="112">columns</text><text class="n" x="468" y="112">arguments</text><text class="n" x="52" y="228">from, to</text><text class="n" x="468" y="228">operands</text></svg></div></div></div>
+</div></header>
+<main>
+<section class="band"><div class="in"><h2>Ask what a name means</h2>
+<p>An unqualified name is looked up along a search path, as the server does it. The result is a small, typed handle, and <code>catalog[handle]</code> gives you the entity.</p>
+<div class="two" style="margin-top:40px"><div><h3>Read the columns of a table</h3>
+<pre class="rust"><code><span class="k">use</span> pgtk_catalog::SearchPath;
+
+<span class="k">let</span> catalog = pgtk_catalog::fixture::pg17();
+<span class="k">let</span> path = SearchPath::new(&amp;catalog, [<span class="s">"public"</span>]);
+
+<span class="k">let</span> table = catalog.relation_visible(&amp;path, <span class="s">"pg_sequence"</span>).unwrap();
+<span class="k">for</span> column <span class="k">in</span> &amp;catalog[table].columns {
+    println!(<span class="s">"{}: {}"</span>, column.name, catalog[column.ty].name);
+}</code></pre>
+<pre class="out"><code>seqrelid: oid
+seqtypid: oid
+seqstart: int8
+seqincrement: int8
+seqmax: int8
+seqmin: int8
+seqcache: int8
+seqcycle: bool</code></pre></div>
+<div><h3>List the overloads of a function</h3>
+<pre class="rust"><code><span class="k">for</span> function <span class="k">in</span> catalog.functions_visible(&amp;path, <span class="s">"upper"</span>) {
+    <span class="k">let</span> function = &amp;catalog[function];
+    <span class="k">let</span> arguments: Vec&lt;&amp;str&gt; = function
+        .arguments
+        .iter()
+        .map(|argument| catalog[argument.ty].name.as_str())
+        .collect();
+    println!(<span class="s">"{}({})"</span>, function.name, arguments.join(<span class="s">", "</span>));
+}</code></pre>
+<pre class="out"><code>upper(text)
+upper(anyrange)
+upper(anymultirange)</code></pre></div></div>
+<div class="two wide" style="margin-top:44px"><div><h3>Load your own database</h3><p>Run this wherever a server is available, and save the catalog as JSON with the <code>serde</code> feature. A CI job can then check queries without a database.</p></div>
+<pre class="rust"><code><span class="k">let</span> url = <span class="s">"postgresql://postgres@localhost/postgres"</span>;
+<span class="k">let</span> <span class="k">mut</span> client = postgres::Client::connect(url, postgres::NoTls)?;
+
+<span class="k">let</span> loaded = pgtk_catalog::load(&amp;<span class="k">mut</span> client)?;
+<span class="k">let</span> catalog = loaded.catalog;</code></pre></div></div></section>
+<section class="band butter" id="features"><div class="in"><h2>Key features</h2><div class="cols"><div><h3>A model of the database</h3><p>A domain knows its base type, an array knows its element type, and a table knows its columns, primary key and parents.</p></div>
+<div><h3>PostgreSQL 14 to 19</h3><p>One build reads every supported version. The loader finds the version when it connects.</p></div>
+<div><h3>Built-in catalogs</h3><p>The <code>fixture</code> feature includes the catalog of a stock server for each version, for tests and offline tools.</p></div>
+<div><h3>Any driver</h3><p>Adapters for <code>postgres</code> and <code>tokio-postgres</code> are included. For another driver, implement a trait with one method.</p></div>
+<div><h3>Typed handles</h3><p>A handle to a table can't be used where a type is expected.</p></div>
+<div><h3>Saved snapshots</h3><p>With <code>serde</code>, write a catalog to a file and read it back later.</p></div></div></div></section>
+<section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>The catalog describes a database at one moment.</p></div><ul class="rules"><li>A catalog can't be changed after it's loaded. Load it again after each migration.</li>
+<li>It holds no table data and no statistics.</li>
+<li>It describes one database. To check queries for several, load a catalog for each.</li>
+<li>A newer version of pgtk-catalog may need a new snapshot, because the file format has a version of its own.</li></ul></div></section>
+<section class="band butter"><div class="in"><h2>Documentation</h2><div class="cols"><div><h3>Learn</h3><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/limitations.html">Limitations</a></li><li><a href="../docs/testing.html">How pgtk is tested</a></li></ul></div>
+<div><h3>Example programs</h3><ul><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-catalog/examples/describe_schema.rs">Describe the tables of a schema</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-catalog/examples/snapshot.rs">Save a catalog snapshot</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-catalog/examples/inspect.rs">Look up a name</a></li></ul></div>
+<div><h3>Reference</h3><ul><li><a href="https://docs.rs/pgtk-catalog">pgtk-catalog API</a></li><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-catalog#readme">README</a></li><li><a href="../docs/changelog/pgtk-catalog.html">Changelog</a></li></ul></div></div></div></section>
+</main>
+<footer class="band sky" style="padding-block:28px"><div class="in row"><a href="../pgtk-sql/index.html">pgtk-sql</a><a href="../pgtk-catalog/index.html">pgtk-catalog</a><a href="../pgtk-analyze/index.html">pgtk-analyze</a><a href="../pgtk-psql/index.html">pgtk-psql</a><a href="../pgtk-proto/index.html">pgtk-proto</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></div></footer>
+
+</body></html>

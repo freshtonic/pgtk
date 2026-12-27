@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>pgtk-psql</title>
+<meta name="description" content="Reads psql scripts the way psql does. It fills in the variables, follows the conditions, and gives you the SQL that would go to the server.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head><body>
+<header class="band sky hero"><div class="in">
+<nav aria-label="Main"><a class="brand" href="../index.html"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 18H60M20 18v18a12 12 0 0 0 24 0V18" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="18" r="9" fill="#ff5a2c"/></svg>pgtk</a>
+<a href="../docs/getting-started.html">Getting started</a><a href="../index.html#crates">Crates</a><a href="../docs/index.html">Docs</a><a href="https://freshtonic.github.io/pgtk-playground/">Playground</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></nav>
+<div class="two"><div>
+<h1>pgtk-psql</h1>
+<p>Reads psql scripts the way psql does. It fills in the variables, follows the conditions, and gives you the SQL that would go to the server.</p>
+<pre class="install"><code>cargo add pgtk-psql</code></pre>
+<div class="row gap"><a class="btn go" href="../docs/getting-started.html">Get started</a><a class="btn" href="https://docs.rs/pgtk-psql">API reference</a></div>
+</div>
+<div><div class="map"><pre><code>\set table <mark class="m1">users</mark>
+\if :{?id}
+SELECT * FROM <mark class="m1">:"table"</mark> WHERE id = <mark class="m2">:'id'</mark>;
+\else
+SELECT * FROM :"table";
+\endif</code></pre>
+<pre><code>SELECT * FROM <mark class="m1">"users"</mark> WHERE id = <mark class="m2">'42'</mark>;</code></pre></div></div></div>
+</div></header>
+<main>
+<section class="band"><div class="in"><h2>From a script to SQL</h2>
+<p>A psql script contains commands and variables that the server never sees. pgtk-psql applies them with psql's own rules, so a colon inside a string or a comment is left alone.</p>
+<div class="two" style="margin-top:40px"><div><h3>Render a script</h3>
+<p>The caller sets <code>id</code>, and the script sets <code>table</code>.</p>
+<pre class="rust"><code>const SCRIPT: &amp;str = r#"
+\set table users
+\<span class="k">if</span> :{?id}
+SELECT * FROM :<span class="s">"table"</span> WHERE id = :'id';
+\else
+SELECT * FROM :<span class="s">"table"</span>;
+\endif
+"#;
+
+<span class="k">let</span> <span class="k">mut</span> variables = pgtk_psql::Variables::new();
+variables.set(<span class="s">"id"</span>, <span class="s">"42"</span>);
+
+<span class="k">let</span> rendered = pgtk_psql::render(SCRIPT, &amp;variables)?;
+println!(<span class="s">"{}"</span>, rendered.sql().trim());</code></pre>
+<pre class="out"><code>SELECT * FROM "users" WHERE id = '42';</code></pre></div>
+<div><h3>Trace an error back to the script</h3>
+<p>A source map links each byte of the SQL to the script it came from.</p>
+<pre class="rust"><code><span class="k">let</span> script = <span class="s">"\\set columns 'id, name,'\nSELECT :columns FROM users;"</span>;
+<span class="k">let</span> rendered = pgtk_psql::render(script, &amp;pgtk_psql::Variables::new())?;
+println!(<span class="s">"{}"</span>, rendered.sql().trim());
+
+<span class="k">if</span> <span class="k">let</span> Err(SqlParseError::Rejected(rejection)) = rendered.parse_sql() {
+    <span class="k">let</span> error = rejection.postgres();
+    println!(<span class="s">"{}"</span>, error.message());
+
+    <span class="k">let</span> origin = rendered.map().origin(error.location().unwrap());
+    <span class="k">if</span> <span class="k">let</span> Origin::Verbatim(offset) = origin {
+        <span class="k">let</span> line = script[..offset].lines().count();
+        println!(<span class="s">"line {line} of the script, before `{}`"</span>, &amp;script[offset..]);
+    }
+}</code></pre>
+<pre class="out"><code>SELECT id, name, FROM users;
+syntax error at or near "FROM"
+line 2 of the script, before `FROM users;`</code></pre></div></div></div></section>
+<section class="band butter" id="features"><div class="in"><h2>Key features</h2><div class="cols"><div><h3>Variables</h3><p><code>:name</code>, <code>:'name'</code> and <code>:"name"</code> are filled in and quoted as psql does it.</p></div>
+<div><h3>Conditions</h3><p>Only the active branches of an <code>\if</code> block reach the SQL.</p></div>
+<div><h3>Meta-commands</h3><p>Commands such as <code>\copy</code> and <code>\d</code> are divided into arguments, each with psql's rules for that command.</p></div>
+<div><h3>COPY data</h3><p>The lines after <code>COPY … FROM STDIN</code> are kept as data, and never read as SQL.</p></div>
+<div><h3>Source maps</h3><p>An error in the SQL can point to the line that someone wrote.</p></div>
+<div><h3>Checked against psql</h3><p>The tests compare it with psql's own lexers, built from the PostgreSQL source.</p></div></div></div></section>
+<section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>pgtk-psql reads scripts. It doesn't replace psql.</p></div><ul class="rules"><li>It runs no command. <code>\i</code> doesn't read a file, and <code>\!</code> doesn't start a shell.</li>
+<li>A variable set by a query, as <code>\gset</code> does, has no value, because no query runs.</li>
+<li>A command that psql doesn't know stays in the text, so you get an error when you parse the SQL.</li>
+<li>Each build follows one PostgreSQL version, which is the same one that pgtk-sql uses.</li></ul></div></section>
+<section class="band butter"><div class="in"><h2>Documentation</h2><div class="cols"><div><h3>Learn</h3><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/limitations.html">Limitations</a></li></ul></div>
+<div><h3>Related</h3><ul><li><a href="../pgtk-sql/index.html">pgtk-sql</a>, which parses the result</li><li><a href="https://www.postgresql.org/docs/current/app-psql.html">psql in the PostgreSQL manual</a></li></ul></div>
+<div><h3>Reference</h3><ul><li><a href="https://docs.rs/pgtk-psql">pgtk-psql API</a></li><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-psql#readme">README</a></li><li><a href="../docs/changelog/pgtk-psql.html">Changelog</a></li></ul></div></div></div></section>
+</main>
+<footer class="band sky" style="padding-block:28px"><div class="in row"><a href="../pgtk-sql/index.html">pgtk-sql</a><a href="../pgtk-catalog/index.html">pgtk-catalog</a><a href="../pgtk-analyze/index.html">pgtk-analyze</a><a href="../pgtk-psql/index.html">pgtk-psql</a><a href="../pgtk-proto/index.html">pgtk-proto</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></div></footer>
+
+</body></html>

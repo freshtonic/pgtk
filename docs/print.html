@@ -1,0 +1,1284 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>pgtk</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="How to parse and type-check PostgreSQL SQL with pgtk">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-ca736455.svg">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/pgtk-f86bc641.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "searchindex-989d75bb.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-7ace3d69.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title"><a href="/pgtk/">pgtk</a></h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/freshtonic/pgtk" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="pgtk-documentation"><a class="header" href="#pgtk-documentation">pgtk documentation</a></h1>
+<p>pgtk is a set of Rust libraries that understand SQL the way PostgreSQL does. They run in your
+program, without a server.</p>
+<p><a href="#getting-started">Getting started</a> checks three queries against a built-in catalog, which takes
+a few minutes. After that, the crate you need depends on the question you have:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Question</th><th>Crate</th></tr>
+</thead>
+<tbody>
+<tr><td>Will PostgreSQL parse this SQL? Which version does it need?</td><td><a href="../pgtk-sql/index.html">pgtk-sql</a></td></tr>
+<tr><td>Which tables, types and functions does my database have?</td><td><a href="../pgtk-catalog/index.html">pgtk-catalog</a></td></tr>
+<tr><td>Is this query valid for my schema, and what does it return?</td><td><a href="../pgtk-analyze/index.html">pgtk-analyze</a></td></tr>
+<tr><td>What SQL does this psql script send?</td><td><a href="../pgtk-psql/index.html">pgtk-psql</a></td></tr>
+<tr><td>How do I build a proxy, a client or a test server?</td><td><a href="../pgtk-proto/index.html">pgtk-proto</a></td></tr>
+</tbody>
+</table>
+</div>
+<p>pgtk-analyze uses the first two, so most tools need those three together. pgtk-proto works on its
+own.</p>
+<p>Read the <a href="#limitations">limitations</a> before you choose pgtk for a project. If you already use
+pg_query.rs or sqlparser-rs, <a href="#compare-sql-parsers">Compare SQL parsers</a> covers the differences.</p>
+<p>The API of each published crate is on docs.rs: <a href="https://docs.rs/pgtk-sql">pgtk-sql</a>,
+<a href="https://docs.rs/pgtk-catalog">pgtk-catalog</a>, <a href="https://docs.rs/pgtk-analyze">pgtk-analyze</a> and
+<a href="https://docs.rs/pgtk-psql">pgtk-psql</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
+<p>The program in this tutorial checks three queries. The first is valid, the second has a misspelled
+column, and the third has an extra comma. It prints what PostgreSQL would say about each one:</p>
+<pre><code class="language-text">SELECT relname, relpages * 8192 AS bytes FROM pg_class
+  relname: name
+  bytes: int4
+SELECT relnmae FROM pg_class
+  42703: column "relnmae" does not exist
+  did you mean `relname`?
+SELECT relname, FROM pg_class
+  42601: syntax error at or near "FROM"
+</code></pre>
+<p>You need Rust 1.88 or newer. You don't need PostgreSQL.</p>
+<h2 id="1-add-the-crates"><a class="header" href="#1-add-the-crates">1. Add the crates</a></h2>
+<pre><code class="language-console">cargo new check-sql
+cd check-sql
+cargo add pgtk-analyze
+cargo add pgtk-catalog --features fixture
+</code></pre>
+<h3 id="make-the-first-build-faster"><a class="header" href="#make-the-first-build-faster">Make the first build faster</a></h3>
+<p>A build script generates PostgreSQL's grammar the first time you build, and Cargo doesn't optimise
+build scripts by default. Add this to the <code>Cargo.toml</code> at the root of your workspace, and the script
+takes about 7 seconds in place of a minute:</p>
+<pre><code class="language-toml">[profile.dev.build-override]
+opt-level = 3
+
+[profile.release.build-override]
+opt-level = 3
+</code></pre>
+<h2 id="2-create-an-analyzer"><a class="header" href="#2-create-an-analyzer">2. Create an analyzer</a></h2>
+<p>An analyzer needs a catalog and some settings:</p>
+<pre><code class="language-rust ignore">let catalog = pgtk_catalog::fixture::pg17();
+let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, ["public"])?;
+let analyzer = Analyzer::new(&amp;catalog, settings);
+let session = Session::new();</code></pre>
+<p>The catalog lists the tables, types and functions of a database. <code>fixture::pg17()</code> is the catalog of
+a new PostgreSQL 17 database, so its only tables are PostgreSQL's own, such as <code>pg_class</code>.</p>
+<p><code>TargetVersion</code> is the version of the server that the SQL will run on. <code>["public"]</code> is the search
+path, where PostgreSQL looks for a table that has no schema in its name.</p>
+<p>A session holds prepared statements and open cursors. This one is empty.</p>
+<h2 id="3-check-a-query"><a class="header" href="#3-check-a-query">3. Check a query</a></h2>
+<p><code>analyze_sql</code> returns the columns of the result, or one of three kinds of error:</p>
+<pre><code class="language-rust ignore">match analyzer.analyze_sql(sql, &amp;[], &amp;session) {
+    Ok(analysis) =&gt; {
+        for column in &amp;analysis.result.columns {
+            println!("  {}: {}", column.name, catalog[column.ty].name);
+        }
+    }
+    Err(AnalyzeError::Diagnostic(error)) =&gt; {
+        println!("  {}: {}", error.sqlstate, error.message);
+        for help in &amp;error.explanation.help {
+            println!("  {help}");
+        }
+    }
+    Err(AnalyzeError::Rejected(error)) =&gt; {
+        println!("  {}: {}", error.sqlstate(), error.message());
+    }
+    Err(AnalyzeError::Unsupported(gap)) =&gt; {
+        println!("  pgtk can't check this yet: {}", gap.what);
+    }
+}</code></pre>
+<p>The empty list is for the types of parameters such as <code>$1</code>. When you leave it empty, the analyzer
+works them out from the query.</p>
+<p>PostgreSQL's parser rejects the query with the extra comma, so you get <code>Rejected</code>. The misspelled
+column is found later, when names are looked up, so you get a <code>Diagnostic</code>. <code>Unsupported</code> means that
+pgtk can't check the query. It says nothing about whether the query is valid.</p>
+<h2 id="4-run-it"><a class="header" href="#4-run-it">4. Run it</a></h2>
+<p>This is the complete <code>src/main.rs</code>:</p>
+<pre><code class="language-rust ignore">use pgtk_analyze::{AnalyzeError, Analyzer, Session, Settings, TargetVersion};
+
+const QUERIES: [&amp;str; 3] = [
+    "SELECT relname, relpages * 8192 AS bytes FROM pg_class",
+    "SELECT relnmae FROM pg_class",
+    "SELECT relname, FROM pg_class",
+];
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let catalog = pgtk_catalog::fixture::pg17();
+    let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, ["public"])?;
+    let analyzer = Analyzer::new(&amp;catalog, settings);
+    let session = Session::new();
+
+    for sql in QUERIES {
+        println!("{sql}");
+        match analyzer.analyze_sql(sql, &amp;[], &amp;session) {
+            Ok(analysis) =&gt; {
+                for column in &amp;analysis.result.columns {
+                    println!("  {}: {}", column.name, catalog[column.ty].name);
+                }
+            }
+            Err(AnalyzeError::Diagnostic(error)) =&gt; {
+                println!("  {}: {}", error.sqlstate, error.message);
+                for help in &amp;error.explanation.help {
+                    println!("  {help}");
+                }
+            }
+            Err(AnalyzeError::Rejected(error)) =&gt; {
+                println!("  {}: {}", error.sqlstate(), error.message());
+            }
+            Err(AnalyzeError::Unsupported(gap)) =&gt; {
+                println!("  pgtk can't check this yet: {}", gap.what);
+            }
+        }
+    }
+    Ok(())
+}</code></pre>
+<p><code>cargo run</code> prints the output at the top of this page.</p>
+<h2 id="use-your-own-database"><a class="header" href="#use-your-own-database">Use your own database</a></h2>
+<p>Load the catalog from a server in place of the built-in one. This needs the <code>postgres</code> feature of
+pgtk-catalog and the <code>postgres</code> crate:</p>
+<pre><code class="language-rust ignore">let url = "postgresql://postgres@localhost/postgres";
+let mut client = postgres::Client::connect(url, postgres::NoTls)?;
+let catalog = pgtk_catalog::load(&amp;mut client)?.catalog;</code></pre>
+<p>If the program runs somewhere without a database, such as a CI job, save the catalog to a file first.
+The <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-catalog/examples/snapshot.rs">snapshot example</a>
+does that, and
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/examples/check_queries.rs">check_queries</a>
+checks a folder of SQL files against the result.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="compare-sql-parsers"><a class="header" href="#compare-sql-parsers">Compare SQL parsers</a></h1>
+<p>pg_query.rs and sqlparser-rs are the other two common ways to parse PostgreSQL's SQL in Rust. This
+page compares pgtk-sql 0.5 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
+<a href="https://github.com/apache/datafusion-sqlparser-rs">sqlparser-rs</a> 0.64.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>pgtk-sql</th><th>pg_query.rs</th><th>sqlparser-rs</th></tr>
+</thead>
+<tbody>
+<tr><td>How it parses</td><td>Rust, generated from its syntax tree types</td><td>PostgreSQL's own C parser</td><td>Rust, written by hand</td></tr>
+<tr><td>PostgreSQL versions</td><td>14 to 19, one for each build</td><td>One for each release of the crate, now 18</td><td>No specific version</td></tr>
+<tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
+<tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>Syntax tree</td><td>A type for each part of the grammar</td><td>PostgreSQL's parse tree</td><td>One set of types for all dialects</td></tr>
+<tr><td>Fingerprints and normalised queries</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>Types and result columns</td><td>With pgtk-analyze</td><td>No</td><td>No</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="when-pg_queryrs-is-the-better-choice"><a class="header" href="#when-pg_queryrs-is-the-better-choice">When pg_query.rs is the better choice</a></h2>
+<p>It contains PostgreSQL's parser, so it's correct by definition for its version. Choose it to group
+similar queries, because it can fingerprint a query and replace its constants with parameters. It can
+also shorten a long query for display. Its tree has the same shape as the tree inside PostgreSQL,
+which helps if you already know that structure.</p>
+<p>It builds C code, so you need a C compiler for each platform you target.</p>
+<h2 id="when-sqlparser-rs-is-the-better-choice"><a class="header" href="#when-sqlparser-rs-is-the-better-choice">When sqlparser-rs is the better choice</a></h2>
+<p>Choose it if your SQL comes from several databases, or if you're designing a dialect of your own. Its
+README says that it checks only syntax, and that it accepts some queries that a specific database
+would reject. The README also describes its source locations as a work in progress.</p>
+<h2 id="when-pgtk-sql-is-the-better-choice"><a class="header" href="#when-pgtk-sql-is-the-better-choice">When pgtk-sql is the better choice</a></h2>
+<p>Choose it if you need PostgreSQL's exact answer without C, or for a version other than the newest.
+Because each part of the grammar has its own type, a <code>match</code> on the tree covers every form that
+PostgreSQL accepts. If you also need to know whether tables and columns exist, pgtk-analyze uses the
+same tree.</p>
+<h2 id="speed-and-coverage"><a class="header" href="#speed-and-coverage">Speed and coverage</a></h2>
+<p>These figures come from the
+<a href="../benchmarks/pgtk-sql-v0.5.0">benchmark report for pgtk-sql 0.5.0</a>, which parses the 43,122
+statements of PostgreSQL's regression suite that PostgreSQL 18 accepts:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Parser</th><th style="text-align: right">Statements accepted</th><th style="text-align: right">Time</th></tr>
+</thead>
+<tbody>
+<tr><td>PostgreSQL's parser, called from Rust</td><td style="text-align: right">100%</td><td style="text-align: right">72 ms</td></tr>
+<tr><td>pg_query.rs, without building a Rust tree</td><td style="text-align: right">100%</td><td style="text-align: right">57 ms</td></tr>
+<tr><td>pg_query.rs</td><td style="text-align: right">100%</td><td style="text-align: right">332 ms</td></tr>
+<tr><td>pgtk-sql</td><td style="text-align: right">100%</td><td style="text-align: right">109 ms</td></tr>
+<tr><td>sqlparser-rs</td><td style="text-align: right">91.8%</td><td style="text-align: right">224 ms for the statements it accepts</td></tr>
+</tbody>
+</table>
+</div>
+<p>On the statements that all of them accept, pgtk-sql took 99 ms and sqlparser-rs took 224 ms. The
+regression suite tests unusual syntax on purpose, so everyday SQL is likely to be accepted more often
+than these percentages suggest.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="how-pgtk-is-tested"><a class="header" href="#how-pgtk-is-tested">How pgtk is tested</a></h1>
+<p>PostgreSQL has a regression suite of about 44,000 SQL statements, which covers its unusual syntax as
+well as the common cases. pgtk runs the same statements through its own code and through PostgreSQL,
+and compares the answers.</p>
+<h2 id="the-parser"><a class="header" href="#the-parser">The parser</a></h2>
+<p>The tests link PostgreSQL's own parser, built from its source code. Both parsers read each statement,
+and both must accept it or both must reject it. This is repeated for PostgreSQL 14, 15, 16, 17, 18
+and 19, with the parser from that version.</p>
+<p>All 44,132 statements get the same answer on every version.</p>
+<h2 id="types-and-errors"><a class="header" href="#types-and-errors">Types and errors</a></h2>
+<p>For pgtk-analyze, the tests start a real PostgreSQL 17 server and ask it to describe each statement.
+The server returns the parameter types and result columns, or an error. pgtk-analyze has to return
+the same types, names and source columns, or the same error code, message and position.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Result</th><th style="text-align: right">Statements</th></tr>
+</thead>
+<tbody>
+<tr><td>Same answer</td><td style="text-align: right">42,516</td></tr>
+<tr><td>Known difference</td><td style="text-align: right">773</td></tr>
+<tr><td>Any other difference</td><td style="text-align: right">0</td></tr>
+<tr><td>Not compared</td><td style="text-align: right">687</td></tr>
+</tbody>
+</table>
+</div>
+<p>A known difference is usually an error that PostgreSQL raises after type checking. For example, it
+rejects <code>'abc'::int</code> when it reads the value. pgtk doesn't read values, so it accepts the query.</p>
+<p>The statements that aren't compared include psql commands, text that the parser rejects, and
+statements in a transaction that has already failed.</p>
+<h2 id="psql-scripts"><a class="header" href="#psql-scripts">psql scripts</a></h2>
+<p>pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source.</p>
+<h2 id="when-an-answer-changes"><a class="header" href="#when-an-answer-changes">When an answer changes</a></h2>
+<p>The counts for each file are stored in the repository. If one changes, the tests fail, even when the
+new answer is better, so every change in behaviour is reviewed.</p>
+<p>The <a href="../benchmarks/latest">parser benchmark</a> uses the same suite, and runs for each release of
+pgtk-sql.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="limitations"><a class="header" href="#limitations">Limitations</a></h1>
+<p>pgtk checks queries and never runs them. It can't find an error that depends on your data, such as a
+duplicate key or a division by zero. It also doesn't check the values in a query, so <code>'abc'::int</code>
+passes although PostgreSQL would reject it. Permissions aren't checked either.</p>
+<p>All of the crates are before version 1.0, so their APIs can change between minor versions.</p>
+<h2 id="schema-changes"><a class="header" href="#schema-changes">Schema changes</a></h2>
+<p>A catalog describes a database at one moment, and nothing updates it. If a file creates a table and
+then queries it, pgtk-analyze reports that the table doesn't exist. Run the migration on a database
+first, then load the catalog again.</p>
+<p>PostgreSQL doesn't look at the tables named in a statement such as <code>ALTER TABLE</code> until it runs, so
+pgtk-analyze accepts it too. A separate function, <code>check_utility_sql</code>, finds a few of these errors, such
+as a missing column in <code>ALTER TABLE … DROP COLUMN</code> or a missing type in <code>DROP TYPE</code>.</p>
+<h2 id="postgresql-versions"><a class="header" href="#postgresql-versions">PostgreSQL versions</a></h2>
+<p>Each build parses the SQL of one version, from 14 to 19, which a Cargo feature selects. Cargo combines
+the features of all the crates in a build, so the build fails if two of them ask for different
+versions. If you write a library, turn off the default features of pgtk-sql and let the application
+choose.</p>
+<p>A build for PostgreSQL 19 can still tell you what an older server would say, with pgtk-analyze or with
+the minimum version of a statement. It can't do the reverse.</p>
+<p>The comparison of <a href="#how-pgtk-is-tested">types and errors</a> runs against PostgreSQL 17 only.</p>
+<h2 id="the-parser-1"><a class="header" href="#the-parser-1">The parser</a></h2>
+<p>The first build has to generate the grammar, which takes about a minute unless you
+<a href="#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
+<a href="#speed-and-coverage">faster</a>.</p>
+<p>There is no way yet to fingerprint a query or to replace its constants with parameters.</p>
+<p>If you generate random statements, PostgreSQL rejects about 20% of them, because some types in the
+tree still allow more than the grammar does.</p>
+<h2 id="psql-scripts-1"><a class="header" href="#psql-scripts-1">psql scripts</a></h2>
+<p>pgtk-psql runs no command, so <code>\i</code> doesn't include a file and a variable set by <code>\gset</code> has no value.</p>
+<h2 id="the-wire-protocol"><a class="header" href="#the-wire-protocol">The wire protocol</a></h2>
+<p>pgtk-proto isn't on crates.io yet. It supports PostgreSQL 14 to 18. It has no connection pool, routing
+or storage for credentials, and it leaves the platform side of Kerberos and SSPI to you.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="workspace-crates"><a class="header" href="#workspace-crates">Workspace crates</a></h1>
+<p>The five main crates have a page each: <a href="../pgtk-sql/index.html">pgtk-sql</a>,
+<a href="../pgtk-catalog/index.html">pgtk-catalog</a>, <a href="../pgtk-analyze/index.html">pgtk-analyze</a>,
+<a href="../pgtk-psql/index.html">pgtk-psql</a> and <a href="../pgtk-proto/index.html">pgtk-proto</a>.</p>
+<p>The repository has more crates, which you don't add to a project yourself. Two of them are parts of
+the main crates:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Crate</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql-grammar">pgtk-sql-grammar</a></td><td>The generated grammar. pgtk-sql exports everything in it.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/pgtk-proto-fsm">pgtk-proto-fsm</a></td><td>The macro that generates the connection types of pgtk-proto.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The rest are for developing and testing pgtk:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Crate</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-oracle">pgtk-oracle</a></td><td>Builds PostgreSQL's parser, to compare with pgtk-sql.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-psql-oracle">pgtk-psql-oracle</a></td><td>Builds the lexers of psql, to compare with pgtk-psql.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-test-server">pgtk-test-server</a></td><td>Builds and starts temporary PostgreSQL servers for tests.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql-bench">pgtk-sql-bench</a></td><td>Runs the <a href="../benchmarks/latest">parser benchmark</a>.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/pgtk-proto-burn-in">pgtk-proto-burn-in</a></td><td>Runs pgtk-proto under load for a long time.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-catalog-xtask">pgtk-catalog-xtask</a></td><td>Generates the built-in catalogs.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-test-features">pgtk-test-features</a></td><td>Turns on the features that the tests need.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-skills">pgtk-skills</a></td><td>Tests the code in the <a href="https://github.com/freshtonic/pgtk/tree/main/skills">agent skills</a>.</td></tr>
+<tr><td><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-site">pgtk-site</a></td><td>Runs the code samples on this website.</td></tr>
+</tbody>
+</table>
+</div>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="changelogs"><a class="header" href="#changelogs">Changelogs</a></h1>
+<p>Each crate has its own version number and changelog: <a href="#changelog">pgtk-sql</a>,
+<a href="#changelog-1">pgtk-catalog</a>, <a href="#changelog-2">pgtk-analyze</a>,
+<a href="#changelog-3">pgtk-psql</a> and <a href="#changelog-4">pgtk-proto</a>.</p>
+<p>Changes under "Unreleased" are in the repository but not on crates.io yet.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
+<p>All notable changes to this project will be documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
+and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<h3 id="breaking-changes"><a class="header" href="#breaking-changes">Breaking changes</a></h3>
+<p>Each AST node that holds a <code>(</code> or a <code>[</code> now also holds its closing delimiter. The delimiters are
+no longer fields, so code that names these types or fields must change:</p>
+<ul>
+<li>The marker types <code>ParenthesizedOpen</code>, <code>ParenthesizedClose</code>, <code>TypeModifierOpen</code>,
+<code>TypeModifierClose</code>, <code>FunctionCallOpen</code>, <code>FunctionCallClose</code>, <code>SubscriptOpen</code>,
+<code>SubscriptClose</code>, <code>SelectLParen</code>, <code>SelectRParen</code> and <code>TargetListClose</code> are gone, and so is each
+<code>open</code> and <code>close</code> field that had one of these types.</li>
+<li><code>FunctionCallApplication</code> is an enum with one variant for each form of argument list: <code>Empty</code>,
+<code>Star</code>, <code>All</code>, <code>Distinct</code>, <code>LeadingVariadic</code>, <code>TrailingVariadic</code> and <code>Args</code>. It replaces
+<code>FunctionCallBody</code> and <code>FunctionCallStar</code>. <code>FunctionCallSuffix</code> holds it in <code>application</code>, in
+place of <code>open</code>, <code>body</code> and <code>close</code>.</li>
+<li><code>f(a, VARIADIC b)</code> is <code>FunctionCallApplication::TrailingVariadic</code>, which holds a
+<code>FunctionTrailingVariadicArguments</code>. It was the <code>trailing_variadic</code> field of
+<code>FunctionOrdinaryArguments</code>.</li>
+<li><code>FunctionTypedLiteralTail::args</code> is a <code>FunctionOrdinaryArguments</code>.</li>
+<li><code>ParenthesizedExpr::expr</code> is a <code>ParenthesizedValue</code>, which dereferences to the boxed <code>Expr</code>.</li>
+<li><code>SubqueryRef::query</code> is a boxed <code>SelectWithParens</code>.</li>
+<li><code>DecoratedOperator</code> is a struct with the field <code>name</code>. It was an enum.</li>
+<li>The token kind <code>RPAREN_TYPED_LA</code> is gone. A <code>)</code> before a string literal is a plain <code>RPAREN</code>.</li>
+</ul>
+<p>The formatter puts the content of a call or of a parenthesis that is too wide for the line on its
+own indented lines, with the <code>)</code> below it. Before, the arguments had no indentation.</p>
+<p>A typed literal with an <code>ORDER BY</code> in its modifiers, such as <code>char(20 ORDER BY 1) 'x'</code>, now gets
+PostgreSQL's message, "type modifier cannot have ORDER BY".</p>
+<h2 id="050---2026-12-19"><a class="header" href="#050---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0">0.5.0</a> - 2026-12-19</a></h2>
+<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<ul>
+<li>build pgtk-sql and pgtk-analyze for pg14 to pg16 again (<a href="https://github.com/freshtonic/pgtk/pull/188">#188</a>)</li>
+</ul>
+<h3 id="other"><a class="header" href="#other">Other</a></h3>
+<ul>
+<li><em>(deps)</em> bump recursa to 0.2.1 for the parser speed-ups (<a href="https://github.com/freshtonic/pgtk/pull/186">#186</a>)</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] box the largest AST variants and rarely present fields (<a href="https://github.com/freshtonic/pgtk/pull/185">#185</a>)</li>
+<li><em>(pgtk-sql)</em> count parse instructions with a fixed-pass flame mode (<a href="https://github.com/freshtonic/pgtk/pull/184">#184</a>)</li>
+<li>use recursa 0.2.0, which removes the Flat AST</li>
+<li><em>(pgtk-analyze)</em> read the arena AST instead of the Flat AST</li>
+<li><em>(pgtk-sql)</em> stop generating the Flat AST</li>
+<li>run more integration tests under Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/182">#182</a>)</li>
+<li>compile the grammar crates incrementally in local Buck2 builds (<a href="https://github.com/freshtonic/pgtk/pull/181">#181</a>)</li>
+</ul>
+<h2 id="040---2026-12-07"><a class="header" href="#040---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.3.0...pgtk-sql-v0.4.0">0.4.0</a> - 2026-12-07</a></h2>
+<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> restore provenance-aware SQL and psql formatting (<a href="https://github.com/freshtonic/pgtk/pull/162">#162</a>)</li>
+<li><em>(pgtk-sql)</em> a plausible sample does not choose a dotted name of four parts (<a href="https://github.com/freshtonic/pgtk/pull/159">#159</a>)</li>
+<li>[<strong>breaking</strong>] an optional miette feature for terminal output (<a href="https://github.com/freshtonic/pgtk/pull/166">#166</a>)</li>
+<li>[<strong>breaking</strong>] add the Explanation model and the first Explanations (<a href="https://github.com/freshtonic/pgtk/pull/164">#164</a>)</li>
+<li>[<strong>breaking</strong>] give each Rejection PostgreSQL's SQLSTATE, message and position (<a href="https://github.com/freshtonic/pgtk/pull/163">#163</a>)</li>
+<li><em>(pgtk-sql-bench)</em> benchmark every parser on the full corpus and publish each release (<a href="https://github.com/freshtonic/pgtk/pull/161">#161</a>)</li>
+</ul>
+<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> fix the release gate failures (<a href="https://github.com/freshtonic/pgtk/pull/170">#170</a>)</li>
+<li><em>(pgtk-sql)</em> depend on recursa 0.1.10 and drop the CREATE RULE known failure (<a href="https://github.com/freshtonic/pgtk/pull/112">#112</a>) (<a href="https://github.com/freshtonic/pgtk/pull/165">#165</a>)</li>
+</ul>
+<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> mark the Flat AST experimental and unstable (<a href="https://github.com/freshtonic/pgtk/pull/169">#169</a>)</li>
+</ul>
+<h2 id="030---2026-12-02"><a class="header" href="#030---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.2.0...pgtk-sql-v0.3.0">0.3.0</a> - 2026-12-02</a></h2>
+<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] lex CURRENT_SCHEMA as a type-function-name keyword</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a type-function-name keyword in every ColId position</li>
+<li><em>(pgtk-sql)</em> keep the flame bench out of a bare cargo bench</li>
+</ul>
+<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> check more COLLATION FOR (...) COLLATE shapes against the oracle</li>
+<li><em>(pgtk-sql)</em> check every DO item form from gram.y</li>
+<li><em>(pgtk-sql)</em> add document-level flame workloads with a size sweep</li>
+<li><em>(pgtk-sql)</em> describe the parse and flame benches as they run</li>
+</ul>
+<h2 id="020---2026-12-02"><a class="header" href="#020---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.1...pgtk-sql-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
+<ul>
+<li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
+<li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
+</ul>
+<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> reject an unquoted current_schema in every ColId position (<a href="https://github.com/freshtonic/pgtk/pull/147">#147</a>)</li>
+<li><em>(pgtk-sql)</em> give DO a list of Sconst bodies and LANGUAGE items (<a href="https://github.com/freshtonic/pgtk/pull/146">#146</a>)</li>
+</ul>
+<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> accept a COLLATE clause after COLLATION FOR (<a href="https://github.com/freshtonic/pgtk/pull/145">#145</a>)</li>
+</ul>
+<h2 id="011---2026-11-02"><a class="header" href="#011---2026-11-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.0...pgtk-sql-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
+<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> lay out pretty-printed SQL with one clause on each line</li>
+</ul>
+<h2 id="010---2026-10-28"><a class="header" href="#010---2026-10-28"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-sql-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
+<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> read U&amp;"x" UESCAPE 'c' in each identifier position</li>
+<li><em>(pgtk-psql)</em> end query buffers and read COPY data as psql does</li>
+<li><em>(pgtk-sql)</em> add a recovering document parse</li>
+<li><em>(pgtk-sql)</em> refuse what the gram.y action checks of #55 refuse</li>
+<li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
+</ul>
+<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> take a <code>)</code> before a string literal in DISTINCT ON and RETURNING WITH</li>
+<li><em>(pgtk-sql)</em> refuse an unquoted current_schema in the column-name lists</li>
+<li><em>(pgtk-sql)</em> read UESCAPE as parser.c does, after a Unicode string only</li>
+<li><em>(pgtk-sql)</em> refuse an unquoted current_schema in each ColId rule</li>
+<li><em>(pgtk-sql)</em> refuse a U&amp;"..." identifier with an incorrect escape</li>
+<li><em>(pgtk-sql)</em> give the MERGE INSERT column list the items of INSERT</li>
+<li><em>(pgtk-sql)</em> lex identifiers and dollar tags as scan.l, and verify E'...' bytes</li>
+<li><em>(pgtk-sql)</em> parse the statements of a BEGIN ATOMIC routine body</li>
+<li><em>(pgtk-psql)</em> continue an escape string over a newline as psql does</li>
+<li><em>(pgtk-sql)</em> reject the 23 corpus statements that the strict check found</li>
+<li><em>(pgtk-sql)</em> continue each string kind over a newline, and widen UESCAPE</li>
+<li><em>(pgtk-sql)</em> give each gram.y Sconst every string spelling</li>
+<li><em>(pgtk-sql)</em> parse OPERATOR(op) before a string literal</li>
+<li><em>(pgtk-sql)</em> take only constants as CYCLE mark values</li>
+<li><em>(pgtk-sql)</em> parse the POSITION haystack as a b_expr</li>
+<li><em>(pgtk-sql)</em> keep the CYCLE values and the indirections of gram.y</li>
+<li><em>(pgtk-sql)</em> end the indirection of a parenthesized value at a star</li>
+<li><em>(pgtk-sql)</em> keep the window frame bounds that frame_extent keeps</li>
+<li><em>(pgtk-sql)</em> keep rows, qualified names and the JSON_TABLE path to gram.y</li>
+<li><em>(pgtk-sql)</em> match the column target in the migration_lint example</li>
+<li><em>(pgtk-sql)</em> read a ) before a set operator as a plain )</li>
+<li><em>(pgtk-sql)</em> read the WITH of an option list once</li>
+<li><em>(pgtk-sql)</em> keep the ALTER and utility statement forms of gram.y</li>
+<li><em>(pgtk-sql)</em> keep the CREATE statement forms of gram.y</li>
+<li><em>(pgtk-sql)</em> reject the statements that a gram.y action rejects</li>
+<li><em>(pgtk-sql)</em> parse a <code>)</code> before a set operator after ONLY and in GROUP BY</li>
+<li><em>(pgtk-sql)</em> reject an empty JSON_TABLE column list</li>
+<li><em>(pgtk-sql)</em> accept only the narrower forms gram.y wants in some places</li>
+<li><em>(pgtk-sql)</em> keep lists and one-time clauses to the cardinality of gram.y</li>
+<li><em>(pgtk-sql)</em> keep type names to the forms of gram.y Typename</li>
+<li><em>(pgtk-sql)</em> give qualified_name, any_name and name_list their own types</li>
+<li><em>(pgtk-sql)</em> reject the function and operator signatures that gram.y rejects</li>
+<li><em>(pgtk-sql)</em> reject the role specifications that gram.y rejects</li>
+<li><em>(pgtk-sql)</em> accept only SCONST where gram.y wants Sconst</li>
+<li><em>(pgtk-sql)</em> do not start a sampled dollar-quote tag with a digit</li>
+</ul>
+<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
+<ul>
+<li>remove the legacy import provenance check</li>
+<li><em>(pgtk-sql)</em> run the Arbitrary round trip at pg19-beta again</li>
+<li><em>(pgtk-sql)</em> ignore the Arbitrary round trip at pg19-beta</li>
+<li><em>(pgtk-sql)</em> gate the strict tests of 15, 16 and 17 syntax by version</li>
+<li><em>(pgtk-sql)</em> frame each recovering window with frame_window</li>
+<li><em>(pgtk-sql)</em> run the BEGIN ATOMIC island test</li>
+<li><em>(pgtk-analyze)</em> replay psql's submissions in the oracle harness</li>
+<li><em>(pgtk-sql)</em> do not link the private UTF-8 check from sconst_bytes</li>
+<li><em>(pgtk-sql)</em> check psql's submissions against the oracle, not the legacy ranges</li>
+<li><em>(pgtk-sql)</em> check each Iconst position against the oracle at the int32 edges</li>
+<li><em>(pgtk-sql)</em> fail each statement that the oracle rejects and pgtk-sql accepts</li>
+<li><em>(pgtk-sql)</em> count the POSITION and CYCLE embedded tests</li>
+<li><em>(pgtk-sql)</em> remove the round-trip entries of #60 and #61</li>
+<li><em>(pgtk-sql)</em> count each multiple-clause check of insertSelectOptions under #55</li>
+<li>define Rejection, Explanation and the recovering parse in the glossaries</li>
+<li><em>(pgtk-sql)</em> add the parse, version_check and migration_lint examples, and doc examples for Statement and parse_sql</li>
+<li>state the measured validity of Arbitrary statements</li>
+<li><em>(pgtk-sql)</em> add the Arbitrary round trip, checked against the PostgreSQL oracle</li>
+<li>put each README in the crate docs, turn on doctests, and add policy files and checks</li>
+<li>Add READMEs for the workspace and each crate, and configure release-plz</li>
+<li>Use recursa 0.1.1</li>
+<li>Fix the two rustdoc warnings, and check the docs in CI</li>
+<li>Cancel superseded pull request runs, and cite pgtk-sql AGENTS.md</li>
+<li>Retire the pg-sql migration record</li>
+<li>Set up the agent docs for the monorepo layout</li>
+<li>Make every package pass cargo fmt and clippy</li>
+<li>Document the build-override profile for pgtk-sql users</li>
+<li>Make the exported crates publishable</li>
+<li>Fix the import provenance verifier for the pgtk layout</li>
+<li>Remove the nested CI workflows</li>
+<li>Vendor PostgreSQL once, at vendor/postgres</li>
+<li>Build the pgtk crates with Buck2</li>
+<li>Integrate the imported crates as pgtk-* workspace members</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="changelog-1"><a class="header" href="#changelog-1">Changelog</a></h1>
+<p>All notable changes to this project will be documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
+and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<h2 id="unreleased-1"><a class="header" href="#unreleased-1">[Unreleased]</a></h2>
+<h2 id="014---2026-12-19"><a class="header" href="#014---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.3...pgtk-catalog-v0.1.4">0.1.4</a> - 2026-12-19</a></h2>
+<h3 id="other-5"><a class="header" href="#other-5">Other</a></h3>
+<ul>
+<li>run more integration tests under Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/182">#182</a>)</li>
+</ul>
+<h2 id="013---2026-12-07"><a class="header" href="#013---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.2...pgtk-catalog-v0.1.3">0.1.3</a> - 2026-12-07</a></h2>
+<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
+<ul>
+<li><em>(pgtk-catalog)</em> decompress the Fixtures with pure-Rust ruzstd (<a href="https://github.com/freshtonic/pgtk/pull/156">#156</a>)</li>
+</ul>
+<h2 id="012---2026-12-02"><a class="header" href="#012---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.1...pgtk-catalog-v0.1.2">0.1.2</a> - 2026-12-02</a></h2>
+<h3 id="added-1-1"><a class="header" href="#added-1-1">Added</a></h3>
+<ul>
+<li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
+</ul>
+<h2 id="011---2026-11-02-1"><a class="header" href="#011---2026-11-02-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.0...pgtk-catalog-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
+<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-catalog)</em> take the load time from the server, so that the Loader runs in wasm32</li>
+</ul>
+<h2 id="010---2026-10-28-1"><a class="header" href="#010---2026-10-28-1"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-catalog-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
+<h3 id="added-2-1"><a class="header" href="#added-2-1">Added</a></h3>
+<ul>
+<li><em>(pgtk-catalog)</em> [<strong>breaking</strong>] load PostgreSQL 18, and 19 beta with pg19-beta</li>
+</ul>
+<h3 id="fixed-1-1"><a class="header" href="#fixed-1-1">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-catalog)</em> build the describe_schema example with the non-exhaustive enums</li>
+</ul>
+<h3 id="other-1-1"><a class="header" href="#other-1-1">Other</a></h3>
+<ul>
+<li><em>(pgtk-catalog)</em> add the describe_schema and snapshot examples, and a doc example for load_async</li>
+<li>put each README in the crate docs, turn on doctests, and add policy files and checks</li>
+<li>Add READMEs for the workspace and each crate, and configure release-plz</li>
+<li>Set up the agent docs for the monorepo layout</li>
+<li>Make the exported crates publishable</li>
+<li>Remove the nested CI workflows</li>
+<li>Run every test in cargo test --workspace</li>
+<li>Vendor PostgreSQL once, at vendor/postgres</li>
+<li>Build the pgtk crates with Buck2</li>
+<li>Integrate the imported crates as pgtk-* workspace members</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="changelog-2"><a class="header" href="#changelog-2">Changelog</a></h1>
+<p>All notable changes to this project will be documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
+and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<h2 id="unreleased-2"><a class="header" href="#unreleased-2">[Unreleased]</a></h2>
+<h2 id="050---2026-12-19-1"><a class="header" href="#050---2026-12-19-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.4.0...pgtk-analyze-v0.5.0">0.5.0</a> - 2026-12-19</a></h2>
+<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
+<ul>
+<li>build pgtk-sql and pgtk-analyze for pg14 to pg16 again (<a href="https://github.com/freshtonic/pgtk/pull/188">#188</a>)</li>
+</ul>
+<h3 id="other-6"><a class="header" href="#other-6">Other</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] box the largest AST variants and rarely present fields (<a href="https://github.com/freshtonic/pgtk/pull/185">#185</a>)</li>
+<li>use recursa 0.2.0, which removes the Flat AST</li>
+<li><em>(pgtk-analyze)</em> read the arena AST instead of the Flat AST</li>
+</ul>
+<h2 id="040---2026-12-07-1"><a class="header" href="#040---2026-12-07-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.3.0...pgtk-analyze-v0.4.0">0.4.0</a> - 2026-12-07</a></h2>
+<h3 id="added-5"><a class="header" href="#added-5">Added</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> explain undefined functions and type mismatches (<a href="https://github.com/freshtonic/pgtk/pull/167">#167</a>)</li>
+<li>[<strong>breaking</strong>] an optional miette feature for terminal output (<a href="https://github.com/freshtonic/pgtk/pull/166">#166</a>)</li>
+<li>[<strong>breaking</strong>] add the Explanation model and the first Explanations (<a href="https://github.com/freshtonic/pgtk/pull/164">#164</a>)</li>
+<li>[<strong>breaking</strong>] give each Rejection PostgreSQL's SQLSTATE, message and position (<a href="https://github.com/freshtonic/pgtk/pull/163">#163</a>)</li>
+<li><em>(pgtk-analyze)</em> add the Utility Check for the object names of utility statements (<a href="https://github.com/freshtonic/pgtk/pull/158">#158</a>)</li>
+</ul>
+<h2 id="030---2026-12-02-1"><a class="header" href="#030---2026-12-02-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.2.0...pgtk-analyze-v0.3.0">0.3.0</a> - 2026-12-02</a></h2>
+<h3 id="fixed-1-2"><a class="header" href="#fixed-1-2">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] lex CURRENT_SCHEMA as a type-function-name keyword</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a type-function-name keyword in every ColId position</li>
+</ul>
+<h2 id="020---2026-12-02-1"><a class="header" href="#020---2026-12-02-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.1...pgtk-analyze-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
+<h3 id="added-1-2"><a class="header" href="#added-1-2">Added</a></h3>
+<ul>
+<li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
+<li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
+</ul>
+<h3 id="fixed-2-1"><a class="header" href="#fixed-2-1">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> reject an unquoted current_schema in every ColId position (<a href="https://github.com/freshtonic/pgtk/pull/147">#147</a>)</li>
+</ul>
+<h2 id="011---2026-11-02-2"><a class="header" href="#011---2026-11-02-2"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.0...pgtk-analyze-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
+<h3 id="other-1-2"><a class="header" href="#other-1-2">Other</a></h3>
+<ul>
+<li>update Cargo.toml dependencies</li>
+</ul>
+<h2 id="010---2026-10-28-2"><a class="header" href="#010---2026-10-28-2"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-analyze-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
+<h3 id="added-2-2"><a class="header" href="#added-2-2">Added</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> read U&amp;"x" UESCAPE 'c' in each identifier position</li>
+<li><em>(pgtk-sql)</em> refuse what the gram.y action checks of #55 refuse</li>
+<li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
+<li><em>(pgtk-catalog)</em> [<strong>breaking</strong>] load PostgreSQL 18, and 19 beta with pg19-beta</li>
+</ul>
+<h3 id="fixed-3-1"><a class="header" href="#fixed-3-1">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> build at pg14 and pg15 again</li>
+<li><em>(pgtk-sql)</em> refuse a U&amp;"..." identifier with an incorrect escape</li>
+<li><em>(pgtk-sql)</em> give the MERGE INSERT column list the items of INSERT</li>
+<li><em>(pgtk-sql)</em> reject the 23 corpus statements that the strict check found</li>
+<li><em>(pgtk-sql)</em> continue each string kind over a newline, and widen UESCAPE</li>
+<li><em>(pgtk-sql)</em> give each gram.y Sconst every string spelling</li>
+<li><em>(pgtk-sql)</em> parse OPERATOR(op) before a string literal</li>
+<li><em>(pgtk-sql)</em> keep the CYCLE values and the indirections of gram.y</li>
+<li><em>(pgtk-sql)</em> end the indirection of a parenthesized value at a star</li>
+<li><em>(pgtk-sql)</em> keep the window frame bounds that frame_extent keeps</li>
+<li><em>(pgtk-sql)</em> keep rows, qualified names and the JSON_TABLE path to gram.y</li>
+<li><em>(pgtk-sql)</em> keep the ALTER and utility statement forms of gram.y</li>
+<li><em>(pgtk-sql)</em> keep the CREATE statement forms of gram.y</li>
+<li><em>(pgtk-sql)</em> reject the statements that a gram.y action rejects</li>
+<li><em>(pgtk-sql)</em> parse a <code>)</code> before a set operator after ONLY and in GROUP BY</li>
+<li><em>(pgtk-sql)</em> reject an empty JSON_TABLE column list</li>
+<li><em>(pgtk-sql)</em> accept only the narrower forms gram.y wants in some places</li>
+<li><em>(pgtk-sql)</em> keep lists and one-time clauses to the cardinality of gram.y</li>
+<li><em>(pgtk-sql)</em> keep type names to the forms of gram.y Typename</li>
+<li><em>(pgtk-sql)</em> give qualified_name, any_name and name_list their own types</li>
+</ul>
+<h3 id="other-2-1"><a class="header" href="#other-2-1">Other</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> replay psql's submissions in the oracle harness</li>
+<li>define Rejection, Explanation and the recovering parse in the glossaries</li>
+<li><em>(pgtk-analyze)</em> pin the corpus statements that pgtk-sql now rejects</li>
+<li><em>(pgtk-analyze)</em> pin the event trigger argument that pgtk-sql now rejects</li>
+<li><em>(pgtk-analyze)</em> add the describe, check_queries and target_version examples, and doc examples for the Analyzer</li>
+<li>put each README in the crate docs, turn on doctests, and add policy files and checks</li>
+<li>Add READMEs for the workspace and each crate, and configure release-plz</li>
+<li>Use recursa 0.1.1</li>
+<li>Document the build-override profile for pgtk-sql users</li>
+<li>Make the exported crates publishable</li>
+<li>Run every test in cargo test --workspace</li>
+<li>Vendor PostgreSQL once, at vendor/postgres</li>
+<li>Build the pgtk crates with Buck2</li>
+<li>Integrate the imported crates as pgtk-* workspace members</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="changelog-3"><a class="header" href="#changelog-3">Changelog</a></h1>
+<p>All notable changes to this project will be documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
+and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<h2 id="unreleased-3"><a class="header" href="#unreleased-3">[Unreleased]</a></h2>
+<h2 id="023---2026-12-19"><a class="header" href="#023---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.2...pgtk-psql-v0.2.3">0.2.3</a> - 2026-12-19</a></h2>
+<h3 id="other-7"><a class="header" href="#other-7">Other</a></h3>
+<ul>
+<li>run more integration tests under Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/182">#182</a>)</li>
+<li>compile the grammar crates incrementally in local Buck2 builds (<a href="https://github.com/freshtonic/pgtk/pull/181">#181</a>)</li>
+</ul>
+<h2 id="022---2026-12-07"><a class="header" href="#022---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.1...pgtk-psql-v0.2.2">0.2.2</a> - 2026-12-07</a></h2>
+<h3 id="added-6"><a class="header" href="#added-6">Added</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> restore provenance-aware SQL and psql formatting (<a href="https://github.com/freshtonic/pgtk/pull/162">#162</a>)</li>
+</ul>
+<h3 id="fixed-7"><a class="header" href="#fixed-7">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> fix the release gate failures (<a href="https://github.com/freshtonic/pgtk/pull/170">#170</a>)</li>
+</ul>
+<h2 id="021---2026-12-02"><a class="header" href="#021---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.0...pgtk-psql-v0.2.1">0.2.1</a> - 2026-12-02</a></h2>
+<h3 id="other-1-3"><a class="header" href="#other-1-3">Other</a></h3>
+<ul>
+<li>update Cargo.toml dependencies</li>
+</ul>
+<h2 id="020---2026-12-02-2"><a class="header" href="#020---2026-12-02-2"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.1.1...pgtk-psql-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
+<h3 id="added-1-3"><a class="header" href="#added-1-3">Added</a></h3>
+<ul>
+<li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
+<li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
+</ul>
+<h2 id="011---2026-11-02-3"><a class="header" href="#011---2026-11-02-3"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.1.0...pgtk-psql-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
+<h3 id="other-2-2"><a class="header" href="#other-2-2">Other</a></h3>
+<ul>
+<li>update Cargo.toml dependencies</li>
+</ul>
+<h2 id="010---2026-10-28-3"><a class="header" href="#010---2026-10-28-3"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-psql-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
+<h3 id="added-2-3"><a class="header" href="#added-2-3">Added</a></h3>
+<ul>
+<li><em>(pgtk-psql)</em> end query buffers and read COPY data as psql does</li>
+<li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
+</ul>
+<h3 id="fixed-1-3"><a class="header" href="#fixed-1-3">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> lex identifiers and dollar tags as scan.l, and verify E'...' bytes</li>
+<li><em>(pgtk-psql)</em> continue an escape string over a newline as psql does</li>
+</ul>
+<h3 id="other-3-1"><a class="header" href="#other-3-1">Other</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> check psql's submissions against the oracle, not the legacy ranges</li>
+<li>put each README in the crate docs, turn on doctests, and add policy files and checks</li>
+<li>Add READMEs for the workspace and each crate, and configure release-plz</li>
+<li>Make every package pass cargo fmt and clippy</li>
+<li>Make the exported crates publishable</li>
+<li>Vendor PostgreSQL once, at vendor/postgres</li>
+<li>Build the pgtk crates with Buck2</li>
+<li>Integrate the imported crates as pgtk-* workspace members</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="changelog-4"><a class="header" href="#changelog-4">Changelog</a></h1>
+<p>All notable changes to this project will be documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>,
+and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<h2 id="unreleased-4"><a class="header" href="#unreleased-4">Unreleased</a></h2>
+<h2 id="0120---2026-08-25"><a class="header" href="#0120---2026-08-25"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.3...pg-proto-v0.12.0">0.12.0</a> - 2026-08-25</a></h2>
+<h3 id="added-7"><a class="header" href="#added-7">Added</a></h3>
+<ul>
+<li>atomically forward frontend flush expansions</li>
+</ul>
+<h3 id="maintenance"><a class="header" href="#maintenance">Maintenance</a></h3>
+<ul>
+<li>update benchmark results</li>
+<li>update benchmark results</li>
+</ul>
+<h2 id="0113---2026-08-19"><a class="header" href="#0113---2026-08-19"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.2...pg-proto-v0.11.3">0.11.3</a> - 2026-08-19</a></h2>
+<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
+<ul>
+<li>retain pull request benchmark history</li>
+<li>split test jobs and cache Rust builds</li>
+</ul>
+<h3 id="documentation"><a class="header" href="#documentation">Documentation</a></h3>
+<ul>
+<li>simplify README</li>
+</ul>
+<h3 id="fixed-8"><a class="header" href="#fixed-8">Fixed</a></h3>
+<ul>
+<li><em>(ci)</em> read benchmark results from Criterion</li>
+<li><em>(ci)</em> prevent modified workflows from pushing</li>
+<li><em>(security)</em> update h2 past RUSTSEC-2026-0258</li>
+<li><em>(ci)</em> aggregate split test results</li>
+</ul>
+<h3 id="maintenance-1"><a class="header" href="#maintenance-1">Maintenance</a></h3>
+<ul>
+<li>update benchmark results</li>
+<li>update benchmark results</li>
+</ul>
+<h2 id="0112---2026-08-18"><a class="header" href="#0112---2026-08-18"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.1...pg-proto-v0.11.2">0.11.2</a> - 2026-08-18</a></h2>
+<h3 id="changed-1"><a class="header" href="#changed-1">Changed</a></h3>
+<ul>
+<li>add in-memory protocol throughput suite</li>
+<li>use criterion for in-memory throughput</li>
+<li>remove builder performance budget</li>
+</ul>
+<h3 id="documentation-1"><a class="header" href="#documentation-1">Documentation</a></h3>
+<ul>
+<li>document public and private modules</li>
+<li>explain benchmark orchestration</li>
+<li>simplify builder API introduction</li>
+<li>tighten protocol correctness introduction</li>
+<li>explain direction-dependent wire tags</li>
+<li>clarify pooling evidence</li>
+<li>simplify typestate benefits</li>
+<li>explain queued-request backpressure</li>
+<li>add runnable architecture examples</li>
+</ul>
+<h2 id="0111---2026-08-17"><a class="header" href="#0111---2026-08-17"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.0...pg-proto-v0.11.1">0.11.1</a> - 2026-08-17</a></h2>
+<h3 id="added-1-4"><a class="header" href="#added-1-4">Added</a></h3>
+<ul>
+<li>modernize burn-in command interface</li>
+<li>run every burn-in profile from the CLI</li>
+<li>run exhaustive burn-in profile matrix</li>
+<li>chart historical burn-in performance</li>
+<li>record performance runner hardware</li>
+<li>delegate performance runs to optimized binary</li>
+</ul>
+<h2 id="0110---2026-08-17"><a class="header" href="#0110---2026-08-17"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.7...pg-proto-v0.11.0">0.11.0</a> - 2026-08-17</a></h2>
+<h3 id="added-2-4"><a class="header" href="#added-2-4">Added</a></h3>
+<ul>
+<li>generate stable protocol transition ids</li>
+<li>add burn-in smoke harness</li>
+<li>report generated protocol coverage</li>
+<li>add deterministic burn-in fixtures</li>
+<li>cover query lifecycles in burn-in harness</li>
+<li>cover real COPY flows in burn-in harness</li>
+<li>add controlled performance evidence</li>
+<li>capture controlled intermediary load</li>
+<li>audit reviewed protocol dispositions</li>
+</ul>
+<h3 id="changed-2"><a class="header" href="#changed-2">Changed</a></h3>
+<ul>
+<li>integrate burn-in verification workflows</li>
+<li>require scripted malformed conformance</li>
+<li>run controlled performance capture</li>
+<li>isolate bounded container test profiles</li>
+</ul>
+<h3 id="documentation-2"><a class="header" href="#documentation-2">Documentation</a></h3>
+<ul>
+<li>design protocol burn-in verification</li>
+<li>review transition observation facade</li>
+<li>describe burn-in verification suite</li>
+</ul>
+<h3 id="fixed-1-4"><a class="header" href="#fixed-1-4">Fixed</a></h3>
+<ul>
+<li>terminate rejected startup routes</li>
+</ul>
+<h3 id="testing"><a class="header" href="#testing">Testing</a></h3>
+<ul>
+<li>exercise TLS authentication profiles</li>
+</ul>
+<h2 id="0107---2026-08-14"><a class="header" href="#0107---2026-08-14"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.6...pg-proto-v0.10.7">0.10.7</a> - 2026-08-14</a></h2>
+<h3 id="fixed-2-2"><a class="header" href="#fixed-2-2">Fixed</a></h3>
+<ul>
+<li>forward startup parameter statuses</li>
+<li>keep startup statuses outside query middleware</li>
+</ul>
+<h2 id="0106---2026-08-14"><a class="header" href="#0106---2026-08-14"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.5...pg-proto-v0.10.6">0.10.6</a> - 2026-08-14</a></h2>
+<h3 id="added-3-1"><a class="header" href="#added-3-1">Added</a></h3>
+<ul>
+<li>make intermediary futures sendable</li>
+</ul>
+<h3 id="changed-3"><a class="header" href="#changed-3">Changed</a></h3>
+<ul>
+<li>pin fuzz jobs to dated nightly</li>
+</ul>
+<h3 id="documentation-3"><a class="header" href="#documentation-3">Documentation</a></h3>
+<ul>
+<li>require sync peer in intermediary example</li>
+</ul>
+<h2 id="0105---2026-08-13"><a class="header" href="#0105---2026-08-13"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.4...pg-proto-v0.10.5">0.10.5</a> - 2026-08-13</a></h2>
+<h3 id="fixed-3-2"><a class="header" href="#fixed-3-2">Fixed</a></h3>
+<ul>
+<li>project deferred local errors before emission</li>
+</ul>
+<h2 id="0104---2026-08-13"><a class="header" href="#0104---2026-08-13"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.3...pg-proto-v0.10.4">0.10.4</a> - 2026-08-13</a></h2>
+<h3 id="fixed-4-1"><a class="header" href="#fixed-4-1">Fixed</a></h3>
+<ul>
+<li>discard failed extended-query messages locally</li>
+</ul>
+<h2 id="0103---2026-08-12"><a class="header" href="#0103---2026-08-12"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.2...pg-proto-v0.10.3">0.10.3</a> - 2026-08-12</a></h2>
+<h3 id="fixed-5-1"><a class="header" href="#fixed-5-1">Fixed</a></h3>
+<ul>
+<li>diagnose plaintext startup when TLS is required</li>
+</ul>
+<h2 id="0102---2026-08-12"><a class="header" href="#0102---2026-08-12"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.1...pg-proto-v0.10.2">0.10.2</a> - 2026-08-12</a></h2>
+<h3 id="added-4-1"><a class="header" href="#added-4-1">Added</a></h3>
+<ul>
+<li>add reusable intermediary protocol adapters</li>
+</ul>
+<h3 id="fixed-6-1"><a class="header" href="#fixed-6-1">Fixed</a></h3>
+<ul>
+<li>restore rustdoc grammar and diagrams</li>
+<li>review proxy adapter facade exports</li>
+</ul>
+<h2 id="0101---2026-08-11"><a class="header" href="#0101---2026-08-11"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.0...pg-proto-v0.10.1">0.10.1</a> - 2026-08-11</a></h2>
+<h3 id="added-5-1"><a class="header" href="#added-5-1">Added</a></h3>
+<ul>
+<li>expose intermediary operation correlation</li>
+</ul>
+<h2 id="0100---2026-08-11"><a class="header" href="#0100---2026-08-11"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.9.0...pg-proto-v0.10.0">0.10.0</a> - 2026-08-11</a></h2>
+<h3 id="fixed-7-1"><a class="header" href="#fixed-7-1">Fixed</a></h3>
+<ul>
+<li>preserve projected state across pipelined responses</li>
+</ul>
+<h2 id="090---2026-08-10"><a class="header" href="#090---2026-08-10"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.8.0...pg-proto-v0.9.0">0.9.0</a> - 2026-08-10</a></h2>
+<h3 id="added-6-1"><a class="header" href="#added-6-1">Added</a></h3>
+<ul>
+<li>add ordered backend batch holding</li>
+</ul>
+<h2 id="080---2026-08-10"><a class="header" href="#080---2026-08-10"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.7.0...pg-proto-v0.8.0">0.8.0</a> - 2026-08-10</a></h2>
+<h3 id="added-7-1"><a class="header" href="#added-7-1">Added</a></h3>
+<ul>
+<li>support backend middleware fan-out</li>
+</ul>
+<h3 id="fixed-8-1"><a class="header" href="#fixed-8-1">Fixed</a></h3>
+<ul>
+<li>preserve fuzz checks when reusing CI</li>
+</ul>
+<h2 id="070---2026-08-09"><a class="header" href="#070---2026-08-09"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.6.2...pg-proto-v0.7.0">0.7.0</a> - 2026-08-09</a></h2>
+<h3 id="added-8"><a class="header" href="#added-8">Added</a></h3>
+<ul>
+<li>expose async intermediary middleware decisions</li>
+</ul>
+<h3 id="documentation-4"><a class="header" href="#documentation-4">Documentation</a></h3>
+<ul>
+<li>illustrate modes of operation</li>
+</ul>
+<h2 id="062---2026-08-09"><a class="header" href="#062---2026-08-09"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.6.1...pg-proto-v0.6.2">0.6.2</a> - 2026-08-09</a></h2>
+<h3 id="documentation-5"><a class="header" href="#documentation-5">Documentation</a></h3>
+<ul>
+<li>inventory supported protocol messages</li>
+</ul>
+<h2 id="061---2026-08-09"><a class="header" href="#061---2026-08-09"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.6.0...pg-proto-v0.6.1">0.6.1</a> - 2026-08-09</a></h2>
+<h3 id="changed-4"><a class="header" href="#changed-4">Changed</a></h3>
+<ul>
+<li>preserve explicit Rust toolchain policy</li>
+</ul>
+<h3 id="documentation-6"><a class="header" href="#documentation-6">Documentation</a></h3>
+<ul>
+<li>link official PostgreSQL protocol references</li>
+</ul>
+<h2 id="060---2026-08-09"><a class="header" href="#060---2026-08-09"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.5.0...pg-proto-v0.6.0">0.6.0</a> - 2026-08-09</a></h2>
+<h3 id="added-9"><a class="header" href="#added-9">Added</a></h3>
+<ul>
+<li>add operational client builder</li>
+<li>add plaintext trust server builder (<a href="https://github.com/freshtonic/pg-proto/pull/32">#32</a>)</li>
+<li>add client TLS and pluggable authentication (<a href="https://github.com/freshtonic/pg-proto/pull/31">#31</a>)</li>
+<li>add server TLS and pluggable authentication (<a href="https://github.com/freshtonic/pg-proto/pull/33">#33</a>)</li>
+<li>run role middleware across connection lifecycle</li>
+<li>add intermediary role connection seams</li>
+<li>add operational intermediary forwarding</li>
+<li>forward intermediary cancellation safely</li>
+<li>migrate examples to builder facade</li>
+</ul>
+<h3 id="changed-5"><a class="header" href="#changed-5">Changed</a></h3>
+<ul>
+<li>Merge branch 'main' into dependabot/cargo/base64-0.23.0</li>
+<li>Merge branch 'main' into dependabot/cargo/tokio-postgres-rustls-0.14.0</li>
+<li>refactor connections around state-free cores</li>
+<li>make builders the only public API</li>
+<li>make logging proxies builder-native</li>
+</ul>
+<h3 id="documentation-7"><a class="header" href="#documentation-7">Documentation</a></h3>
+<ul>
+<li>centre builder facade and release gates</li>
+<li>preserve builder domain decisions</li>
+<li>verify and label code snippets</li>
+</ul>
+<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
+<ul>
+<li>connect generated railroad diagrams</li>
+<li>align CI with builder-only test layout</li>
+<li>close and pipeline logging proxy sessions</li>
+</ul>
+<h3 id="testing-1"><a class="header" href="#testing-1">Testing</a></h3>
+<ul>
+<li>initialize rustls provider independently</li>
+</ul>
+<h2 id="050---2026-08-07"><a class="header" href="#050---2026-08-07"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.4.0...pg-proto-v0.5.0">0.5.0</a> - 2026-08-07</a></h2>
+<h3 id="added-10"><a class="header" href="#added-10">Added</a></h3>
+<ul>
+<li>generate phase associations from grammar (<a href="https://github.com/freshtonic/pg-proto/pull/23">#23</a>)</li>
+</ul>
+<h3 id="changed-6"><a class="header" href="#changed-6">Changed</a></h3>
+<ul>
+<li>deepen pipeline ledger interface (<a href="https://github.com/freshtonic/pg-proto/pull/24">#24</a>)</li>
+<li>consolidate inbound interception</li>
+</ul>
+<h3 id="maintenance-2"><a class="header" href="#maintenance-2">Maintenance</a></h3>
+<ul>
+<li>configure Matt Pocock agent skills</li>
+</ul>
+<h2 id="040---2026-08-06"><a class="header" href="#040---2026-08-06"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.3.0...pg-proto-v0.4.0">0.4.0</a> - 2026-08-06</a></h2>
+<h3 id="added-11"><a class="header" href="#added-11">Added</a></h3>
+<ul>
+<li>add typed bounded pipeline middleware</li>
+<li>compose typed pipeline middleware</li>
+<li>track exact pipeline response phases</li>
+<li>type outbound middleware by connection phase</li>
+</ul>
+<h3 id="changed-7"><a class="header" href="#changed-7">Changed</a></h3>
+<ul>
+<li>deepen typed pipeline middleware</li>
+</ul>
+<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
+<ul>
+<li>separate server authentication decision phases</li>
+</ul>
+<h3 id="testing-2"><a class="header" href="#testing-2">Testing</a></h3>
+<ul>
+<li>refresh outbound role diagnostic</li>
+<li>support platform-specific compiler diagnostics</li>
+<li>match Linux macro diagnostic indentation</li>
+</ul>
+<h2 id="030---2026-08-06"><a class="header" href="#030---2026-08-06"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.3...pg-proto-v0.3.0">0.3.0</a> - 2026-08-06</a></h2>
+<h3 id="added-12"><a class="header" href="#added-12">Added</a></h3>
+<ul>
+<li>make message middleware async</li>
+</ul>
+<h2 id="023---2026-08-06"><a class="header" href="#023---2026-08-06"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.2...pg-proto-v0.2.3">0.2.3</a> - 2026-08-06</a></h2>
+<h3 id="added-13"><a class="header" href="#added-13">Added</a></h3>
+<ul>
+<li>generate typed message projections</li>
+<li>add stateful message middleware core</li>
+<li>integrate checked message middleware</li>
+<li>generate phase-typed middleware messages</li>
+<li>infer typed middleware from connections</li>
+<li>project typed transport messages</li>
+<li>migrate rewriting example to typed middleware</li>
+<li>add typed wire pass-through adapter</li>
+</ul>
+<h3 id="changed-8"><a class="header" href="#changed-8">Changed</a></h3>
+<ul>
+<li>reuse successful PR checks on main</li>
+<li>tolerate post-merge API lag</li>
+</ul>
+<h3 id="documentation-8"><a class="header" href="#documentation-8">Documentation</a></h3>
+<ul>
+<li>plan stateful message middleware</li>
+<li>clarify runtime middleware validation</li>
+<li>plan compile-time middleware API</li>
+<li>document compile-time middleware</li>
+<li>complete typed middleware plan</li>
+<li>explain dropped pipeline messages</li>
+</ul>
+<h3 id="fixed-11"><a class="header" href="#fixed-11">Fixed</a></h3>
+<ul>
+<li>preserve negotiation observations in proxy example</li>
+<li>align typed projections with completion plan</li>
+</ul>
+<h3 id="testing-3"><a class="header" href="#testing-3">Testing</a></h3>
+<ul>
+<li>refresh compile-fail diagnostics</li>
+<li>stabilize compile-fail diagnostics</li>
+</ul>
+<h2 id="022---2026-08-05"><a class="header" href="#022---2026-08-05"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.1...pg-proto-v0.2.2">0.2.2</a> - 2026-08-05</a></h2>
+<h3 id="added-14"><a class="header" href="#added-14">Added</a></h3>
+<ul>
+<li>add configurable network transports</li>
+<li>expose buffered transport borrowing</li>
+<li>split negotiated network streams</li>
+<li>expose negotiated channel binding</li>
+</ul>
+<h3 id="fixed-12"><a class="header" href="#fixed-12">Fixed</a></h3>
+<ul>
+<li>satisfy Linux socket lint</li>
+</ul>
+<h2 id="021---2026-08-04"><a class="header" href="#021---2026-08-04"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.0...pg-proto-v0.2.1">0.2.1</a> - 2026-08-04</a></h2>
+<h3 id="added-15"><a class="header" href="#added-15">Added</a></h3>
+<ul>
+<li>add crate discovery metadata</li>
+</ul>
+<h3 id="changed-9"><a class="header" href="#changed-9">Changed</a></h3>
+<ul>
+<li>change project licence to MIT</li>
+</ul>
+<h3 id="documentation-9"><a class="header" href="#documentation-9">Documentation</a></h3>
+<ul>
+<li>show README on crate documentation landing page</li>
+<li>add community and security policies</li>
+</ul>
+<h3 id="fixed-13"><a class="header" href="#fixed-13">Fixed</a></h3>
+<ul>
+<li>select nightly fuzzing and current cargo-deny</li>
+</ul>
+<h3 id="maintenance-3"><a class="header" href="#maintenance-3">Maintenance</a></h3>
+<ul>
+<li>define toolchain and publishing metadata</li>
+<li>harden dependency and release automation</li>
+<li>tighten Clippy lint policy</li>
+</ul>
+<h2 id="020---2026-08-04"><a class="header" href="#020---2026-08-04"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.1.1...pg-proto-v0.2.0">0.2.0</a> - 2026-08-04</a></h2>
+<h3 id="other-8"><a class="header" href="#other-8">Other</a></h3>
+<ul>
+<li>add bounded intermediary pipelines</li>
+</ul>
+<h2 id="011---2026-08-04"><a class="header" href="#011---2026-08-04"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.1.0...pg-proto-v0.1.1">0.1.1</a> - 2026-08-04</a></h2>
+<h3 id="other-1-4"><a class="header" href="#other-1-4">Other</a></h3>
+<ul>
+<li>bound decoded collection allocations</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+
+    </div>
+    </body>
+</html>
