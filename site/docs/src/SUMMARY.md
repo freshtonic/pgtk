@@ -14,8 +14,21 @@
 - [Handle a rejection](sql/rejections.md)
 - [PostgreSQL versions](sql/versions.md)
 
+# pgtk-catalog
+
+- [Load a catalog](catalog/load.md)
+- [Look things up](catalog/look-up.md)
+
+# pgtk-analyze
+
+- [Describe a query](analyze/describe.md)
+- [Handle an error](analyze/errors.md)
+- [Settings and sessions](analyze/sessions.md)
+- [Check several server versions](analyze/versions.md)
+
 # How do I…?
 
+- [Check every query in CI](how-to/check-queries.md)
 - [Check migrations for risky changes](how-to/lint-migrations.md)
 - [Find the oldest version that runs a statement](how-to/oldest-version.md)
 - [Test with random statements](how-to/random-statements.md)

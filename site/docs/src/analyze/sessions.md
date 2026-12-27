@@ -1,0 +1,40 @@
+# Settings and sessions
+
+The meaning of a query depends on more than the schema. `Settings` holds what stays the same between
+queries, and `Session` holds what earlier statements created.
+
+## The search path
+
+The search path decides which table a name without a schema refers to. Use the one that your application's
+connections have. If you loaded the catalog with such a connection, read it from there:
+
+```rust,ignore
+let path = catalog.metadata().search_path.clone();
+let names = path.iter().map(|name| name.as_str());
+let settings = Settings::new(&catalog, TargetVersion::Pg17, names)?;
+```
+
+The other setting is `transform_null_equals`, which is off by default, as it is in PostgreSQL.
+
+## Prepared statements and cursors
+
+`EXECUTE` and `FETCH` depend on an earlier `PREPARE` or `DECLARE`. The analysis tells you what a statement
+would change, and you apply it to the session before the next one:
+
+```rust,ignore
+{{#include ../../../../packages/pgtk-site/src/bin/analyze_session.rs:sample}}
+```
+
+```text
+{{#include ../../../output/analyze_session.txt}}
+```
+
+If the session doesn't have the prepared statement, the result has no columns and there is no error.
+PostgreSQL reports that error later, when the statement runs.
+
+Most applications send each query on its own. In that case, pass an empty `Session` every time.
+
+## Statements that change the schema
+
+A session doesn't record `CREATE TABLE`, because tables belong to the catalog. To check queries that depend
+on a migration, run the migration on a database and load its catalog.

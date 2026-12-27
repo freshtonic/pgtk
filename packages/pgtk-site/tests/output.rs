@@ -44,11 +44,16 @@ macro_rules! samples {
 }
 
 samples!(
+    analyze_columns,
+    analyze_declared,
     analyze_error,
     analyze_parameters,
+    analyze_session,
+    analyze_utility,
     analyze_versions,
     catalog_overloads,
     catalog_table,
+    catalog_types,
     find_delete,
     home_answers,
     oldest_version,

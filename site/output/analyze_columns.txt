@@ -1,0 +1,2 @@
+relname: name, column 2 of pg_class
+half: float8, computed
