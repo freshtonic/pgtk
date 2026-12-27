@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-03f669dd.js";
+            window.path_to_searchindex_js = "searchindex-680d203c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-35c97c20.js"></script>
+        <script src="toc-bd821740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -682,6 +682,328 @@ pg19 = ["pgtk-sql/pg19"]
 you change the version feature or update pgtk-sql, but not when you edit your own code.
 <a href="#make-the-first-build-faster">Two settings</a> shorten it to about 7 seconds.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="load-a-catalog"><a class="header" href="#load-a-catalog">Load a catalog</a></h1>
+<p>A <code>Catalog</code> holds the schemas, tables, types, functions, operators and casts of one database. You can load
+it from a server, read it from a file, or use one that comes with the crate.</p>
+<h2 id="from-a-server"><a class="header" href="#from-a-server">From a server</a></h2>
+<p>Turn on the feature for your driver, <code>postgres</code> or <code>tokio-postgres</code>:</p>
+<pre><code class="language-console">cargo add pgtk-catalog --features postgres
+cargo add postgres
+</code></pre>
+<pre><code class="language-rust ignore">let url = "postgresql://postgres@localhost/postgres";
+let mut client = postgres::Client::connect(url, postgres::NoTls)?;
+
+let loaded = pgtk_catalog::load(&amp;mut client)?;
+for diagnostic in &amp;loaded.diagnostics {
+    eprintln!("{diagnostic}");
+}
+let catalog = loaded.catalog;</code></pre>
+<p>With <code>tokio-postgres</code>, call <code>load_async</code> and await it. The loader works with PostgreSQL 14 to 19 and finds
+the version by itself. It only reads the system catalog, so it doesn't look at the data in your tables.</p>
+<p><code>diagnostics</code> is normally empty. It has a note for each object that couldn't be loaded completely, such as
+a type of a kind that pgtk-catalog doesn't know.</p>
+<h2 id="from-a-file"><a class="header" href="#from-a-file">From a file</a></h2>
+<p>With the <code>serde</code> feature, you can save a catalog and use it where no server is available:</p>
+<pre><code class="language-rust ignore">let json = serde_json::to_string(&amp;catalog)?;
+std::fs::write("catalog.json", json)?;
+
+let catalog: pgtk_catalog::Catalog = serde_json::from_slice(&amp;std::fs::read("catalog.json")?)?;</code></pre>
+<p>The file shows the database as it was when you saved it, so save it again after each migration. Its format
+has a version, and a later release of pgtk-catalog may ask you to make a new file.</p>
+<p>The file has the names of all your tables, columns and functions. Treat it as you treat your schema.</p>
+<h2 id="built-in"><a class="header" href="#built-in">Built in</a></h2>
+<p>The <code>fixture</code> feature includes the catalog of a new database for each version, from <code>fixture::pg14()</code> to
+<code>fixture::pg19()</code>. They suit tests, and queries that use only PostgreSQL's own tables and functions.</p>
+<h2 id="another-driver"><a class="header" href="#another-driver">Another driver</a></h2>
+<p>Implement <code>Executor</code> for your client. It has one method, which runs a query and returns each value as text,
+or <code>None</code> for <code>NULL</code>:</p>
+<pre><code class="language-rust ignore">impl pgtk_catalog::Executor for MyClient {
+    type Error = MyError;
+
+    fn query(&amp;mut self, sql: &amp;str) -&gt; Result&lt;pgtk_catalog::Rows, MyError&gt; {
+        // Rows is Vec&lt;Vec&lt;Option&lt;String&gt;&gt;&gt;.
+        self.run_and_read_text(sql)
+    }
+}</code></pre>
+<p>For an async driver, turn on the <code>async</code> feature and implement <code>AsyncExecutor</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="look-things-up"><a class="header" href="#look-things-up">Look things up</a></h1>
+<p>A lookup returns a handle, which is a small value that you can copy. Index the catalog with it to get the
+table, type or function itself. Handles have types of their own, so a <code>Handle&lt;Relation&gt;</code> can't be used where
+a <code>Handle&lt;Type&gt;</code> is expected.</p>
+<pre><code class="language-rust ignore">use pgtk_catalog::SearchPath;
+
+let catalog = pgtk_catalog::fixture::pg17();
+let path = SearchPath::new(&amp;catalog, ["public"]);
+
+let table = catalog.relation_visible(&amp;path, "pg_sequence").unwrap();
+for column in &amp;catalog[table].columns {
+    println!("{}: {}", column.name, catalog[column.ty].name);
+}</code></pre>
+<pre><code class="language-text">seqrelid: oid
+seqtypid: oid
+seqstart: int8
+seqincrement: int8
+seqmax: int8
+seqmin: int8
+seqcache: int8
+seqcycle: bool
+</code></pre>
+<p>A handle belongs to the catalog it came from. After you load a new catalog, look the names up again.</p>
+<h2 id="with-or-without-a-schema"><a class="header" href="#with-or-without-a-schema">With or without a schema</a></h2>
+<p>PostgreSQL finds a name without a schema by searching a list of schemas in order. <code>SearchPath</code> is that
+list, and the methods that end in <code>_visible</code> use it. <code>SearchPath::from_metadata</code> gives you the setting of
+the connection that loaded the catalog.</p>
+<p>PostgreSQL searches <code>pg_catalog</code> first unless you put it somewhere else in the list, and <code>SearchPath</code> does
+the same. A schema that doesn't exist is ignored.</p>
+<p>If you know the schema, use the methods that end in <code>_named</code>, with a <code>QualifiedName</code>. All of them compare
+names exactly, so change an unquoted name to lower case first.</p>
+<h2 id="functions-and-operators"><a class="header" href="#functions-and-operators">Functions and operators</a></h2>
+<p>Several functions can have the same name, so these lookups return a list:</p>
+<pre><code class="language-rust ignore">for function in catalog.functions_visible(&amp;path, "upper") {
+    let function = &amp;catalog[function];
+    let arguments: Vec&lt;&amp;str&gt; = function
+        .arguments
+        .iter()
+        .map(|argument| catalog[argument.ty].name.as_str())
+        .collect();
+    println!("{}({})", function.name, arguments.join(", "));
+}</code></pre>
+<pre><code class="language-text">upper(text)
+upper(anyrange)
+upper(anymultirange)
+</code></pre>
+<p><a href="#describe-a-query">pgtk-analyze</a> decides which one a query calls.</p>
+<h2 id="types"><a class="header" href="#types">Types</a></h2>
+<p>A type knows what it is made of. <code>TypeKind</code> has a variant for each kind, including arrays, domains, enums
+and ranges:</p>
+<pre><code class="language-rust ignore">use pgtk_catalog::{QualifiedName, TypeKind};
+
+let catalog = pgtk_catalog::fixture::pg17();
+
+for (schema, name) in [
+    ("pg_catalog", "_int4"),
+    ("information_schema", "sql_identifier"),
+    ("pg_catalog", "text"),
+] {
+    let ty = catalog
+        .type_named(&amp;QualifiedName::new(schema, name))
+        .ok_or("no such type")?;
+    match &amp;catalog[ty].kind {
+        TypeKind::Array { element } =&gt; {
+            println!("{name}: an array of {}", catalog[*element].name)
+        }
+        TypeKind::Domain(domain) =&gt; {
+            println!("{name}: a domain over {}", catalog[domain.base].name)
+        }
+        _ =&gt; println!("{name}: something else"),
+    }
+}</code></pre>
+<pre><code class="language-text">_int4: an array of int4
+sql_identifier: a domain over name
+text: something else
+</code></pre>
+<p>For PostgreSQL's own types, <code>catalog.builtin(Builtin::Int4)</code> saves you the lookup.</p>
+<h2 id="list-everything"><a class="header" href="#list-everything">List everything</a></h2>
+<p><code>relations()</code>, <code>types()</code>, <code>functions()</code> and similar methods go through every object with its handle.
+<code>relations()</code> includes views, sequences and PostgreSQL's own tables, so filter by <code>kind</code> and by schema. The <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-catalog/examples/describe_schema.rs">describe_schema</a>
+example prints the tables of one schema in this way.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="describe-a-query"><a class="header" href="#describe-a-query">Describe a query</a></h1>
+<p><code>analyze_sql</code> answers what PostgreSQL would answer if a driver asked it to describe the query. You get the
+columns of the result and the types of the parameters.</p>
+<p>Create one <code>Analyzer</code> and use it for every query. <a href="#getting-started">Getting started</a> shows how to set
+it up.</p>
+<pre><code class="language-rust ignore">let sql = "SELECT c.relname, c.reltuples / 2 AS half FROM pg_class c";
+let analysis = analyzer.analyze_sql(sql, &amp;[], &amp;Session::new())?;
+
+for column in &amp;analysis.result.columns {
+    let ty = &amp;catalog[column.ty].name;
+    match column.origin {
+        Some((table, number)) =&gt; {
+            let table = &amp;catalog[table].name;
+            println!("{}: {ty}, column {number} of {table}", column.name);
+        }
+        None =&gt; println!("{}: {ty}, computed", column.name),
+    }
+}</code></pre>
+<pre><code class="language-text">relname: name, column 2 of pg_class
+half: float8, computed
+</code></pre>
+<p><code>origin</code> is the table and column that a result comes from. A computed column has none.</p>
+<p><code>ty</code> is the type, and <code>typmod</code> holds its modifier, such as the length of a <code>varchar(20)</code>. PostgreSQL
+doesn't say whether a result can be null, so pgtk-analyze doesn't either. The <code>not_null</code> flag of the origin
+column is a hint, but an outer join can still produce nulls.</p>
+<h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
+<p>The type of <code>$1</code> usually follows from how it's used. If it doesn't, PostgreSQL needs to be told, and so
+does pgtk-analyze. The second argument of <code>analyze_sql</code> lists the types in order, with <code>None</code> for those that
+it should work out:</p>
+<pre><code class="language-rust ignore">use pgtk_catalog::Builtin;
+
+let sql = "SELECT $1 + $2 AS total";
+if let Err(error) = analyzer.analyze_sql(sql, &amp;[], &amp;session) {
+    println!("without types: {error}");
+}
+
+let numeric = catalog.builtin(Builtin::Numeric);
+let analysis = analyzer.analyze_sql(sql, &amp;[Some(numeric), None], &amp;session)?;
+for ty in &amp;analysis.result.params {
+    println!("{}", catalog[*ty].name);
+}</code></pre>
+<pre><code class="language-text">without types: operator is not unique: unknown + unknown
+numeric
+numeric
+</code></pre>
+<h2 id="more-than-the-result"><a class="header" href="#more-than-the-result">More than the result</a></h2>
+<p>The analysis also records what was found inside the query: the type of each expression, the function and
+operator that each call uses, and the casts that PostgreSQL adds. They are stored by syntax tree node, so
+parse the statement with pgtk-sql and call <code>analyze</code> to use them. The
+<a href="https://docs.rs/pgtk-analyze/latest/pgtk_analyze/struct.Analysis.html">Analysis</a> type lists them all.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="handle-an-error"><a class="header" href="#handle-an-error">Handle an error</a></h1>
+<p><code>analyze_sql</code> fails in one of three ways:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Error</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Rejected</code></td><td>PostgreSQL's parser rejects the text.</td></tr>
+<tr><td><code>Diagnostic</code></td><td>The query parses, but a name, a type or a rule is wrong.</td></tr>
+<tr><td><code>Unsupported</code></td><td>pgtk-analyze can't check this query.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Don't treat <code>Unsupported</code> as a failure of the query. A CI check should report it separately and carry on.
+None of the statements in PostgreSQL's regression suite cause it at the moment.</p>
+<h2 id="explain-it-to-the-user"><a class="header" href="#explain-it-to-the-user">Explain it to the user</a></h2>
+<p>A <code>Diagnostic</code> has PostgreSQL's code, message, detail, hint and position, and an explanation that pgtk-analyze
+adds:</p>
+<pre><code class="language-rust ignore">let sql = "SELECT upper(relpages) FROM pg_class";
+let result = analyzer.analyze_sql(sql, &amp;[], &amp;session);
+
+if let Err(AnalyzeError::Diagnostic(error)) = result {
+    println!("{}: {}", error.sqlstate, error.message);
+
+    for label in &amp;error.explanation.labels {
+        println!("`{}` {}", &amp;sql[label.span.clone()], label.text);
+    }
+    for note in &amp;error.explanation.notes {
+        println!("{note}");
+    }
+}</code></pre>
+<pre><code class="language-text">42883: function upper(integer) does not exist
+`upper` no function of this name takes these argument types
+`relpages` has type `integer`
+the signatures are `upper(text)`, `upper(anyrange)` and `upper(anymultirange)`
+</code></pre>
+<p>For a misspelled name, <code>explanation.help</code> suggests the nearest one that exists.</p>
+<p><code>span</code> is the range of bytes in your text. <code>position</code> counts characters from 1, as PostgreSQL does. With the
+<code>miette</code> feature, the errors can be printed in a terminal with the query and an arrow to the problem. The
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/examples/report.rs">report</a>
+example shows how.</p>
+<h2 id="schema-changes"><a class="header" href="#schema-changes">Schema changes</a></h2>
+<p>PostgreSQL doesn't look at the names in a statement such as <code>ALTER DOMAIN</code> until it runs, so <code>analyze_sql</code>
+accepts it. <code>check_utility_sql</code> looks them up:</p>
+<pre><code class="language-rust ignore">let sql = "ALTER DOMAIN token DROP DEFAULT";
+if let Some(error) = analyzer.check_utility_sql(sql) {
+    println!("{}: {}", error.sqlstate, error.message);
+}</code></pre>
+<pre><code class="language-text">42704: type "token" does not exist
+</code></pre>
+<p>It covers <code>ALTER DOMAIN</code>, <code>DROP DOMAIN</code>, <code>DROP TYPE</code>, and an <code>ALTER TABLE</code> that drops, alters or renames
+one column. For anything else it returns <code>None</code>, which doesn't mean that the statement is correct.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="settings-and-sessions"><a class="header" href="#settings-and-sessions">Settings and sessions</a></h1>
+<p>The meaning of a query depends on more than the schema. <code>Settings</code> holds what stays the same between
+queries, and <code>Session</code> holds what earlier statements created.</p>
+<h2 id="the-search-path"><a class="header" href="#the-search-path">The search path</a></h2>
+<p>The search path decides which table a name without a schema refers to. Use the one that your application's
+connections have. If you loaded the catalog with such a connection, read it from there:</p>
+<pre><code class="language-rust ignore">let path = catalog.metadata().search_path.clone();
+let names = path.iter().map(|name| name.as_str());
+let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code></pre>
+<p>The other setting is <code>transform_null_equals</code>, which is off by default, as it is in PostgreSQL.</p>
+<h2 id="prepared-statements-and-cursors"><a class="header" href="#prepared-statements-and-cursors">Prepared statements and cursors</a></h2>
+<p><code>EXECUTE</code> and <code>FETCH</code> depend on an earlier <code>PREPARE</code> or <code>DECLARE</code>. The analysis tells you what a statement
+would change, and you apply it to the session before the next one:</p>
+<pre><code class="language-rust ignore">let mut session = Session::new();
+
+for sql in [
+    "PREPARE by_name AS SELECT oid FROM pg_class WHERE relname = $1",
+    "EXECUTE by_name('pg_type')",
+] {
+    let analysis = analyzer.analyze_sql(sql, &amp;[], &amp;session)?;
+    for column in &amp;analysis.result.columns {
+        println!("{}: {}", column.name, catalog[column.ty].name);
+    }
+    if let Some(effect) = &amp;analysis.session_effect {
+        session.apply(effect);
+    }
+}</code></pre>
+<pre><code class="language-text">oid: oid
+</code></pre>
+<p>If the session doesn't have the prepared statement, the result has no columns and there is no error.
+PostgreSQL reports that error later, when the statement runs.</p>
+<p>Most applications send each query on its own. In that case, pass an empty <code>Session</code> every time.</p>
+<h2 id="statements-that-change-the-schema"><a class="header" href="#statements-that-change-the-schema">Statements that change the schema</a></h2>
+<p>A session doesn't record <code>CREATE TABLE</code>, because tables belong to the catalog. To check queries that depend
+on a migration, run the migration on a database and load its catalog.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="check-several-server-versions"><a class="header" href="#check-several-server-versions">Check several server versions</a></h1>
+<p><code>TargetVersion</code> is the version of the server that will run the query. One build can check for any version
+up to the one it parses, which is PostgreSQL 19 by default:</p>
+<pre><code class="language-rust ignore">let sql = "SELECT * FROM (SELECT 1)";
+
+for version in [TargetVersion::Pg15, TargetVersion::Pg16] {
+    let settings = Settings::new(&amp;catalog, version, ["public"])?;
+    let analyzer = Analyzer::new(&amp;catalog, settings);
+
+    match analyzer.analyze_sql(sql, &amp;[], &amp;session) {
+        Ok(_) =&gt; println!("{version:?}: valid"),
+        Err(error) =&gt; println!("{version:?}: {error}"),
+    }
+}</code></pre>
+<pre><code class="language-text">Pg15: subquery in FROM must have an alias
+Pg16: valid
+</code></pre>
+<p>The target version controls the syntax that is accepted and the wording of errors. The functions and tables
+come from the catalog, so use a catalog from the same version. If you test an upgrade with the old catalog,
+you won't notice a function that the new version removed.</p>
+<p><code>Settings::new</code> returns an error if the target is newer than the build. The Cargo features <code>pg14</code> to <code>pg19</code>
+select the version of the build, and <a href="#postgresql-versions">they work as they do in pgtk-sql</a>.</p>
+<p>The syntax is only checked against the target by <code>analyze_sql</code>. If you parse a statement yourself and call
+<code>analyze</code>, check its <a href="#find-the-oldest-version-that-runs-a-statement">minimum version</a> first.</p>
+<p>pgtk's tests compare types and errors with a PostgreSQL 17 server, so other versions are less certain.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="check-every-query-in-ci"><a class="header" href="#check-every-query-in-ci">Check every query in CI</a></h1>
+<p>A CI job can check the SQL of your application without starting a database. Keep the queries in <code>.sql</code>
+files, and keep a copy of the catalog next to them.</p>
+<p>The two programs below are examples in the pgtk repository. Copy them into your project and change them as
+you need, or run them from a copy of the repository.</p>
+<h2 id="1-save-the-catalog"><a class="header" href="#1-save-the-catalog">1. Save the catalog</a></h2>
+<p>Run your migrations on a development database, then save its catalog with the
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-catalog/examples/snapshot.rs">snapshot</a>
+example:</p>
+<pre><code class="language-console">cargo run -p pgtk-catalog --features postgres,serde --example snapshot -- \
+    save postgresql://postgres@localhost/app catalog.json
+</code></pre>
+<p>Commit <code>catalog.json</code>.</p>
+<h2 id="2-check-the-queries"><a class="header" href="#2-check-the-queries">2. Check the queries</a></h2>
+<p>The <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/examples/check_queries.rs">check_queries</a>
+example reads the catalog and each file:</p>
+<pre><code class="language-console">cargo run -p pgtk-analyze --example check_queries -- --catalog catalog.json queries/*.sql
+</code></pre>
+<p>It prints each error with the file, the line and an arrow to the problem. If a query fails, it exits with
+status 1, and so does the job.</p>
+<h2 id="3-keep-the-catalog-up-to-date"><a class="header" href="#3-keep-the-catalog-up-to-date">3. Keep the catalog up to date</a></h2>
+<p>If someone adds a migration and forgets to save the catalog, the check uses the old schema. Save the
+catalog again in the same pull request as the migration. If your CI can start PostgreSQL for one job, let
+that job run the migrations, save the catalog and compare it with the committed file.</p>
+<h2 id="what-the-check-misses"><a class="header" href="#what-the-check-misses">What the check misses</a></h2>
+<p>It doesn't run the queries, so it can't find errors that depend on data or permissions. It also can't see
+SQL that your program puts together at run time.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="check-migrations-for-risky-changes"><a class="header" href="#check-migrations-for-risky-changes">Check migrations for risky changes</a></h1>
 <p>Some statements are valid and still cause an outage. <code>CREATE INDEX</code> blocks writes to the table until it
 finishes, unless you add <code>CONCURRENTLY</code>. A linter can find these before they reach production.</p>
@@ -708,8 +1030,8 @@ example is a complete linter that you can copy. It also finds:</p>
 fails.</p>
 <h2 id="rules-that-need-the-database"><a class="header" href="#rules-that-need-the-database">Rules that need the database</a></h2>
 <p>The linter sees only the SQL. It can't tell that a table is small enough to lock, or that it was created
-earlier in the same migration. The <a href="../pgtk-catalog/index.html">catalog</a> of your database has the
-columns and indexes that exist already, but not the number of rows.</p>
+earlier in the same migration. The <a href="#load-a-catalog">catalog</a> of your database can tell a rule which
+tables and columns exist already, but not how many rows a table has or which indexes are on it.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="find-the-oldest-version-that-runs-a-statement"><a class="header" href="#find-the-oldest-version-that-runs-a-statement">Find the oldest version that runs a statement</a></h1>
 <p>You develop with a new PostgreSQL, and a customer runs an old one. pgtk-sql can tell you which statements
@@ -819,7 +1141,7 @@ pgtk-sql.</p>
 duplicate key or a division by zero. It also doesn't check the values in a query, so <code>'abc'::int</code>
 passes although PostgreSQL would reject it. Permissions aren't checked either.</p>
 <p>All of the crates are before version 1.0, so their APIs can change between minor versions.</p>
-<h2 id="schema-changes"><a class="header" href="#schema-changes">Schema changes</a></h2>
+<h2 id="schema-changes-1"><a class="header" href="#schema-changes-1">Schema changes</a></h2>
 <p>A catalog describes a database at one moment, and nothing updates it. If a file creates a table and
 then queries it, pgtk-analyze reports that the table doesn't exist. Run the migration on a database
 first, then load the catalog again.</p>
