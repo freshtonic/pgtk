@@ -74,7 +74,7 @@ The design gives three results:
 ## Why pgtk-sql?
 
 - **Proven parity.** On PostgreSQL's own regression suite, pgtk-sql and the raw parser of
-  PostgreSQL agree on all **44,132** statements, for each of the six versions. The test suite
+  PostgreSQL agree on all **44,164** statements, for each of the six versions. The test suite
   links the real PostgreSQL parser and compares again on each run.
 - **Pure Rust.** No C library to build or link, unlike the bindings to PostgreSQL's parser.
 - **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on

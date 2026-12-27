@@ -31,8 +31,8 @@ Rust.
 - **Bug-for-bug fidelity.** The goal is not "close to PostgreSQL". The goal is the same answer
   as PostgreSQL, for each statement, including the strange cases.
 - **Proven on PostgreSQL's own tests.** The Oracle harness replays PostgreSQL's regression suite
-  against a live PostgreSQL 17 server and against this crate. **42,516** statements get the same
-  answer, with **0 disagreements** and **0 unsupported** statements. The other 773
+  against a live PostgreSQL 17 server and against this crate. **42,926** statements get the same
+  answer, with **0 disagreements** and **0 unsupported** statements. The other 786
   are known divergences, each pinned with its cause. In 738 of them a literal is not valid input for its
   type, as in `'abc'::int`, which this crate does not check.
 - **Errors that users understand.** A typo in a column name gives the same `42703 column
@@ -132,7 +132,8 @@ assert_eq!(error.explanation.notes, ["the only table in scope is `pg_class`"]);
 ```
 
 The `Session` is the state a Describe reads: the prepared statements, the
-open cursors and the custom configuration placeholders a SET made. EXECUTE
+open cursors, the custom configuration placeholders a SET made, and whether
+the transaction has failed. EXECUTE
 answers with the prepared statement's Result Descriptor, analysing the
 prepared query again as PostgreSQL's plan cache does; FETCH answers with the
 cursor's descriptor, and SHOW of a placeholder with its name. A prepared
@@ -140,8 +141,13 @@ statement or a cursor the Session does not hold answers with an empty Result
 Descriptor, as PostgreSQL's Describe does; PostgreSQL raises the error when
 the Statement runs. A configuration parameter that does not exist is the
 Diagnostic PostgreSQL raises for it. Analysis never changes the Session:
-PREPARE, DECLARE, SET, DEALLOCATE, CLOSE and the end of a transaction report
-a Session Effect, and the caller applies it.
+PREPARE, DECLARE, SET, DEALLOCATE, CLOSE, the savepoint statements and the end
+of a transaction report a Session Effect, and the caller applies it.
+
+When a Statement fails inside a transaction block, the caller records that with
+`Session::fail_transaction`. Analysis then answers each Statement with the
+`25P02` that PostgreSQL raises, until the Session Effect of a ROLLBACK, a
+COMMIT or a ROLLBACK TO ends that state.
 
 The crate depends on `pgtk-sql`, `pgtk-catalog` and `recursa`.
 To make the build of `pgtk-sql` faster, you can set the build-override profile

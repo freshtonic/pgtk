@@ -1,6 +1,6 @@
 //! The Subject: the thing under test, asked the same question as the Oracle.
 
-use pgtk_analyze::{Session, SessionEffect};
+use pgtk_analyze::{Analyzer, ResultDescriptor, Session, SessionEffect, Settings, TargetVersion};
 use pgtk_catalog::Catalog;
 
 use super::replay::Shape;
@@ -63,11 +63,31 @@ pub trait Subject: Send {
         sql: &str,
         session: &Session,
     ) -> SubjectAnswer;
+
+    /// The Result Descriptor of the cursor that `sql` opens: a DECLARE, or a
+    /// query that a function opened a cursor for. Nothing when the Subject
+    /// cannot analyse it.
+    fn cursor_result(
+        &mut self,
+        catalog: &Catalog,
+        search_path: &[String],
+        sql: &str,
+    ) -> Option<ResultDescriptor>;
 }
 
 /// The real Analyzer as a Subject.
 #[derive(Clone, Copy)]
 pub struct AnalyzerSubject;
+
+fn analyzer<'c>(catalog: &'c Catalog, search_path: &[String]) -> Analyzer<'c> {
+    let settings = Settings::new(
+        catalog,
+        TargetVersion::Pg17,
+        search_path.iter().map(String::as_str),
+    )
+    .expect("the Oracle harness runs only in the pg17 build");
+    Analyzer::new(catalog, settings)
+}
 
 impl Subject for AnalyzerSubject {
     fn wants(&self, shape: Shape) -> bool {
@@ -81,14 +101,8 @@ impl Subject for AnalyzerSubject {
         sql: &str,
         session: &Session,
     ) -> SubjectAnswer {
-        use pgtk_analyze::{AnalyzeError, Analyzer, Settings, TargetVersion};
-        let settings = Settings::new(
-            catalog,
-            TargetVersion::Pg17,
-            search_path.iter().map(String::as_str),
-        )
-        .expect("the Oracle harness runs only in the pg17 build");
-        let analyzer = Analyzer::new(catalog, settings);
+        use pgtk_analyze::AnalyzeError;
+        let analyzer = analyzer(catalog, search_path);
         // getBaseTypeAndTypmod, as SendRowDescriptionMessage applies it.
         let base = |mut ty: pgtk_catalog::Handle<pgtk_catalog::Type>, mut typmod: i32| {
             while let pgtk_catalog::TypeKind::Domain(d) = &catalog[ty].kind {
@@ -145,6 +159,21 @@ impl Subject for AnalyzerSubject {
         };
         SubjectAnswer { outcome, effect }
     }
+
+    fn cursor_result(
+        &mut self,
+        catalog: &Catalog,
+        search_path: &[String],
+        sql: &str,
+    ) -> Option<ResultDescriptor> {
+        let analysis = analyzer(catalog, search_path)
+            .analyze_sql(sql, &[], &Session::new())
+            .ok()?;
+        match analysis.session_effect {
+            Some(SessionEffect::Declare(cursor)) => Some(cursor.result),
+            _ => Some(analysis.result),
+        }
+    }
 }
 
 /// The Subject before there is an analyzer: everything is Unsupported.
@@ -161,5 +190,9 @@ impl Subject for Stub {
             outcome: SubjectOutcome::Unsupported("no analyzer yet".to_owned()),
             effect: None,
         }
+    }
+
+    fn cursor_result(&mut self, _: &Catalog, _: &[String], _: &str) -> Option<ResultDescriptor> {
+        None
     }
 }

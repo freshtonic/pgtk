@@ -150,6 +150,19 @@ fn holds_an_interpolation(text: &str) -> bool {
         .any(|pair| pair[0] == b':' && (pair[1].is_ascii_alphabetic() || pair[1] == b'_'))
 }
 
+/// Whether an interpolation of a variable that is not set takes its value
+/// from the execution.
+///
+/// psql reads the upper bound of an array slice, as in `a[1:5]`, as an
+/// interpolation of the variable `5`. No script of the corpus sets a variable
+/// whose name starts with a digit, so psql always sends the slice as the
+/// script writes it.
+fn comes_from_the_execution(variable: &pgtk_psql::Unbound) -> bool {
+    !variable
+        .name
+        .starts_with(|first: char| first.is_ascii_digit())
+}
+
 fn derive(file: &CorpusFile, source: &str) -> Derived {
     let rendered = pgtk_psql::render(source, &regression_variables())
         .unwrap_or_else(|error| panic!("{}: not a psql document: {error}", file.name));
@@ -213,6 +226,7 @@ fn derive(file: &CorpusFile, source: &str) -> Derived {
         } else if rendered
             .unbound()
             .iter()
+            .filter(|variable| comes_from_the_execution(variable))
             .any(|variable| overlaps(&variable.source, &submission.source))
             || derived.rewrites[first_rewrite..]
                 .iter()

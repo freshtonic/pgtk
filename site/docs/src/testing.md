@@ -10,7 +10,7 @@ The tests link PostgreSQL's own parser, built from its source code. Both parsers
 and both must accept it or both must reject it. This is repeated for PostgreSQL 14, 15, 16, 17, 18
 and 19, with the parser from that version.
 
-All 44,132 statements get the same answer on every version.
+All 44,164 statements get the same answer on every version.
 
 ## Types and errors
 
@@ -20,17 +20,17 @@ the same types, names and source columns, or the same error code, message and po
 
 | Result | Statements |
 |---|--:|
-| Same answer | 42,516 |
-| Known difference | 773 |
+| Same answer | 42,926 |
+| Known difference | 786 |
 | Any other difference | 0 |
-| Not compared | 687 |
+| Not compared | 241 |
 
 Each known difference is recorded with its statement and its cause. In 738 of them, PostgreSQL rejects the
-text of a value, as in `'abc'::int`. pgtk doesn't read values, so it accepts the query. The other 35 include
+text of a value, as in `'abc'::int`. pgtk doesn't read values, so it accepts the query. The other 48 include
 15 checks that pgtk-analyze [doesn't make yet](https://github.com/freshtonic/pgtk/issues/215).
 
-The statements that aren't compared include psql commands, text that the parser rejects, and
-statements in a transaction that has already failed.
+The statements that aren't compared use a psql variable whose value comes from running the script, such as
+the result of an earlier query. Three contain a command that psql doesn't know.
 
 ## psql scripts
 

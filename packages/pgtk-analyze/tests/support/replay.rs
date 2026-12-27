@@ -5,10 +5,11 @@
 //! fresh session but also asks the Oracle and the Subject about every
 //! statement first and compares their answers:
 //!
-//! 1. Skip it when it is not server SQL, when `pgtk-sql` cannot parse it, or
-//!    when the Oracle's session is in a failed transaction.
+//! 1. Skip it when it is not server SQL.
 //! 2. If the Subject wants it, reload the Catalog if a statement since the
-//!    last load may have changed it, and read the search path.
+//!    last load may have changed it, and read the search path. In a failed
+//!    transaction the server answers no query, and no answer depends on the
+//!    Catalog, so the harness reads neither.
 //! 3. Ask the Oracle (Parse and Describe) and the Subject the same question.
 //! 4. Compare, then run the statement.
 //! 5. Fold the Session Effect of a statement the server accepted into the
@@ -20,6 +21,7 @@ use pgtk_analyze::{Cursor, PreparedStatement, ResultDescriptor, SessionEffect, T
 use pgtk_catalog::Catalog;
 use pgtk_sql::ast::Statement;
 
+use super::corpus::ItemKind;
 use super::known::KnownDivergence;
 use super::oracle::{Oracle, OracleOutcome, Server};
 use super::plan::PlannedFile;
@@ -32,13 +34,11 @@ type AnalysisSession = pgtk_analyze::Session;
 /// Why a statement was not compared.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SkipReason {
-    /// A psql submission that is not server SQL: an empty query, a variable
-    /// that is not set, or an unknown meta-command.
+    /// A psql submission that is not server SQL: a variable that is not set,
+    /// or an unknown meta-command.
     NotAStatement,
-    /// `pgtk-sql` did not parse it, so the Subject never saw it.
-    ParseFailed,
-    /// The Oracle's session was in a failed transaction.
-    AbortedTransaction,
+    /// The Oracle gave no answer, because its session ended.
+    NoAnswer,
     /// The Catalog could not be loaded from the Oracle's session.
     CatalogUnavailable,
 }
@@ -60,8 +60,7 @@ pub struct Counts {
     pub items: usize,
     pub skipped: usize,
     pub skipped_not_a_statement: usize,
-    pub skipped_parse_failed: usize,
-    pub skipped_aborted_transaction: usize,
+    pub skipped_no_answer: usize,
     pub skipped_catalog_unavailable: usize,
     pub unsupported: usize,
     pub agree: usize,
@@ -77,8 +76,7 @@ impl Counts {
                 self.skipped += 1;
                 match reason {
                     SkipReason::NotAStatement => self.skipped_not_a_statement += 1,
-                    SkipReason::ParseFailed => self.skipped_parse_failed += 1,
-                    SkipReason::AbortedTransaction => self.skipped_aborted_transaction += 1,
+                    SkipReason::NoAnswer => self.skipped_no_answer += 1,
                     SkipReason::CatalogUnavailable => self.skipped_catalog_unavailable += 1,
                 }
             }
@@ -117,6 +115,22 @@ pub struct Shape {
     /// It loads a shared library, which deletes the placeholders in the
     /// extension's namespace.
     pub loads_library: bool,
+    /// It reads a cursor by name.
+    pub reads_cursor: bool,
+}
+
+impl Shape {
+    /// A text that `pgtk-sql` rejects. The server is expected to reject it
+    /// too, so running it changes nothing but the state of the transaction.
+    pub const UNPARSED: Self = Self {
+        keeps_catalog: true,
+        runnable: true,
+        has_query: false,
+        begins_transaction: false,
+        rolls_back: false,
+        loads_library: false,
+        reads_cursor: false,
+    };
 }
 
 /// Parse one statement with `pgtk-sql`, dropping its terminator, the way
@@ -159,6 +173,7 @@ pub fn parse(sql: &str) -> Option<Shape> {
         ),
         rolls_back: matches!(statement, Statement::Rollback(_) | Statement::Abort(_)),
         loads_library: matches!(statement, Statement::Load(_)),
+        reads_cursor: matches!(statement, Statement::Fetch(_) | Statement::Move(_)),
     })
 }
 
@@ -170,8 +185,7 @@ pub fn parse(sql: &str) -> Option<Shape> {
 /// Describe take one), so the harness splits the string. A `;` inside a
 /// statement, as in a `BEGIN ATOMIC` body, is no split: each statement is the
 /// shortest run of tokens up to a `;` that `pgtk-sql` parses as one
-/// `Statement`. The rest of a string that does not parse is one item, which
-/// the replay skips.
+/// `Statement`. The rest of a string that does not parse is one item.
 pub fn statements(sql: &str) -> Vec<String> {
     let lexed = pgtk_sql::lex(sql);
     if lexed.errors().next().is_some() {
@@ -452,17 +466,31 @@ impl Session {
         }
     }
 
-    /// LOAD of an extension deletes every placeholder in the extension's
-    /// namespace, so the harness forgets the placeholders it holds.
-    fn forget_placeholders(&mut self) {
-        let mut session = AnalysisSession::new();
-        for prepared in self.session.prepared_statements() {
-            session.add_prepared(prepared.clone());
+    /// Add the cursors that the server holds and the Session does not: a
+    /// function or a plpgsql body opened them, so no statement of the file
+    /// reported them. The Subject analyses the text that `pg_cursors` gives
+    /// for each one. A cursor whose text no longer analyses, because its table
+    /// was dropped, stays unknown.
+    fn find_cursors(
+        &mut self,
+        subject: &mut dyn Subject,
+        search_path: &[String],
+    ) -> Result<(), postgres::Error> {
+        let catalog = self.catalog.as_ref().expect("the Catalog is loaded");
+        for open in self.oracle.cursors()? {
+            if self.session.cursor(&open.name).is_some() {
+                continue;
+            }
+            if let Some(result) = subject.cursor_result(catalog, search_path, &open.statement) {
+                self.session.add_cursor(Cursor {
+                    name: open.name,
+                    result,
+                    scroll: open.scroll,
+                    hold: open.hold,
+                });
+            }
         }
-        for cursor in self.session.cursors() {
-            session.add_cursor(cursor.clone());
-        }
-        self.session = session;
+        Ok(())
     }
 
     /// End the transaction the way the server ended it.
@@ -499,8 +527,8 @@ impl Session {
 pub fn execute_file(server: &Server, file: &PlannedFile) {
     let mut session = Session::open(server);
     for item in &file.items {
-        if let (Some(sql), Some(shape)) = (&item.sql, item.shape) {
-            session.run(shape, sql);
+        if let Some(sql) = &item.sql {
+            session.run(item.shape, sql);
         }
     }
 }
@@ -522,20 +550,22 @@ pub fn replay_file(
         std::collections::BTreeMap::new();
 
     for (index, item) in file.items.iter().enumerate() {
-        let verdict = match (&item.sql, item.shape) {
-            (Some(sql), Some(shape)) => replay_one(
+        if item.kind == ItemKind::Empty {
+            continue;
+        }
+        let verdict = match &item.sql {
+            Some(sql) => replay_one(
                 &mut session,
                 subject,
                 sql,
-                shape,
+                item.shape,
                 &mut stale,
                 &mut report,
                 &mut unsupported,
                 &file.name,
                 index,
             ),
-            (Some(_), None) => Verdict::Skipped(SkipReason::ParseFailed),
-            (None, _) => Verdict::Skipped(SkipReason::NotAStatement),
+            None => Verdict::Skipped(SkipReason::NotAStatement),
         };
         counts.record(&verdict);
     }
@@ -574,21 +604,14 @@ fn replay_one(
         }
     };
     if aborted {
-        // Still run it: it may be the ROLLBACK that ends the failed transaction.
-        session.run(shape, sql);
-        // A transaction that ends while it is failed rolls everything back.
-        match session.oracle.in_failed_transaction() {
-            Ok(false) => session.end_transaction(true),
-            Ok(true) => {}
-            Err(error) => session.recover(&error),
-        }
-        return Verdict::Skipped(SkipReason::AbortedTransaction);
+        session.session.fail_transaction();
     }
 
     // A statement the Subject reads the Catalog for gets a fresh one and
     // the current search path; any other is analysed against whatever
     // Catalog the session has, loading one only when it has none yet.
-    let wants = subject.wants(shape);
+    // In a failed transaction the server refuses the queries of the loader.
+    let wants = !aborted && subject.wants(shape);
     let load = if wants || session.catalog.is_none() {
         session.ensure_catalog()
     } else {
@@ -603,16 +626,22 @@ fn replay_one(
         match session.oracle.search_path() {
             Ok(path) => path,
             Err(error) => {
-                // A failed transaction that the probe did not see, or a lost
-                // connection: either way this statement is not compared.
                 session.recover(&error);
                 session.run(shape, sql);
-                return Verdict::Skipped(SkipReason::AbortedTransaction);
+                return Verdict::Skipped(SkipReason::NoAnswer);
             }
         }
     } else {
         Vec::new()
     };
+    if wants
+        && shape.reads_cursor
+        && let Err(error) = session.find_cursors(subject, &search_path)
+    {
+        session.recover(&error);
+        session.run(shape, sql);
+        return Verdict::Skipped(SkipReason::NoAnswer);
+    }
     let oracle_outcome = match session.oracle.describe(sql) {
         Ok(outcome) => outcome,
         Err(error) => {
@@ -620,7 +649,7 @@ fn replay_one(
             if !wants {
                 session.run(shape, sql);
             }
-            return Verdict::Skipped(SkipReason::AbortedTransaction);
+            return Verdict::Skipped(SkipReason::NoAnswer);
         }
     };
     let catalog = session.catalog.as_ref().expect("catalog loaded above");
@@ -652,10 +681,14 @@ fn replay_one(
             session.in_transaction = true;
         }
         if shape.loads_library {
-            session.forget_placeholders();
+            // LOAD of an extension deletes every placeholder in the
+            // extension's namespace.
+            session.session.clear_placeholders();
         }
         if let Some(effect) = &answer.effect {
-            session.apply(effect, shape.rolls_back);
+            // A transaction that ends while it is failed rolls everything
+            // back, also at a COMMIT.
+            session.apply(effect, shape.rolls_back || aborted);
         }
     }
     verdict
@@ -669,36 +702,31 @@ fn replay_one(
 /// not have is dropped: whatever dropped that entity made the prepared
 /// statement or the cursor useless anyway.
 fn remap_session(session: &AnalysisSession, old: &Catalog, new: &Catalog) -> AnalysisSession {
-    let mut out = AnalysisSession::new();
+    // The rest of the Session, such as its savepoints, holds no handle.
+    let mut out = session.clone();
     for prepared in session.prepared_statements() {
         let types = prepared
             .param_types
             .iter()
             .map(|&ty| remap_type(ty, old, new))
             .collect::<Option<Vec<_>>>();
-        if let (Some(param_types), Some(result)) =
-            (types, remap_descriptor(&prepared.result, old, new, true))
-        {
-            out.add_prepared(PreparedStatement {
-                name: prepared.name.clone(),
+        match (types, remap_descriptor(&prepared.result, old, new, true)) {
+            (Some(param_types), Some(result)) => out.add_prepared(PreparedStatement {
                 param_types,
                 result,
-                source: prepared.source.clone(),
-            });
+                ..prepared.clone()
+            }),
+            _ => out.apply(&SessionEffect::Deallocate(prepared.name.clone())),
         }
     }
     for cursor in session.cursors() {
-        if let Some(result) = remap_descriptor(&cursor.result, old, new, false) {
-            out.add_cursor(Cursor {
-                name: cursor.name.clone(),
+        match remap_descriptor(&cursor.result, old, new, false) {
+            Some(result) => out.add_cursor(Cursor {
                 result,
-                scroll: cursor.scroll,
-                hold: cursor.hold,
-            });
+                ..cursor.clone()
+            }),
+            None => out.apply(&SessionEffect::Close(cursor.name.clone())),
         }
-    }
-    for placeholder in session.placeholders() {
-        out.add_placeholder(placeholder.clone());
     }
     out
 }

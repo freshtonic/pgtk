@@ -32,6 +32,15 @@ would change, and you apply it to the session before the next one:
 If the session doesn't have the prepared statement, the result has no columns and there is no error.
 PostgreSQL reports that error later, when the statement runs.
 
+## Failed transactions
+
+After an error inside a transaction, PostgreSQL rejects every statement with `25P02` until the transaction
+ends or rolls back to a savepoint. pgtk-analyze can't know that a statement failed when it ran, so call
+`session.fail_transaction()` when one does. Applying the change of a `ROLLBACK`, `COMMIT` or `ROLLBACK TO`
+ends that state.
+
+## Single queries
+
 Most applications send each query on its own. In that case, pass an empty `Session` every time.
 
 ## Statements that change the schema

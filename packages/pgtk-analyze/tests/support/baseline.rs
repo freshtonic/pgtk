@@ -14,8 +14,7 @@ pub struct FileCounts {
     pub items: usize,
     pub skipped: usize,
     pub skipped_not_a_statement: usize,
-    pub skipped_parse_failed: usize,
-    pub skipped_aborted_transaction: usize,
+    pub skipped_no_answer: usize,
     pub skipped_catalog_unavailable: usize,
     pub unsupported: usize,
     pub agree: usize,
@@ -28,8 +27,7 @@ impl FileCounts {
         items: 0,
         skipped: 0,
         skipped_not_a_statement: 0,
-        skipped_parse_failed: 0,
-        skipped_aborted_transaction: 0,
+        skipped_no_answer: 0,
         skipped_catalog_unavailable: 0,
         unsupported: 0,
         agree: 0,
@@ -42,9 +40,7 @@ impl FileCounts {
             items: self.items + other.items,
             skipped: self.skipped + other.skipped,
             skipped_not_a_statement: self.skipped_not_a_statement + other.skipped_not_a_statement,
-            skipped_parse_failed: self.skipped_parse_failed + other.skipped_parse_failed,
-            skipped_aborted_transaction: self.skipped_aborted_transaction
-                + other.skipped_aborted_transaction,
+            skipped_no_answer: self.skipped_no_answer + other.skipped_no_answer,
             skipped_catalog_unavailable: self.skipped_catalog_unavailable
                 + other.skipped_catalog_unavailable,
             unsupported: self.unsupported + other.unsupported,
@@ -61,8 +57,7 @@ impl From<Counts> for FileCounts {
             items: counts.items,
             skipped: counts.skipped,
             skipped_not_a_statement: counts.skipped_not_a_statement,
-            skipped_parse_failed: counts.skipped_parse_failed,
-            skipped_aborted_transaction: counts.skipped_aborted_transaction,
+            skipped_no_answer: counts.skipped_no_answer,
             skipped_catalog_unavailable: counts.skipped_catalog_unavailable,
             unsupported: counts.unsupported,
             agree: counts.agree,
@@ -92,7 +87,7 @@ impl Baseline {
             .values()
             .fold(FileCounts::ZERO, |acc, file| acc.add(file));
         Self {
-            schema_version: 1,
+            schema_version: 2,
             postgres_major,
             totals,
             files,

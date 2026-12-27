@@ -10,6 +10,8 @@ The Session holds the three things a Parse or a Describe reads: the prepared sta
 
 A prepared statement keeps the text of its PREPARE as well as its Result Descriptor, because PostgreSQL's plan cache keeps the query's raw parse tree and analyses it again whenever it revalidates. A Describe of an EXECUTE revalidates, so it answers from the query as the Catalog is now: the relation the query names may be gone, and the columns may come from a table that was made again. PostgreSQL refuses a prepared statement whose result columns changed, with `0A000 cached plan must not change result type`, and so does Analysis. A cursor is not revalidated, because its portal holds the descriptor the DECLARE computed.
 
+The Session also holds whether the transaction has failed (#212). PostgreSQL then refuses each Statement with `25P02` after the raw parse and before the analysis, except one that can end that state: COMMIT, ROLLBACK, ROLLBACK TO and PREPARE TRANSACTION. Analysis answers the same. Only the caller knows that a Statement failed when it ran, so the caller records it with `Session::fail_transaction`. The Session keeps its savepoints as well, because a ROLLBACK TO closes the cursors opened after the savepoint.
+
 ## Considered options
 
 - **Analysis owns a mutable session.** The Analyzer would hold the session and change it as it analyses each Statement. Rejected: the Analyzer is a value the caller builds once and asks about any Statement, in any order, from any thread. Hidden state would make the answer depend on the order of earlier calls, and it would make one Analysis unrepeatable. The caller already owns the order in which statements run, so the caller owns the state.

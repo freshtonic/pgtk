@@ -188,8 +188,10 @@ fn a_transaction_end_closes_the_cursors_that_are_not_held() {
         effect(&catalog, &session, "COMMIT"),
         Some(SessionEffect::TransactionEnd)
     ));
-    // ROLLBACK TO SAVEPOINT does not end the transaction.
-    assert!(effect(&catalog, &session, "ROLLBACK TO SAVEPOINT s1").is_none());
+    assert!(matches!(
+        effect(&catalog, &session, "PREPARE TRANSACTION 'gid'"),
+        Some(SessionEffect::TransactionEnd)
+    ));
 
     session.end_transaction();
     assert!(session.cursor("plain").is_none());
@@ -229,4 +231,80 @@ fn a_set_of_a_custom_parameter_makes_a_placeholder() {
         describe(&catalog, &session, "SHOW work_mem"),
         "work_mem:text(-1)"
     );
+}
+
+#[test]
+fn a_rollback_to_a_savepoint_closes_the_later_cursors() {
+    let catalog = catalog();
+    let mut session = Session::new();
+    for sql in [
+        "DECLARE before CURSOR FOR SELECT 1 AS a",
+        "DECLARE replaced CURSOR FOR SELECT 1 AS a",
+        "SAVEPOINT s1",
+        "CLOSE replaced",
+        "DECLARE replaced CURSOR FOR SELECT 2 AS b",
+        "DECLARE held CURSOR WITH HOLD FOR SELECT 3 AS c",
+        "SAVEPOINT s2",
+        "DECLARE after CURSOR FOR SELECT 4 AS d",
+        // The cursors of a released savepoint belong to the outer one.
+        "RELEASE s2",
+    ] {
+        run(&catalog, &mut session, sql);
+    }
+    assert_eq!(session.cursors().len(), 4);
+
+    run(&catalog, &mut session, "ROLLBACK WORK TO SAVEPOINT S1");
+    let open = session.cursors().map(|c| &*c.name).collect::<Vec<_>>();
+    assert_eq!(open, ["before"]);
+
+    // The savepoint is still there, so a second rollback finds it.
+    run(&catalog, &mut session, "DECLARE again CURSOR FOR SELECT 1");
+    run(&catalog, &mut session, "ROLLBACK TO s1");
+    assert!(session.cursor("again").is_none());
+    assert!(session.cursor("before").is_some());
+}
+
+#[test]
+fn a_failed_transaction_refuses_every_statement_but_its_end() {
+    const ABORTED: &str = "ERROR 25P02 current transaction is aborted, \
+                           commands ignored until end of transaction block @None";
+    let catalog = catalog();
+    let mut session = Session::new();
+    run(&catalog, &mut session, "SAVEPOINT s1");
+    session.fail_transaction();
+    assert!(session.in_failed_transaction());
+
+    for sql in [
+        "SELECT 1",
+        // The names are not looked up.
+        "SELECT nosuch FROM nosuch",
+        "SAVEPOINT s2",
+        "RELEASE s1",
+        "BEGIN",
+        "COMMIT PREPARED 'gid'",
+        "ROLLBACK PREPARED 'gid'",
+        "PREPARE p AS SELECT 1",
+    ] {
+        assert_eq!(describe(&catalog, &session, sql), ABORTED, "{sql}");
+    }
+    // The parser reads the text first.
+    assert_eq!(
+        describe(&catalog, &session, "SELECT 1 FROM"),
+        "ERROR 42601 syntax error at end of input @Some(14)"
+    );
+    for sql in [
+        "COMMIT",
+        "COMMIT WORK",
+        "END",
+        "ABORT",
+        "ROLLBACK",
+        "ROLLBACK AND CHAIN",
+        "ROLLBACK TO s1",
+        "PREPARE TRANSACTION 'gid'",
+    ] {
+        let mut session = session.clone();
+        assert_eq!(describe(&catalog, &session, sql), "", "{sql}");
+        run(&catalog, &mut session, sql);
+        assert!(!session.in_failed_transaction(), "{sql}");
+    }
 }
