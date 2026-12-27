@@ -524,7 +524,11 @@ impl<'c> Analyzer<'c> {
             return None;
         }
         let lexical = lexical_minimum_version_above(lexed.tokens(), target);
-        let syntactic = statement.and_then(|parsed| parsed.minimum_version_above(target));
+        // An older server parses `merge_action()` as a call of a function, and
+        // Analysis then reports that the function does not exist.
+        let syntactic = statement
+            .and_then(|parsed| parsed.minimum_version_above(target))
+            .filter(|found| found.construct() != "Expr::MergeAction");
         let found = [lexical, syntactic]
             .into_iter()
             .flatten()
@@ -3109,6 +3113,17 @@ impl<'a, 'c> Walker<'a, 'c> {
         self.set_result(&columns)
     }
 
+    /// Whether the query of a WITH item is a MERGE.
+    fn is_merge(&self, query: &'a PreparableStmt<'a>) -> bool {
+        match self.get(query) {
+            #[cfg(feature = "since-pg15")]
+            PreparableStmt::Merge(_) => true,
+            #[cfg(feature = "since-pg15")]
+            PreparableStmt::With(ws) => matches!(self.get(&self.get(ws).body), WithBody::Merge(_)),
+            _ => false,
+        }
+    }
+
     /// `transformWithClause`: each WITH query is analysed one level down
     /// and becomes visible to the queries after it, or to all of them
     /// under RECURSIVE.
@@ -3121,6 +3136,14 @@ impl<'a, 'c> Walker<'a, 'c> {
         for (i, d) in defs.iter().enumerate() {
             let def = self.get(*d);
             let (name, location) = self.col_id(&def.name)?;
+            // Before 17, transformWithClause takes no MERGE.
+            if self.settings.target_version() < TargetVersion::Pg17 && self.is_merge(&def.query) {
+                return Err(
+                    Diagnostic::new("0A000", "MERGE not supported in WITH query")
+                        .at(location)
+                        .into(),
+                );
+            }
             for later in &defs[i + 1..] {
                 let later = self.get(*later);
                 let (other, at) = self.col_id(&later.name)?;
@@ -11241,12 +11264,22 @@ impl<'a, 'c> Walker<'a, 'c> {
             .into());
         }
         if self.types().is_unknown(t.ty) || self.types().category(t.ty) == TypeCategory::String {
-            if let Some((_, steps)) =
+            let Some((_, steps)) =
                 self.coercer()
                     .coerce_to_target_type(&t, text, -1, CoercionContext::Implicit)?
-            {
-                self.record_coercions(expr, steps);
-            }
+            else {
+                return Err(Diagnostic::new(
+                    "42846",
+                    format!(
+                        "cannot cast type {} to {}",
+                        self.types().format(t.ty),
+                        self.types().format(text)
+                    ),
+                )
+                .at(t.location)
+                .into());
+            };
+            self.record_coercions(expr, steps);
             return Ok((text, t));
         }
         Ok((t.ty, t))
@@ -11362,6 +11395,11 @@ impl<'a, 'c> Walker<'a, 'c> {
             Expr::IntegerLit(_)
             | Expr::NumericLit(_)
             | Expr::StringLit(_)
+            | Expr::EscapeStringLit(_)
+            | Expr::DollarStringLit(_)
+            | Expr::UnicodeStringLit(_)
+            | Expr::BitStringLit(_)
+            | Expr::HexStringLit(_)
             | Expr::BoolTrue
             | Expr::BoolFalse
             | Expr::Null
@@ -13324,6 +13362,17 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// `transformMergeSupportFunc`: `MERGE_ACTION()` is `text`, and only the
     /// RETURNING list of a MERGE may use it.
     fn merge_action(&self, location: usize) -> Result<Typed> {
+        // Before 17 it is a function like any other, and no catalog has it.
+        if self.settings.target_version() < TargetVersion::Pg17 {
+            let name = ObjectName {
+                schema: None,
+                name: "merge_action".to_owned(),
+            };
+            return Err(self
+                .resolver
+                .undefined_function(&name, &[], &[], "function", location)
+                .into());
+        }
         if self.expr_kind != ExprKind::MergeReturning
             && !self.outer_kinds.contains(&ExprKind::MergeReturning)
         {
@@ -15663,7 +15712,11 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         deco.order_by = order_by.is_some();
         // MERGE_ACTION() is a keyword form that only a MERGE may use.
-        if name.schema.is_none() && name.name == "merge_action" && arg_handles.is_empty() {
+        if name.schema.is_none()
+            && name.name == "merge_action"
+            && arg_handles.is_empty()
+            && self.settings.target_version() >= TargetVersion::Pg17
+        {
             return self.merge_action(location);
         }
         // CURRENT_TIME(p) and kin are SQLValueFunction nodes with a typmod.

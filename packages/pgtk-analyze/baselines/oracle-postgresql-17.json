@@ -8,8 +8,8 @@
     "skipped_no_answer": 0,
     "skipped_catalog_unavailable": 0,
     "unsupported": 0,
-    "agree": 44971,
-    "known_divergence": 795,
+    "agree": 44975,
+    "known_divergence": 791,
     "disagree": 0
   },
   "files": {
@@ -1989,8 +1989,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 230,
-      "known_divergence": 2,
+      "agree": 232,
+      "known_divergence": 0,
       "disagree": 0
     },
     "sqljson_jsontable.sql": {
@@ -2000,8 +2000,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 118,
-      "known_divergence": 2,
+      "agree": 119,
+      "known_divergence": 1,
       "disagree": 0
     },
     "sqljson_queryfuncs.sql": {
@@ -2011,8 +2011,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 316,
-      "known_divergence": 1,
+      "agree": 317,
+      "known_divergence": 0,
       "disagree": 0
     },
     "stats.sql": {

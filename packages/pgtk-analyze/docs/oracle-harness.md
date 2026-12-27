@@ -128,7 +128,7 @@ These details follow:
   | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
   | `session-setting` | 8 | 8 | 8 | 8 | 8 | 2 | The error depends on a setting that Settings does not hold (#215). |
   | `parse-analysis-check` | 4 | 6 | 6 | 5 | 5 | 5 | Parse analysis makes a check that Analysis does not make yet (#215). |
-  | `wrong-answer` | 1 | 2 | 3 | 5 | 5 | 5 | Analysis gives a wrong answer (#214). |
+  | `toast-schema` | 1 | 1 | 1 | 1 | 1 | 1 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
   | `postgresql-18` | 0 | 0 | 0 | 0 | 64 | 0 | PostgreSQL 18 changed the rules, and Analysis applies those of 17 (#216). |
   | `postgresql-19` | 0 | 0 | 0 | 0 | 0 | 92 | PostgreSQL 18 or 19 changed the rules, and Analysis applies those of 17 (#216, #217). |
@@ -183,8 +183,8 @@ newer (ADR 0005).
 
 | | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Agree | 38,390 | 40,924 | 42,591 | 44,971 | 48,528 | 53,257 |
-| Known divergence | 505 | 632 | 744 | 795 | 867 | 1,015 |
+| Agree | 38,390 | 40,925 | 42,593 | 44,975 | 48,532 | 53,261 |
+| Known divergence | 505 | 631 | 742 | 791 | 863 | 1,011 |
 | Unsupported | 0 | 0 | 0 | 0 | 6 | 74 |
 | Skipped | 68 | 214 | 242 | 246 | 264 | 297 |
 
