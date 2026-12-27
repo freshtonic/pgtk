@@ -106,12 +106,20 @@ fn execute_analyses_the_prepared_query_again() {
         name: "stale".to_owned(),
         param_types: Vec::new(),
         result: ResultDescriptor::default(),
-        source: "PREPARE stale AS SELECT 1 AS a".to_owned(),
+        source: "PREPARE stale AS SELECT amname FROM pg_am".to_owned(),
     });
     assert_eq!(
         describe(&catalog, &session, "EXECUTE stale"),
         "ERROR 0A000 cached plan must not change result type @None"
     );
+    // The plan cache does not look again at a query that reads no table.
+    session.add_prepared(PreparedStatement {
+        name: "kept".to_owned(),
+        param_types: Vec::new(),
+        result: ResultDescriptor::default(),
+        source: "PREPARE kept AS SELECT 1 AS a".to_owned(),
+    });
+    assert_eq!(describe(&catalog, &session, "EXECUTE kept"), "");
     // The Diagnostic of the prepared query has the position it has in the
     // text of the PREPARE.
     session.add_prepared(PreparedStatement {

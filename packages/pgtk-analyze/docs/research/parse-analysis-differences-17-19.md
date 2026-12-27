@@ -4,8 +4,8 @@ This audit continues [the audit of 14 to 17](parse-analysis-differences-14-17.md
 `src/backend/parser/analyze.c` and `parse_*.c`, without `parse_utilcmd.c` and `parse_enr.c`,
 and `src/backend/rewrite/rewriteHandler.c`.
 
-Tags compared: `REL_17_11`, `REL_18_6`. All findings come from the differences between the files
-of the two tags. Error messages were checked against a server of each version.
+Tags compared: `REL_17_11`, `REL_18_6`, `REL_19_0`. All findings come from the differences between the files
+of each pair of tags. Error messages were checked against a server of each version.
 
 ## 17 to 18
 
@@ -36,7 +36,59 @@ of the two tags. Error messages were checked against a server of each version.
   `pg_stat_statements`.
 - The rewriter has no new error. Virtual generated columns are expanded when the query is planned.
 
+## 18 to 19
+
+### Rules that changed
+
+1. **`ON CONFLICT DO SELECT`.** It needs a `RETURNING` clause, and an inference specification or
+   a constraint name. Both errors are `42601` at `ON CONFLICT`, and the missing `RETURNING` comes
+   first. Its `WHERE` sees `excluded`, as the one of `DO UPDATE` does.
+2. **A rule action with `ON CONFLICT DO SELECT`** needs a query with `RETURNING`. The rewriter
+   raises `42601` with a detail and no position.
+3. **`IGNORE NULLS` and `RESPECT NULLS`** are for window functions. An aggregate or another
+   function with one of them is an error, `42809`. A window function that does not support them is
+   refused when the query runs, so Analysis accepts it.
+4. **A grouping expression is found inside a subquery.** Up to 18 a subquery could only refer to a
+   grouped column. Now it can hold an expression that the outer query groups by, also as an
+   argument of `GROUPING`.
+5. **Set-returning functions are refused in `PARTITION BY` and `ORDER BY` of a window**, `0A000`.
+   Up to 18 only the frame offsets refused them.
+6. **`IS JSON` and `JSON()` look through a domain.** A domain over `json` or `jsonb` is accepted.
+   The error of `IS JSON` has a position now, and it names the type of the value.
+7. **`CREATE MATERIALIZED VIEW` over a temporary object is refused at parse analysis**, `0A000`. Up
+   to 18 this happens when the statement runs. PostgreSQL looks at every object that the query
+   depends on. Analysis looks at the relations only.
+8. **`PASSING` of `JSON_TABLE` can hold a subquery.** Up to 18 it ends in the internal error
+   `unexpected non-SELECT command in SubLink`. Analysis accepts it on every version.
+9. **The elements of `ON CONFLICT (...)` have positions.** The errors for `COLLATE`, `ASC`,
+   `NULLS FIRST` and operator class options point at the element.
+
+### Changes to a detail or a hint
+
+- When there is no function, procedure or operator that a call can use, the detail says why: no
+  such name, not in the search path, another number of arguments, other argument names, or
+  other argument types. The hint is `You might need to add explicit type casts.`, and it is
+  there only for the last of these.
+- When more than one candidate matches, the first sentence of the old hint is the detail.
+
+### Changes that no statement shows
+
+- `transformPLAssignStmt` uses `transformSelectStmt`. Only PL/pgSQL gets there.
+- `JSON_ARRAY(query)` gives `[]` for a query without rows. The type is the same. PostgreSQL reads
+  the text `[]` as the `RETURNING` type during analysis, so a type that does not take it is
+  an error. Analysis does not read it (ADR 0002).
+- The columns of a set operation are made in `constructSetOpTargetlist`, with the same rules.
+
+### In all versions
+
+The audit also found three rules that Analysis did not follow for any version:
+
+- The operator of `ORDER BY ... USING` can be the `<` or `>` member of any btree operator family,
+  not only of the default one of the type. `*<` on a row is an example.
+- `(value).type` is a cast, as `type(value)` is.
+- A subquery in the argument of a function in `FROM` sees the items before the function.
+
 ### Syntax
 
-The new syntax of 18 is in
+The new syntax of 18 and 19 is in
 [`postgres-14-19-sql-syntax-changes.md`](../../../pgtk-sql/docs/research/postgres-14-19-sql-syntax-changes.md).

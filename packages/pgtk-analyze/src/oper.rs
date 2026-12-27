@@ -2,6 +2,8 @@
 
 use pgtk_catalog::{Handle, Operator, OperatorKind, QualifiedName};
 
+use pgtk_sql::TargetVersion;
+
 use crate::diagnostic::{Diagnostic, Result};
 use crate::func::{Candidate, FuncResolver, ObjectName};
 use crate::types::TypeRef;
@@ -164,7 +166,7 @@ impl<'c> FuncResolver<'c> {
     }
 
     /// `op_signature_string`.
-    fn op_signature_string(
+    pub(crate) fn op_signature_string(
         &self,
         name: &ObjectName,
         arg1: Option<TypeRef>,
@@ -193,9 +195,12 @@ impl<'c> FuncResolver<'c> {
         if multiple {
             Diagnostic::new(
                 "42725",
-                format!("operator is not unique: {}", self.op_signature_string(name, arg1, arg2)),
+                format!(
+                    "operator is not unique: {}",
+                    self.op_signature_string(name, arg1, arg2)
+                ),
             )
-            .hint("Could not choose a best candidate operator. You might need to add explicit type casts.")
+            .ambiguous("operator", self.target)
             .at(location)
         } else {
             let d = Diagnostic::new(
@@ -205,13 +210,55 @@ impl<'c> FuncResolver<'c> {
                     self.op_signature_string(name, arg1, arg2)
                 ),
             );
-            let d = if arg1.is_none() {
+            let d = if self.target >= TargetVersion::Pg19 {
+                self.oper_lookup_failure_details(d, name, arg1.is_none(), location)
+            } else if arg1.is_none() {
                 d.hint("No operator matches the given name and argument type. You might need to add an explicit type cast.")
             } else {
                 d.hint("No operator matches the given name and argument types. You might need to add explicit type casts.")
             };
             d.at(location)
         }
+    }
+
+    /// `oper_lookup_failure_details`, from PostgreSQL 19: why no operator
+    /// was found.
+    fn oper_lookup_failure_details(
+        &self,
+        d: Diagnostic,
+        name: &ObjectName,
+        unary: bool,
+        location: usize,
+    ) -> Diagnostic {
+        let kind = if unary {
+            OperatorKind::Prefix
+        } else {
+            OperatorKind::Infix
+        };
+        let visible = self
+            .oper_candidates(name, kind, location)
+            .is_ok_and(|candidates| !candidates.is_empty());
+        if visible {
+            return if unary {
+                d.detail("No operator of that name accepts the given argument type.")
+                    .hint("You might need to add an explicit type cast.")
+            } else {
+                d.detail("No operator of that name accepts the given argument types.")
+                    .hint("You might need to add explicit type casts.")
+            };
+        }
+        if name.schema.is_some() {
+            return d;
+        }
+        let exists = self
+            .catalog()
+            .operators()
+            .any(|(_, op)| *op.name == *name.name && op.kind == kind);
+        d.detail(if exists {
+            "An operator of that name exists, but it is not in the search_path."
+        } else {
+            "There is no operator of that name."
+        })
     }
 
     /// `oper`: a binary operator for the operand types.

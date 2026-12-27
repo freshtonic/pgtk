@@ -265,6 +265,8 @@ pub(crate) struct Relations<'c> {
     /// The views that range tables got and that are not PostgreSQL's own, in
     /// order.
     pub nonsystem_views: RefCell<Vec<Handle<Relation>>>,
+    /// Every relation that a range table got, in order.
+    pub tables: RefCell<Vec<Handle<Relation>>>,
 }
 
 /// `FirstNormalObjectId`: the first OID that `initdb` does not assign.
@@ -345,6 +347,7 @@ impl<'c> Relations<'c> {
             .into());
         }
         let _ = numaliases_used;
+        self.tables.borrow_mut().push(relation);
         if rel.kind == RelationKind::View && rel.oid.0 >= FIRST_NORMAL_OID {
             self.nonsystem_views.borrow_mut().push(relation);
         }
