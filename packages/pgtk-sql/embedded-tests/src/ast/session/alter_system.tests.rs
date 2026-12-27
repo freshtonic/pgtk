@@ -81,6 +81,6 @@ mod tests {
         let AlterSystemAction::Set(set) = &set.ast().action else {
             panic!("SET expected");
         };
-        assert_eq!(set.rest.param.object(), "work_mem");
+        assert_eq!(set.rest.param.parts(), ["work_mem"]);
     }
 }

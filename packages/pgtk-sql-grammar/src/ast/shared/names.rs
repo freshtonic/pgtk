@@ -481,6 +481,37 @@ impl<'input> AnyColumnName<'input> {
 }
 
 recursa::ast_node! {
+    /// `. ColId` — one more part of a [`ParameterName`].
+    #[derive(Debug, derive_more :: Deref)]
+    #[tok(DOT, this)]
+    pub struct ParameterNamePart(#[deref] pub crate::tokens::ColId);
+}
+
+recursa::ast_node! {
+    /// The name of a configuration parameter: gram.y `var_name: ColId |
+    /// var_name '.' ColId` (`SET`, `SHOW`, `RESET`), and `parameter_name`,
+    /// which has the same form (`GRANT ... ON PARAMETER`, added in 15).
+    ///
+    /// Each part is a `ColId`, not the `ColLabel` of an [`AnyName`], so
+    /// `SET a.select = 1` is a syntax error (issue #204). PostgreSQL accepts a
+    /// name of any length: `SET a.b.c.d = 1` sets a parameter.
+    #[derive(Debug)]
+    pub struct ParameterName {
+        pub first: crate::tokens::ColId,
+        pub rest: zero_or_many!(ParameterNamePart),
+    }
+}
+
+impl<'input> ParameterName<'input> {
+    /// The parts, the first one first.
+    pub fn parts(&self) -> Vec<&str> {
+        let mut parts = vec![self.first.text()];
+        parts.extend(self.rest.iter().map(|part| part.0.text()));
+        parts
+    }
+}
+
+recursa::ast_node! {
     /// `RENAME TO new_name` — the rename action shared by many ALTER
     /// statements. Postgres routes most of these through `RenameStmt`, but
     /// pgtk-sql keeps one LR production family per leading `ALTER objtype ...`
