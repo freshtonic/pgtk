@@ -25,8 +25,9 @@ the same types, names and source columns, or the same error code, message and po
 | Any other difference | 0 |
 | Not compared | 687 |
 
-A known difference is usually an error that PostgreSQL raises after type checking. For example, it
-rejects `'abc'::int` when it reads the value. pgtk doesn't read values, so it accepts the query.
+Each known difference is recorded with its statement and its cause. In 738 of them, PostgreSQL rejects the
+text of a value, as in `'abc'::int`. pgtk doesn't read values, so it accepts the query. The other 35 include
+15 checks that pgtk-analyze [doesn't make yet](https://github.com/freshtonic/pgtk/issues/215).
 
 The statements that aren't compared include psql commands, text that the parser rejects, and
 statements in a transaction that has already failed.
@@ -37,8 +38,8 @@ pgtk-psql is compared with the lexers of psql itself, which are also built from 
 
 ## When an answer changes
 
-The counts for each file are stored in the repository. If one changes, the tests fail, even when the
-new answer is better, so every change in behaviour is reviewed.
+The counts for each file and the known differences are stored in the repository. If one changes, the tests
+fail, even when the new answer is better, so every change in behaviour is reviewed.
 
 The [parser benchmark](../benchmarks/latest/) uses the same suite, and runs for each release of
 pgtk-sql.

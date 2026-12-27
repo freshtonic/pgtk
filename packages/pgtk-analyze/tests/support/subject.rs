@@ -24,10 +24,6 @@ pub enum SubjectOutcome {
     Analysed {
         params: Vec<u32>,
         columns: Vec<SubjectColumn>,
-        /// An `unknown` literal was read as a `reg*` type, whose input
-        /// function looks the text up in the catalog and raises a
-        /// catalog error, not a data error, when it is missing.
-        reg_literals: bool,
     },
     /// Analysis raised the Diagnostic PostgreSQL would raise.
     Diagnostic {
@@ -107,12 +103,6 @@ impl Subject for AnalyzerSubject {
         let outcome = match analyzer.analyze_sql(sql, &[], session) {
             Ok(analysis) => {
                 effect = analysis.session_effect.clone();
-                let reg_literals = analysis.coercions.iter().any(|(_, steps)| {
-                    steps.iter().any(|step| {
-                        step.path == pgtk_analyze::CoercionPath::UnknownLiteral
-                            && catalog[step.target].name.starts_with("reg")
-                    })
-                });
                 SubjectOutcome::Analysed {
                     params: analysis
                         .result
@@ -139,7 +129,6 @@ impl Subject for AnalyzerSubject {
                             }
                         })
                         .collect(),
-                    reg_literals,
                 }
             }
             Err(AnalyzeError::Diagnostic(d)) => SubjectOutcome::Diagnostic {

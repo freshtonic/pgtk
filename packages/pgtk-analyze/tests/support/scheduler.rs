@@ -13,6 +13,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use super::cluster::{Host, PORT_BASE};
+use super::known::{KnownDivergence, KnownDivergences};
 use super::oracle::Server;
 use super::plan::{Plan, PlannedFile};
 use super::replay::{FileResult, execute_file, replay_file};
@@ -26,6 +27,7 @@ pub fn run(
     snapshots: &Snapshots,
     plan: &Plan,
     selected: &[&PlannedFile],
+    known: &KnownDivergences,
     jobs: usize,
     make_subject: impl Fn() -> Box<dyn Subject> + Sync,
 ) -> BTreeMap<String, FileResult> {
@@ -43,8 +45,15 @@ pub fn run(
                     let next = queue.lock().unwrap_or_else(|p| p.into_inner()).pop_front();
                     let Some(file) = next else { break };
                     let started = Instant::now();
-                    let result =
-                        replay_on_own_server(host, snapshots, plan, file, worker, subject.as_mut());
+                    let result = replay_on_own_server(
+                        host,
+                        snapshots,
+                        plan,
+                        file,
+                        known.of_file(&file.name),
+                        worker,
+                        subject.as_mut(),
+                    );
                     eprintln!(
                         "{}: {:?} ({} catalog loads, {:.1?}, worker {worker})",
                         file.name,
@@ -72,6 +81,7 @@ fn replay_on_own_server(
     snapshots: &Snapshots,
     plan: &Plan,
     file: &PlannedFile,
+    known: &[KnownDivergence],
     worker: usize,
     subject: &mut dyn Subject,
 ) -> FileResult {
@@ -83,7 +93,7 @@ fn replay_on_own_server(
     for sibling in &plan.groups[file.group][..file.index] {
         execute_file(&server, sibling);
     }
-    let result = replay_file(&server, file, subject);
+    let result = replay_file(&server, file, known, subject);
     host.discard(&dir);
     result
 }

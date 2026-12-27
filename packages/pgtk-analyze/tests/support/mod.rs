@@ -9,6 +9,7 @@
 pub mod baseline;
 pub mod cluster;
 pub mod corpus;
+pub mod known;
 pub mod oracle;
 pub mod plan;
 pub mod replay;
