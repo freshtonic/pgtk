@@ -29,6 +29,17 @@ macro_rules! samples {
                 check(stringify!($name), env!(concat!("CARGO_BIN_EXE_", stringify!($name))));
             }
         )+
+
+        #[test]
+        fn every_sample_is_tested() {
+            let tested = [$(concat!(stringify!($name), ".rs")),+];
+            let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bin");
+            for entry in std::fs::read_dir(folder).expect("the samples are in src/bin") {
+                let file = entry.expect("a readable folder").file_name();
+                let file = file.to_str().expect("a UTF-8 file name");
+                assert!(tested.contains(&file), "add {file} to samples! in tests/output.rs");
+            }
+        }
     };
 }
 
@@ -46,5 +57,12 @@ samples!(
     psql_error,
     psql_render,
     query_types,
+    sql_format,
+    sql_names,
+    sql_random,
+    sql_recover,
+    sql_rejection,
+    sql_statements,
+    sql_written_tables,
     tutorial,
 );

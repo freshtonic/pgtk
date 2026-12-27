@@ -5,6 +5,21 @@
 - [Getting started](getting-started.md)
 - [Compare SQL parsers](compare.md)
 
+# pgtk-sql
+
+- [Parse a statement](sql/parse.md)
+- [The syntax tree](sql/syntax-tree.md)
+- [Find something in a query](sql/visitors.md)
+- [Format SQL](sql/format.md)
+- [Handle a rejection](sql/rejections.md)
+- [PostgreSQL versions](sql/versions.md)
+
+# How do I…?
+
+- [Check migrations for risky changes](how-to/lint-migrations.md)
+- [Find the oldest version that runs a statement](how-to/oldest-version.md)
+- [Test with random statements](how-to/random-statements.md)
+
 # How it works
 
 - [How pgtk is tested](testing.md)

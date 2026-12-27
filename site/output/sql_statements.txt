@@ -1,0 +1,2 @@
+DELETE FROM app.orders;  deletes from ["app", "orders"]
+SELECT 1;  something else

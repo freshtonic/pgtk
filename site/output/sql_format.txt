@@ -1,0 +1,7 @@
+select id, total
+from orders
+where placed_at > now() - interval '1 day'
+  -- today
+  and total > 100
+order by total desc
+
