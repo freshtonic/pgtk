@@ -8,7 +8,7 @@
 
 use std::sync::Mutex;
 
-use pgtk_analyze::{Literal, LiteralError, LiteralValidator, LiteralVerdict};
+use pgtk_analyze::{BuiltinLiterals, Literal, LiteralError, LiteralValidator, LiteralVerdict};
 use pgtk_catalog::Builtin;
 
 use super::oracle::{Oracle, OracleOutcome};
@@ -25,6 +25,9 @@ impl<'o> OracleLiterals<'o> {
         }
     }
 }
+
+/// The SQLSTATE of `unsafe_new_enum_value_usage`.
+const UNSAFE_NEW_ENUM_VALUE: &str = "55P04";
 
 impl LiteralValidator for OracleLiterals<'_> {
     fn check(&self, literal: &Literal<'_>) -> LiteralVerdict {
@@ -48,7 +51,7 @@ impl LiteralValidator for OracleLiterals<'_> {
             }
         };
         let text = literal.text.replace('\\', "\\\\").replace('\'', "''");
-        match oracle.describe(&format!("SELECT E'{text}'::{name}")) {
+        let verdict = match oracle.describe(&format!("SELECT E'{text}'::{name}")) {
             Ok(OracleOutcome::Accepted { .. }) => LiteralVerdict::Accepted,
             Ok(OracleOutcome::Rejected(error)) => LiteralVerdict::Rejected(LiteralError {
                 sqlstate: error.sqlstate.into(),
@@ -56,8 +59,22 @@ impl LiteralValidator for OracleLiterals<'_> {
                 detail: error.detail,
                 hint: error.hint,
             }),
-            Err(_) => LiteralVerdict::NotChecked,
-        }
+            Err(_) => return LiteralVerdict::NotChecked,
+        };
+        // The Catalog does not say that the transaction that added an enum label
+        // is still open, which makes PostgreSQL refuse the label.
+        let uncommitted = matches!(
+            &verdict,
+            LiteralVerdict::Rejected(error) if error.sqlstate == UNSAFE_NEW_ENUM_VALUE
+        );
+        let builtin = BuiltinLiterals.check(literal);
+        assert!(
+            uncommitted || builtin == LiteralVerdict::NotChecked || builtin == verdict,
+            "BuiltinLiterals and PostgreSQL disagree about {:?}::{name}:\n  \
+             BuiltinLiterals: {builtin:?}\n  PostgreSQL: {verdict:?}",
+            literal.text
+        );
+        verdict
     }
 }
 

@@ -14,12 +14,14 @@ the build if two crates disagree. [More about the choice](https://github.com/fre
 
 pgtk-catalog has one build for all versions, because a table or a type has the same shape in each of them.
 
-## Errors in values are left out
+## Errors in values are optional
 
 PostgreSQL rejects `'abc'::int` during analysis, because it converts the text at that moment. To do the
-same, pgtk would need the input rules of every type, including types from extensions.
-[pgtk-analyze leaves this out](https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/docs/adr/0002-literal-text-is-never-validated-by-the-crate.md),
-which causes many of its known differences.
+same for every type, pgtk would need the input rules of types from extensions too, and some rules depend on
+settings such as `DateStyle`. So pgtk-analyze
+[checks no value by default](https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/docs/adr/0002-literal-text-is-never-validated-by-the-crate.md),
+which causes most of its known differences. It has an
+[optional check](analyze/errors.md#check-the-values) for types whose rules need only the text.
 
 ## The catalog leaves out storage
 
