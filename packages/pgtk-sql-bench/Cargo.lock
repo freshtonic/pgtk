@@ -536,6 +536,7 @@ dependencies = [
  "pgtk-sql-grammar",
  "recursa",
  "regex",
+ "siphasher",
  "vec1",
 ]
 

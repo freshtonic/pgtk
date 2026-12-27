@@ -74,6 +74,7 @@ recursa = { workspace = true, features = ["diagrams", "explorer"] }
 regex.workspace = true
 derive_more = { workspace = true, features = ["deref"] }
 arbitrary = { workspace = true, features = ["derive"], optional = true }
+siphasher.workspace = true
 vec1.workspace = true
 miette = { workspace = true, optional = true }
 
@@ -125,6 +126,16 @@ path = "tests/differential.rs"
 required-features = ["postgres-oracle"]
 
 # The PostgreSQL part of a Rejection against the oracle (issue #76).
+[[test]]
+name = "fingerprint_oracle"
+path = "tests/fingerprint_oracle.rs"
+required-features = ["postgres-oracle", "spans"]
+
+[[test]]
+name = "fingerprint"
+path = "tests/fingerprint.rs"
+required-features = ["spans"]
+
 [[test]]
 name = "rejection"
 path = "tests/rejection.rs"

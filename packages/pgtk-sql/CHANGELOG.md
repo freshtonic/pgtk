@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Query fingerprints
+
+`pgtk_sql::fingerprint::fingerprint` gives one value for all the statements that differ only in
+their constants and their spelling, and `fingerprint_parsed` gives it for a parsed statement. The
+values are pgtk's own: they are not those of `pg_stat_statements` or `pg_query`. The module
+needs the `spans` feature. The new dependency is `siphasher`.
+
 ### Breaking changes
 
 Each AST node that holds a `(` or a `[` now also holds its closing delimiter. The delimiters are

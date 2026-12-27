@@ -86,6 +86,11 @@ API.
 - **Substitution**: the `pgtk-psql` step that turns a psql document into
   server SQL text plus a source map. It runs before any SQL parse, exactly
   as psql runs before the server.
+- **Fingerprint**: one 64-bit value for the PostgreSQL statements that have the
+  same raw parse tree when constants, repeats in a list of constants, and the
+  names of session objects do not count. It needs no catalog.
+  _Avoid_: query ID (`pg_stat_statements` computes that one after parse
+  analysis), hash, digest.
 - **PostgreSQL oracle**: the target version's authoritative raw-parser result.
 - **Differential baseline**: the pinned corpus membership and outcome counts
   against the PostgreSQL oracle. Each target version has its own version

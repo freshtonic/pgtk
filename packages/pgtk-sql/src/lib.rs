@@ -16,6 +16,8 @@ pub mod bench_data;
 #[cfg(feature = "spans")]
 pub mod document;
 pub mod explanation;
+#[cfg(feature = "spans")]
+pub mod fingerprint;
 pub mod formatter;
 pub mod minimum_version;
 pub mod rejection;
@@ -23,6 +25,8 @@ mod target_version;
 
 #[cfg(feature = "spans")]
 pub use document::{SqlDocument, SqlParseError, SqlRejection};
+#[cfg(feature = "spans")]
+pub use fingerprint::Fingerprint;
 pub use minimum_version::{MinimumVersion, VersionRequirement};
 pub use rejection::{PostgresError, Rejection};
 pub use target_version::TargetVersion;
