@@ -73,7 +73,7 @@ The design gives three results:
 ## Why pgtk-sql?
 
 - **Proven parity.** On PostgreSQL's own regression suite, pgtk-sql and the raw parser of
-  PostgreSQL agree on all **43,474** statements, for each of the six versions. The test suite
+  PostgreSQL agree on all **44,132** statements, for each of the six versions. The test suite
   links the real PostgreSQL parser and compares again on each run.
 - **Pure Rust.** No C library to build or link, unlike the bindings to PostgreSQL's parser.
 - **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
@@ -87,7 +87,7 @@ The design gives three results:
 
 ```toml
 [dependencies]
-pgtk-sql = "0.1"
+pgtk-sql = "0.5"
 ```
 
 Parse one statement:
@@ -248,7 +248,7 @@ target version. Select it with exactly one Cargo feature:
 | `pg19` (default) | 19.0 |
 
 ```toml
-pgtk-sql = { version = "0.1", default-features = false, features = ["pg16", "spans"] }
+pgtk-sql = { version = "0.5", default-features = false, features = ["pg16", "spans"] }
 ```
 
 The features are mutually exclusive: the build stops with an error for zero

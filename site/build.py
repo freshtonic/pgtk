@@ -1,20 +1,32 @@
 #!/usr/bin/env python3
-"""Build the home page and the crate pages into site/out.
+"""Build the website into site/out.
 
-Every page uses page.html and style.css. home.html is the home page. Each file in crates/ holds the
-content of one crate, and crate.html puts it in the order that all crate pages share. A file is
-divided into parts by lines such as `<!-- hero -->`. The build fails if a part is missing.
+The home page, the crate pages and 404.html use page.html and style.css. home.html is the home page.
+Each file in crates/ holds the content of one crate, and crate.html puts it in the order that all
+crate pages share. A file is divided into parts by lines such as `<!-- hero -->`. The build fails if
+a part is missing. `{{include:FILE:ANCHOR}}` is the text between the `ANCHOR` lines of that file of
+the repository, or the whole file if it names no anchor.
 
-Usage: site/build.py
+The other pages are the mdBook in site/docs, built into out/docs. The build fails if an internal link
+or anchor is broken. The benchmark reports are published separately, so links to them aren't checked.
+
+Usage: site/build.py    (needs mdbook on the PATH)
 """
 
 import html
 import re
 import shutil
+import subprocess
+import textwrap
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 SITE = Path(__file__).resolve().parent
+ROOT = SITE.parent
 OUT = SITE / "out"
+# The path of the site on GitHub Pages.
+BASE = "/pgtk/"
 KEYWORDS = {
     "rust": r"\b(?:use|let|if|for|in|fn|pub|struct|impl|mut|self)\b",
     "sql": r"\b(?:SELECT|FROM|JOIN|ON|WHERE|AS)\b",
@@ -30,6 +42,18 @@ def parts(text):
 def fill(template, values):
     """Replaces each `{{name}}` with its value."""
     return re.sub(r"\{\{(\w+)\}\}", lambda match: values[match[1]], template)
+
+
+def include(match):
+    """Returns the page text for one include."""
+    name, _, anchor = match[1].partition(":")
+    text = (ROOT / name).read_text()
+    if anchor:
+        found = re.search(rf"^ *// ANCHOR: {anchor}\n(.*?)^ *// ANCHOR_END: {anchor}\n", text, re.S | re.M)
+        if not found:
+            raise SystemExit(f"error: {name} has no anchor {anchor}")
+        text = found[1]
+    return html.escape(textwrap.dedent(text).strip(), quote=False)
 
 
 def colour(match):
@@ -48,9 +72,79 @@ def write(path, title, description, content, root):
         (SITE / "page.html").read_text(),
         {"script": "", **content, "title": title, "description": html.escape(description), "root": root},
     )
+    page = re.sub(r"\{\{include:([^}]+)\}\}", include, page)
     page = re.sub(r'<pre class="(rust|sql)"><code>(.*?)</code></pre>', colour, page, flags=re.S)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page)
+
+
+def dedent_samples():
+    """Removes the shared indentation of samples that mdBook takes from the middle of a function."""
+    for path in (OUT / "docs").rglob("*.html"):
+        text = path.read_text()
+        path.write_text(
+            re.sub(
+                r'(<code class="language-rust[^>]*>)(.*?)(?=</code>)',
+                lambda match: match[1] + textwrap.dedent(match[2]),
+                text,
+                flags=re.S,
+            )
+        )
+
+
+def link_title():
+    """Makes the book's title on each page a link to the home page."""
+    title = '<h1 class="menu-title">pgtk</h1>'
+    link = f'<h1 class="menu-title"><a href="{BASE}">pgtk</a></h1>'
+    for path in (OUT / "docs").rglob("*.html"):
+        text = path.read_text()
+        if title in text:
+            path.write_text(text.replace(title, link))
+        elif 'class="menu-title"' in text:
+            raise SystemExit(f"error: {path} has a title that the build can't link")
+
+
+class Page(HTMLParser):
+    """Collects the anchors and the links of one page."""
+
+    def __init__(self, path):
+        super().__init__()
+        self.ids, self.links = set(), set()
+        self.feed(path.read_text())
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name == "id":
+                self.ids.add(value)
+            elif name in ("href", "src") and value:
+                self.links.add(value)
+
+
+def check_links():
+    """Stops the build if a page links to a page, file or anchor that isn't in the site."""
+    pages = {path: Page(path) for path in OUT.rglob("*.html")}
+    broken = []
+    for path, page in pages.items():
+        for link in page.links:
+            url = urlsplit(link)
+            if url.scheme or url.netloc:
+                continue
+            name = unquote(url.path)
+            if name.startswith(BASE):
+                target = OUT / name.removeprefix(BASE)
+            else:
+                target = path.parent / name if name else path
+            target = target.resolve()
+            if target.is_relative_to(OUT / "benchmarks"):
+                continue
+            if target.is_dir():
+                target /= "index.html"
+            anchor = unquote(url.fragment)
+            if not target.is_file() or (anchor and target in pages and anchor not in pages[target].ids):
+                broken.append(f"error: {path.relative_to(OUT)} has a broken link to {link}")
+    if broken:
+        raise SystemExit("\n".join(sorted(broken)))
+    print(f"checked the links of {len(pages)} pages")
 
 
 def main():
@@ -65,6 +159,15 @@ def main():
     for source in sorted((SITE / "crates").glob("*.html")):
         crate = {"name": source.stem, **parts(source.read_text())}
         write(OUT / source.stem / "index.html", source.stem, crate["lead"], parts(fill(template, crate)), "../")
+    missing = parts((SITE / "404.html").read_text())
+    write(OUT / "404.html", "Page not found - pgtk", "There is no page at this address.", missing, BASE)
+
+    # mdBook takes the page icon from the theme directory; Git ignores this copy.
+    shutil.copy(SITE / "logo.svg", SITE / "docs" / "theme" / "favicon.svg")
+    subprocess.run(["mdbook", "build", SITE / "docs", "--dest-dir", OUT / "docs"], check=True)
+    dedent_samples()
+    link_title()
+    check_links()
 
 
 if __name__ == "__main__":

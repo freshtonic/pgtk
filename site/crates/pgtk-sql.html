@@ -4,6 +4,8 @@ A PostgreSQL parser in pure Rust. It accepts and rejects exactly the statements 
 cargo add pgtk-sql --features spans
 <!-- api -->
 https://docs.rs/pgtk-sql
+<!-- api_label -->
+API reference
 <!-- picture -->
 <div class="map"><pre><code>MERGE INTO <mark class="m1">stock s</mark>
 USING <mark class="m2">orders o</mark>
@@ -26,39 +28,16 @@ ON <mark class="m3">s.sku = o.sku</mark>
 <p>The parser for <code>MERGE</code> is generated from the struct above. PostgreSQL needs at least one <code>WHEN</code> clause, so <code>when_clauses</code> is a list that can't be empty. <code>RETURNING</code> arrived in PostgreSQL 17, so builds for older versions don't have that field.</p>
 <div class="two" style="margin-top:40px"><div><h3>Report an error</h3>
 <p>A rejection carries PostgreSQL's own code, message and position, and adds what the parser expected.</p>
-<pre class="rust"><code>use pgtk_sql::document::{SqlParseError, parse_sql};
-
-let result = parse_sql("SELECT a, FROM t");
-if let Err(SqlParseError::Rejected(rejection)) = result {
-    let error = rejection.postgres();
-    println!("{}: {}", error.sqlstate(), error.message());
-
-    let explanation = rejection.explanation();
-    if let Some(label) = explanation.primary_label() {
-        println!("{}", label.text);
-    }
-}</code></pre>
-<pre class="out"><code>42601: syntax error at or near "FROM"
-expected an expression or `*`</code></pre></div>
+<pre class="rust"><code>{{include:packages/pgtk-site/src/bin/parse_error.rs:sample}}</code></pre>
+<pre class="out"><code>{{include:site/output/parse_error.txt}}</code></pre></div>
 <div><h3>Find a clause at any depth</h3>
 <p>This visitor's <code>enter</code> method runs for every <code>DELETE</code>, including one inside a <code>WITH</code> query.</p>
-<pre class="rust"><code>fn enter(&amp;mut self, delete: &amp;DeleteStmt&lt;'_&gt;)
-    -> ControlFlow&lt;VisitBreak&lt;Infallible&gt;&gt;
-{
-    if delete.where_clause.is_none() {
-        println!("DELETE with no WHERE");
-    }
-    ControlFlow::Continue(())
-}
-
-// WITH gone AS (DELETE FROM orders RETURNING id)
-// SELECT count(*) FROM gone</code></pre>
-<pre class="out"><code>DELETE with no WHERE</code></pre></div></div>
-<h3 style="margin-top:44px">Check a migration against an older server</h3>
-<p>The <code>version_check</code> example names the clause that needs a newer version. Here the server runs PostgreSQL 16.</p>
-<pre class="out" style="margin:0;padding-top:16px"><code>0007_orders.sql:3:1: PostgreSQL 17: MERGE INTO stock s USING orders o ON s.sku = o.sku
-  needs PostgreSQL 17 for `RETURNING s.sku` (MergeStmt.returning)
-  error: PostgreSQL 16 gives a syntax error at `RETURNING s.sku`</code></pre>
+<pre class="rust"><code>{{include:packages/pgtk-site/src/bin/find_delete.rs:sample}}</code></pre>
+<pre class="out"><code>{{include:site/output/find_delete.txt}}</code></pre></div></div>
+<div class="two wide" style="margin-top:44px"><div><h3>Check a migration against an older server</h3>
+<p>pgtk-sql finds the first clause that an older version would reject. The <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/version_check.rs">version_check</a> example does this for a set of SQL files.</p></div>
+<div><pre class="rust"><code>{{include:packages/pgtk-site/src/bin/oldest_version.rs:sample}}</code></pre>
+<pre class="out"><code>{{include:site/output/oldest_version.txt}}</code></pre></div></div>
 <!-- features -->
 <div><h3>Same answers as PostgreSQL</h3><p>44,132 statements from PostgreSQL's regression suite get the same accept or reject answer, on each of the six versions.</p></div>
 <div><h3>PostgreSQL 14 to 19</h3><p>A Cargo feature selects the version. A statement can also tell you the oldest version that accepts it.</p></div>
@@ -70,11 +49,11 @@ expected an expression or `*`</code></pre></div>
 <p>pgtk-sql tells you whether PostgreSQL can parse a statement. To find out whether its tables and types exist, use <a href="../pgtk-analyze/index.html">pgtk-analyze</a>.</p>
 <!-- limits -->
 <li>Each build parses one PostgreSQL version. Two crates that ask for different versions can't be in the same build.</li>
-<li>The first build generates the grammar, which takes about a minute. <a href="../docs/pgtk-sql/build-time.html">Two settings in your workspace</a> bring that down to about 7 seconds.</li>
-<li>PostgreSQL's C parser is faster. In the <a href="../benchmarks/latest/index.html">latest benchmark</a>, pgtk-sql took 109 ms for the regression suite and PostgreSQL took 72 ms. pg_query.rs took 332 ms with its Rust tree, and 57 ms without.</li>
+<li>The first build generates the grammar, which takes about a minute. <a href="../docs/getting-started.html#make-the-first-build-faster">Two settings in your workspace</a> bring that down to about 7 seconds.</li>
+<li>PostgreSQL's C parser is faster. In the <a href="../benchmarks/latest/">latest benchmark</a>, pgtk-sql took 109 ms for the regression suite and PostgreSQL took 72 ms. pg_query.rs took 332 ms with its Rust tree, and 57 ms without.</li>
 <li>There's no fingerprinting or normalisation of queries yet. pg_query.rs has both.</li>
 <li>The API can still change between minor versions.</li>
 <!-- links -->
-<div><h3>Learn</h3><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/pgtk-sql/index.html">pgtk-sql guide</a></li><li><a href="../docs/compare.html">Compare SQL parsers</a></li></ul></div>
-<div><h3>How do I…?</h3><ul><li><a href="../docs/how-to/lint-migrations.html">Lint migrations</a></li><li><a href="../docs/how-to/oldest-version.html">Find the oldest version that runs a statement</a></li><li><a href="../docs/how-to/fuzz.html">Fuzz with random statements</a></li></ul></div>
-<div><h3>Reference</h3><ul><li><a href="https://docs.rs/pgtk-sql">pgtk-sql API</a></li><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql/examples">Examples</a></li><li><a href="../docs/changelog/pgtk-sql.html">Changelog</a></li></ul></div>
+<div><h3>Learn</h3><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/compare.html">Compare SQL parsers</a></li><li><a href="../docs/testing.html">How pgtk is tested</a></li></ul></div>
+<div><h3>Example programs</h3><ul><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/migration_lint.rs">Lint migrations</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/version_check.rs">Find the oldest version that runs a statement</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/parse.rs">Parse a file of statements</a></li></ul></div>
+<div><h3>Reference</h3><ul><li><a href="https://docs.rs/pgtk-sql">pgtk-sql API</a></li><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#readme">README</a></li><li><a href="../docs/changelog/pgtk-sql.html">Changelog</a></li></ul></div>

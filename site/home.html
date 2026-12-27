@@ -28,19 +28,7 @@ FROM pg_class</code></pre>
 <h2>Check a query in your own code</h2>
 <div class="two wide" style="margin-top:20px"><div><p>The analyzer needs a catalog, which lists the tables, types and functions of a database. This sample uses the built-in PostgreSQL 17 catalog. For your own schema, load the catalog from your database once and save it as JSON.</p>
 <p><a class="btn" href="docs/getting-started.html">Follow the tutorial</a></p></div>
-<div><pre class="rust"><code>use pgtk_analyze::{Analyzer, Session, Settings, TargetVersion};
-
-let catalog = pgtk_catalog::fixture::pg17();
-let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, ["public"])?;
-let analyzer = Analyzer::new(&amp;catalog, settings);
-
-let sql = "SELECT relname, relpages * 8192 AS bytes FROM pg_class";
-let analysis = analyzer.analyze_sql(sql, &amp;[], &amp;Session::new())?;
-
-for column in &amp;analysis.result.columns {
-    println!("{}: {}", column.name, catalog[column.ty].name);
-}</code></pre><pre class="out"><code>relname: name
-bytes: int4</code></pre></div></div></div></section>
+<div><pre class="rust"><code>{{include:packages/pgtk-site/src/bin/query_types.rs:sample}}</code></pre><pre class="out"><code>{{include:site/output/query_types.txt}}</code></pre></div></div></div></section>
 <section class="band butter" id="crates"><div class="in">
 <h2>The crates</h2>
 <p>Use the parser alone, or add a catalog and get the full analysis.</p>
@@ -57,17 +45,17 @@ bytes: int4</code></pre></div></div></div></section>
 <p>The tests run PostgreSQL's own regression suite through pgtk and compare the answers with the real thing. They fail if a single answer changes.</p>
 <div class="figs"><div><b>44,132</b><p>statements get the same accept or reject answer as PostgreSQL's parser, on each version from 14 to 19. There are no differences.</p></div>
 <div><b>42,516</b><p>statements get the same types, columns or error as a PostgreSQL 17 server. Another 773 differ for known, recorded reasons, mostly errors that PostgreSQL raises after type checking.</p></div></div>
-<p style="margin-top:28px">Read <a href="docs/how-it-works/testing.html">how the comparison works</a>, or see the <a href="benchmarks/latest/index.html">latest parser benchmark</a>.</p>
+<p style="margin-top:28px">Read <a href="docs/testing.html">how the comparison works</a>, or see the <a href="benchmarks/latest/index.html">latest parser benchmark</a>.</p>
 </div></section>
 <section class="band butter"><div class="in two"><div><h2>What you can build</h2><ul class="rules" style="margin-top:20px">
-<li><a href="docs/how-to/lint-migrations.html">A migration linter</a> that finds a table lock before it reaches production</li>
-<li><a href="docs/how-to/check-queries.html">A CI check</a> for every query in your application, with no database running</li>
+<li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/migration_lint.rs">A migration linter</a> that finds a table lock before it reaches production</li>
+<li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/examples/check_queries.rs">A CI check</a> for every query in your application, with no database running</li>
 <li>An editor plugin that shows the type of an expression</li>
-<li><a href="docs/how-to/log-a-proxy.html">A proxy</a> that reads or rewrites the queries passing through it</li></ul></div>
+<li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/examples/sql_logging_proxy">A proxy</a> that reads or rewrites the queries passing through it</li></ul></div>
 <div><h2>Before you choose it</h2><ul class="rules" style="margin-top:20px">
 <li>pgtk checks queries. It doesn't run them, so it can't find an error that depends on your data.</li>
 <li>Analysis doesn't apply <code>CREATE TABLE</code> to the catalog. After a schema change, load the catalog again.</li>
-<li>The crates are before version 1.0, so the API can change.</li>
+<li>The crates are before version 1.0, so the API can change. The <a href="docs/limitations.html">limitations</a> cover each crate.</li>
 <li>pg_query.rs is a better choice if you need query fingerprints. <a href="docs/compare.html">Compare SQL parsers</a> covers this and sqlparser-rs.</li></ul></div></div></section>
 <!-- script -->
 <script>{

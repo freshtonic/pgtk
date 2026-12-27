@@ -1,0 +1,14 @@
+[book]
+title = "pgtk"
+description = "How to parse and type-check PostgreSQL SQL with pgtk"
+language = "en"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "coal"
+additional-css = ["theme/pgtk.css"]
+git-repository-url = "https://github.com/freshtonic/pgtk"
+edit-url-template = "https://github.com/freshtonic/pgtk/edit/main/site/docs/{path}"
+site-url = "/pgtk/docs/"
+smart-punctuation = false
+no-section-label = true

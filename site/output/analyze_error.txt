@@ -1,0 +1,4 @@
+42883: function upper(integer) does not exist
+`upper` no function of this name takes these argument types
+`relpages` has type `integer`
+the signatures are `upper(text)`, `upper(anyrange)` and `upper(anymultirange)`

@@ -29,8 +29,8 @@ Rust.
 - **Bug-for-bug fidelity.** The goal is not "close to PostgreSQL". The goal is the same answer
   as PostgreSQL, for each statement, including the strange cases.
 - **Proven on PostgreSQL's own tests.** The Oracle harness replays PostgreSQL's regression suite
-  against a live PostgreSQL 17 server and against this crate. **41,732** statements get the same
-  answer, with **0 disagreements** and **0 unsupported** statements. Most of the 818 known
+  against a live PostgreSQL 17 server and against this crate. **42,516** statements get the same
+  answer, with **0 disagreements** and **0 unsupported** statements. Most of the 773 known
   divergences are errors that PostgreSQL raises outside parse analysis, for example when a literal is not
   valid input for its type.
 - **Errors that users understand.** A typo in a column name gives the same `42703 column
