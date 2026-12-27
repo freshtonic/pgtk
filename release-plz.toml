@@ -66,6 +66,20 @@ semver_check = true
 [[package]]
 name = "pgtk-analyze"
 
+# pgtk-proto was the pg-proto repository, and continues its version numbers (0.12.0 is the last
+# pg-proto release). pgtk-proto uses the macros of the same version of pgtk-proto-fsm, so the two
+# crates have one version, and one changelog. They have no semver check yet: it needs a release on
+# crates.io, so it can start after the first one.
+[[package]]
+name = "pgtk-proto"
+changelog_include = ["pgtk-proto-fsm"]
+version_group = "pgtk-proto"
+
+[[package]]
+name = "pgtk-proto-fsm"
+changelog_update = false
+version_group = "pgtk-proto"
+
 # Never released: the crates with `publish = false`.
 [[package]]
 name = "pgtk-oracle"
@@ -99,18 +113,6 @@ publish = false
 
 [[package]]
 name = "pgtk-site"
-release = false
-publish = false
-
-# Not released yet. pgtk-proto was the pg-proto repository (0.12.0 is the last pg-proto release).
-# Its release configuration is a change of its own.
-[[package]]
-name = "pgtk-proto"
-release = false
-publish = false
-
-[[package]]
-name = "pgtk-proto-fsm"
 release = false
 publish = false
 
