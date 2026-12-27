@@ -1,9 +1,8 @@
 #[cfg(test)]
 mod tests {
     use crate::ast::shared::expr::{
-        CastType, CastTypeHead, ColumnRef, Expr, FunctionCallApplication, FunctionCallTail, ImplicitRow,
-        Indirection, IndirectionEl, ParenthesizedDotStar, ParenthesizedExpr, StringLitSeq0,
-        GenericTypeName,
+        CastType, CastTypeHead, ColumnRef, Expr, FunctionCallApplication, FunctionCallTail, GenericTypeName,
+        ImplicitRow, Indirection, IndirectionEl, ParenthesizedDotStar, ParenthesizedExpr, StringLitSeq0,
     };
     // Added in 16: research, PostgreSQL 16, "Queries and expressions".
     use crate::ast::dml::values::{SelectClause, Subquery};

@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod tests {
+    use crate::ast::test_support::reparse_stable;
     use crate::ast::utility::explain::ExplainStmt;
 
     #[test]

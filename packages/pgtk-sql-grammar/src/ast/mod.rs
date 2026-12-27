@@ -204,7 +204,7 @@ recursa::ast_node! {
         DropOperatorFamily(DropOperatorFamilyStmt),
         DropOperator(boxed!(DropOperatorStmt)),
         DropCast(boxed!(DropCastStmt)),
-        DropTransform(DropTransformStmt),
+        DropTransform(boxed!(DropTransformStmt)),
         DropCollation(DropCollationStmt),
         DropExtension(DropExtensionStmt),
         DropPolicy(DropPolicyStmt),

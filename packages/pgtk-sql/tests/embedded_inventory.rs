@@ -381,7 +381,7 @@ fn all_imported_embedded_tests_and_ignored_statuses_are_accounted_for() {
     let included_paths = included_test_modules(root, &discovered_paths);
     let actual = actual_inventory(root, &discovered_paths);
 
-    assert_eq!(expected.len(), 1_339);
+    assert_eq!(expected.len(), 1_344);
     assert_eq!(discovered_paths, expected_paths);
     assert_eq!(
         included_paths,

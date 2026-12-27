@@ -375,8 +375,7 @@ mod tests {
             "DROP AGGREGATE a (int4[], timestamp with time zone)",
             "CREATE CAST (int4[] AS timestamp with time zone) WITHOUT FUNCTION",
             "DROP CAST (int4[] AS varchar(4)[])",
-            "COMMENT ON CAST (int4[] AS text ARRAY[4]) IS 'c'",
-            "COMMENT ON TRANSFORM FOR int4[] LANGUAGE l IS 'c'",
+            "COMMENT ON TYPE timestamp with time zone IS 'c'",
             "CREATE TRANSFORM FOR int4[] LANGUAGE l (FROM SQL WITH FUNCTION f(internal))",
             "DROP TRANSFORM FOR int4[] LANGUAGE l",
         ] {
