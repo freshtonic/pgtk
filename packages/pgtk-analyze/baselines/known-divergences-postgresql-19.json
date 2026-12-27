@@ -5,48 +5,11 @@
     "harness-session": "The harness's Session does not hold a cursor that the server holds, because the table that its columns come from was dropped.",
     "literal-text": "PostgreSQL reads the text of an untyped literal with the input function of its type, and rejects it. Analysis never checks literal text (ADR 0002).",
     "parse-error-message": "Both parsers reject the statement, but pgtk-sql reports a plain syntax error where PostgreSQL's grammar has an error of its own (#221).",
-    "postgresql-19": "Analysis applies the rules of PostgreSQL 18, and PostgreSQL 19 changed them (#217).",
     "row-level-security": "The rewriter rejects the statement when it adds the row-level security policies, which the Catalog does not hold.",
     "toast-schema": "The statement names a table of the pg_toast schema, which pgtk-catalog does not load."
   },
   "files": {
     "aggregates.sql": [
-      {
-        "item": 157,
-        "cause": "postgresql-19",
-        "sql": "select two + four as g, (select f1 from int4_tbl where f1 = (two + four))\nfrom tenk1 t1\ngroup by two + four order by 1;",
-        "subject": {
-          "sqlstate": "42803",
-          "message": "subquery uses ungrouped column \"t1.two\" from outer query"
-        }
-      },
-      {
-        "item": 322,
-        "cause": "postgresql-19",
-        "sql": "select array_agg(distinct r order by r using <, r using *<)\n  from (values (row(-0.0::float8)), (row(0.0::float8))) v(r),\n       generate_series(1,2) i;",
-        "subject": {
-          "sqlstate": "42809",
-          "message": "operator *< is not a valid ordering operator"
-        }
-      },
-      {
-        "item": 324,
-        "cause": "postgresql-19",
-        "sql": "select array_agg(distinct r order by r using <, r using *<)\n  from (values (row(-0.0::float8)), (row(0.0::float8))) v(r),\n       generate_series(1,2) i;",
-        "subject": {
-          "sqlstate": "42809",
-          "message": "operator *< is not a valid ordering operator"
-        }
-      },
-      {
-        "item": 325,
-        "cause": "postgresql-19",
-        "sql": "select array_agg(r order by r using <, r using *<)\n  from (values (row(-0.0::float8)), (row(0.0::float8))) v(r);",
-        "subject": {
-          "sqlstate": "42809",
-          "message": "operator *< is not a valid ordering operator"
-        }
-      },
       {
         "item": 445,
         "cause": "literal-text",
@@ -592,21 +555,6 @@
         "subject": {
           "sqlstate": "42601",
           "message": "syntax error at or near \"WHERE\""
-        }
-      }
-    ],
-    "create_operator.sql": [
-      {
-        "item": 4,
-        "cause": "postgresql-19",
-        "sql": "select @@##@@ 24;",
-        "oracle": {
-          "sqlstate": "42883",
-          "message": "operator does not exist: @@##@@ integer"
-        },
-        "subject": {
-          "sqlstate": "42883",
-          "message": "operator does not exist: @@##@@ integer"
         }
       }
     ],
@@ -4436,24 +4384,6 @@
           "sqlstate": "22P02",
           "message": "invalid input syntax for type json"
         }
-      },
-      {
-        "item": 1112,
-        "cause": "postgresql-19",
-        "sql": "select ('[{\"name\": \"alice\"}, {\"name\": \"bob\"}]'::jsonb).name;",
-        "subject": {
-          "sqlstate": "42809",
-          "message": "column notation .name applied to type jsonb, which is not a composite type"
-        }
-      },
-      {
-        "item": 1116,
-        "cause": "postgresql-19",
-        "sql": "select ('{\"text\": \"hello\"}'::jsonb).text;",
-        "subject": {
-          "sqlstate": "42809",
-          "message": "column notation .text applied to type jsonb, which is not a composite type"
-        }
       }
     ],
     "jsonb_jsonpath.sql": [
@@ -5466,17 +5396,6 @@
         "oracle": {
           "sqlstate": "22P02",
           "message": "invalid input syntax for type macaddr8: \"not even close\""
-        }
-      }
-    ],
-    "matview.sql": [
-      {
-        "item": 56,
-        "cause": "postgresql-19",
-        "sql": "CREATE MATERIALIZED VIEW mvtest_temp_tm AS SELECT * FROM mvtest_temp_t;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "materialized views must not use temporary objects"
         }
       }
     ],
@@ -7687,37 +7606,6 @@
         }
       }
     ],
-    "rowtypes_alter.sql": [
-      {
-        "item": 77,
-        "cause": "postgresql-19",
-        "sql": "EXECUTE rta_field;",
-        "subject": {
-          "sqlstate": "0A000",
-          "message": "cached plan must not change result type"
-        }
-      },
-      {
-        "item": 91,
-        "cause": "postgresql-19",
-        "sql": "EXECUTE rta_field;",
-        "subject": {
-          "sqlstate": "0A000",
-          "message": "cached plan must not change result type"
-        }
-      }
-    ],
-    "rules.sql": [
-      {
-        "item": 540,
-        "cause": "postgresql-19",
-        "sql": "INSERT INTO hats VALUES ('h7', 'blue');",
-        "oracle": {
-          "sqlstate": "42601",
-          "message": "ON CONFLICT DO SELECT requires a RETURNING clause"
-        }
-      }
-    ],
     "sqljson.sql": [
       {
         "item": 146,
@@ -7736,84 +7624,9 @@
           "sqlstate": "22001",
           "message": "value too long for type character varying(1)"
         }
-      },
-      {
-        "item": 212,
-        "cause": "postgresql-19",
-        "sql": "SELECT NULL::int IS JSON;",
-        "oracle": {
-          "sqlstate": "42804",
-          "message": "cannot use type integer in IS JSON predicate"
-        },
-        "subject": {
-          "sqlstate": "42804",
-          "message": "cannot use type integer in IS JSON predicate"
-        }
-      },
-      {
-        "item": 218,
-        "cause": "postgresql-19",
-        "sql": "SELECT NULL::jd1 IS JSON, NULL::jd2 IS JSON, NULL::jd3 IS JSON, NULL::jd4 IS JSON;",
-        "subject": {
-          "sqlstate": "42804",
-          "message": "cannot use type jd1 in IS JSON predicate"
-        }
-      },
-      {
-        "item": 219,
-        "cause": "postgresql-19",
-        "sql": "SELECT NULL::jd1 IS NOT JSON;",
-        "subject": {
-          "sqlstate": "42804",
-          "message": "cannot use type jd1 in IS JSON predicate"
-        }
-      },
-      {
-        "item": 220,
-        "cause": "postgresql-19",
-        "sql": "SELECT NULL::jd5 IS JSON;",
-        "oracle": {
-          "sqlstate": "42804",
-          "message": "cannot use type jd5 in IS JSON predicate"
-        },
-        "subject": {
-          "sqlstate": "42804",
-          "message": "cannot use type jd5 in IS JSON predicate"
-        }
-      },
-      {
-        "item": 221,
-        "cause": "postgresql-19",
-        "sql": "SELECT NULL::jd5 IS JSON WITH UNIQUE KEYS;",
-        "oracle": {
-          "sqlstate": "42804",
-          "message": "cannot use type jd5 in IS JSON predicate"
-        },
-        "subject": {
-          "sqlstate": "42804",
-          "message": "cannot use type jd5 in IS JSON predicate"
-        }
-      },
-      {
-        "item": 222,
-        "cause": "postgresql-19",
-        "sql": "SELECT a::jd2 IS JSON WITH UNIQUE KEYS as col1 FROM (VALUES('{\"a\": 1, \"a\": 2}')) s(a);",
-        "subject": {
-          "sqlstate": "42804",
-          "message": "cannot use type jd2 in IS JSON predicate"
-        }
       }
     ],
     "sqljson_jsontable.sql": [
-      {
-        "item": 92,
-        "cause": "postgresql-19",
-        "sql": "SELECT x, jt.*\nFROM\n\tgenerate_series(1, 3) x,\n\tJSON_TABLE(\n\t\tjsonb '[[1,2,3]]',\n\t\t'$[*]'\n\t\tPASSING (SELECT x) AS x,\n\t\t\t\tEXISTS (SELECT 1 WHERE x > 1) AS e,\n\t\t\t\tx IN (SELECT 2) AS i,\n\t\t\t\tto_jsonb(ARRAY(SELECT x)) AS arr\n\t\tCOLUMNS (\n\t\t\tNESTED PATH '$[*] ? (@ >= $x)'\n\t\t\tCOLUMNS (\n\t\t\t\tz int PATH '$',\n\t\t\t\te bool PATH '$e',\n\t\t\t\ti bool PATH '$i',\n\t\t\t\tarr jsonb PATH '$arr'\n\t\t\t)\n\t\t)\n\t) jt;",
-        "subject": {
-          "sqlstate": "42703",
-          "message": "column \"x\" does not exist"
-        }
-      },
       {
         "item": 96,
         "cause": "parse-error-message",
@@ -8209,26 +8022,6 @@
         }
       }
     ],
-    "tsrf.sql": [
-      {
-        "item": 33,
-        "cause": "postgresql-19",
-        "sql": "SELECT sum(id) OVER (PARTITION BY generate_series(1, 3)) FROM few;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "set-returning functions are not allowed in window definitions"
-        }
-      },
-      {
-        "item": 34,
-        "cause": "postgresql-19",
-        "sql": "SELECT sum(id) OVER (ORDER BY generate_series(1, 3)) FROM few;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "set-returning functions are not allowed in window definitions"
-        }
-      }
-    ],
     "tstypes.sql": [
       {
         "item": 15,
@@ -8351,44 +8144,6 @@
         "oracle": {
           "sqlstate": "22P02",
           "message": "invalid input syntax for type uuid: \"11+11111-1111-1111-1111-111111111111\""
-        }
-      }
-    ],
-    "window.sql": [
-      {
-        "item": 416,
-        "cause": "postgresql-19",
-        "sql": "SELECT abs(1) IGNORE NULLS;",
-        "oracle": {
-          "sqlstate": "42809",
-          "message": "RESPECT/IGNORE NULLS specified, but abs is not a window function"
-        }
-      },
-      {
-        "item": 418,
-        "cause": "postgresql-19",
-        "sql": "SELECT sum(orbit) IGNORE NULLS FROM planets;",
-        "oracle": {
-          "sqlstate": "42809",
-          "message": "aggregate functions do not accept RESPECT/IGNORE NULLS"
-        }
-      },
-      {
-        "item": 420,
-        "cause": "postgresql-19",
-        "sql": "SELECT sum(orbit) RESPECT NULLS OVER () FROM planets;",
-        "oracle": {
-          "sqlstate": "42809",
-          "message": "aggregate functions do not accept RESPECT/IGNORE NULLS"
-        }
-      },
-      {
-        "item": 421,
-        "cause": "postgresql-19",
-        "sql": "SELECT sum(orbit) IGNORE NULLS OVER () FROM planets;",
-        "oracle": {
-          "sqlstate": "42809",
-          "message": "aggregate functions do not accept RESPECT/IGNORE NULLS"
         }
       }
     ],

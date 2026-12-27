@@ -167,6 +167,18 @@ impl Diagnostic {
         self
     }
 
+    /// The hint of a call of `what` that more than one candidate matches.
+    /// PostgreSQL 19 gives its first sentence as the detail.
+    pub(crate) fn ambiguous(self, what: &str, target: pgtk_sql::TargetVersion) -> Self {
+        let choice = format!("Could not choose a best candidate {what}.");
+        let casts = "You might need to add explicit type casts.";
+        if target >= pgtk_sql::TargetVersion::Pg19 {
+            self.detail(choice).hint(casts)
+        } else {
+            self.hint(format!("{choice} {casts}"))
+        }
+    }
+
     pub(crate) fn detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = Some(detail.into());
         self

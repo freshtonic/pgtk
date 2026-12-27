@@ -540,3 +540,271 @@ fn a_grouped_subquery_refers_to_an_ungrouped_column() {
         "ERROR 42803 subquery uses ungrouped column \"a.amname\" from outer query @Some(16)"
     );
 }
+
+/// The names that the `ORDER BY ... USING` clause takes: the `<` and `>`
+/// members of every btree operator family (issue #217).
+#[test]
+fn ordering_operators() {
+    let catalog = catalog();
+    for (using, expected) in [
+        (
+            "SELECT 1 FROM pg_am a ORDER BY a USING *<",
+            "?column?:int4(-1)",
+        ),
+        (
+            "SELECT 1 FROM pg_am a ORDER BY a.amname::text USING ~>~",
+            "?column?:int4(-1)",
+        ),
+        (
+            "SELECT 1 FROM pg_am a ORDER BY a.amname USING =",
+            "ERROR 42809 operator = is not a valid ordering operator @Some(47)",
+        ),
+        (
+            "SELECT 1 FROM pg_am a ORDER BY a.amname USING ~<~",
+            "ERROR 42883 operator requires run-time type coercion: name ~<~ name @Some(47)",
+        ),
+        (
+            "SELECT 1 FROM pg_am a ORDER BY a.amname USING @@##",
+            "ERROR 42883 operator does not exist: name @@## name @Some(47)",
+        ),
+    ] {
+        assert_eq!(describe(&catalog, using), expected, "{using}");
+    }
+}
+
+/// `(value).type` is a cast, as `type(value)` is (issue #217).
+#[test]
+fn a_cast_written_as_a_field() {
+    let catalog = catalog();
+    assert_eq!(
+        describe(&catalog, "SELECT (oid).text, ('{}'::jsonb).text FROM pg_am"),
+        "text:text(-1), text:text(-1)"
+    );
+}
+
+/// The subquery of a FROM function's argument sees the items before the
+/// function (issue #217).
+#[test]
+fn a_subquery_in_a_from_function() {
+    let catalog = catalog();
+    assert_eq!(
+        describe(
+            &catalog,
+            "SELECT y FROM generate_series(1, 3) x, generate_series(1, (SELECT x)) y"
+        ),
+        "y:int4(-1)"
+    );
+}
+
+/// `ON CONFLICT DO SELECT` (issue #217).
+#[cfg(feature = "since-pg19")]
+#[test]
+fn on_conflict_do_select() {
+    let catalog = pgtk_catalog::fixture::pg19();
+    for (conflict, expected) in [
+        (
+            "(feature_id) DO SELECT RETURNING feature_id AS f",
+            "f:character_data(-1)",
+        ),
+        (
+            "(feature_id) DO SELECT FOR UPDATE WHERE excluded.comments = sql_features.comments RETURNING 1",
+            "?column?:int4(-1)",
+        ),
+        (
+            "(feature_id) DO SELECT",
+            "ERROR 42601 ON CONFLICT DO SELECT requires a RETURNING clause @Some(60)",
+        ),
+        (
+            "DO SELECT RETURNING 1",
+            "ERROR 42601 ON CONFLICT DO SELECT requires inference specification or constraint name @Some(60)",
+        ),
+        (
+            "(feature_id) DO SELECT WHERE nosuch RETURNING 1",
+            "ERROR 42703 column \"nosuch\" does not exist @Some(101)",
+        ),
+        (
+            "(feature_id) DO SELECT RETURNING excluded.comments",
+            "ERROR 42P01 invalid reference to FROM-clause entry for table \"excluded\" @Some(105)",
+        ),
+        (
+            "(feature_id COLLATE nosuch) DO NOTHING",
+            "ERROR 42704 collation \"nosuch\" for encoding \"UTF8\" does not exist @Some(73)",
+        ),
+    ] {
+        let sql = format!(
+            "INSERT INTO information_schema.sql_features DEFAULT VALUES ON CONFLICT {conflict}"
+        );
+        assert_eq!(describe(&catalog, &sql), expected, "{conflict}");
+    }
+}
+
+/// The checks of `IGNORE NULLS` and `RESPECT NULLS` (issue #217).
+#[cfg(feature = "since-pg19")]
+#[test]
+fn null_treatment() {
+    let catalog = pgtk_catalog::fixture::pg19();
+    for (call, expected) in [
+        (
+            "first_value(oid) IGNORE NULLS OVER ()",
+            "first_value:oid(-1)",
+        ),
+        (
+            "sum(1) IGNORE NULLS OVER ()",
+            "ERROR 42809 aggregate functions do not accept RESPECT/IGNORE NULLS @Some(8)",
+        ),
+        (
+            "sum(1) RESPECT NULLS",
+            "ERROR 42809 aggregate functions do not accept RESPECT/IGNORE NULLS @Some(8)",
+        ),
+        (
+            "abs(1) IGNORE NULLS",
+            "ERROR 42809 RESPECT/IGNORE NULLS specified, but abs is not a window function @Some(8)",
+        ),
+        (
+            "abs(1) IGNORE NULLS OVER ()",
+            "ERROR 42809 OVER specified, but abs is not a window function nor an aggregate function @Some(8)",
+        ),
+    ] {
+        let sql = format!("SELECT {call} FROM pg_am");
+        assert_eq!(describe(&catalog, &sql), expected, "{call}");
+    }
+}
+
+/// PostgreSQL 19 finds a grouping expression inside a subquery, says where the
+/// value of a wrong `IS JSON` is, and refuses set-returning functions in every part
+/// of a window definition (issue #217).
+#[cfg(feature = "since-pg19")]
+#[test]
+fn rules_that_19_changed() {
+    let catalog = pgtk_catalog::fixture::pg19();
+    for (sql, on_18, on_19) in [
+        (
+            "SELECT a.oid::int + 1 AS g, (SELECT b.amname FROM pg_am b WHERE b.oid::int = a.oid::int + 1) AS n FROM pg_am a GROUP BY a.oid::int + 1",
+            "ERROR 42803 subquery uses ungrouped column \"a.oid\" from outer query @Some(78)",
+            "g:int4(-1), n:name(-1)",
+        ),
+        (
+            "SELECT (SELECT b.amname FROM pg_am b WHERE b.oid::int = a.oid::int + 2) AS n FROM pg_am a GROUP BY a.oid::int + 1",
+            "ERROR 42803 subquery uses ungrouped column \"a.oid\" from outer query @Some(57)",
+            "ERROR 42803 subquery uses ungrouped column \"a.oid\" from outer query @Some(57)",
+        ),
+        (
+            "SELECT (SELECT grouping(a.oid::int + 1)) AS g FROM pg_am a GROUP BY a.oid::int + 1",
+            "ERROR 42803 arguments to GROUPING must be grouping expressions of the associated query level @Some(25)",
+            "g:int4(-1)",
+        ),
+        (
+            "SELECT 1 IS JSON",
+            "ERROR 42804 cannot use type integer in IS JSON predicate @None",
+            "ERROR 42804 cannot use type integer in IS JSON predicate @Some(8)",
+        ),
+        (
+            "SELECT NULL::information_schema.cardinal_number IS JSON",
+            "ERROR 42804 cannot use type information_schema.cardinal_number in IS JSON predicate @None",
+            "ERROR 42804 cannot use type information_schema.cardinal_number in IS JSON predicate @Some(8)",
+        ),
+        (
+            "SELECT count(*) OVER (ORDER BY generate_series(1, 3)) FROM pg_am",
+            "count:int8(-1)",
+            "ERROR 0A000 set-returning functions are not allowed in window definitions @Some(32)",
+        ),
+    ] {
+        assert_eq!(
+            describe_for(&catalog, TargetVersion::Pg18, sql),
+            on_18,
+            "{sql}"
+        );
+        assert_eq!(
+            describe_for(&catalog, TargetVersion::Pg19, sql),
+            on_19,
+            "{sql}"
+        );
+    }
+}
+
+/// PostgreSQL 19 says in the detail why it did not find a function or an
+/// operator (issue #217).
+#[cfg(feature = "since-pg19")]
+#[test]
+fn why_a_function_or_an_operator_is_missing() {
+    let catalog = pgtk_catalog::fixture::pg19();
+    let casts = Some("You might need to add explicit type casts.");
+    for (expression, detail, hint) in [
+        (
+            "nosuch(1)",
+            Some("There is no function of that name."),
+            None,
+        ),
+        ("information_schema.nosuch(1)", None, None),
+        (
+            "_pg_truetypid(1)",
+            Some("A function of that name exists, but it is not in the search_path."),
+            None,
+        ),
+        (
+            "length(1, 2, 3, 4)",
+            Some("No function of that name accepts the given number of arguments."),
+            None,
+        ),
+        (
+            "length(true)",
+            Some("No function of that name accepts the given argument types."),
+            casts,
+        ),
+        (
+            "make_interval(nosuch => 1)",
+            Some("No function of that name accepts the given argument names."),
+            None,
+        ),
+        (
+            "make_interval(1, years => 2)",
+            Some(
+                "In the closest available match, an argument was specified both positionally and by name.",
+            ),
+            None,
+        ),
+        (
+            "1 + true",
+            Some("No operator of that name accepts the given argument types."),
+            casts,
+        ),
+        (
+            "- true",
+            Some("No operator of that name accepts the given argument type."),
+            Some("You might need to add an explicit type cast."),
+        ),
+        (
+            "@@##@@ 24",
+            Some("There is no operator of that name."),
+            None,
+        ),
+        ("1 OPERATOR(pg_catalog.@@@@@) 2", None, None),
+        (
+            "'1' + '1'",
+            Some("Could not choose a best candidate operator."),
+            casts,
+        ),
+    ] {
+        let settings = Settings::new(&catalog, TargetVersion::Pg19, ["public"]).unwrap();
+        let sql = format!("SELECT {expression}");
+        let analyzer = Analyzer::new(&catalog, settings);
+        match analyzer.analyze_sql(&sql, &[], &Session::new()) {
+            Err(AnalyzeError::Diagnostic(d)) => assert_eq!(
+                (d.detail.as_deref(), d.hint.as_deref()),
+                (detail, hint),
+                "{expression}"
+            ),
+            other => panic!("{expression}: {other:?}"),
+        }
+    }
+}
+
+/// An error about a prefix operator points at the operator.
+#[test]
+fn the_position_of_a_prefix_operator() {
+    let catalog = catalog();
+    assert_eq!(
+        describe(&catalog, "SELECT @@##@@ 24"),
+        "ERROR 42883 operator does not exist: @@##@@ integer @Some(8)"
+    );
+}

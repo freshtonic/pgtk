@@ -5,6 +5,8 @@ use pgtk_catalog::{
     ArgMode, Function, FunctionKind, Handle, PseudoType, QualifiedName, SearchPath, TypeCategory,
 };
 
+use pgtk_sql::TargetVersion;
+
 use crate::coerce::Coercer;
 use crate::diagnostic::{Diagnostic, Explanation, Result, unsupported};
 use crate::types::TypeRef;
@@ -75,6 +77,7 @@ pub(crate) struct FuncFound {
 pub(crate) struct FuncResolver<'c> {
     pub coercer: Coercer<'c>,
     pub search_path: &'c SearchPath,
+    pub target: TargetVersion,
 }
 
 impl<'c> FuncResolver<'c> {
@@ -748,6 +751,124 @@ impl<'c> FuncResolver<'c> {
         self.explain_undefined_function(d, name, argtypes, what, location)
     }
 
+    /// `func_lookup_failure_details`, from PostgreSQL 19: how far the lookup
+    /// of a function or a procedure got.
+    fn func_lookup_failure_details(
+        &self,
+        d: Diagnostic,
+        name: &ObjectName,
+        nargs: usize,
+        argnames: &[String],
+        deco: &Decoration,
+        location: usize,
+    ) -> Diagnostic {
+        let what = if deco.proc_call {
+            "procedure"
+        } else {
+            "function"
+        };
+        let overloads = self.functions_named(name, location).unwrap_or_default();
+        if overloads.is_empty() {
+            if name.schema.is_some() {
+                return d;
+            }
+            let exists = self
+                .catalog()
+                .functions()
+                .any(|(_, f)| *f.name == *name.name);
+            return d.detail(if exists {
+                format!("A {what} of that name exists, but it is not in the search_path.")
+            } else {
+                format!("There is no {what} of that name.")
+            });
+        }
+        let expand_variadic = !deco.variadic;
+        let mut reached = NameMatch::NoCount;
+        for (func, _) in overloads {
+            let proc = &self.catalog()[func];
+            let include_out = deco.proc_call && proc.kind == FunctionKind::Procedure;
+            let params: Vec<&pgtk_catalog::Argument> = if include_out {
+                proc.arguments
+                    .iter()
+                    .filter(|a| a.mode != ArgMode::Table)
+                    .collect()
+            } else {
+                proc.input_arguments().collect()
+            };
+            let pronargs = params.len();
+            let defaults = usize::from(proc.default_count);
+            let variadic = argnames.is_empty() && expand_variadic && proc.variadic.is_some();
+            let count_matches = if pronargs > nargs {
+                nargs + defaults >= pronargs
+            } else {
+                pronargs == nargs || variadic
+            };
+            if !count_matches {
+                continue;
+            }
+            reached = reached.max(NameMatch::Count);
+            let positional = nargs - argnames.len();
+            let places: Option<Vec<usize>> = argnames
+                .iter()
+                .map(|argname| {
+                    params
+                        .iter()
+                        .position(|p| p.name.as_ref().is_some_and(|n| n.as_str() == argname))
+                })
+                .collect();
+            let Some(places) = places else {
+                continue;
+            };
+            reached = reached.max(NameMatch::Names);
+            if places.iter().any(|&p| p < positional) {
+                continue;
+            }
+            reached = reached.max(NameMatch::NoDuplicate);
+            if (positional..pronargs.saturating_sub(defaults)).any(|p| !places.contains(&p)) {
+                continue;
+            }
+            reached = reached.max(NameMatch::AllGiven);
+            if proc.variadic.is_some() && expand_variadic {
+                continue;
+            }
+            reached = NameMatch::Valid;
+        }
+        if reached == NameMatch::NoCount {
+            return d.detail(format!(
+                "No {what} of that name accepts the given number of arguments."
+            ));
+        }
+        if !argnames.is_empty() {
+            match reached {
+                NameMatch::NoCount | NameMatch::Count => {
+                    return d.detail(format!(
+                        "No {what} of that name accepts the given argument names."
+                    ));
+                }
+                NameMatch::Names => {
+                    return d.detail(
+                        "In the closest available match, an argument was specified both positionally and by name.",
+                    );
+                }
+                NameMatch::NoDuplicate => {
+                    return d.detail(
+                        "In the closest available match, not all required arguments were supplied.",
+                    );
+                }
+                NameMatch::AllGiven => {
+                    return d.hint(
+                        "This call would be correct if the variadic array were labeled VARIADIC and placed last.",
+                    );
+                }
+                NameMatch::Valid => {}
+            }
+        }
+        d.detail(format!(
+            "No {what} of that name accepts the given argument types."
+        ))
+        .hint("You might need to add explicit type casts.")
+    }
+
     /// The Explanation of [`Self::undefined_function`], added to `d`.
     pub fn explain_undefined_function(
         &self,
@@ -926,10 +1047,21 @@ impl<'c> FuncResolver<'c> {
             match found.detail {
                 FuncDetail::Procedure | FuncDetail::Multiple => {}
                 FuncDetail::NotFound => {
-                    return Err(self
-                        .undefined_function(name, &argtypes, argnames, "procedure", location)
-                        .hint("No procedure matches the given name and argument types. You might need to add explicit type casts.")
-                        .into());
+                    let d =
+                        self.undefined_function(name, &argtypes, argnames, "procedure", location);
+                    return Err(if self.target >= TargetVersion::Pg19 {
+                        self.func_lookup_failure_details(
+                            d,
+                            name,
+                            argtypes.len(),
+                            argnames,
+                            &deco,
+                            location,
+                        )
+                    } else {
+                        d.hint("No procedure matches the given name and argument types. You might need to add explicit type casts.")
+                    }
+                    .into());
                 }
                 _ => {
                     return Err(Diagnostic::new(
@@ -983,6 +1115,11 @@ impl<'c> FuncResolver<'c> {
             if deco.over {
                 return Err(wrong(&format!(
                     "OVER specified, but {n} is not a window function nor an aggregate function"
+                )));
+            }
+            if deco.null_treatment {
+                return Err(wrong(&format!(
+                    "RESPECT/IGNORE NULLS specified, but {n} is not a window function"
                 )));
             }
         }
@@ -1059,6 +1196,11 @@ impl<'c> FuncResolver<'c> {
                     "{n} is not an ordered-set aggregate, so it cannot have WITHIN GROUP"
                 )));
             }
+            if deco.null_treatment {
+                return Err(wrong(
+                    "aggregate functions do not accept RESPECT/IGNORE NULLS",
+                ));
+            }
             if deco.over {
                 // An aggregate over a window: its arguments coerced like
                 // any aggregate's, checked by the caller as a window call.
@@ -1133,7 +1275,7 @@ impl<'c> FuncResolver<'c> {
                         self.func_signature_string(name, &argtypes, argnames)
                     ),
                 )
-                .hint("Could not choose a best candidate function. You might need to add explicit type casts.")
+                .ambiguous("function", self.target)
                 .at(location)
                 .into());
             }
@@ -1141,10 +1283,20 @@ impl<'c> FuncResolver<'c> {
                 if let Some(projection) = projection {
                     return Ok(ResolvedFunc::Projection(projection));
                 }
-                return Err(self
-                    .undefined_function(name, &argtypes, argnames, "function", location)
-                    .hint("No function matches the given name and argument types. You might need to add explicit type casts.")
-                    .into());
+                let d = self.undefined_function(name, &argtypes, argnames, "function", location);
+                return Err(if self.target >= TargetVersion::Pg19 {
+                    self.func_lookup_failure_details(
+                        d,
+                        name,
+                        argtypes.len(),
+                        argnames,
+                        &deco,
+                        location,
+                    )
+                } else {
+                    d.hint("No function matches the given name and argument types. You might need to add explicit type casts.")
+                }
+                .into());
             }
             FuncDetail::Aggregate => unreachable!("handled above"),
             FuncDetail::WindowFunc => {
@@ -1256,6 +1408,8 @@ pub(crate) struct Decoration {
     pub within_group: bool,
     pub filter: bool,
     pub over: bool,
+    /// `IGNORE NULLS` or `RESPECT NULLS`, from PostgreSQL 19.
+    pub null_treatment: bool,
     /// Number of `WITHIN GROUP (ORDER BY ...)` expressions appended to the
     /// arguments, for ordered-set aggregates.
     pub aggregated: usize,
@@ -1264,6 +1418,19 @@ pub(crate) struct Decoration {
     /// The call is a CALL statement: a procedure is wanted, and its OUT
     /// arguments count in the signature.
     pub proc_call: bool,
+}
+
+/// How far the best candidate for a call got, in the order that
+/// `func_lookup_failure_details` asks: the number of arguments, then the
+/// checks of a call with named arguments.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum NameMatch {
+    NoCount,
+    Count,
+    Names,
+    NoDuplicate,
+    AllGiven,
+    Valid,
 }
 
 /// A field of a composite value selected with function-call syntax,

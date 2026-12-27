@@ -75,6 +75,7 @@ use pgtk_sql::ast::cursor::fetch::{CloseStmt, CloseTarget, FetchStmt, MoveStmt};
 use pgtk_sql::ast::ddl::index::IndexTarget;
 use pgtk_sql::ast::ddl::materialized_view::CreateMaterializedViewStmt;
 use pgtk_sql::ast::ddl::procedure::CallStmt;
+use pgtk_sql::ast::ddl::rule::{RuleActionStmt, RuleActions, RuleWithBody};
 use pgtk_sql::ast::ddl::table::CtasSource;
 use pgtk_sql::ast::dml::delete::{DeleteStmt, DeleteTableAlias};
 use pgtk_sql::ast::dml::insert::{ConflictAction, ConflictTarget, OnConflictClause};
@@ -310,6 +311,7 @@ impl<'c> Analyzer<'c> {
         let resolver = FuncResolver {
             coercer,
             search_path: &self.settings.search_path,
+            target: self.settings.target_version(),
         };
         Walker {
             ast: statement.ast(),
@@ -320,6 +322,7 @@ impl<'c> Analyzer<'c> {
                 types: Types::new(self.catalog),
                 search_path: &self.settings.search_path,
                 nonsystem_views: std::cell::RefCell::default(),
+                tables: std::cell::RefCell::default(),
             },
             typenames: TypeNames {
                 types: Types::new(self.catalog),
@@ -344,6 +347,7 @@ impl<'c> Analyzer<'c> {
             allow_into: false,
             into_consumed: false,
             has_modifying_cte: false,
+            rules_answer_nothing: false,
             set_op_member: false,
             pending_ctes: Vec::new(),
             defer_to: None,
@@ -500,11 +504,14 @@ impl<'c> Analyzer<'c> {
     /// analysed form, and analyses it again whenever the cache
     /// revalidates. A Describe of an EXECUTE revalidates, so it answers
     /// from the query as the Catalog is now.
-    pub(crate) fn prepared_query(&self, source: &str) -> Result<ResultDescriptor> {
+    pub(crate) fn prepared_query(&self, source: &str) -> Result<(ResultDescriptor, bool)> {
         self.parsed(source, |statement| {
             let mut walker = self.walker(source, statement, &crate::session::EMPTY_SESSION);
             match walker.prepared_query() {
-                Ok(()) => Ok(walker.analysis.result),
+                Ok(()) => {
+                    let reads_tables = !walker.relations.tables.borrow().is_empty();
+                    Ok((walker.analysis.result, reads_tables))
+                }
                 Err(AnalyzeError::Diagnostic(mut d)) => {
                     d.resolve(source);
                     Err(AnalyzeError::Diagnostic(d))
@@ -826,6 +833,8 @@ struct Walker<'a, 'c> {
     into_consumed: bool,
     /// `p_hasModifyingCTE`: a WITH item of the Statement modifies data.
     has_modifying_cte: bool,
+    /// The rules replaced the Statement with commands that send no rows.
+    rules_answer_nothing: bool,
     /// The SELECT being analysed is a member of a set operation other than
     /// the first.
     set_op_member: bool,
@@ -1241,33 +1250,24 @@ fn parse_definition(sql: &str) -> Option<ParsedStatement<'_>> {
     Some(statement)
 }
 
-/// The command of each action of a CREATE RULE statement that modifies data,
-/// and whether it has a RETURNING list.
-fn rule_action_commands(statement: &Statement<'_>) -> Vec<(Option<DmlEvent>, bool)> {
-    use pgtk_sql::ast::ddl::rule::{RuleActionStmt, RuleActions, RuleWithBody};
-    let Statement::CreateRule(r) = statement else {
-        return Vec::new();
-    };
-    let actions: &[RuleActionStmt<'_>] = match &r.do_clause.actions {
-        RuleActions::Nothing => &[],
-        RuleActions::Single(a) => std::slice::from_ref(a),
-        RuleActions::Multi(l) => &l.actions,
-    };
-    actions
-        .iter()
-        .map(|action| match action {
-            RuleActionStmt::Insert(i) => (Some(DmlEvent::Insert), i.returning.is_some()),
-            RuleActionStmt::Update(u) => (Some(DmlEvent::Update), u.returning.is_some()),
-            RuleActionStmt::Delete(d) => (Some(DmlEvent::Delete), d.returning.is_some()),
-            RuleActionStmt::With(w) => match &w.body {
-                RuleWithBody::Insert(i) => (Some(DmlEvent::Insert), i.returning.is_some()),
-                RuleWithBody::Update(u) => (Some(DmlEvent::Update), u.returning.is_some()),
-                RuleWithBody::Delete(d) => (Some(DmlEvent::Delete), d.returning.is_some()),
-                RuleWithBody::Query(_) => (None, false),
-            },
-            RuleActionStmt::Query(_) | RuleActionStmt::Notify(_) => (None, false),
-        })
-        .collect()
+/// What a data-modifying action of a rule is, and whether it has a RETURNING
+/// list. `None` for any other action.
+fn rule_action_command(action: &RuleActionStmt<'_>) -> Option<(DmlEvent, bool)> {
+    let insert = |i: &InsertStmt<'_>| (DmlEvent::Insert, i.returning.is_some());
+    let update = |u: &UpdateStmt<'_>| (DmlEvent::Update, u.returning.is_some());
+    let delete = |d: &DeleteStmt<'_>| (DmlEvent::Delete, d.returning.is_some());
+    match action {
+        RuleActionStmt::Insert(i) => Some(insert(i)),
+        RuleActionStmt::Update(u) => Some(update(u)),
+        RuleActionStmt::Delete(d) => Some(delete(d)),
+        RuleActionStmt::With(w) => match &w.body {
+            RuleWithBody::Insert(i) => Some(insert(i)),
+            RuleWithBody::Update(u) => Some(update(u)),
+            RuleWithBody::Delete(d) => Some(delete(d)),
+            RuleWithBody::Query(_) => None,
+        },
+        RuleActionStmt::Query(_) | RuleActionStmt::Notify(_) => None,
+    }
 }
 
 /// What the rewriter has to know of one action of a rule.
@@ -1279,48 +1279,58 @@ enum RuleActionKind {
 }
 
 /// The actions of a CREATE RULE statement: none for `DO NOTHING`.
-fn rule_action_kinds(statement: &Statement<'_>) -> Vec<RuleActionKind> {
-    use pgtk_sql::ast::ddl::rule::{RuleActionStmt, RuleActions, RuleWithBody};
-    fn insert(stmt: &InsertStmt<'_>) -> RuleActionKind {
-        let source = match &stmt.rest {
-            InsertRest::Default => return RuleActionKind::Other,
-            InsertRest::Columns(c) => &c.source,
-            InsertRest::Plain(p) => &p.source,
-        };
-        let plain_values = source.with.is_none()
-            && source.body.order_by.is_none()
-            && source.body.limit_locking.is_none()
-            && matches!(&source.body.clause, SelectClause::Values(_));
-        if plain_values {
-            RuleActionKind::Other
-        } else {
-            RuleActionKind::InsertSelect
-        }
-    }
+fn rule_actions<'s, 'input>(statement: &'s Statement<'input>) -> &'s [RuleActionStmt<'input>] {
     let Statement::CreateRule(r) = statement else {
-        return Vec::new();
+        return &[];
     };
-    let actions: &[RuleActionStmt<'_>] = match &r.do_clause.actions {
+    match &r.do_clause.actions {
         RuleActions::Nothing => &[],
         RuleActions::Single(a) => std::slice::from_ref(a),
         RuleActions::Multi(l) => &l.actions,
+    }
+}
+
+/// The INSERT that a rule action is, if it is one.
+fn rule_insert<'s, 'input>(action: &'s RuleActionStmt<'input>) -> Option<&'s InsertStmt<'input>> {
+    match action {
+        RuleActionStmt::Insert(i) => Some(i),
+        RuleActionStmt::With(w) => match &w.body {
+            RuleWithBody::Insert(i) => Some(i),
+            RuleWithBody::Query(_) | RuleWithBody::Update(_) | RuleWithBody::Delete(_) => None,
+        },
+        RuleActionStmt::Notify(_)
+        | RuleActionStmt::Query(_)
+        | RuleActionStmt::Update(_)
+        | RuleActionStmt::Delete(_) => None,
+    }
+}
+
+fn rule_action_kind(action: &RuleActionStmt<'_>) -> RuleActionKind {
+    if matches!(action, RuleActionStmt::Notify(_)) {
+        return RuleActionKind::Notify;
+    }
+    let source = match rule_insert(action).map(|insert| &insert.rest) {
+        None | Some(InsertRest::Default) => return RuleActionKind::Other,
+        Some(InsertRest::Columns(c)) => &c.source,
+        Some(InsertRest::Plain(p)) => &p.source,
     };
-    actions
-        .iter()
-        .map(|action| match action {
-            RuleActionStmt::Notify(_) => RuleActionKind::Notify,
-            RuleActionStmt::Insert(i) => insert(i),
-            RuleActionStmt::With(w) => match &w.body {
-                RuleWithBody::Insert(i) => insert(i),
-                RuleWithBody::Query(_) | RuleWithBody::Update(_) | RuleWithBody::Delete(_) => {
-                    RuleActionKind::Other
-                }
-            },
-            RuleActionStmt::Query(_) | RuleActionStmt::Update(_) | RuleActionStmt::Delete(_) => {
-                RuleActionKind::Other
-            }
-        })
-        .collect()
+    let plain_values = source.with.is_none()
+        && source.body.order_by.is_none()
+        && source.body.limit_locking.is_none()
+        && matches!(&source.body.clause, SelectClause::Values(_));
+    if plain_values {
+        RuleActionKind::Other
+    } else {
+        RuleActionKind::InsertSelect
+    }
+}
+
+/// Whether a rule action is an INSERT with ON CONFLICT DO SELECT.
+#[cfg(feature = "since-pg19")]
+fn selects_on_conflict(action: &RuleActionStmt<'_>) -> bool {
+    rule_insert(action)
+        .and_then(|insert| insert.on_conflict.as_ref())
+        .is_some_and(|clause| matches!(&clause.action, ConflictAction::DoSelect(_)))
 }
 
 /// `RewriteQuery`'s check on what the rules made of a data-modifying WITH
@@ -1379,6 +1389,8 @@ struct WithItems<'a> {
 struct OuterGrouping<'a> {
     /// The level the call belongs to.
     level: usize,
+    /// How many levels the call is below that one.
+    levelsup: usize,
     /// Each argument with, when it is a plain column of that level, its
     /// `Var` there.
     args: Vec<(&'a Expr<'a>, Option<Var>)>,
@@ -1408,6 +1420,8 @@ struct OuterRef {
     kind: ExprKind,
     /// The `Var` with `levelsup` 0.
     var: Var,
+    /// How many levels the reference is below the level it names.
+    levelsup: usize,
     location: usize,
 }
 
@@ -2972,7 +2986,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             return Ok(prepared.result.columns.clone());
         }
         let analyzer = Analyzer::new(self.catalog(), self.settings.clone());
-        let result = match analyzer.prepared_query(&prepared.source) {
+        let (result, reads_tables) = match analyzer.prepared_query(&prepared.source) {
             Ok(result) => result,
             // The Diagnostic is about the text of the PREPARE, so it keeps
             // the position it has there and loses the spans.
@@ -2990,6 +3004,12 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .iter()
                 .zip(&prepared.result.columns)
                 .all(|(a, b)| a.name == b.name && a.ty == b.ty && a.typmod == b.typmod);
+        // A change to a table invalidates the plans that read the table. A
+        // change to a composite type that a plan only holds values of does
+        // not, so such a plan still answers as it did.
+        if !same && !reads_tables {
+            return Ok(prepared.result.columns.clone());
+        }
         if !same {
             return Err(Diagnostic::new("0A000", "cached plan must not change result type").into());
         }
@@ -3100,7 +3120,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             _ => self.source,
         };
         let analyzer = Analyzer::new(self.catalog(), self.settings.clone());
-        let Ok(result) = analyzer.prepared_query(source) else {
+        let Ok((result, _)) = analyzer.prepared_query(source) else {
             return;
         };
         self.analysis.session_effect = Some(SessionEffect::Prepare(PreparedStatement {
@@ -3248,6 +3268,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             None,
             None,
             None,
+            false,
             location,
         )?;
         // The argument count and names, for the parameter order.
@@ -4350,6 +4371,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             self.with_clause(with)?;
         }
         self.query_body(&sub.body, None, None, Vec::new())?;
+        self.matview_temporary_check()?;
         let params = self.finish_params()?;
         if !params.is_empty() {
             return Err(Diagnostic::new(
@@ -4366,6 +4388,41 @@ impl<'a, 'c> Walker<'a, 'c> {
             params,
         };
         Ok(())
+    }
+
+    /// `query_uses_temp_object`: PostgreSQL 19 refuses a materialized view
+    /// over temporary objects when it analyses the query, and older versions
+    /// refuse it when the statement runs. This looks at the relations of the
+    /// query only, not at its functions and its types, and the detail names
+    /// the first one in the order of the text.
+    fn matview_temporary_check(&self) -> Result<()> {
+        if self.settings.target_version() < TargetVersion::Pg19 {
+            return Ok(());
+        }
+        let tables = self.relations.tables.borrow();
+        let temporary = tables
+            .iter()
+            .map(|&relation| &self.catalog()[relation])
+            .find(|relation| self.catalog()[relation.schema].is_temporary);
+        let Some(relation) = temporary else {
+            return Ok(());
+        };
+        let kind = match relation.kind {
+            RelationKind::Table | RelationKind::PartitionedTable => "table",
+            RelationKind::View => "view",
+            RelationKind::MaterializedView => "materialized view",
+            RelationKind::ForeignTable => "foreign table",
+            RelationKind::Sequence => "sequence",
+            _ => "relation",
+        };
+        Err(
+            Diagnostic::new("0A000", "materialized views must not use temporary objects")
+                .detail(format!(
+                    "This view depends on temporary {kind} {}.",
+                    relation.name
+                ))
+                .into(),
+        )
     }
 
     /// `transformSortClause` with the SQL92 rules; returns the index of
@@ -4546,7 +4603,11 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// parameter types.
     fn set_result(&mut self, target_list: &[TargetEntry]) -> Result<()> {
         self.analysis.result = ResultDescriptor {
-            columns: result_columns(target_list),
+            columns: if self.rules_answer_nothing {
+                Vec::new()
+            } else {
+                result_columns(target_list)
+            },
             params: self.finish_params()?,
         };
         Ok(())
@@ -5374,10 +5435,10 @@ impl<'a, 'c> Walker<'a, 'c> {
         self.expr_kind = saved;
         if list.is_empty() {
             let first = self.list(&self.get(r).items).first();
-            let first = first.expect("RETURNING has an item");
+            let at = first.map_or(self.span(r).start, |item| self.span(item).start);
             return Err(
                 Diagnostic::new("42601", "RETURNING must have at least one column")
-                    .at(self.span(first).start)
+                    .at(at)
                     .into(),
             );
         }
@@ -5593,7 +5654,9 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         scope.namespace = vec![NamespaceItem::plain(rt_index)];
         let conflict_assigned = match &stmt.on_conflict {
-            Some(oc) => self.on_conflict(&mut scope, oc, relation, &relname)?,
+            Some(oc) => {
+                self.on_conflict(&mut scope, oc, relation, &relname, stmt.returning.is_some())?
+            }
             None => None,
         };
         let returning = self.returning(
@@ -5631,7 +5694,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 insert: false,
             });
         }
-        let returns = self.rewrite_target(
+        self.rewrite_target(
             relation,
             DmlEvent::Insert,
             sets,
@@ -5639,11 +5702,11 @@ impl<'a, 'c> Walker<'a, 'c> {
             stmt.on_conflict.is_some(),
             &[],
         )?;
-        Ok(if returns { returning } else { Vec::new() })
+        Ok(returning)
     }
 
-    /// `transformOnConflictClause`: the arbiter, then for DO UPDATE the
-    /// SET list and WHERE with `excluded` in the namespace. Returns the
+    /// `transformOnConflictClause`: the arbiter, then for DO UPDATE and DO
+    /// SELECT the SET list and WHERE with `excluded` in the namespace. Returns the
     /// columns DO UPDATE assigns, for the rewriter's checks.
     fn on_conflict(
         &mut self,
@@ -5651,19 +5714,39 @@ impl<'a, 'c> Walker<'a, 'c> {
         oc: &'a OnConflictClause<'a>,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         relname: &str,
+        has_returning: bool,
     ) -> Result<Option<Vec<AssignedColumn>>> {
+        #[cfg(not(feature = "since-pg19"))]
+        let _ = has_returning;
         let clause = self.get(oc);
         let location = self.span(oc).start;
-        let update = match self.get(&clause.action) {
-            ConflictAction::DoUpdate(u) => Some(u),
-            ConflictAction::DoNothing => None,
+        // What DO UPDATE sets, and what the WHERE of DO UPDATE or DO SELECT
+        // reads. DO NOTHING has neither.
+        let (what, assignments, where_clause) = match self.get(&clause.action) {
+            ConflictAction::DoUpdate(u) => {
+                let u = self.get(u);
+                (
+                    Some("UPDATE"),
+                    self.refs(&u.assignments),
+                    u.where_clause.as_ref(),
+                )
+            }
+            ConflictAction::DoNothing => (None, Vec::new(), None),
             #[cfg(feature = "since-pg19")]
             ConflictAction::DoSelect(d) => {
-                let span = self.span(d);
-                return Err(unsupported(
-                    "ON CONFLICT DO SELECT",
-                    Some(span.start..span.end),
-                ));
+                if !has_returning {
+                    return Err(Diagnostic::new(
+                        "42601",
+                        "ON CONFLICT DO SELECT requires a RETURNING clause",
+                    )
+                    .at(location)
+                    .into());
+                }
+                (
+                    Some("SELECT"),
+                    Vec::new(),
+                    self.get(d).where_clause.as_ref(),
+                )
             }
         };
         let schema_name = {
@@ -5671,7 +5754,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             self.catalog()[rel.schema].name.to_string()
         };
         // The `excluded` pseudo-relation joins the range table first.
-        let excluded = match update {
+        let excluded = match what {
             Some(_) => Some(self.relations.add_range_table_entry(
                 scope,
                 Some(&schema_name),
@@ -5689,10 +5772,12 @@ impl<'a, 'c> Walker<'a, 'c> {
             scope.rtable[i - 1].composite_only = true;
         }
         // transformOnConflictArbiter
-        if update.is_some() && clause.target.is_none() {
+        if let (Some(what), None) = (what, &clause.target) {
             return Err(Diagnostic::new(
                 "42601",
-                "ON CONFLICT DO UPDATE requires inference specification or constraint name",
+                format!(
+                    "ON CONFLICT DO {what} requires inference specification or constraint name"
+                ),
             )
             .hint("For example, ON CONFLICT (column_name).")
             .at(location)
@@ -5775,13 +5860,20 @@ impl<'a, 'c> Walker<'a, 'c> {
                                     None,
                                     None,
                                     None,
+                                    false,
                                     func.location,
                                 )?;
                                 func.location
                             }
                         };
                         if let Some(cl) = &it.collate {
-                            self.lookup_collation(&self.get(cl).name, expr_location)?;
+                            // PostgreSQL 19 keeps where each element is.
+                            let at = if self.settings.target_version() >= TargetVersion::Pg19 {
+                                self.span(item).start
+                            } else {
+                                expr_location
+                            };
+                            self.lookup_collation(&self.get(cl).name, at)?;
                         }
                         if let Some(oc) = &it.opclass {
                             let (opcname, _) = self.col_id(oc)?;
@@ -5797,17 +5889,18 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
         }
-        let Some(u) = update else {
+        let Some(excl_index) = excluded else {
             return Ok(None);
         };
-        let excl_index = excluded.expect("excluded joins DO UPDATE");
-        let u = self.get(u);
         scope.namespace.push(NamespaceItem::plain(excl_index));
-        let assignments = self.refs(&u.assignments);
-        let assigned = self.set_assignments(scope, relation, relname, &assignments)?;
-        self.where_clause(scope, u.where_clause.as_ref())?;
+        let assigned = if assignments.is_empty() {
+            None
+        } else {
+            Some(self.set_assignments(scope, relation, relname, &assignments)?)
+        };
+        self.where_clause(scope, where_clause)?;
         scope.namespace.pop();
-        Ok(Some(assigned))
+        Ok(assigned)
     }
 
     /// `transformUpdateStmt`, returning the RETURNING list.
@@ -5842,7 +5935,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         // transformUpdateTargetList: every value first, then each column.
         let assignments = self.refs(&self.get(&stmt.assignments).0);
         let assigned = self.set_assignments(&scope, relation, &relname, &assignments)?;
-        let returns = self.rewrite_target(
+        self.rewrite_target(
             relation,
             DmlEvent::Update,
             vec![AssignedSet {
@@ -5854,7 +5947,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             false,
             &[],
         )?;
-        Ok(if returns { returning } else { Vec::new() })
+        Ok(returning)
     }
 
     /// The rewriter's check of `restrict_nonsystem_relation_kind` on each
@@ -5881,10 +5974,6 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// statement: the rewriter's generated-column checks, its rules, and
     /// the rewriting of an automatically updatable view onto its base
     /// relation, repeated for that relation.
-    ///
-    /// It returns whether the statement still returns the rows of its
-    /// RETURNING list. It does not when rules put only commands of other kinds
-    /// in its place: PostgreSQL then describes no columns.
     fn rewrite_target(
         &mut self,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
@@ -5893,7 +5982,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         has_returning: bool,
         has_on_conflict: bool,
         merge_kinds: &[MergeKind],
-    ) -> Result<bool> {
+    ) -> Result<()> {
         let mut relation = relation;
         let mut sets = sets;
         // The rule actions that take the place of the command or run with it.
@@ -5940,9 +6029,13 @@ impl<'a, 'c> Walker<'a, 'c> {
             let qual_instead = matching.iter().any(|r| r.instead && !r.unconditional);
             let product = !matching.is_empty();
             for rule in &matching {
-                let kinds = parse_definition(&rule.definition)
-                    .map(|parsed| rule_action_kinds(parsed.ast()))
-                    .unwrap_or_default();
+                let definition = parse_definition(&rule.definition);
+                let actions = definition
+                    .as_ref()
+                    .map_or(&[][..], |parsed| rule_actions(parsed.ast()));
+                let kinds: Vec<RuleActionKind> = actions.iter().map(rule_action_kind).collect();
+                #[cfg(feature = "since-pg19")]
+                let has_conflict_select = actions.iter().any(selects_on_conflict);
                 if self.level() == 0
                     && self.has_modifying_cte
                     && kinds.contains(&RuleActionKind::InsertSelect)
@@ -5959,6 +6052,15 @@ impl<'a, 'c> Walker<'a, 'c> {
                             "{select} rule actions are not supported for queries having data-modifying statements in WITH"
                         ),
                     )
+                    .into());
+                }
+                #[cfg(feature = "since-pg19")]
+                if !has_returning && has_conflict_select {
+                    return Err(Diagnostic::new(
+                        "42601",
+                        "ON CONFLICT DO SELECT requires a RETURNING clause",
+                    )
+                    .detail("A rule action is INSERT ... ON CONFLICT DO SELECT, which requires a RETURNING clause.")
                     .into());
                 }
                 products.extend(kinds.into_iter().map(|kind| (*rule, kind)));
@@ -6094,7 +6196,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                 // the view's columns replaced by the rule action's RETURNING
                 // expressions, so the Result Descriptor is the list as written
                 // against the view; without such an action it refuses.
-                if !self.rule_returns(relation, event) {
+                let commands = self.instead_commands(relation, event);
+                if !commands.iter().any(|(_, returns)| *returns) {
                     let what = match event {
                         DmlEvent::Insert => "INSERT",
                         DmlEvent::Update => "UPDATE",
@@ -6110,6 +6213,13 @@ impl<'a, 'c> Walker<'a, 'c> {
                     ))
                     .into());
                 }
+                // `QueryRewrite`: when no query is the Statement's own, the
+                // last action of its command answers for it. When there is
+                // none, or it returns nothing, the server sends no rows.
+                let answer = commands.iter().rev().find(|(command, _)| *command == event);
+                if self.level() == 0 && instead && !answer.is_some_and(|(_, returns)| *returns) {
+                    self.rules_answer_nothing = true;
+                }
             }
             if has_on_conflict && (product || has_update_rule) && !updatable_view {
                 return Err(Diagnostic::new(
@@ -6123,14 +6233,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                 // of a WITH item.
                 if self.level() > 0 {
                     check_rewritten_cte(&products, !instead)?;
-                    return Ok(true);
                 }
-                return Ok(!instead
-                    || !has_returning
-                    || self.replacement_returns(&matching, event));
+                return Ok(());
             }
         }
-        Ok(true)
+        Ok(())
     }
 
     /// `view_has_instead_trigger`.
@@ -6216,41 +6323,34 @@ impl<'a, 'c> Walker<'a, 'c> {
         })
     }
 
-    /// Whether the command that takes the place of the Statement returns rows.
-    /// `QueryRewrite` gives that role to the last action of a DO INSTEAD rule
-    /// that is a command of the same kind.
-    fn replacement_returns(&self, rules: &[&pgtk_catalog::Rule], event: DmlEvent) -> bool {
-        rules
-            .iter()
-            .filter(|rule| rule.instead)
-            .filter_map(|rule| parse_definition(&rule.definition))
-            .flat_map(|rule| rule_action_commands(rule.ast()))
-            .rfind(|&(command, _)| command == Some(event))
-            .is_some_and(|(_, returns)| returns)
-    }
-
-    /// Whether a DO INSTEAD rule for the event has an action with a
-    /// RETURNING list, read from the rule's definition.
-    fn rule_returns(
+    /// The data-modifying actions of the DO INSTEAD rules for the event, in
+    /// the order in which they run, each with whether it has a RETURNING
+    /// list. They are read from the definitions of the rules.
+    fn instead_commands(
         &self,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         event: DmlEvent,
-    ) -> bool {
+    ) -> Vec<(DmlEvent, bool)> {
         let rule_event = match event {
             DmlEvent::Insert => RuleEvent::Insert,
             DmlEvent::Update => RuleEvent::Update,
             DmlEvent::Delete => RuleEvent::Delete,
-            DmlEvent::Merge => return false,
+            DmlEvent::Merge => return Vec::new(),
         };
-        self.catalog()[relation].rules.iter().any(|r| {
-            r.event == rule_event
-                && r.instead
-                && parse_definition(&r.definition).is_some_and(|st| {
-                    rule_action_commands(st.ast())
+        let mut commands = Vec::new();
+        for rule in &self.catalog()[relation].rules {
+            if rule.event == rule_event
+                && rule.instead
+                && let Some(definition) = parse_definition(&rule.definition)
+            {
+                commands.extend(
+                    rule_actions(definition.ast())
                         .iter()
-                        .any(|&(_, returns)| returns)
-                })
-        })
+                        .filter_map(rule_action_command),
+                );
+            }
+        }
+        commands
     }
 
     fn view_has_instead_trigger(
@@ -7055,7 +7155,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             stmt.returning.as_deref(),
             ExprKind::Returning,
         )?;
-        let returns = self.rewrite_target(
+        self.rewrite_target(
             relation,
             DmlEvent::Delete,
             Vec::new(),
@@ -7063,7 +7163,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             false,
             &[],
         )?;
-        Ok(if returns { returning } else { Vec::new() })
+        Ok(returning)
     }
 
     /// `transformExplainStmt` plus `ExplainResultDesc`.
@@ -7544,7 +7644,12 @@ impl<'a, 'c> Walker<'a, 'c> {
             self.outer_grouping_calls.retain(|g| g.level != level);
             for grouping in outer_groupings {
                 for (arg, var) in grouping.args {
-                    let grouped = var.is_some_and(|v| self.grouped_var(&scope, v, &group_entries));
+                    let grouped = var.is_some_and(|v| self.grouped_var(&scope, v, &group_entries))
+                        || self.settings.target_version() >= TargetVersion::Pg19
+                            && group_entries.iter().any(|g| {
+                                matches!(g, GroupEntry::Expr(e)
+                                    if self.expr_equal_below(e, arg, grouping.levelsup))
+                            });
                     if !grouped {
                         return Err(not_grouping(self.span(arg).start).into());
                     }
@@ -7573,7 +7678,10 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             .unwrap_or(usize::MAX);
             for r in outer_refs {
-                if r.location > end || accepted.iter().any(|span| span.contains(&r.location)) {
+                if r.location > end
+                    || accepted.iter().any(|span| span.contains(&r.location))
+                    || self.in_outer_grouping_expr(r, &group_entries)
+                {
                     continue;
                 }
                 if matches!(
@@ -7940,6 +8048,12 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// same structure. Parentheses are transparent, as `gram.y` keeps no
     /// node for them.
     fn expr_equal(&self, a: &'a Expr<'a>, b: &'a Expr<'a>) -> bool {
+        self.expr_equal_below(a, b, 0)
+    }
+
+    /// [`Self::expr_equal`] when `b` is in a subquery `levels` below `a`:
+    /// each column that `b` names is the one that `a` names from there.
+    fn expr_equal_below(&self, a: &'a Expr<'a>, b: &'a Expr<'a>, levels: usize) -> bool {
         let a = self.unparen(a);
         let b = self.unparen(b);
         if std::ptr::eq(a, b) {
@@ -7948,7 +8062,12 @@ impl<'a, 'c> Walker<'a, 'c> {
         match (self.get(a), self.get(b)) {
             (Expr::ColumnRef(_) | Expr::QualRef(_), Expr::ColumnRef(_) | Expr::QualRef(_)) => {
                 let same_var = match (self.analysis.vars.get(a), self.analysis.vars.get(b)) {
-                    (Some(x), Some(y)) => x == y,
+                    (Some(x), Some(y)) => {
+                        Var {
+                            levelsup: x.levelsup + levels,
+                            ..*x
+                        } == *y
+                    }
                     _ => false,
                 };
                 // A subscripted or field-selected reference is compared as
@@ -7983,7 +8102,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     (Some(x), Some(y)) => x.function == y.function,
                     _ => false,
                 };
-                same_function && self.children_equal(a, b)
+                same_function && self.children_equal(a, b, levels)
             }
             _ => {
                 let same_variant =
@@ -7997,14 +8116,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                     _ => false,
                 };
                 let same_type = self.analysis.expr_types.get(a) == self.analysis.expr_types.get(b);
-                same_variant && same_operator && same_type && self.children_equal(a, b)
+                same_variant && same_operator && same_type && self.children_equal(a, b, levels)
             }
         }
     }
 
     /// Whether two expressions of the same variant have pairwise equal
     /// child expressions, found through their spans in source order.
-    fn children_equal(&self, a: &'a Expr<'a>, b: &'a Expr<'a>) -> bool {
+    fn children_equal(&self, a: &'a Expr<'a>, b: &'a Expr<'a>, levels: usize) -> bool {
         let ca = self.child_exprs(a);
         let cb = self.child_exprs(b);
         if ca.len() != cb.len() {
@@ -8017,7 +8136,26 @@ impl<'a, 'c> Walker<'a, 'c> {
         if ta != tb {
             return false;
         }
-        ca.iter().zip(&cb).all(|(&x, &y)| self.expr_equal(x, y))
+        ca.iter()
+            .zip(&cb)
+            .all(|(&x, &y)| self.expr_equal_below(x, y, levels))
+    }
+
+    /// Whether a subquery's reference to an outer level is part of an
+    /// expression that the outer level groups by. PostgreSQL 19 finds such an
+    /// expression in a subquery, and older versions look for columns only.
+    fn in_outer_grouping_expr(&self, r: OuterRef, groups: &[GroupEntry<'a>]) -> bool {
+        self.settings.target_version() >= TargetVersion::Pg19
+            && groups.iter().any(|g| {
+                let GroupEntry::Expr(grouped) = g else {
+                    return false;
+                };
+                self.typed_exprs.iter().any(|e| {
+                    self.span(e).contains(&r.location)
+                        && !std::ptr::eq(*grouped, e)
+                        && self.expr_equal_below(grouped, e, r.levelsup)
+                })
+            })
     }
 
     /// The direct child expressions of an expression, in source order: the
@@ -9322,6 +9460,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 None,
                 None,
                 None,
+                false,
                 f.location,
             )?;
             if self.last_srf != srf_before && self.last_srf != Some(f.location) {
@@ -10780,6 +10919,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     level: outer_level,
                     kind: self.outer_kinds[outer_level],
                     var: Var { levelsup: 0, ..var },
+                    levelsup: var.levelsup,
                     location,
                 });
             }
@@ -10847,6 +10987,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         level: outer_level,
                         kind: self.outer_kinds[outer_level],
                         var: Var { levelsup: 0, ..var },
+                        levelsup: var.levelsup,
                         location,
                     });
                 }
@@ -10883,6 +11024,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     level: outer_level,
                     kind: self.outer_kinds[outer_level],
                     var: Var { levelsup: 0, ..var },
+                    levelsup: var.levelsup,
                     location,
                 });
             }
@@ -10954,6 +11096,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         level: outer_level,
                         kind: self.outer_kinds[outer_level],
                         var: Var { levelsup: 0, ..var },
+                        levelsup: var.levelsup,
                         location,
                     });
                 }
@@ -10998,7 +11141,10 @@ impl<'a, 'c> Walker<'a, 'c> {
             false,
             location,
         )?;
-        if found.detail == crate::func::FuncDetail::Normal {
+        if matches!(
+            found.detail,
+            crate::func::FuncDetail::Normal | crate::func::FuncDetail::Coercion
+        ) {
             // A value without a node of its own is annotated on the call.
             let base_handle = base_handle.unwrap_or(handle);
             return self.resolve_call(
@@ -11779,7 +11925,13 @@ impl<'a, 'c> Walker<'a, 'c> {
         let types = self.types();
         let text = types.builtin(Builtin::Text);
         let (_, format_location, encoding) = self.json_format(format)?;
-        if self.types().is(t.ty, Builtin::Bytea) {
+        // PostgreSQL 19 looks through a domain.
+        let ty = if self.settings.target_version() >= TargetVersion::Pg19 {
+            types.base_type(t.ty)
+        } else {
+            t.ty
+        };
+        if types.is(ty, Builtin::Bytea) {
             return Ok((text, t));
         }
         if encoding.is_some() {
@@ -11790,7 +11942,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             .at(format_location.unwrap_or(t.location))
             .into());
         }
-        if self.types().is_unknown(t.ty) || self.types().category(t.ty) == TypeCategory::String {
+        if self.types().is_unknown(ty) || self.types().category(ty) == TypeCategory::String {
             let Some((_, steps)) =
                 self.coercer()
                     .coerce_to_target_type(&t, text, -1, CoercionContext::Implicit)?
@@ -11809,7 +11961,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             self.record_coercions(expr, steps);
             return Ok((text, t));
         }
-        Ok((t.ty, t))
+        Ok((ty, t))
     }
 
     /// `transformJsonParseExpr`: `JSON(value)`.
@@ -14818,16 +14970,25 @@ impl<'a, 'c> Walker<'a, 'c> {
             #[cfg(feature = "since-pg16")]
             Expr::IsJson(e, _) => {
                 let e = self.get(e);
-                let (ty, _) = self.json_parse_arg(scope, e, None)?;
+                let (ty, value) = self.json_parse_arg(scope, e, None)?;
                 let types = self.types();
                 if !(types.is(ty, Builtin::Text)
                     || types.is(ty, Builtin::Json)
                     || types.is(ty, Builtin::Jsonb))
                 {
-                    return Err(Diagnostic::new(
+                    let diagnostic = Diagnostic::new(
                         "42804",
-                        format!("cannot use type {} in IS JSON predicate", types.format(ty)),
-                    )
+                        format!(
+                            "cannot use type {} in IS JSON predicate",
+                            types.format(value.ty)
+                        ),
+                    );
+                    // PostgreSQL 19 says where the value is.
+                    return Err(if self.settings.target_version() >= TargetVersion::Pg19 {
+                        diagnostic.at(value.location)
+                    } else {
+                        diagnostic
+                    }
                     .into());
                 }
                 Ok(self.bool_result(location))
@@ -15075,6 +15236,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         .collect();
                     self.outer_grouping_calls.push(OuterGrouping {
                         level: agg_level,
+                        levelsup: level - agg_level,
                         args: outer_args,
                     });
                 }
@@ -15270,21 +15432,19 @@ impl<'a, 'c> Walker<'a, 'c> {
                 Ok(self.bool_result(location))
             }
             Expr::CustomInfix(l, op, r) => {
-                let (l, r, op) = (l, r, op.clone());
                 let lt = self.expr(scope, l)?;
                 let rt = self.expr(scope, r)?;
-                let op_span = self.text_span(&op);
+                let op_span = self.text_span(op);
                 let name = ObjectName {
                     schema: None,
-                    name: self.text(&op).to_owned(),
+                    name: self.text(op).to_owned(),
                 };
                 self.infix_op(handle, name, op_span.start, l, &lt, r, &rt)
             }
             Expr::CustomPrefix(op, inner) => {
-                let (op, inner) = (op.clone(), inner);
                 let arg = self.expr(scope, inner)?;
-                let op_span = self.text_span(&op);
-                let name = self.text(&op).to_owned();
+                let op_span = self.text_span(op);
+                let name = self.text(op).to_owned();
                 self.prefix_op(handle, &name, op_span.start, inner, &arg)
             }
             Expr::DecoratedInfix(l, op, r) => {
@@ -15881,6 +16041,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 level,
                 kind: self.outer_kinds[level],
                 var: Var { levelsup: 0, ..var },
+                levelsup: var.levelsup,
                 location,
             });
         }
@@ -15901,7 +16062,9 @@ impl<'a, 'c> Walker<'a, 'c> {
         sub: &'a Subquery<'a>,
     ) -> Result<Vec<TargetEntry>> {
         self.subquery_depth += 1;
-        let target_list = self.subquery(scope, sub, false);
+        // The subquery of a LATERAL item's expression still sees the items
+        // before it.
+        let target_list = self.subquery(scope, sub, scope.lateral_active);
         self.subquery_depth -= 1;
         let columns: Vec<TargetEntry> = target_list?.into_iter().filter(|t| !t.junk).collect();
         self.sublink_info.insert(
@@ -16192,6 +16355,10 @@ impl<'a, 'c> Walker<'a, 'c> {
                 return self.string_const_cast(handle, tn, &tl.value, location);
             }
         };
+        #[cfg(feature = "since-pg19")]
+        let null_treatment = suffix.null_treatment.is_some();
+        #[cfg(not(feature = "since-pg19"))]
+        let null_treatment = false;
         self.call(
             scope,
             CallSite::Expr(handle),
@@ -16200,6 +16367,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             suffix.within_group.as_ref(),
             suffix.filter.as_ref(),
             suffix.window.as_deref(),
+            null_treatment,
             location,
         )
     }
@@ -16246,6 +16414,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         within_group: Option<&'a WithinGroupClause<'a>>,
         filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
         window: Option<&'a WindowSpec<'a>>,
+        null_treatment: bool,
         location: usize,
     ) -> Result<Typed> {
         let srf_before = self.last_srf;
@@ -16253,6 +16422,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             within_group: within_group.is_some(),
             filter: filter.is_some(),
             over: window.is_some(),
+            null_treatment,
             proc_call: matches!(site, CallSite::Statement),
             ..Decoration::default()
         };
@@ -16949,6 +17119,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             UsingOp::Decorated(d) => self.decorated_operator(d)?.0,
         };
+        let at = self.span(&self.get(using).op).start;
         let op = name.name.clone();
         let operand = Typed {
             ty,
@@ -16957,20 +17128,39 @@ impl<'a, 'c> Walker<'a, 'c> {
             location,
             returns_set: false,
         };
-        let resolved = self
-            .resolver
-            .make_op(&name, Some(&operand), &operand, location)?;
-        let valid = match self.types().btree_ordering(ty) {
-            Some(ops) => resolved.operator == ops.lt || resolved.operator == ops.gt,
-            None => false,
-        } || (matches!(op.as_str(), "~<~" | "~>~")
-            && self.types().category(ty) == TypeCategory::String);
+        let resolved = self.resolver.make_op(&name, Some(&operand), &operand, at)?;
+        // compatible_oper
+        let coerced = resolved
+            .left_coercions
+            .iter()
+            .chain(&resolved.right_coercions)
+            .any(|step| step.path != crate::value::CoercionPath::RelabelType);
+        if coerced {
+            return Err(Diagnostic::new(
+                "42883",
+                format!(
+                    "operator requires run-time type coercion: {}",
+                    self.resolver.op_signature_string(&name, Some(ty), ty)
+                ),
+            )
+            .at(at)
+            .into());
+        }
+        // get_ordering_op_properties: "<" or ">" of any btree operator family
+        // whose two input types are the same.
+        let operator = &self.catalog()[resolved.operator];
+        let valid = operator.left == Some(operator.right)
+            && operator
+                .btree_strategies
+                .iter()
+                .any(|s| matches!(s, BtreeStrategy::Less | BtreeStrategy::Greater));
         if !valid {
             return Err(Diagnostic::new(
                 "42809",
                 format!("operator {op} is not a valid ordering operator"),
             )
             .hint("Ordering operators must be \"<\" or \">\" members of btree operator families.")
+            .at(at)
             .into());
         }
         Ok(())
@@ -17455,6 +17645,19 @@ impl<'a, 'c> Walker<'a, 'c> {
             self.expr_kind,
             ExprKind::WindowFrameRows | ExprKind::WindowFrameRange | ExprKind::WindowFrameGroups
         ) {
+            return Err(Diagnostic::new(
+                "0A000",
+                "set-returning functions are not allowed in window definitions",
+            )
+            .at(location)
+            .into());
+        }
+        // PostgreSQL 19 refuses them in PARTITION BY and ORDER BY as well.
+        if matches!(
+            self.expr_kind,
+            ExprKind::WindowPartition | ExprKind::WindowOrder
+        ) && self.settings.target_version() >= TargetVersion::Pg19
+        {
             return Err(Diagnostic::new(
                 "0A000",
                 "set-returning functions are not allowed in window definitions",
