@@ -186,6 +186,8 @@ pub struct TargetEntry {
     pub location: usize,
     /// The fields of a `record` entry whose row is known.
     pub(crate) fields: Option<Vec<RecordField>>,
+    /// The text of an entry that is a literal without a type yet.
+    pub(crate) literal: Option<String>,
     /// `exprCollation` of the entry's expression, once assigned.
     pub(crate) collation: Option<Handle<pgtk_catalog::Collation>>,
     /// The collation state of the expression, for a set operation to

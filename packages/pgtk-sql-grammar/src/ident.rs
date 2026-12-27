@@ -252,6 +252,32 @@ pub fn sconst_bytes(raw: &str) -> Option<Vec<u8>> {
     }
 }
 
+/// The value of a string constant in any of its spellings, as the parser gets
+/// it from `base_yylex`. `uescape` is the value of the string after `UESCAPE`,
+/// or [`DEFAULT_UESCAPE`]; only a `U&'...'` string reads it.
+///
+/// The result is `None` for another spelling, and for a value that PostgreSQL
+/// refuses.
+///
+/// ```
+/// use pgtk_sql::ident::{DEFAULT_UESCAPE, string_value};
+///
+/// let value = |raw| string_value(raw, DEFAULT_UESCAPE);
+/// assert_eq!(value("'it''s'").as_deref(), Some("it's"));
+/// assert_eq!(value(r"E'\x41\n'").as_deref(), Some("A\n"));
+/// assert_eq!(value("$$it's$$").as_deref(), Some("it's"));
+/// assert_eq!(value(r"U&'\0041'").as_deref(), Some("A"));
+/// ```
+pub fn string_value(raw: &str, uescape: &str) -> Option<String> {
+    if !raw.starts_with(['U', 'u']) {
+        return String::from_utf8(sconst_bytes(raw)?).ok();
+    }
+    let quoted = raw.get(1..)?.strip_prefix('&')?;
+    let text = String::from_utf8(quoted_parts(quoted.as_bytes(), false)?).ok()?;
+    let escape = escape_byte(uescape.as_bytes()).ok()?;
+    decode_escapes(&text, escape).ok().map(Cow::into_owned)
+}
+
 /// `pg_verifymbstr` (`mbutils.c`) for the value of an `E'...'` string.
 ///
 /// scan.l verifies the value when an octal or a hexadecimal escape (or a

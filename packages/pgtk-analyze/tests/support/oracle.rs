@@ -6,8 +6,9 @@
 //! [`Server`] is one server the harness started. [`Oracle`] is one session
 //! in its `regression` database.
 
+use pgtk_analyze::LiteralError;
 use pgtk_catalog::Loaded;
-use postgres::error::ErrorPosition;
+use postgres::error::{ErrorPosition, SqlState};
 use postgres::{Client, NoTls};
 
 /// One result column as Describe reports it.
@@ -218,6 +219,54 @@ impl Oracle {
             standard_conforming_strings: row.get(1),
             restrict_nonsystem_views: row.get(2),
         })
+    }
+
+    /// The name of a type with a typmod.
+    pub fn format_type(&mut self, oid: u32, typmod: i32) -> Result<String, postgres::Error> {
+        let row = self
+            .client
+            .query_one("SELECT pg_catalog.format_type($1, $2)", &[&oid, &typmod])?;
+        Ok(row.get(0))
+    }
+
+    /// The error of the input function of a type for `text`, from 16.
+    pub fn input_error(
+        &mut self,
+        text: &str,
+        oid: u32,
+        typmod: i32,
+    ) -> Result<Option<LiteralError>, postgres::Error> {
+        let name = self.format_type(oid, typmod)?;
+        let row = self.client.query_one(
+            "SELECT sql_error_code, message, detail, hint
+             FROM pg_catalog.pg_input_error_info($1, $2)",
+            &[&text, &name],
+        )?;
+        let sqlstate: Option<String> = row.get(0);
+        Ok(sqlstate.map(|sqlstate| LiteralError {
+            sqlstate: sqlstate.into(),
+            message: row.get(1),
+            detail: row.get(2),
+            hint: row.get(3),
+        }))
+    }
+
+    /// Call `ask`, and undo what a failed query of it did to the session. An
+    /// error makes an open transaction fail, so a savepoint is around the
+    /// call. Outside a transaction block the server refuses the savepoint,
+    /// and there is nothing to undo.
+    pub fn undo<T>(&mut self, ask: impl FnOnce(&mut Self) -> T) -> Result<T, postgres::Error> {
+        let savepoint = match self.client.batch_execute("SAVEPOINT pgtk_undo") {
+            Ok(()) => true,
+            Err(error) if error.code() == Some(&SqlState::NO_ACTIVE_SQL_TRANSACTION) => false,
+            Err(error) => return Err(error),
+        };
+        let answer = ask(self);
+        if savepoint {
+            self.client
+                .batch_execute("ROLLBACK TO SAVEPOINT pgtk_undo; RELEASE SAVEPOINT pgtk_undo")?;
+        }
+        Ok(answer)
     }
 
     /// Every open cursor of the session, as `pg_cursors` shows it.

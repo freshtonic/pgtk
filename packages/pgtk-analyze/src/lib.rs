@@ -15,6 +15,7 @@ mod coerce;
 mod consts;
 mod diagnostic;
 mod func;
+mod literal;
 mod oper;
 mod relation;
 mod session;
@@ -29,6 +30,7 @@ pub use analysis::{
 };
 pub use analyzer::{Analyzer, ParsedStatement, StatementAnalysis};
 pub use diagnostic::{AnalyzeError, Diagnostic, Explanation, Label, Severity, Unsupported};
+pub use literal::{Literal, LiteralError, LiteralValidator, LiteralVerdict};
 /// The Grammar Version of this build: the version of the `pgtk-sql` grammar
 /// that parses a Statement. A Target Version must not be newer.
 pub use pgtk_sql::TARGET_VERSION as GRAMMAR_VERSION;

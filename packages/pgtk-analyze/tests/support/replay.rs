@@ -23,6 +23,7 @@ use pgtk_sql::ast::Statement;
 
 use super::corpus::ItemKind;
 use super::known::KnownDivergence;
+use super::literals::OracleLiterals;
 use super::oracle::{Oracle, OracleOutcome, Server, SessionSettings};
 use super::plan::PlannedFile;
 use super::subject::{Subject, SubjectOutcome};
@@ -30,6 +31,9 @@ use super::subject::{Subject, SubjectOutcome};
 /// The Session the harness keeps for the file it replays, so that EXECUTE,
 /// FETCH and SHOW of a placeholder can be compared.
 type AnalysisSession = pgtk_analyze::Session;
+
+/// The cause of a known divergence that a check of the literals removes.
+const LITERAL_TEXT: &str = "literal-text";
 
 /// Why a statement was not compared.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -641,6 +645,34 @@ fn replay_one(
     } else {
         SessionSettings::default()
     };
+    let catalog = session.catalog.as_ref().expect("catalog loaded above");
+    // The Subject's answer when the server checks its literals. The server
+    // gets these questions first, because an error in the statement itself
+    // makes an open transaction fail.
+    let checked = if wants {
+        let analysis_session = &session.session;
+        let answer = session.oracle.undo(|oracle| {
+            subject
+                .analyze(
+                    catalog,
+                    &settings,
+                    sql,
+                    analysis_session,
+                    Some(&OracleLiterals::new(oracle)),
+                )
+                .outcome
+        });
+        match answer {
+            Ok(outcome) => Some(outcome),
+            Err(error) => {
+                session.recover(&error);
+                session.run(shape, sql);
+                return Verdict::Skipped(SkipReason::NoAnswer);
+            }
+        }
+    } else {
+        None
+    };
     let oracle_outcome = match session.oracle.describe(sql) {
         Ok(outcome) => outcome,
         Err(error) => {
@@ -652,7 +684,7 @@ fn replay_one(
         }
     };
     let catalog = session.catalog.as_ref().expect("catalog loaded above");
-    let answer = subject.analyze(catalog, &settings, sql, &session.session);
+    let answer = subject.analyze(catalog, &settings, sql, &session.session, None);
     let subject_outcome = answer.outcome;
     let mut verdict = compare(&oracle_outcome, &subject_outcome);
     if let SubjectOutcome::Unsupported(reason) = &subject_outcome {
@@ -663,8 +695,20 @@ fn replay_one(
         let difference = KnownDivergence::of(index, sql, &oracle_outcome, &subject_outcome);
         // A pin that matches is used up, so the pins that are left are stale.
         if let Some(pin) = pins.iter().position(|pin| pin.matches(&difference)) {
-            pins.remove(pin);
+            let pin = pins.remove(pin);
             verdict = Verdict::KnownDivergence;
+            // Such a difference is about the text of a literal and nothing
+            // else, so the answers are the same once the server checks it.
+            let same = checked
+                .as_ref()
+                .is_some_and(|checked| compare(&oracle_outcome, checked) == Verdict::Agree);
+            if pin.cause == LITERAL_TEXT && !same {
+                verdict = Verdict::Disagree;
+                let _ = writeln!(
+                    report,
+                    "--- {file} item {index}: not only the text of a literal\n{sql}\n  oracle:  {oracle_outcome:?}\n  subject, with the literals checked: {checked:?}\n"
+                );
+            }
         } else {
             let pin = serde_json::to_string(&difference).expect("serialise a divergence");
             let _ = writeln!(
@@ -672,6 +716,17 @@ fn replay_one(
                 "--- {file} item {index}\n{sql}\n  oracle:  {oracle_outcome:?}\n  subject: {subject_outcome:?}\n  pin:     {pin}\n"
             );
         }
+    }
+
+    if verdict == Verdict::Agree
+        && let Some(checked) = &checked
+        && compare(&oracle_outcome, checked) != Verdict::Agree
+    {
+        verdict = Verdict::Disagree;
+        let _ = writeln!(
+            report,
+            "--- {file} item {index}: differs once the literals are checked\n{sql}\n  oracle:  {oracle_outcome:?}\n  subject, with the literals checked: {checked:?}\n"
+        );
     }
 
     // The statement changes the session only when the server accepted it.

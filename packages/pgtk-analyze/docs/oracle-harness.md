@@ -127,6 +127,13 @@ These details follow:
   | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
   | `toast-schema` | 1 | 1 | 1 | 1 | 1 | 1 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
+- **Literals.** The Subject analyses each statement twice. The second time it
+  has a Literal Validator that asks the server about each literal
+  (`tests/support/literals.rs`). That answer tells the harness two things. A
+  `literal-text` pin must be about the text of a literal and nothing else, so
+  with the validator the two answers must be the same. A statement for which
+  the answers already agree must also agree with the validator, so Analysis
+  gives each literal the type that the server gives it.
 - **Search path.** `current_schemas(false)` is read before every comparison,
   so `SET search_path` and `SET ROLE` need no tracking.
 - **The Session.** EXECUTE, FETCH and SHOW of a custom parameter are

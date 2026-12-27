@@ -2,7 +2,10 @@
 
 use pgtk_catalog::{Builtin, CastContext, CastMethod, PseudoType, TypeCategory};
 
-use crate::diagnostic::{Diagnostic, Explanation, Result};
+use pgtk_sql::TargetVersion;
+
+use crate::diagnostic::{Diagnostic, Explanation, NO_LOCATION, Result};
+use crate::literal::{Literal, LiteralValidator, LiteralVerdict};
 use crate::types::{TypeRef, Types, Typmod};
 use crate::value::{Coercion, CoercionContext, CoercionPath, Form, Typed};
 
@@ -13,6 +16,8 @@ pub(crate) struct Coercer<'c> {
     /// the walk: `variable_coerce_param_hook` fixes a parameter's type the
     /// first time it is coerced.
     pub params: std::cell::RefCell<Vec<Option<TypeRef>>>,
+    /// The caller's Literal Validator, with the Target Version it gets.
+    pub literals: Option<(&'c dyn LiteralValidator, TargetVersion)>,
 }
 
 /// What `find_coercion_pathway` found.
@@ -27,6 +32,7 @@ impl<'c> Coercer<'c> {
         Self {
             types: Types::new(catalog),
             params: std::cell::RefCell::new(Vec::new()),
+            literals: None,
         }
     }
 
@@ -229,6 +235,31 @@ impl<'c> Coercer<'c> {
         Ok(Some((result, steps)))
     }
 
+    /// Give the text of a literal to the Literal Validator, when there is one.
+    pub fn check_literal(
+        &self,
+        text: &str,
+        ty: TypeRef,
+        typmod: Typmod,
+        location: usize,
+    ) -> Result<()> {
+        let Some((validator, target_version)) = self.literals else {
+            return Ok(());
+        };
+        let literal = Literal {
+            text,
+            ty,
+            typmod,
+            offset: (location != NO_LOCATION).then_some(location),
+            catalog: self.types.catalog,
+            target_version,
+        };
+        match validator.check(&literal) {
+            LiteralVerdict::Rejected(error) => Err(error.into_diagnostic(location).into()),
+            LiteralVerdict::Accepted | LiteralVerdict::NotChecked => Ok(()),
+        }
+    }
+
     /// `coerce_type`. The caller has checked `can_coerce_type`.
     pub fn coerce_type(
         &self,
@@ -299,6 +330,9 @@ impl<'c> Coercer<'c> {
                 Form::Const { text, .. } => text.clone(),
                 _ => None,
             };
+            if let Some(text) = &text {
+                self.check_literal(text, base, input_typmod, node.location)?;
+            }
             let mut steps = vec![Coercion {
                 path: CoercionPath::UnknownLiteral,
                 cast: None,

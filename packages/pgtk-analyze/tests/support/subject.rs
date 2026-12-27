@@ -1,6 +1,8 @@
 //! The Subject: the thing under test, asked the same question as the Oracle.
 
-use pgtk_analyze::{Analyzer, ResultDescriptor, Session, SessionEffect, Settings, TargetVersion};
+use pgtk_analyze::{
+    Analyzer, LiteralValidator, ResultDescriptor, Session, SessionEffect, Settings, TargetVersion,
+};
 use pgtk_catalog::Catalog;
 
 use super::oracle::SessionSettings;
@@ -56,13 +58,15 @@ pub trait Subject: Send {
     fn wants(&self, shape: Shape) -> bool;
 
     /// Analyse `sql`, one statement without its terminator, as PostgreSQL
-    /// would with `settings` in effect and `session` open.
+    /// would with `settings` in effect and `session` open. `literals` checks
+    /// the text of the literals.
     fn analyze(
         &mut self,
         catalog: &Catalog,
         settings: &SessionSettings,
         sql: &str,
         session: &Session,
+        literals: Option<&dyn LiteralValidator>,
     ) -> SubjectAnswer;
 
     /// The Result Descriptor of the cursor that `sql` opens: a DECLARE, or a
@@ -108,9 +112,13 @@ impl Subject for AnalyzerSubject {
         settings: &SessionSettings,
         sql: &str,
         session: &Session,
+        literals: Option<&dyn LiteralValidator>,
     ) -> SubjectAnswer {
         use pgtk_analyze::AnalyzeError;
-        let analyzer = self.analyzer(catalog, settings);
+        let mut analyzer = self.analyzer(catalog, settings);
+        if let Some(literals) = literals {
+            analyzer = analyzer.with_literal_validator(literals);
+        }
         // getBaseTypeAndTypmod, as SendRowDescriptionMessage applies it.
         let base = |mut ty: pgtk_catalog::Handle<pgtk_catalog::Type>, mut typmod: i32| {
             while let pgtk_catalog::TypeKind::Domain(d) = &catalog[ty].kind {
@@ -154,7 +162,7 @@ impl Subject for AnalyzerSubject {
                 }
             }
             Err(AnalyzeError::Diagnostic(d)) => SubjectOutcome::Diagnostic {
-                sqlstate: d.sqlstate.to_owned(),
+                sqlstate: d.sqlstate.into_owned(),
                 message: d.message,
                 position: d.position,
             },
@@ -194,7 +202,14 @@ impl Subject for Stub {
         false
     }
 
-    fn analyze(&mut self, _: &Catalog, _: &SessionSettings, _: &str, _: &Session) -> SubjectAnswer {
+    fn analyze(
+        &mut self,
+        _: &Catalog,
+        _: &SessionSettings,
+        _: &str,
+        _: &Session,
+        _: Option<&dyn LiteralValidator>,
+    ) -> SubjectAnswer {
         SubjectAnswer {
             outcome: SubjectOutcome::Unsupported("no analyzer yet".to_owned()),
             effect: None,

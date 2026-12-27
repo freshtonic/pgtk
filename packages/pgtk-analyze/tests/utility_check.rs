@@ -235,7 +235,7 @@ fn the_utility_check_agrees_with_the_oracle() {
         let found = analyzer.check_utility_sql(sql);
         match (&found, &oracle) {
             (Some(d), Some((code, message, position))) => {
-                if d.sqlstate != code || &d.message != message || position.is_some() {
+                if d.sqlstate != *code || &d.message != message || position.is_some() {
                     failures.push(format!(
                         "{sql}\n  check:  {} {}\n  oracle: {code} {message} @{position:?}",
                         d.sqlstate, d.message

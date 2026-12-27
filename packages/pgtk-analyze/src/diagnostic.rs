@@ -1,5 +1,6 @@
 //! What Analysis reports when it cannot analyse a Statement.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::ops::Range;
 
@@ -22,7 +23,7 @@ pub use pgtk_sql::explanation::{Explanation, Label};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     /// The five-character SQLSTATE, such as `42703`.
-    pub sqlstate: &'static str,
+    pub sqlstate: Cow<'static, str>,
     /// PostgreSQL's primary message, byte for byte.
     pub message: String,
     /// PostgreSQL's cursor position: the 1-based character index into the
@@ -51,9 +52,9 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     /// A new error with a message and no position yet.
-    pub(crate) fn new(sqlstate: &'static str, message: impl Into<String>) -> Self {
+    pub(crate) fn new(sqlstate: impl Into<Cow<'static, str>>, message: impl Into<String>) -> Self {
         Self {
-            sqlstate,
+            sqlstate: sqlstate.into(),
             message: message.into(),
             position: None,
             detail: None,
@@ -226,7 +227,7 @@ impl std::error::Error for Diagnostic {}
 #[cfg(feature = "miette")]
 impl miette::Diagnostic for Diagnostic {
     fn code<'a>(&'a self) -> Option<Box<dyn fmt::Display + 'a>> {
-        Some(Box::new(self.sqlstate))
+        Some(Box::new(self.sqlstate.as_ref()))
     }
 
     fn severity(&self) -> Option<miette::Severity> {
