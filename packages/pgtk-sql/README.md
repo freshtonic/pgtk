@@ -207,7 +207,7 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 | Feature | What it does |
 |---|---|
 | `pg14` ... `pg19` | Selects the PostgreSQL version. Use exactly one. The default is `pg19`. `pg19-beta` is an alias of `pg19`. |
-| `spans` | Keeps the source span of each node. The generated `parse_without_spans` entry points skip that cost in any build. |
+| `spans` | Keeps the source span of each node, and adds the `document` and `fingerprint` modules and `format_sql`. The generated `parse_without_spans` entry points skip that cost in any build. |
 | `arbitrary` | Derives `arbitrary::Arbitrary` for the AST. |
 | `miette` | A `Rejection` implements `miette::Diagnostic`: the SQLSTATE is the code, PostgreSQL's message is the message, and the labels, notes and help are the Explanation's. |
 | `postgres-oracle` | Development only: builds PostgreSQL's raw parser for the differential tests. |
@@ -292,6 +292,30 @@ The answer comes from the version gates, which are declarations that Recursa
 records, so no list can drift from them. `docs/minimum-version.md` describes
 the classes of gate, the lexical scan that goes with the parsed value, and
 what the answer does not cover. See ADR 0010.
+
+## Fingerprints
+
+A fingerprint is one 64-bit value for all the statements that differ only in their constants and
+their spelling. Use it to group the statements of a query log, or as the key of a cache:
+
+```rust
+use pgtk_sql::fingerprint::fingerprint;
+
+let first = fingerprint("SELECT * FROM users WHERE id IN (1, 2, 3)").unwrap();
+let second = fingerprint("select * from Users where id in ($1)").unwrap();
+assert_eq!(first, second);
+```
+
+It ignores constants, parameters, the length of a list of constants in `IN`, `ARRAY` and
+`VALUES`, the names of savepoints, cursors and prepared statements, and everything that
+PostgreSQL's raw parser drops, such as comments and redundant parentheses. It keeps the names of
+tables, columns and aliases. A test compares the groups with the groups that PostgreSQL's raw
+parse trees give on the regression corpus: no two different trees share a fingerprint.
+
+`fingerprint_parsed` takes a statement that is already parsed. The values are the same in every
+process and on every platform, and `FINGERPRINT_VERSION` increases when they change. They are not
+the values of `pg_stat_statements` or `pg_query`. The documentation of `pgtk_sql::fingerprint`
+gives the rules. The module needs the `spans` feature.
 
 ## Oracles
 

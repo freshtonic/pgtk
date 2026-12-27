@@ -6721,6 +6721,12 @@ cargo.rust_library(
     ],
 )
 
+alias(
+    name = "siphasher",
+    actual = ":siphasher-1.0.4",
+    visibility = ["PUBLIC"],
+)
+
 cargo.rust_library(
     name = "siphasher-1.0.4",
     srcs = [

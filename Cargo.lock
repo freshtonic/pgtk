@@ -1220,6 +1220,7 @@ dependencies = [
  "recursa",
  "regex",
  "serde_json",
+ "siphasher",
  "sqlparser",
  "syn 3.0.9",
  "tempfile",

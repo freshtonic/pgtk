@@ -45,7 +45,8 @@ pgtk gives a fifth way: **the answer of the server, without the server.**
 | `Arbitrary` values that are typed statements | ✅ about 80% valid today | ❌ | ❌ |
 | Minimum PostgreSQL version of a statement | ✅ | ❌ | ❌ |
 | Types, result columns and errors (parse analysis) | ✅ | ❌ | ❌ |
-| Fingerprinting and normalisation | ❌ not yet | ✅ | ❌ |
+| Query fingerprints | ✅ | ✅ | ❌ |
+| Normalised query text | ❌ not yet | ✅ | ❌ |
 
 ## The proof is in the numbers
 
