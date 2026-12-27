@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-c923d01c.js";
+            window.path_to_searchindex_js = "searchindex-ab747f68.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -1048,7 +1048,20 @@ connections have. If you loaded the catalog with such a connection, read it from
 <pre><code class="language-rust ignore">let path = catalog.metadata().search_path.clone();
 let names = path.iter().map(|name| name.as_str());
 let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code></pre>
-<p>The other setting is <code>transform_null_equals</code>, which is off by default, as it is in PostgreSQL.</p>
+<h2 id="other-settings"><a class="header" href="#other-settings">Other settings</a></h2>
+<p>These start at PostgreSQL's defaults, so set one only when your connections change it:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field of <code>Settings</code></th><th>Default</th><th>PostgreSQL setting</th></tr>
+</thead>
+<tbody>
+<tr><td><code>transform_null_equals</code></td><td><code>false</code></td><td><code>transform_null_equals</code></td></tr>
+<tr><td><code>standard_conforming_strings</code></td><td><code>true</code></td><td><code>standard_conforming_strings</code>. PostgreSQL 19 can't turn it off.</td></tr>
+<tr><td><code>restrict_nonsystem_views</code></td><td><code>false</code></td><td><code>restrict_nonsystem_relation_kind</code>, when it contains <code>view</code></td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="prepared-statements-and-cursors"><a class="header" href="#prepared-statements-and-cursors">Prepared statements and cursors</a></h2>
 <p><code>EXECUTE</code> and <code>FETCH</code> depend on an earlier <code>PREPARE</code> or <code>DECLARE</code>. The analysis tells you what a statement
 would change, and you apply it to the session before the next one:</p>
@@ -1778,16 +1791,16 @@ so the later versions have more statements.</p>
 <tr><th>PostgreSQL</th><th style="text-align: right">14</th><th style="text-align: right">15</th><th style="text-align: right">16</th><th style="text-align: right">17</th><th style="text-align: right">18</th><th style="text-align: right">19</th></tr>
 </thead>
 <tbody>
-<tr><td>Same answer</td><td style="text-align: right">38,390</td><td style="text-align: right">40,925</td><td style="text-align: right">42,593</td><td style="text-align: right">44,975</td><td style="text-align: right">48,532</td><td style="text-align: right">53,261</td></tr>
-<tr><td>Known difference</td><td style="text-align: right">505</td><td style="text-align: right">631</td><td style="text-align: right">742</td><td style="text-align: right">791</td><td style="text-align: right">863</td><td style="text-align: right">1,011</td></tr>
+<tr><td>Same answer</td><td style="text-align: right">38,412</td><td style="text-align: right">40,949</td><td style="text-align: right">42,621</td><td style="text-align: right">45,002</td><td style="text-align: right">48,559</td><td style="text-align: right">53,282</td></tr>
+<tr><td>Known difference</td><td style="text-align: right">483</td><td style="text-align: right">607</td><td style="text-align: right">714</td><td style="text-align: right">764</td><td style="text-align: right">836</td><td style="text-align: right">990</td></tr>
 <tr><td>Not supported yet</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">6</td><td style="text-align: right">74</td></tr>
 <tr><td>Any other difference</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td></tr>
 <tr><td>Not compared</td><td style="text-align: right">68</td><td style="text-align: right">214</td><td style="text-align: right">242</td><td style="text-align: right">246</td><td style="text-align: right">264</td><td style="text-align: right">297</td></tr>
 </tbody>
 </table>
 </div>
-<p>Each known difference is recorded with its statement and its cause. In most of them, 738 of the
-791 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. pgtk doesn't read
+<p>Each known difference is recorded with its statement and its cause. In most of them, 734 of the
+764 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. pgtk doesn't read
 values, so it accepts the query.</p>
 <p>pgtk-analyze applies the rules of PostgreSQL 17 to 18 and 19. That gives a wrong answer for 64 statements
 on <a href="https://github.com/freshtonic/pgtk/issues/216">18</a> and 92 on

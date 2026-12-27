@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-c923d01c.js";
+            window.path_to_searchindex_js = "../searchindex-ab747f68.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -189,7 +189,20 @@ connections have. If you loaded the catalog with such a connection, read it from
 <pre><code class="language-rust ignore">let path = catalog.metadata().search_path.clone();
 let names = path.iter().map(|name| name.as_str());
 let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code></pre>
-<p>The other setting is <code>transform_null_equals</code>, which is off by default, as it is in PostgreSQL.</p>
+<h2 id="other-settings"><a class="header" href="#other-settings">Other settings</a></h2>
+<p>These start at PostgreSQL's defaults, so set one only when your connections change it:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field of <code>Settings</code></th><th>Default</th><th>PostgreSQL setting</th></tr>
+</thead>
+<tbody>
+<tr><td><code>transform_null_equals</code></td><td><code>false</code></td><td><code>transform_null_equals</code></td></tr>
+<tr><td><code>standard_conforming_strings</code></td><td><code>true</code></td><td><code>standard_conforming_strings</code>. PostgreSQL 19 can't turn it off.</td></tr>
+<tr><td><code>restrict_nonsystem_views</code></td><td><code>false</code></td><td><code>restrict_nonsystem_relation_kind</code>, when it contains <code>view</code></td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="prepared-statements-and-cursors"><a class="header" href="#prepared-statements-and-cursors">Prepared statements and cursors</a></h2>
 <p><code>EXECUTE</code> and <code>FETCH</code> depend on an earlier <code>PREPARE</code> or <code>DECLARE</code>. The analysis tells you what a statement
 would change, and you apply it to the session before the next one:</p>
