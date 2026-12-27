@@ -16,10 +16,8 @@ recursa::ast_node! {
         True,
         #[tok(FALSE)]
         False,
-        // Numeric literal (e.g. `WAL on, ROWS 100`). `NumericLit` requires a
-        // decimal/exponent (longer match), so it must come before `IntegerLit`.
-        Numeric(literal::NumericLit),
-        Integer(literal::IntegerLit),
+        /// gram.y `NumericOnly`: a number with an optional sign.
+        Number(crate::ast::shared::numbers::NumericOnly),
         // Quoted string (e.g. `FORMAT 'json'`).
         String(crate::ast::shared::expr::Sconst),
         /// gram.y `opt_boolean_or_string` takes a `NonReservedWord` (REL_17_11

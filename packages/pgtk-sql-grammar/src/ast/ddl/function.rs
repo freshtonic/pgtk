@@ -1,5 +1,5 @@
 /// CREATE FUNCTION / DROP FUNCTION statement AST.
-use crate::ast::shared::expr::{CastType, Expr, TypeName};
+use crate::ast::shared::expr::{CastType, Expr};
 use crate::tokens::literal;
 // ---------------------------------------------------------------------------
 // Additional imports for the ALTER/DROP types appended to this file as part
@@ -20,7 +20,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct SetofReturn {
         #[tok(SETOF, this)]
-        pub type_name: TypeName,
+        pub type_name: CastType,
     }
 }
 
@@ -29,7 +29,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum ReturnType {
         Setof(SetofReturn),
-        Plain(TypeName),
+        Plain(CastType),
     }
 }
 
@@ -276,7 +276,7 @@ recursa::ast_node! {
         Builtin(FunctionBuiltinType),
         // From 17: see `FunctionJsonType`. Every version has the type, so the
         // gate only moves the word and records no version (see
-        // `TypeName::Json`).
+        // `CastTypeHead::Json`).
         #[cfg(feature = "since-pg17")]
         Json(FunctionJsonType),
         Identifier(FunctionIdentifierType),

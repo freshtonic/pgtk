@@ -161,22 +161,10 @@ impl<'input> RoleList<'input> {
     }
 }
 
-/// A type-name reference — Postgres' `Typename` as it appears in
-/// `DROP TYPE` / `DROP DOMAIN` / `DROP CAST`.
-///
-/// The corpus only exercises simple (possibly qualified) type names and
-/// keyword-spelled built-in types in these positions, so this delegates to
-/// the expression-level `TypeName`. Array suffixes and `%TYPE` are not used
-/// by any DROP corpus statement.
-pub use crate::ast::shared::expr::TypeName;
+use crate::ast::shared::expr::CastType;
 
 recursa::ast_node! {
     /// A comma-separated list of type names — Postgres' `type_name_list`.
-    ///
-    /// Items are `CastType` rather than bare `TypeName` so the array suffix
-    /// (`int[]`, `text[]`) survives. PG's `type_name_list` is built from
-    /// `Typename`, which includes the `[]`/`[N]` array suffix(es) — the bare
-    /// `TypeName` enum in pgtk-sql models only `SimpleTypename`.
     #[derive(Debug, PartialEq, Eq)]
     pub struct TypeNameList {
         #[sep(COMMA)]
@@ -210,7 +198,7 @@ recursa::ast_node! {
     pub struct AggregateArgTypeList(
         #[sep(COMMA)]
         #[deref]
-        pub one_or_many!(TypeName),
+        pub one_or_many!(CastType),
     );
 }
 
@@ -793,7 +781,7 @@ recursa::ast_node! {
     ///
     /// `NONE` is a `COL_NAME` keyword, and `Typename`'s `type_function_name`
     /// path admits only `UNRESERVED` and `TYPE_FUNC_NAME` keywords, so
-    /// [`TypeName`] does not reach it. gram.y likewise spells
+    /// [`CastType`] does not reach it. gram.y likewise spells
     /// `'(' NONE ',' Typename ')'` as its own `oper_argtypes` alternative rather
     /// than widening the type name.
     ///
@@ -803,13 +791,13 @@ recursa::ast_node! {
     pub enum OperatorArgType {
         #[tok(NONE)]
         None,
-        Type(TypeName),
+        Type(CastType),
     }
 }
 
 impl<'input> OperatorArgType<'input> {
     /// Returns the named type, or `None` for the `NONE` marker.
-    pub fn type_name(&self) -> Option<&TypeName<'input>> {
+    pub fn type_name(&self) -> Option<&CastType<'input>> {
         match self {
             OperatorArgType::None => Option::None,
             OperatorArgType::Type(type_name) => Some(type_name),
@@ -837,7 +825,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum OperatorArgtypes {
         /// `(NONE, right)`.
-        Prefix(#[tok(LPAREN, NONE, COMMA, this, RPAREN)] TypeName),
+        Prefix(#[tok(LPAREN, NONE, COMMA, this, RPAREN)] CastType),
         /// `(left, right)` or `(left, NONE)`.
         Pair(OperatorArgPair),
     }
@@ -848,7 +836,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(LPAREN, this, RPAREN)]
     pub struct OperatorArgPair {
-        pub left_type: TypeName,
+        pub left_type: CastType,
         #[tok(COMMA, this)]
         pub right_type: OperatorArgType,
     }
@@ -857,7 +845,7 @@ recursa::ast_node! {
 impl<'input> OperatorArgtypes<'input> {
     /// Returns the left operand type, or `None` for PostgreSQL's unary
     /// `(NONE, right)` spelling.
-    pub fn left(&self) -> Option<&TypeName<'input>> {
+    pub fn left(&self) -> Option<&CastType<'input>> {
         match self {
             Self::Prefix(_) => None,
             Self::Pair(pair) => Some(&pair.left_type),
@@ -866,7 +854,7 @@ impl<'input> OperatorArgtypes<'input> {
 
     /// Returns the right operand type, or `None` for PostgreSQL's unary
     /// `(left, NONE)` spelling.
-    pub fn right(&self) -> Option<&TypeName<'input>> {
+    pub fn right(&self) -> Option<&CastType<'input>> {
         match self {
             Self::Prefix(right) => Some(right),
             Self::Pair(pair) => pair.right_type.type_name(),

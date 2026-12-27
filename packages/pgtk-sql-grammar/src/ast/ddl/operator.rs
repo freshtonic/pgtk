@@ -151,7 +151,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct OpclassItemStorage {
         #[tok(STORAGE, this)]
-        pub r#type: crate::ast::shared::names::TypeName,
+        pub r#type: crate::ast::shared::expr::CastType,
     }
 }
 
@@ -164,7 +164,7 @@ recursa::ast_node! {
     /// (`OPERATOR` / `FUNCTION` / `STORAGE`), so order is for clarity.
     #[derive(Debug)]
     pub enum OpclassItem {
-        Operator(OpclassItemOperator),
+        Operator(boxed!(OpclassItemOperator)),
         Function(OpclassItemFunction),
         Storage(OpclassItemStorage),
     }
@@ -239,7 +239,7 @@ recursa::ast_node! {
         #[tok(this, FOR, TYPE)]
         #[presence(DEFAULT)]
         pub default: bool,
-        pub datatype: crate::ast::shared::names::TypeName,
+        pub datatype: crate::ast::shared::expr::CastType,
         #[tok(USING, this)]
         pub access_method: crate::tokens::ColId,
         pub family: Option<CreateOpClassFamilyClause>,

@@ -55,7 +55,7 @@ recursa::ast_node! {
         #[tok(CREATE, this, TRANSFORM, FOR)]
         #[presence(OR, REPLACE)]
         pub or_replace: bool,
-        pub type_name: crate::ast::shared::names::TypeName,
+        pub type_name: crate::ast::shared::expr::CastType,
         /// gram.y `LANGUAGE name` (REL_17_11 gram.y 9136): a `ColId`, never
         /// a string (issue #52).
         #[tok(LANGUAGE, this)]
@@ -71,7 +71,7 @@ recursa::ast_node! {
     pub struct DropTransformStmt {
         pub if_exists: Option<IfExists>,
         #[tok(FOR, this)]
-        pub type_name: crate::ast::shared::names::TypeName,
+        pub type_name: crate::ast::shared::expr::CastType,
         /// gram.y `LANGUAGE name` (REL_17_11 gram.y 9168): a `ColId`, never
         /// a string (issue #52).
         #[tok(LANGUAGE, this)]

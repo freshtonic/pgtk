@@ -1,5 +1,5 @@
 /// CREATE TABLE statement AST.
-use crate::ast::shared::expr::{Expr, TypeName};
+use crate::ast::shared::expr::{CastType, Expr};
 use crate::ast::shared::flags::DropBehavior;
 use crate::ast::shared::names::QualifiedName;
 use crate::tokens::literal;
@@ -2070,7 +2070,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct PartitionColumnDef {
         pub name: crate::tokens::ColId,
-        pub type_name: TypeName,
+        pub type_name: CastType,
     }
 }
 

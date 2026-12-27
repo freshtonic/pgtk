@@ -362,4 +362,24 @@ mod tests {
         ));
         assert!(statement_parses("CREATE TABLE recheck (recheck int)"));
     }
+
+    // Each type here is a gram.y `Typename`, which takes type modifiers, a
+    // time zone and array bounds: issue #226.
+    #[test]
+    fn ddl_takes_a_full_type_name() {
+        for src in [
+            "CREATE OPERATOR CLASS c FOR TYPE int4[] USING btree AS OPERATOR 1 <, STORAGE text[]",
+            "ALTER OPERATOR FAMILY f USING btree ADD OPERATOR 1 < (int4[], timestamp with time zone)",
+            "DROP OPERATOR === (int4[], numeric(10, 2))",
+            "DROP OPERATOR === (NONE, int4[])",
+            "DROP AGGREGATE a (int4[], timestamp with time zone)",
+            "CREATE CAST (int4[] AS timestamp with time zone) WITHOUT FUNCTION",
+            "DROP CAST (int4[] AS varchar(4)[])",
+            "COMMENT ON TYPE timestamp with time zone IS 'c'",
+            "CREATE TRANSFORM FOR int4[] LANGUAGE l (FROM SQL WITH FUNCTION f(internal))",
+            "DROP TRANSFORM FOR int4[] LANGUAGE l",
+        ] {
+            assert!(statement_parses(src), "{src:?} must parse");
+        }
+    }
 }

@@ -268,74 +268,6 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Type name for casts.
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum TypeName {
-        #[tok(BOOL)]
-        Bool,
-        #[tok(BOOLEAN)]
-        Boolean,
-        #[tok(TEXT)]
-        Text,
-        #[tok(INTEGER)]
-        Integer,
-        #[tok(INT)]
-        Int,
-        #[tok(SERIAL)]
-        Serial,
-        #[tok(NUMERIC)]
-        Numeric,
-        #[tok(VARCHAR)]
-        Varchar,
-        #[tok(DOUBLE, PRECISION)]
-        DoublePrecision,
-        #[tok(TIMESTAMP)]
-        Timestamp,
-        #[tok(TIME)]
-        Time,
-        #[tok(INTERVAL)]
-        Interval,
-        #[tok(BIT)]
-        Bit,
-        #[tok(CHARACTER)]
-        Character,
-        #[tok(SMALLINT)]
-        Smallint,
-        #[tok(BIGINT)]
-        Bigint,
-        #[tok(REAL)]
-        Real,
-        #[tok(FLOAT)]
-        Float,
-        #[tok(DECIMAL)]
-        Decimal,
-        #[tok(DEC)]
-        Dec,
-        #[tok(NATIONAL, CHARACTER)]
-        NationalCharacter,
-        #[tok(NATIONAL, CHAR)]
-        NationalChar,
-        #[tok(CHAR)]
-        Char,
-        #[tok(NCHAR)]
-        Nchar,
-        #[tok(UNKNOWN)]
-        Unknown,
-        /// gram.y `JsonType`: `json`, which takes no type modifiers.
-        // From 17, `json` is a COL_NAME keyword with its own `JsonType`
-        // production (research, PostgreSQL 17, "Keywords"; REL_17_11 gram.y
-        // 14744). Before 17 it is an identifier-spelled type name that `Ident`
-        // takes. Every version has the type, so this gate only moves the word
-        // and records no version: a plain `cfg`, not `config(since)`.
-        #[cfg(feature = "since-pg17")]
-        #[tok(JSON)]
-        Json,
-        /// Qualified type name (`schema.type`) or a bare identifier.
-        Ident(TypeNameIdent),
-    }
-}
-
-recursa::ast_node! {
     /// Identifier-spelled type name: gram.y `GenericType`'s
     /// `type_function_name attrs`. Fixed legacy spellings are excluded from
     /// the first part so they retain their public enum variants. From 17,
@@ -2142,8 +2074,11 @@ recursa::ast_node! {
         Generic(GenericType),
         /// gram.y `JsonType`: `json`, which takes no type modifiers, so
         /// `json(1)` is a syntax error.
-        // From 17: see `TypeName::Json`, which also says why the gate records
-        // no version.
+        // From 17, `json` is a COL_NAME keyword with its own `JsonType`
+        // production (research, PostgreSQL 17, "Keywords"; REL_17_11 gram.y
+        // 14744). Before 17 it is an identifier-spelled type name that
+        // `Generic` takes. Every version has the type, so this gate only moves
+        // the word and records no version: a plain `cfg`, not `config(since)`.
         #[cfg(feature = "since-pg17")]
         #[tok(JSON)]
         Json,
@@ -3588,12 +3523,13 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `select_no_parens json_format_clause_opt json_returning_clause_opt`: the
     /// query form has no `ON NULL` clause, so the query ends where its own
-    /// syntax ends. The `FORMAT JSON` option is not admitted: `FORMAT` is also
-    /// a table alias in the query's FROM list, which the `FORMAT_LA` token filter
-    /// distinguishes in the LR grammar.
+    /// syntax ends. `FORMAT` is also a table alias in the query's FROM list,
+    /// and `base_yylex` tells the two apart: before `JSON` it is `FORMAT_LA`,
+    /// which is no alias.
     #[derive(Debug)]
     pub struct JsonArrayQueryArgs {
         pub query: boxed!(Subquery),
+        pub format: Option<JsonFormat>,
         pub returning: Option<JsonReturning>,
     }
 }
@@ -4672,7 +4608,7 @@ recursa::ast_node! {
         /// `EscapeStringLit`.
         UnicodeStringLit(boxed!(UnicodeStringLitWithEscape)),
         /// Escape string literal: `E'foo\n'`. Must come before `CastFunc` and
-        /// `StringLit` — `CastFunc` is `TypeName StringLit` and would match `e`
+        /// `StringLit` — `CastFunc` is a type name and a `StringLit` and would match `e`
         /// as a type name followed by the string literal.
         /// scan.l refuses an incorrect Unicode escape (issue #95).
         #[validate(crate::ast::validation::escape_expr)]
@@ -4682,7 +4618,7 @@ recursa::ast_node! {
         /// `TIME [WITH|WITHOUT TIME ZONE] 'string'`.
         TimeLit(boxed!(TimeLit)),
         /// `INTERVAL 'string' [qualifier]`. Must come before `CastFunc` since
-        /// `interval` would otherwise parse as an ident-based TypeName.
+        /// `interval` would otherwise parse as an ident-based type name.
         IntervalLit(boxed!(IntervalLit)),
         /// Function-style type cast: `bool 't'` -- must come before ColumnRef
         /// since type keywords like `bool` overlap with identifiers
@@ -4789,6 +4725,20 @@ recursa::ast_node! {
         QualRef(QualifiedRef),
         /// gram.y:15391 `select_with_parens %prec UMINUS`: the factoring that
         /// absorbs every extra paren into the sub-select.
+        ///
+        /// Before `FORMAT JSON` in `JSON_ARRAY((SELECT 1) FORMAT JSON, 2)`,
+        /// the sub-select is an element. gram.y's `select_no_parens` is never
+        /// one `select_with_parens` alone, so the query form does not compete.
+        /// [`SelectClause::Parens`] has the cells where the query wins.
+        ///
+        /// [`SelectClause::Parens`]: crate::ast::dml::values::SelectClause::Parens
+        // The cell exists from 16, where the SQL/JSON constructors arrive.
+        #[config_attr(since = pg16, parse(lr_conflict(
+            action = reduce,
+            against = ast::dml::values::SelectClause,
+            lookahead = { FORMAT_LA },
+            expect = 1
+        )))]
         SubSelect(crate::ast::dml::values::SelectWithParens),
         /// gram.y:15403 `select_with_parens indirection`, the production
         /// gram.y calls "redundant-looking": `select_with_parens` eats every

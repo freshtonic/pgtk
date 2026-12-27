@@ -1,9 +1,8 @@
 #[cfg(test)]
 mod tests {
     use crate::ast::shared::expr::{
-        CastType, CastTypeHead, ColumnRef, Expr, FunctionCallApplication, FunctionCallTail, ImplicitRow,
-        Indirection, IndirectionEl, ParenthesizedDotStar, ParenthesizedExpr, StringLitSeq0,
-        TypeName,
+        CastType, CastTypeHead, ColumnRef, Expr, FunctionCallApplication, FunctionCallTail, GenericTypeName,
+        ImplicitRow, Indirection, IndirectionEl, ParenthesizedDotStar, ParenthesizedExpr, StringLitSeq0,
     };
     // Added in 16: research, PostgreSQL 16, "Queries and expressions".
     use crate::ast::dml::values::{SelectClause, Subquery};
@@ -28,14 +27,6 @@ mod tests {
             input.cursor()
         );
         expr_parsed
-    }
-
-    fn parse_type_name_classified(
-        src: &'static str,
-    ) -> crate::ast::test_support::Found<'static, TypeName<'static>> {
-        // A type name is parsed inside the statement that holds it.
-        let host: &'static str = Box::leak(format!("DROP OPERATOR === ({src}, int4)").into_boxed_str());
-        crate::ast::test_support::parse_stmt::<TypeName>(host)
     }
 
     fn parse_cast_type_classified(
@@ -114,6 +105,11 @@ mod tests {
             // the expression reduction stand, which the scoped resolution on
             // `SelectClause::Parens` decides for the query.
             "JSON_ARRAY((SELECT 1) RETURNING jsonb)",
+            "JSON_ARRAY(SELECT '1'::text FORMAT JSON)",
+            "JSON_ARRAY((SELECT 1) UNION (SELECT 2) FORMAT JSON)",
+            "JSON_ARRAY((SELECT 1) FORMAT JSON)",
+            "JSON_ARRAY((SELECT 1) FORMAT JSON, 2)",
+            "JSON_ARRAY(SELECT a FROM t FORMAT JSON ENCODING utf8 RETURNING jsonb)",
             "JSON_ARRAY()",
             "JSON_ARRAY(RETURNING jsonb)",
         ] {
@@ -577,59 +573,28 @@ mod tests {
     }
 
     #[test]
-    fn type_name_preserves_legacy_fixed_variants_and_json_ident() {
-        assert!(matches!(
-            parse_type_name_classified("bool").ast(),
-            TypeName::Bool
-        ));
-        assert!(matches!(
-            parse_type_name_classified("text").ast(),
-            TypeName::Text
-        ));
-        assert!(matches!(
-            parse_type_name_classified("serial").ast(),
-            TypeName::Serial
-        ));
-        assert!(matches!(
-            parse_type_name_classified("double precision").ast(),
-            TypeName::DoublePrecision
-        ));
-        assert!(matches!(
-            parse_type_name_classified("unknown").ast(),
-            TypeName::Unknown
-        ));
-
-        let double_parsed = parse_type_name_classified("double");
-        let TypeName::Ident(double) = double_parsed.ast() else {
-            panic!("bare double must remain an identifier type name")
-        };
-        assert_eq!(double.object(), "double");
-
-        // From 17, `json` is gram.y's `JsonType`; before 17 it is an
-        // identifier-spelled type name (research, PostgreSQL 17, "Keywords").
-        let json_parsed = parse_type_name_classified("json");
-        #[cfg(feature = "since-pg17")]
-        assert!(matches!(json_parsed.ast(), TypeName::Json));
-        #[cfg(not(feature = "since-pg17"))]
-        {
-            let TypeName::Ident(json) = json_parsed.ast() else {
-                panic!("json must be an identifier type name before 17")
-            };
-            assert_eq!(json.object(), "json");
-        }
-
-        let qualified_parsed = parse_type_name_classified("pg_catalog.json");
-        let TypeName::Ident(qualified) = qualified_parsed.ast() else {
-            panic!("qualified json must remain an identifier type name")
-        };
+    fn cast_type_keeps_the_family_of_each_type_name() {
+        let double_parsed = parse_cast_type_classified("double");
+        assert_eq!(generic_name_parts(double_parsed.ast()), ["double"]);
+        let qualified_parsed = parse_cast_type_classified("pg_catalog.json");
         assert_eq!(
-            qualified.parts().collect::<Vec<_>>(),
+            generic_name_parts(qualified_parsed.ast()),
             ["pg_catalog", "json"]
         );
-        assert_eq!(qualified.object(), "json");
 
         assert_cast_type_families_track_type_name_spellings();
         assert_cast_type_family_modifiers_round_trip();
+    }
+
+    /// The dotted parts of an identifier-spelled type name.
+    fn generic_name_parts<'a>(ty: &'a CastType<'_>) -> Vec<&'a str> {
+        let CastTypeHead::Generic(generic) = &ty.head else {
+            panic!("{ty:?} must be a generic type")
+        };
+        let GenericTypeName::Ident(name) = &generic.name else {
+            panic!("{ty:?} must be an identifier type name")
+        };
+        name.parts().collect()
     }
 
     /// The gram.y `SimpleTypename` arm of a cast type head.
@@ -650,80 +615,45 @@ mod tests {
         use crate::formatter::format_tokens_sql;
         use recursa::PrettyConfig;
 
-        fn type_name_family(name: &TypeName<'_>) -> &'static str {
-            match name {
-                TypeName::Timestamp | TypeName::Time => "datetime",
-                TypeName::Interval => "interval",
-                TypeName::Boolean
-                | TypeName::Integer
-                | TypeName::Int
-                | TypeName::Numeric
-                | TypeName::DoublePrecision
-                | TypeName::Smallint
-                | TypeName::Bigint
-                | TypeName::Real
-                | TypeName::Float
-                | TypeName::Decimal
-                | TypeName::Dec => "numeric",
-                TypeName::Bit => "bit",
-                TypeName::Varchar
-                | TypeName::Character
-                | TypeName::NationalCharacter
-                | TypeName::NationalChar
-                | TypeName::Char
-                | TypeName::Nchar => "character",
-                TypeName::Bool
-                | TypeName::Text
-                | TypeName::Serial
-                | TypeName::Unknown
-                | TypeName::Ident(_) => "generic",
-                // From 17, `json` is gram.y `JsonType`, a head of its own.
-                #[cfg(feature = "since-pg17")]
-                TypeName::Json => "json",
-            }
-        }
-
-        for (src, canonical) in [
-            ("bool", "BOOL"),
-            ("boolean", "BOOLEAN"),
-            ("text", "TEXT"),
-            ("integer", "INTEGER"),
-            ("int", "INT"),
-            ("serial", "SERIAL"),
-            ("numeric", "NUMERIC"),
-            ("varchar", "VARCHAR"),
-            ("double precision", "DOUBLE PRECISION"),
-            ("timestamp", "TIMESTAMP"),
-            ("time", "TIME"),
-            ("interval", "INTERVAL"),
-            ("bit", "BIT"),
-            ("character", "CHARACTER"),
-            ("smallint", "SMALLINT"),
-            ("bigint", "BIGINT"),
-            ("real", "REAL"),
-            ("float", "FLOAT"),
-            ("decimal", "DECIMAL"),
-            ("dec", "DEC"),
-            ("char", "CHAR"),
-            ("nchar", "NCHAR"),
-            ("national character", "NATIONAL CHARACTER"),
-            ("national char", "NATIONAL CHAR"),
-            ("unknown", "UNKNOWN"),
+        for (src, family, canonical) in [
+            ("bool", "generic", "BOOL"),
+            ("boolean", "numeric", "BOOLEAN"),
+            ("text", "generic", "TEXT"),
+            ("integer", "numeric", "INTEGER"),
+            ("int", "numeric", "INT"),
+            ("serial", "generic", "SERIAL"),
+            ("numeric", "numeric", "NUMERIC"),
+            ("varchar", "character", "VARCHAR"),
+            ("double precision", "numeric", "DOUBLE PRECISION"),
+            ("timestamp", "datetime", "TIMESTAMP"),
+            ("time", "datetime", "TIME"),
+            ("interval", "interval", "INTERVAL"),
+            ("bit", "bit", "BIT"),
+            ("character", "character", "CHARACTER"),
+            ("smallint", "numeric", "SMALLINT"),
+            ("bigint", "numeric", "BIGINT"),
+            ("real", "numeric", "REAL"),
+            ("float", "numeric", "FLOAT"),
+            ("decimal", "numeric", "DECIMAL"),
+            ("dec", "numeric", "DEC"),
+            ("char", "character", "CHAR"),
+            ("nchar", "character", "NCHAR"),
+            ("national character", "character", "NATIONAL CHARACTER"),
+            ("national char", "character", "NATIONAL CHAR"),
+            ("unknown", "generic", "UNKNOWN"),
             // From 17, `json` is the `JSON` keyword of gram.y `JsonType`.
             #[cfg(feature = "since-pg17")]
-            ("json", "JSON"),
+            ("json", "json", "JSON"),
             #[cfg(not(feature = "since-pg17"))]
-            ("json", "json"),
-            ("pg_catalog.custom_type", "pg_catalog.custom_type"),
+            ("json", "generic", "json"),
+            ("pg_catalog.custom_type", "generic", "pg_catalog.custom_type"),
         ] {
-            let name_parsed = parse_type_name_classified(src);
-            let name = name_parsed.ast();
             let ty_parsed = parse_cast_type_classified(src);
             let ty = ty_parsed.ast();
             assert_eq!(
                 cast_type_family(&ty.head),
-                type_name_family(name),
-                "cast family for {src:?}",
+                family,
+                "cast family for {src:?}"
             );
             assert_eq!(
                 format_tokens_sql(ty, PrettyConfig::default()).trim(),
