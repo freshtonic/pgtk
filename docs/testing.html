@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-1cf9d40f.js";
+            window.path_to_searchindex_js = "searchindex-c923d01c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -201,8 +201,8 @@ so the later versions have more statements.</p>
 <tr><th>PostgreSQL</th><th style="text-align: right">14</th><th style="text-align: right">15</th><th style="text-align: right">16</th><th style="text-align: right">17</th><th style="text-align: right">18</th><th style="text-align: right">19</th></tr>
 </thead>
 <tbody>
-<tr><td>Same answer</td><td style="text-align: right">38,390</td><td style="text-align: right">40,924</td><td style="text-align: right">42,591</td><td style="text-align: right">44,971</td><td style="text-align: right">48,528</td><td style="text-align: right">53,257</td></tr>
-<tr><td>Known difference</td><td style="text-align: right">505</td><td style="text-align: right">632</td><td style="text-align: right">744</td><td style="text-align: right">795</td><td style="text-align: right">867</td><td style="text-align: right">1,015</td></tr>
+<tr><td>Same answer</td><td style="text-align: right">38,390</td><td style="text-align: right">40,925</td><td style="text-align: right">42,593</td><td style="text-align: right">44,975</td><td style="text-align: right">48,532</td><td style="text-align: right">53,261</td></tr>
+<tr><td>Known difference</td><td style="text-align: right">505</td><td style="text-align: right">631</td><td style="text-align: right">742</td><td style="text-align: right">791</td><td style="text-align: right">863</td><td style="text-align: right">1,011</td></tr>
 <tr><td>Not supported yet</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">6</td><td style="text-align: right">74</td></tr>
 <tr><td>Any other difference</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td></tr>
 <tr><td>Not compared</td><td style="text-align: right">68</td><td style="text-align: right">214</td><td style="text-align: right">242</td><td style="text-align: right">246</td><td style="text-align: right">264</td><td style="text-align: right">297</td></tr>
@@ -210,13 +210,12 @@ so the later versions have more statements.</p>
 </table>
 </div>
 <p>Each known difference is recorded with its statement and its cause. In most of them, 738 of the
-795 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. pgtk doesn't read
+791 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. pgtk doesn't read
 values, so it accepts the query.</p>
 <p>pgtk-analyze applies the rules of PostgreSQL 17 to 18 and 19. That gives a wrong answer for 64 statements
 on <a href="https://github.com/freshtonic/pgtk/issues/216">18</a> and 92 on
 <a href="https://github.com/freshtonic/pgtk/issues/217">19</a>. Most of them use <code>old</code> and <code>new</code> in <code>RETURNING</code>.
-On 14 to 17, 1 to 5 statements get a
-<a href="https://github.com/freshtonic/pgtk/issues/214">wrong answer</a>.</p>
+On each version, one statement names a table in <code>pg_toast</code>, the internal schema that pgtk-catalog leaves out.</p>
 <p>The statements that aren't compared use a psql variable whose value comes from running the script, such as
 the result of an earlier query. Three contain a command that psql doesn't know.</p>
 <h2 id="psql-scripts"><a class="header" href="#psql-scripts">psql scripts</a></h2>
