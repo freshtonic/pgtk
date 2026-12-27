@@ -21,7 +21,7 @@ pr_labels = ["release"]
 pr_draft = false
 # Publish only from the merged release PR, never from an arbitrary main commit.
 release_always = false
-# Off by default. pgtk-catalog turns it on below.
+# Off by default. pgtk-catalog and the pgtk-proto crates turn it on below.
 semver_check = false
 
 [changelog]
@@ -68,17 +68,18 @@ name = "pgtk-analyze"
 
 # pgtk-proto was the pg-proto repository, and continues its version numbers (0.12.0 is the last
 # pg-proto release). pgtk-proto uses the macros of the same version of pgtk-proto-fsm, so the two
-# crates have one version, and one changelog. They have no semver check yet: it needs a release on
-# crates.io, so it can start after the first one.
+# crates have one version, and one changelog.
 [[package]]
 name = "pgtk-proto"
 changelog_include = ["pgtk-proto-fsm"]
 version_group = "pgtk-proto"
+semver_check = true
 
 [[package]]
 name = "pgtk-proto-fsm"
 changelog_update = false
 version_group = "pgtk-proto"
+semver_check = true
 
 # Never released: the crates with `publish = false`.
 [[package]]

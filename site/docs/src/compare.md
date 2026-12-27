@@ -1,7 +1,7 @@
 # Compare SQL parsers
 
 pg_query.rs and sqlparser-rs are the other two common ways to parse PostgreSQL's SQL in Rust. This
-page compares pgtk-sql 0.5 with [pg_query.rs](https://github.com/pganalyze/pg_query.rs) 18.1 and
+page compares pgtk-sql 0.6 with [pg_query.rs](https://github.com/pganalyze/pg_query.rs) 18.1 and
 [sqlparser-rs](https://github.com/apache/datafusion-sqlparser-rs) 0.64.
 
 | | pgtk-sql | pg_query.rs | sqlparser-rs |
@@ -11,7 +11,7 @@ page compares pgtk-sql 0.5 with [pg_query.rs](https://github.com/pganalyze/pg_qu
 | Other databases | No | No | Many dialects |
 | Needs a C compiler | No | Yes | No |
 | Syntax tree | A type for each part of the grammar | PostgreSQL's parse tree | One set of types for all dialects |
-| Fingerprints | Yes, from the next release | Yes | No |
+| Fingerprints | Yes | Yes | No |
 | Text of a query without its constants | No | Yes | No |
 | Types and result columns | With pgtk-analyze | No | No |
 

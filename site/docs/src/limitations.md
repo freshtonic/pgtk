@@ -35,8 +35,8 @@ The first build has to generate the grammar, which takes about a minute unless y
 [change two settings](getting-started.md#make-the-first-build-faster). PostgreSQL's C parser is also
 [faster](compare.md#speed-and-coverage).
 
-[Fingerprints](how-to/group-queries.md) of queries are in the repository but not in a published version yet.
-pgtk-sql can't replace the constants in a query with parameters.
+pgtk-sql can [fingerprint](how-to/group-queries.md) a query, but it can't replace the constants in it with
+parameters.
 
 A [random statement](how-to/random-statements.md) is valid syntax, but the tables and columns in it are made
 up, so it usually won't run.
@@ -47,5 +47,5 @@ pgtk-psql runs no command, so `\i` doesn't include a file and a variable set by 
 
 ## The wire protocol
 
-pgtk-proto isn't on crates.io yet. It supports PostgreSQL 14 to 19. It has no connection pool, routing
-or storage for credentials, and it leaves the platform side of Kerberos and SSPI to you.
+pgtk-proto supports PostgreSQL 14 to 19. It has no connection pool, routing or storage for credentials, and
+it leaves the platform side of Kerberos and SSPI to you.

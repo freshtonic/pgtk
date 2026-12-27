@@ -134,7 +134,7 @@ error in the SQL can point to the line that the user wrote.
 
 ```toml
 [dependencies]
-pgtk-analyze = "0.5"
+pgtk-analyze = "0.6"
 pgtk-catalog = { version = "0.1", features = ["fixture"] }
 ```
 

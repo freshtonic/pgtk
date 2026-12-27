@@ -5,10 +5,11 @@ finds changes that need a new major version (a new minor version before 1.0).
 
 ## What is checked
 
-`release-plz.toml` sets `semver_check = true` for `pgtk-catalog`. release-plz
-runs the check when it calculates the next versions, in `scripts/release.sh` and in the Release
-workflow. A breaking change thus gives a new minor version, not a patch version. The check needs a
-release on crates.io to compare with, so it starts with the second release.
+`release-plz.toml` sets `semver_check = true` for `pgtk-catalog`, `pgtk-proto` and
+`pgtk-proto-fsm`. release-plz runs the check when it calculates the next versions, in
+`scripts/release.sh` and in the Release workflow. A breaking change thus gives a new minor version,
+not a patch version. The check needs a release on crates.io to compare with, so it starts with the
+second release.
 
 CI does not run the check on each pull request. Before 1.0, a pull request can break the API on
 purpose, and the version changes only in the release.

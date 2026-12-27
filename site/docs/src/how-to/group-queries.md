@@ -3,11 +3,10 @@
 An application sends the same query many times with different values. A fingerprint is the same number for
 all of them, so you can count queries in a log or cache something for each query.
 
-Fingerprints aren't in a published version of pgtk-sql yet. Until the next release, use the Git
-repository:
+Fingerprints need the `spans` feature of pgtk-sql, from version 0.6:
 
 ```console
-cargo add pgtk-sql --git https://github.com/freshtonic/pgtk --features spans
+cargo add pgtk-sql --features spans
 ```
 
 ```rust,ignore
