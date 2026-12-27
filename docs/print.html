@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-680d203c.js";
+            window.path_to_searchindex_js = "searchindex-141168fc.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-bd821740.js"></script>
+        <script src="toc-d4c60378.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -976,6 +976,379 @@ select the version of the build, and <a href="#postgresql-versions">they work as
 <code>analyze</code>, check its <a href="#find-the-oldest-version-that-runs-a-statement">minimum version</a> first.</p>
 <p>pgtk's tests compare types and errors with a PostgreSQL 17 server, so other versions are less certain.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="render-a-psql-script"><a class="header" href="#render-a-psql-script">Render a psql script</a></h1>
+<p>psql changes a script before it sends anything to the server. It fills in variables, runs commands such as
+<code>\set</code>, and leaves out the parts of an <code>\if</code> that don't apply. <code>render</code> does the same and returns the SQL
+that remains:</p>
+<pre><code class="language-rust ignore">const SCRIPT: &amp;str = r#"
+\set table users
+\if :{?id}
+SELECT * FROM :"table" WHERE id = :'id';
+\else
+SELECT * FROM :"table";
+\endif
+"#;</code></pre>
+<pre><code class="language-rust ignore">let mut variables = pgtk_psql::Variables::new();
+variables.set("id", "42");
+
+let rendered = pgtk_psql::render(SCRIPT, &amp;variables)?;
+println!("{}", rendered.sql().trim());</code></pre>
+<pre><code class="language-sql">SELECT * FROM "users" WHERE id = '42';
+</code></pre>
+<p><code>Variables</code> holds the values that you would pass with <code>psql -v</code>. A <code>\set</code> in the script changes them for
+the lines after it, and <code>rendered.variables()</code> returns their values at the end.</p>
+<p><code>parse_sql()</code> on the result reads the SQL with pgtk-sql, and <code>sql()</code> gives you the text.</p>
+<h2 id="a-variable-without-a-value"><a class="header" href="#a-variable-without-a-value">A variable without a value</a></h2>
+<p>psql leaves the variable in the text, and the server then reports a syntax error. pgtk-psql leaves it too,
+and tells you which ones they were:</p>
+<pre><code class="language-rust ignore">let script = "SELECT * FROM orders WHERE id = :id;";
+let rendered = pgtk_psql::render(script, &amp;pgtk_psql::Variables::new())?;
+
+println!("{}", rendered.sql());
+for missing in rendered.unbound() {
+    println!("no value for {}", missing.name);
+}</code></pre>
+<pre><code class="language-text">SELECT * FROM orders WHERE id = :id;
+no value for id
+</code></pre>
+<p>pgtk-psql never runs a command in backquotes. A <code>\set</code> that uses one changes nothing, an <code>\if</code> that uses
+one is false, and <code>unevaluated()</code> lists both.</p>
+<h2 id="find-an-error-in-the-script"><a class="header" href="#find-an-error-in-the-script">Find an error in the script</a></h2>
+<p>An error in the SQL has a position in the rendered text. The source map turns it into a position in the
+script:</p>
+<pre><code class="language-rust ignore">let script = "\\set columns 'id, name,'\nSELECT :columns FROM users;";
+let rendered = pgtk_psql::render(script, &amp;pgtk_psql::Variables::new())?;
+println!("{}", rendered.sql().trim());
+
+if let Err(SqlParseError::Rejected(rejection)) = rendered.parse_sql() {
+    let error = rejection.postgres();
+    println!("{}", error.message());
+
+    let origin = rendered.map().origin(error.location().unwrap());
+    if let Origin::Verbatim(offset) = origin {
+        let line = script[..offset].lines().count();
+        println!("line {line} of the script, before `{}`", &amp;script[offset..]);
+    }
+}</code></pre>
+<pre><code class="language-text">SELECT id, name, FROM users;
+syntax error at or near "FROM"
+line 2 of the script, before `FROM users;`
+</code></pre>
+<p>If the error is inside a value that was filled in, <code>origin</code> returns <code>Substituted</code> with the range of the
+variable in the script.</p>
+<h2 id="what-psql-sends-at-once"><a class="header" href="#what-psql-sends-at-once">What psql sends at once</a></h2>
+<p>psql sends the text up to each semicolon as one message. <code>\;</code> joins two statements into one message, and
+<code>\g</code> ends a message without a semicolon. <code>submissions()</code> lists the messages:</p>
+<pre><code class="language-rust ignore">let script = "SELECT 1; SELECT 2\\; SELECT 3;\nSELECT 4 \\g\n";
+let rendered = pgtk_psql::render(script, &amp;pgtk_psql::Variables::new())?;
+
+for submission in rendered.submissions() {
+    println!("{:?}", &amp;rendered.sql()[submission.rendered]);
+}</code></pre>
+<pre><code class="language-text">"SELECT 1;"
+"SELECT 2; SELECT 3;"
+"SELECT 4 ;"
+</code></pre>
+<p>The server runs the statements of one message in a single transaction, so this matters if you replay a
+script.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="read-meta-commands"><a class="header" href="#read-meta-commands">Read meta-commands</a></h1>
+<p><code>parse</code> divides a script into its parts without running anything. Use it to list the commands in a script,
+or to build an editor or a formatter for psql files.</p>
+<pre><code class="language-rust ignore">use pgtk_psql::{PsqlItem, Terminator, Variables};
+
+let script = "\\set name 'Ada Lovelace'\n\\pset null '(null)'\nSELECT 1 \\gset\n";
+let document = pgtk_psql::parse(script)?;
+
+for item in &amp;document.items {
+    let command = match item {
+        PsqlItem::Command(command) =&gt; command.command(),
+        // Commands that send the statement, such as \g and \gset.
+        PsqlItem::Terminator(Terminator::Send(command)) =&gt; command.command(),
+        _ =&gt; continue,
+    };
+    let arguments: Vec&lt;_&gt; = command
+        .arguments()
+        .iter()
+        .map(|argument| argument.value(&amp;Variables::new()))
+        .collect();
+    println!("{} {arguments:?}", command.name());
+}</code></pre>
+<pre><code class="language-text">set [Some("name"), Some("Ada Lovelace")]
+pset [Some("null"), Some("(null)")]
+gset []
+</code></pre>
+<p>Each command has its own rules for arguments. <code>\copy</code> takes the whole line, for example, and <code>\set</code> splits
+it at spaces and removes single quotes. <code>text()</code> returns an argument as it was written, and <code>value()</code> returns what
+psql would make of it. A variable without a value stays as it is. <code>value()</code> is <code>None</code> if the argument contains
+a shell command in backquotes, because pgtk-psql doesn't run it.</p>
+<p>The other parts of a script are its SQL text, its variables, and the data that follows a
+<code>COPY … FROM STDIN</code>. The data isn't read as SQL, even if it looks like SQL.</p>
+<p><code>conditionals()</code> returns the <code>\if</code> blocks of a script, and reports an <code>\endif</code> or <code>\else</code> that is in the
+wrong place.</p>
+<h2 id="format-a-script"><a class="header" href="#format-a-script">Format a script</a></h2>
+<p><code>pgtk_psql::format::format</code> lays out the SQL of a script with
+<a href="#format-sql">pgtk-sql's formatter</a>. It copies commands and data exactly. A statement that contains a
+variable or ends with a command such as <code>\g</code> is copied too, so it keeps its layout.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="connect-to-a-server"><a class="header" href="#connect-to-a-server">Connect to a server</a></h1>
+<p>A <code>Client</code> opens connections to PostgreSQL. You decide how it opens a socket, whether it uses TLS, and how it
+proves who it is:</p>
+<pre><code class="language-rust ignore">let client = Client::builder()
+    .connector(move |_| tokio::net::TcpStream::connect(upstream))
+    .tls(ClientTlsPolicy::Disabled)
+    .authentication(TrustClientAuthentication)
+    .build()?;
+let connection = client
+    .connect(
+        ConnectTarget::new("administrative-upstream"),
+        StartupParameters::new("postgres").database("postgres"),
+        (),
+    )
+    .await?;
+let (connection, messages) = connection.simple_query(sql.as_bytes()).await?;
+for message in messages {
+    match message {
+        BackendMessage::DataRow(row) =&gt; println!("row: {:?}", row.columns),
+        BackendMessage::CommandComplete(tag) =&gt; {
+            println!("complete: {}", String::from_utf8_lossy(&amp;tag));
+        }
+        _ =&gt; {}
+    }
+}</code></pre>
+<p>This is part of the
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/administrative_client.rs">administrative_client</a>
+example. It connects without encryption and without a password, which only suits a local database.
+<a href="#security-choices">Security choices</a> describes the alternatives.</p>
+<p>pgtk-proto isn't on crates.io yet, so add it from Git:</p>
+<pre><code class="language-console">cargo add pgtk-proto --git https://github.com/freshtonic/pgtk
+cargo add tokio --features full
+</code></pre>
+<h2 id="the-type-of-a-connection"><a class="header" href="#the-type-of-a-connection">The type of a connection</a></h2>
+<p><code>simple_query</code> consumes the connection and returns it with a different type, <code>ConnectionChanged</code>. The query
+might have changed a setting or created a temporary table, so the connection may not be safe for someone
+else to use. A connection pool can require the clean type, and the compiler then finds code that returns a
+used connection by mistake. The
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/connection_pooler.rs">connection_pooler</a>
+example does this.</p>
+<h2 id="before-you-use-it-as-a-driver"><a class="header" href="#before-you-use-it-as-a-driver">Before you use it as a driver</a></h2>
+<p>pgtk-proto gives you the messages. Values arrive as bytes, and you convert them. If you want to run queries
+in an application, a driver such as <a href="https://docs.rs/tokio-postgres">tokio-postgres</a> is a better fit.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="accept-clients"><a class="header" href="#accept-clients">Accept clients</a></h1>
+<p>A <code>Server</code> speaks the server side of the protocol, so psql and any PostgreSQL driver can connect to your
+program. This helps when you test an application without a database, or put a PostgreSQL interface on
+another system.</p>
+<p>You open the listener and pass each connection to <code>accept</code>. It handles TLS, the startup messages and
+authentication, and returns when the client is ready to send queries:</p>
+<pre><code class="language-rust ignore">let server = Server::builder()
+    .tls(ServerTlsPolicy::Disabled)
+    .authentication(TrustServerAuthentication)
+    .build()?;
+
+match server.accept(stream, "peer", ()).await? {
+    ServerAccept::Session(connection) =&gt; {
+        for (name, value) in &amp;connection.startup().parameters {
+            println!("{} = {}", name.escape_ascii(), value.escape_ascii());
+        }
+        let _ = connection.teardown();
+    }
+    ServerAccept::Cancellation(_) =&gt; println!("a request to cancel a query"),
+}</code></pre>
+<p><code>accept</code> can also return a <code>Cancellation</code>. PostgreSQL clients cancel a query by opening a second connection
+that carries only that request.</p>
+<h2 id="answer-a-query"><a class="header" href="#answer-a-query">Answer a query</a></h2>
+<p><code>receive_wire</code> waits for the next message, and <code>send_wire</code> sends one back. A result needs a description of
+its columns, then the rows, then two messages that end it:</p>
+<pre><code class="language-rust ignore">async fn serve(
+    mut connection: ServerConnection&lt;tokio::net::TcpStream, (), std::net::SocketAddr&gt;,
+) -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    loop {
+        match connection.receive_wire().await? {
+            FrontendMessage::Query(query) =&gt; {
+                println!("mock query: {}", String::from_utf8_lossy(&amp;query));
+                connection
+                    .send_wire(BackendMessage::RowDescription(RowDescription {
+                        fields: vec![FieldDescription {
+                            name: Bytes::from_static(b"answer"),
+                            table_oid: 0,
+                            column: 0,
+                            type_oid: 23,
+                            type_size: 4,
+                            type_modifier: -1,
+                            format: 0,
+                        }],
+                    }))
+                    .await?;
+                connection
+                    .send_wire(BackendMessage::DataRow(DataRow {
+                        columns: vec![Some(Bytes::from_static(b"42"))],
+                    }))
+                    .await?;
+                connection
+                    .send_wire(BackendMessage::CommandComplete(Bytes::from_static(
+                        b"SELECT 1",
+                    )))
+                    .await?;
+                connection
+                    .send_wire(BackendMessage::ReadyForQuery(TransactionStatus::Idle))
+                    .await?;
+            }
+            FrontendMessage::Terminate =&gt; {
+                let _parts = connection.teardown();
+                return Ok(());
+            }
+            message =&gt; return Err(format!("unsupported mock request: {message:?}").into()),
+        }
+    }
+}</code></pre>
+<p>This is the
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/mock_postgres_server.rs">mock_postgres_server</a>
+example. Run it from a copy of the repository, then connect with psql:</p>
+<pre><code class="language-console">cargo run -p pgtk-proto --example mock_postgres_server
+psql "host=127.0.0.1 port=55432 user=ada dbname=shop sslmode=disable" -c "SELECT 42"
+</code></pre>
+<p>It understands only the simple protocol, which psql uses. Most drivers use the extended protocol, with
+<code>Parse</code>, <code>Bind</code> and <code>Execute</code> messages, so a server for them has to answer those as well.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="build-a-proxy"><a class="header" href="#build-a-proxy">Build a proxy</a></h1>
+<p>An <code>Intermediary</code> joins a server and a client. Your users connect to the server side, and the client side
+connects to the real database. The two sides have separate TLS settings and separate authentication.</p>
+<h2 id="choose-the-database"><a class="header" href="#choose-the-database">Choose the database</a></h2>
+<p>A resolver receives what the user sent at startup, including the user and database names, and returns where
+to connect:</p>
+<pre><code class="language-rust ignore">struct Route;
+impl&lt;Peer: Sync&gt; StartupRouteResolver&lt;Peer&gt; for Route {
+    type Error = Infallible;
+    async fn resolve(
+        &amp;self,
+        _: StartupParameters,
+        _: InitialServerContext&lt;'_, Peer&gt;,
+    ) -&gt; Result&lt;ConnectTarget, Self::Error&gt; {
+        Ok(ConnectTarget::new("postgres"))
+    }
+}
+</code></pre>
+<h2 id="look-at-each-message"><a class="header" href="#look-at-each-message">Look at each message</a></h2>
+<p>Middleware sees every message in both directions. This <code>frontend</code> method replaces the SQL of a query, in the
+simple protocol and in the extended one:</p>
+<pre><code class="language-rust ignore">async fn frontend(
+    &amp;mut self,
+    _: &amp;ServerConnectionContext&lt;(), TrustIdentity&gt;,
+    _: &amp;ClientConnectionContext&lt;()&gt;,
+    (): &amp;mut (),
+    message: FrontendMessage,
+) -&gt; Result&lt;pgtk_proto::FrontendMiddlewareOutput, Self::Error&gt; {
+    Ok(pgtk_proto::FrontendMiddlewareOutput::Forward(
+        match message {
+            FrontendMessage::Query(_) =&gt; FrontendMessage::Query(Bytes::from_static(
+                b"select amount from ledger where visible = true",
+            )),
+            FrontendMessage::Parse(mut parse) =&gt; {
+                parse.query =
+                    Bytes::from_static(b"select amount from ledger where visible = true");
+                FrontendMessage::Parse(parse)
+            }
+            other =&gt; other,
+        },
+    ))
+}</code></pre>
+<p><code>Forward</code> passes a message on, changed or not. The method can also drop the message, or answer it without the
+database. A second method, <code>backend</code>, does the same for the messages that come back.</p>
+<h2 id="put-it-together"><a class="header" href="#put-it-together">Put it together</a></h2>
+<pre><code class="language-rust ignore">let server = Server::builder()
+    .tls(ServerTlsPolicy::Disabled)
+    .authentication(TrustServerAuthentication)
+    .build()
+    .unwrap();
+let client = Client::builder()
+    .connector(move |_| tokio::net::TcpStream::connect(upstream))
+    .tls(ClientTlsPolicy::Disabled)
+    .authentication(TrustClientAuthentication)
+    .build()
+    .unwrap();
+let intermediary = Intermediary::builder()
+    .server(server)
+    .client(client)
+    .startup_resolver(Route)
+    .cancellation(CancellationPolicy::Reject)
+    .middleware(
+        |_: &amp;ServerConnectionContext&lt;(), TrustIdentity&gt;, _: &amp;ClientConnectionContext&lt;()&gt;| {
+            Rewrite
+        },
+    )
+    .build()
+    .unwrap();</code></pre>
+<p><code>forward_next</code> moves one message in either direction, so a proxy is a loop:</p>
+<pre><code class="language-rust ignore">let mut session = Box::pin(intermediary.accept(transport, (), ()))
+    .await
+    .unwrap()
+    .into_session();
+loop {
+    let forwarded = session.forward_next().await.unwrap();
+    println!("forwarded rewritten message: {forwarded:?}");
+    if matches!(
+        forwarded,
+        pgtk_proto::ForwardedMessage::Frontend(FrontendMessage::Terminate)
+    ) {
+        break;
+    }
+}</code></pre>
+<p>The complete program is the
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/rewriting_intermediary.rs">rewriting_intermediary</a>
+example. To see a proxy that encrypts connections and handles many at once,
+read <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/sql_logging_proxy/main.rs">sql_logging_proxy</a>.</p>
+<h2 id="cancelled-queries"><a class="header" href="#cancelled-queries">Cancelled queries</a></h2>
+<p><code>CancellationPolicy::Reject</code> ignores a request to cancel a query, so Ctrl+C in psql does nothing. To support
+it, use <code>Forward</code> and a registry that remembers which database connection belongs to each user.</p>
+<h2 id="changing-the-sql-safely"><a class="header" href="#changing-the-sql-safely">Changing the SQL safely</a></h2>
+<p>Don't search and replace in the text of a query. Parse it with <a href="#parse-a-statement">pgtk-sql</a> first, so that you
+don't change a string or a comment that looks like a table name. A query that you make longer also moves
+the position in any error that the database returns.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="security-choices"><a class="header" href="#security-choices">Security choices</a></h1>
+<p>A builder in pgtk-proto has no default for encryption or authentication. You have to choose, and an
+insecure choice is visible in the code. The examples in these pages use <code>Disabled</code> and <code>Trust…</code>, so change
+both before you accept connections from a network.</p>
+<h2 id="encryption-to-the-database"><a class="header" href="#encryption-to-the-database">Encryption to the database</a></h2>
+<p><code>ClientTlsPolicy::libpq</code> takes one of the modes that PostgreSQL's own tools use:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Mode</th><th>Encrypted</th><th>Checks the certificate</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Disable</code></td><td>No</td><td>No</td></tr>
+<tr><td><code>Allow</code></td><td>Only if the server insists</td><td>No</td></tr>
+<tr><td><code>Prefer</code></td><td>If the server offers it</td><td>No</td></tr>
+<tr><td><code>Require</code></td><td>Yes</td><td>No</td></tr>
+<tr><td><code>VerifyCa</code></td><td>Yes</td><td>Who issued it</td></tr>
+<tr><td><code>VerifyFull</code></td><td>Yes</td><td>Who issued it, and the server's name</td></tr>
+</tbody>
+</table>
+</div>
+<p>Use <code>VerifyFull</code> in production. A mode that doesn't check the certificate can't tell the real server from
+someone who intercepts the connection, and <code>VerifyCa</code> accepts any server with a certificate from the same
+issuer. You supply the certificates through <code>ClientTlsProvider</code>, which is asked again for each
+connection, so you can replace them without a restart.</p>
+<h2 id="encryption-for-your-clients"><a class="header" href="#encryption-for-your-clients">Encryption for your clients</a></h2>
+<p><code>ServerTlsPolicy::Required</code> refuses a client that doesn't use TLS. Your certificate and key come from a
+<code>ServerIdentityProvider</code>.</p>
+<h2 id="authentication"><a class="header" href="#authentication">Authentication</a></h2>
+<p><code>TrustServerAuthentication</code> lets everyone in under the name they give. To check passwords, implement
+<code>ServerAuthenticationProvider</code>. To log in to a database, implement <code>ClientAuthentication</code>. The protocol
+supports clear text, MD5, and SCRAM-SHA-256 with or without channel binding.</p>
+<p>pgtk-proto carries Kerberos and SSPI messages, but you have to supply the code that talks to the platform.</p>
+<h2 id="message-size"><a class="header" href="#message-size">Message size</a></h2>
+<p>A client that announces a very large message can use up your memory. The default limit is
+16 MiB for a server and 1 MiB for a client. Set each one to the largest message that you expect, with
+<code>limits</code> on the server's builder and <code>protocol_limits</code> on the client's.</p>
+<h2 id="what-stays-with-you"><a class="header" href="#what-stays-with-you">What stays with you</a></h2>
+<p>pgtk-proto doesn't store passwords, decide who may see which data, or set timeouts. It also doesn't clean
+your logs, and queries often contain personal data. The
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/SECURITY.md">security policy</a> says how to
+report a vulnerability in private.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="check-every-query-in-ci"><a class="header" href="#check-every-query-in-ci">Check every query in CI</a></h1>
 <p>A CI job can check the SQL of your application without starting a database. Keep the queries in <code>.sql</code>
 files, and keep a copy of the catalog next to them.</p>
@@ -1068,6 +1441,30 @@ the repository:</p>
 <p>The check covers syntax. A function or a system column that the old server doesn't have isn't found, so use
 <a href="../pgtk-analyze/index.html">pgtk-analyze</a> with a catalog from that version.</p>
 <p><code>CREATE PUBLICATION … FOR TABLE t</code> is reported as needing PostgreSQL 15, although 14 accepts it.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="log-the-sql-an-application-sends"><a class="header" href="#log-the-sql-an-application-sends">Log the SQL an application sends</a></h1>
+<p>If you can't change an application, put a proxy between it and the database. The
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/sql_logging_proxy/main.rs">sql_logging_proxy</a>
+example prints each query and the number of rows that came back.</p>
+<p>Run it from a copy of the repository. Without arguments it builds and starts a PostgreSQL 18 server of its
+own, with some sample tables, and the first build takes a while:</p>
+<pre><code class="language-console">cargo run -p pgtk-proto --example sql_logging_proxy
+</code></pre>
+<p>Connect to it from another terminal:</p>
+<pre><code class="language-console">psql "host=127.0.0.1 port=6432 user=postgres dbname=postgres sslmode=require" \
+    -c "SELECT count(*) FROM customers"
+</code></pre>
+<p>The proxy prints the number of the connection, the SQL, and the row count:</p>
+<pre><code class="language-text">[1] SQL: SELECT count(*) FROM customers
+[1] ROWS: 1 (SELECT 1)
+</code></pre>
+<p>To use your own database, pass the address to listen on and the address of the database. The
+<a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/sql_logging_proxy/README.md">README</a>
+of the example has the command.</p>
+<p>The example accepts any user without a password and connects to the database without encryption. Read
+<a href="#security-choices">Security choices</a> before you use it for anything but a test.</p>
+<p>Parameters aren't printed, because drivers send them in a separate <code>Bind</code> message. If you add them, remember
+that they often contain personal data.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="test-with-random-statements"><a class="header" href="#test-with-random-statements">Test with random statements</a></h1>
 <p>A program that reads SQL will meet syntax that its author never thought of. With the <code>arbitrary</code> feature,

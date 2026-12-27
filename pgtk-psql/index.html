@@ -13,7 +13,7 @@
 <h1>pgtk-psql</h1>
 <p>Reads psql scripts the way psql does. It fills in the variables, follows the conditions, and gives you the SQL that would go to the server.</p>
 <pre class="install"><code>cargo add pgtk-psql</code></pre>
-<div class="row gap"><a class="btn go" href="../docs/getting-started.html">Get started</a><a class="btn" href="https://docs.rs/pgtk-psql">API reference</a></div>
+<div class="row gap"><a class="btn go" href="../docs/psql/render.html">Get started</a><a class="btn" href="https://docs.rs/pgtk-psql">API reference</a></div>
 </div>
 <div><div class="map"><pre><code>\set table <mark class="m1">users</mark>
 \if :{?id}
@@ -72,7 +72,7 @@ line 2 of the script, before `FROM users;`</code></pre></div></div></div></secti
 <li>A variable set by a query, as <code>\gset</code> does, has no value, because no query runs.</li>
 <li>A command that psql doesn't know stays in the text, so you get an error when you parse the SQL.</li>
 <li>Each build follows one PostgreSQL version, which is the same one that pgtk-sql uses.</li></ul></div></section>
-<section class="band butter"><div class="in"><h2>Documentation</h2><div class="cols"><div><h3>Learn</h3><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/limitations.html">Limitations</a></li></ul></div>
+<section class="band butter"><div class="in"><h2>Documentation</h2><div class="cols"><div><h3>Learn</h3><ul><li><a href="../docs/psql/render.html">Render a psql script</a></li><li><a href="../docs/psql/commands.html">Read meta-commands</a></li><li><a href="../docs/limitations.html">Limitations</a></li></ul></div>
 <div><h3>Related</h3><ul><li><a href="../pgtk-sql/index.html">pgtk-sql</a>, which parses the result</li><li><a href="https://www.postgresql.org/docs/current/app-psql.html">psql in the PostgreSQL manual</a></li></ul></div>
 <div><h3>Reference</h3><ul><li><a href="https://docs.rs/pgtk-psql">pgtk-psql API</a></li><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-psql#readme">README</a></li><li><a href="../docs/changelog/pgtk-psql.html">Changelog</a></li></ul></div></div></div></section>
 </main>
