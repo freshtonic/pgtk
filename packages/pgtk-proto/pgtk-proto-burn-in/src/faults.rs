@@ -76,7 +76,7 @@ pub(crate) async fn run(arguments: &[String]) -> Result<(), Box<dyn Error>> {
     let result = FaultRunResult {
         schema_version: 1,
         command: "faults".into(),
-        postgres_version: "18".into(),
+        postgres_version: "19".into(),
         isolated_containers: scenarios.len(),
         performance_evidence_included: false,
         success: outcome.is_ok()
@@ -90,7 +90,7 @@ pub(crate) async fn run(arguments: &[String]) -> Result<(), Box<dyn Error>> {
 }
 
 async fn environment(executable: &str, connections: usize) -> Result<Environment, Box<dyn Error>> {
-    let server = start_postgres(pgtk_test_server::Server::builder_of("pg18").tcp()).await?;
+    let server = start_postgres(pgtk_test_server::Server::builder_of("pg19").tcp()).await?;
     let upstream = server.tcp_address();
     let mut intermediary = Command::new(executable)
         .args([

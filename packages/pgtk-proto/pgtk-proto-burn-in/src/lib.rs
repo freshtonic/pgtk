@@ -218,6 +218,8 @@ struct ParameterStatusResult {
 struct ReplicationResult {
     wal_received: bool,
     standby_status_sent: bool,
+    #[serde(default)]
+    primary_status_received: bool,
     cancelled: bool,
     sqlstate: String,
     teardown_complete: bool,
@@ -358,8 +360,8 @@ async fn run_conformance(arguments: &[String]) -> Result<(), Box<dyn Error>> {
         return Err(format!("unsupported conformance profile: {profile}").into());
     }
 
-    let postgres_version = option(arguments, "--postgres-version").unwrap_or("18");
-    if !matches!(postgres_version, "14" | "15" | "16" | "17" | "18") {
+    let postgres_version = option(arguments, "--postgres-version").unwrap_or("19");
+    if !matches!(postgres_version, "14" | "15" | "16" | "17" | "18" | "19") {
         return Err(format!("unsupported PostgreSQL version: {postgres_version}").into());
     }
 
@@ -440,7 +442,7 @@ async fn run_rewrite_conformance(executable: &str, artifacts: &Path) -> Result<(
         schema_version: 1,
         command: "conformance".into(),
         profile: "rewrites".into(),
-        postgres_version: "18".into(),
+        postgres_version: "19".into(),
         scenario: ScenarioResult {
             name: "rich-middleware-rewrites".into(),
             value: i32::try_from(rewrites.len())?,
@@ -482,7 +484,7 @@ async fn run_authentication_conformance(
         schema_version: 1,
         command: "conformance".into(),
         profile: "authentication".into(),
-        postgres_version: "14-18".into(),
+        postgres_version: "14-19".into(),
         scenario: ScenarioResult {
             name: "authentication-matrix".into(),
             value: i32::try_from(profiles.len())?,
@@ -515,7 +517,7 @@ async fn run_replication_conformance(
         schema_version: 1,
         command: "conformance".into(),
         profile: "replication".into(),
-        postgres_version: "18".into(),
+        postgres_version: "19".into(),
         scenario: ScenarioResult {
             name: "physical-replication-copy-both".into(),
             value: 0,
@@ -573,7 +575,7 @@ async fn supervise_replication(executable: &str) -> Result<ReplicationResult, Bo
     }
     // initdb's pg_hba.conf trusts replication connections from 127.0.0.1.
     let server = start_postgres(
-        pgtk_test_server::Server::builder_of("pg18")
+        pgtk_test_server::Server::builder_of("pg19")
             .tcp()
             .setting("wal_level", "replica")
             .setting("max_wal_senders", "4"),
@@ -667,6 +669,27 @@ async fn supervise_replication(executable: &str) -> Result<ReplicationResult, Bo
         .write_all(&standby_status_update(wal_end))
         .await?;
 
+    // PostgreSQL 19 answers a primary status request with a status update of 33 bytes.
+    replication.write_all(&primary_status_request()).await?;
+    loop {
+        let (tag, body) = timeout(CHILD_TIMEOUT, read_backend_message(&mut replication)).await??;
+        if tag == b'E' {
+            return Err(format!(
+                "primary status request failed, SQLSTATE {:?}",
+                error_sqlstate(&body)
+            )
+            .into());
+        }
+        if tag == b'd' && body.first() == Some(&b's') {
+            if body.len() != 33 {
+                return Err(
+                    format!("primary status update has {} bytes, not 33", body.len()).into(),
+                );
+            }
+            break;
+        }
+    }
+
     let mut cancellation = TcpStream::connect(listen_addr).await?;
     cancellation
         .write_all(&cancellation_packet(process_id, secret_key))
@@ -696,6 +719,7 @@ async fn supervise_replication(executable: &str) -> Result<ReplicationResult, Bo
     Ok(ReplicationResult {
         wal_received: true,
         standby_status_sent: true,
+        primary_status_received: true,
         cancelled: true,
         sqlstate,
         teardown_complete: true,
@@ -759,7 +783,7 @@ fn authentication_profile_results(executed: bool) -> Vec<AuthenticationProfileRe
     .map(
         |(id, tls_mode, auth_method, expected_outcome, evidence)| AuthenticationProfileResult {
             id: id.into(),
-            postgres_versions: "14-18".into(),
+            postgres_versions: "14-19".into(),
             tls_mode: tls_mode.into(),
             auth_method: auth_method.into(),
             expected_outcome: expected_outcome.into(),
@@ -793,7 +817,7 @@ async fn run_tls_rejection_profile(
     let generated = generate_simple_self_signed(vec!["localhost".into()])?;
     let certificate_path = artifacts.join("rejection-root.der");
     tokio::fs::write(&certificate_path, generated.cert.der()).await?;
-    let server = start_postgres(pgtk_test_server::Server::builder_of("pg18").tcp()).await?;
+    let server = start_postgres(pgtk_test_server::Server::builder_of("pg19").tcp()).await?;
     let upstream = server.tcp_address();
     let mut intermediary = Command::new(executable)
         .args([
@@ -827,7 +851,7 @@ async fn run_password_profile(
     host_auth: &str,
     password: Option<&str>,
 ) -> Result<(), Box<dyn Error>> {
-    let builder = pgtk_test_server::Server::builder_of("pg18").host_auth(host_auth);
+    let builder = pgtk_test_server::Server::builder_of("pg19").host_auth(host_auth);
     let builder = if host_auth == "trust" {
         builder
     } else if host_auth == "md5" {
@@ -871,7 +895,7 @@ async fn run_tls_profile(executable: &str, artifacts: &Path) -> Result<(), Box<d
     let certificate_path = artifacts.join("tls-root.der");
     tokio::fs::write(&certificate_path, &certificate_der).await?;
     let server = start_postgres(
-        pgtk_test_server::Server::builder_of("pg18")
+        pgtk_test_server::Server::builder_of("pg19")
             .host_auth("scram-sha-256")
             .password("postgres")
             .file("server.crt", generated.cert.pem())
@@ -1061,7 +1085,7 @@ async fn supervise_rewrites(executable: &str) -> Result<Vec<String>, Box<dyn Err
         "parse-query",
         "row-description",
     ];
-    let server = start_postgres(pgtk_test_server::Server::builder_of("pg18").tcp()).await?;
+    let server = start_postgres(pgtk_test_server::Server::builder_of("pg19").tcp()).await?;
     let upstream = server.tcp_address();
     let mut intermediary = Command::new(executable)
         .args([
@@ -1781,6 +1805,11 @@ fn standby_status_update(lsn: u64) -> Vec<u8> {
         [0].as_slice(),
     ]
     .concat();
+    tagged_message(b'd', &body)
+}
+
+fn primary_status_request() -> Vec<u8> {
+    let body = [b"p".as_slice(), 0_i64.to_be_bytes().as_slice()].concat();
     tagged_message(b'd', &body)
 }
 
@@ -3343,7 +3372,7 @@ mod tests {
         assert!(
             profiles
                 .iter()
-                .all(|profile| profile.postgres_versions == "14-18")
+                .all(|profile| profile.postgres_versions == "14-19")
         );
         assert_eq!(profiles[0].id, "auth.plaintext.trust");
         assert_eq!(profiles[6].id, "auth.tls.rejection");

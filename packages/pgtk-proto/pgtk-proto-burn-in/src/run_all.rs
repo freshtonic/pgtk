@@ -14,7 +14,7 @@ pub(crate) async fn run(arguments: &[String]) -> Result<(), Box<dyn Error>> {
         return Err("--soak-duration-seconds must be positive".into());
     }
 
-    for version in ["14", "15", "16", "17", "18"] {
+    for version in ["14", "15", "16", "17", "18", "19"] {
         run_command(
             executable,
             &[

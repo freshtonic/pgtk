@@ -47,9 +47,9 @@ fn ci_fuzzes_every_target() {
 #[test]
 fn ci_tests_every_supported_postgres_version() {
     let ci = workflow("ci.yml");
-    // The cargo job runs the compatibility tests against PostgreSQL 18, the default version.
+    // The cargo job runs the compatibility tests against PostgreSQL 19, the default version.
     let compatibility = job(&ci, "proto-postgres");
-    assert!(compatibility.contains("version: [14, 15, 16, 17]"));
+    assert!(compatibility.contains("version: [14, 15, 16, 17, 18]"));
     assert!(compatibility.contains("PGTK_PROTO_POSTGRES_VERSION: ${{ matrix.version }}"));
     assert!(compatibility.contains("internal_tests::postgres_container"));
 

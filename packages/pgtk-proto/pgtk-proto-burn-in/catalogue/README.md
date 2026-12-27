@@ -18,7 +18,7 @@ record contains:
 {
   "id": "an.exact.catalogue.id",
   "reason": "why direct evidence is unavailable",
-  "postgres_versions": ["14-18"],
+  "postgres_versions": ["14-19"],
   "scripted_coverage": "optional.catalogue.substitute",
   "owner": "maintaining-team",
   "reviewed_by": "reviewer",

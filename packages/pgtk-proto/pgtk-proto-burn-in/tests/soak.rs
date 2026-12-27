@@ -37,7 +37,7 @@ fn soak_requires_a_bounded_budget_and_records_a_replayable_schedule() {
     assert_eq!(result["scenario_catalogue"][0]["weight"], 3);
     assert_eq!(
         result["scenario_catalogue"][0]["postgres_versions"],
-        "14-18"
+        "14-19"
     );
     assert!(
         result["scenario_catalogue"]

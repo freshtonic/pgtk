@@ -95,15 +95,15 @@ jobs:
       - run: cargo test --locked -p pgtk-proto-burn-in -- --ignored
 
   # pgtk-proto against the older PostgreSQL releases that it supports. The cargo job runs the same
-  # tests against PostgreSQL 18, the default of PGTK_PROTO_POSTGRES_VERSION. The burn-in job runs
-  # the burn-in conformance smoke against each of 14 to 18.
+  # tests against PostgreSQL 19, the default of PGTK_PROTO_POSTGRES_VERSION. The burn-in job runs
+  # the burn-in conformance smoke against each of 14 to 19.
   proto-postgres:
     name: pgtk-proto PostgreSQL ${{ matrix.version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        version: [14, 15, 16, 17]
+        version: [14, 15, 16, 17, 18]
     env:
       PGTK_PROTO_POSTGRES_VERSION: ${{ matrix.version }}
     steps:

@@ -58,7 +58,7 @@ jobs:
       BURN_IN_DURATION: ${{ github.event_name == 'schedule' && '60' || inputs.duration_seconds }}
       BURN_IN_SEED: ${{ github.event_name == 'schedule' && '8675309' || inputs.seed }}
     steps:
-      # The soak starts a PostgreSQL 18 server (pgtk-test-server), which is built from the
+      # The soak starts a PostgreSQL 19 server (pgtk-test-server), which is built from the
       # vendor/postgres object store, so the submodule needs its full history.
       - uses: actions/checkout@v4
         with:

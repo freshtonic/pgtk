@@ -31,7 +31,7 @@ runs a query through the proxy, and checks both its rows and logging observation
 cargo test -p pgtk-proto --test logging_proxy_example -- --nocapture
 ```
 
-PostgreSQL 18 is used by default. Select any supported major version with, for
+PostgreSQL 19 is used by default. Select any supported major version with, for
 example:
 
 ```bash
@@ -41,7 +41,7 @@ PGTK_PROTO_POSTGRES_VERSION=14 \
 
 ## Run it interactively with an automatic server
 
-Run the proxy without an upstream argument. It starts a PostgreSQL 18 server with
+Run the proxy without an upstream argument. It starts a PostgreSQL 19 server with
 `pgtk-test-server`, keeps it for the life of the proxy, and loads the sample schema
 automatically:
 
@@ -63,7 +63,7 @@ The proxy prints output resembling:
 [1] ROWS: 3 (SELECT 3)
 ```
 
-Set `PGTK_PROTO_POSTGRES_VERSION` to select PostgreSQL 14, 15, 16, 17, or 18.
+Set `PGTK_PROTO_POSTGRES_VERSION` to select PostgreSQL 14, 15, 16, 17, 18, or 19.
 
 ## Use an existing PostgreSQL server
 

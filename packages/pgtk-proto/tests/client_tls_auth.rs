@@ -386,7 +386,7 @@ async fn server_authentication_rejection_has_its_own_error_layer() {
 
 #[tokio::test]
 async fn builder_establishes_a_session_with_postgres() -> Result<(), Box<dyn std::error::Error>> {
-    let postgres = TestServer::builder_of("pg18").tcp().start();
+    let postgres = TestServer::builder_of("pg19").tcp().start();
     let port = postgres.port();
     let client = Client::builder()
         .connector(
