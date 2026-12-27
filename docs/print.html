@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-98e23018.js";
+            window.path_to_searchindex_js = "searchindex-ff1e81a6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -2300,8 +2300,28 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased-4"><a class="header" href="#unreleased-4">Unreleased</a></h2>
-<h2 id="0120---2026-08-25"><a class="header" href="#0120---2026-08-25"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.3...pg-proto-v0.12.0">0.12.0</a> - 2026-08-25</a></h2>
+<h2 id="0130---2026-12-27"><a class="header" href="#0130---2026-12-27"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-proto-v0.13.0">0.13.0</a> - 2026-12-27</a></h2>
+<p>This is the first release of <code>pgtk-proto</code> and <code>pgtk-proto-fsm</code>. They replace the <code>pg-proto</code> and
+<code>pg-proto-fsm</code> crates, whose releases are listed below. To move from pg-proto 0.12.0, change the
+crate name in <code>Cargo.toml</code> and <code>pg_proto</code> to <code>pgtk_proto</code> in the code.</p>
 <h3 id="added-7"><a class="header" href="#added-7">Added</a></h3>
+<ul>
+<li>support PostgreSQL 19</li>
+</ul>
+<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
+<ul>
+<li>send <code>NegotiateProtocolVersion</code> to a client that asks for a newer protocol version or for an
+unsupported <code>_pq_.</code> option</li>
+<li>relay the notices that PostgreSQL sends during startup to the client of an intermediary, such as
+the PostgreSQL 19 warning about MD5 passwords</li>
+<li>stop passing the <code>_pq_.</code> protocol options of a client to PostgreSQL</li>
+</ul>
+<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
+<ul>
+<li>[<strong>breaking</strong>] rename the crates from <code>pg-proto</code> and <code>pg-proto-fsm</code></li>
+</ul>
+<h2 id="0120---2026-08-25"><a class="header" href="#0120---2026-08-25"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.3...pg-proto-v0.12.0">0.12.0</a> - 2026-08-25</a></h2>
+<h3 id="added-1-4"><a class="header" href="#added-1-4">Added</a></h3>
 <ul>
 <li>atomically forward frontend flush expansions</li>
 </ul>
@@ -2311,7 +2331,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>update benchmark results</li>
 </ul>
 <h2 id="0113---2026-08-19"><a class="header" href="#0113---2026-08-19"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.2...pg-proto-v0.11.3">0.11.3</a> - 2026-08-19</a></h2>
-<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
+<h3 id="changed-1"><a class="header" href="#changed-1">Changed</a></h3>
 <ul>
 <li>retain pull request benchmark history</li>
 <li>split test jobs and cache Rust builds</li>
@@ -2320,7 +2340,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <ul>
 <li>simplify README</li>
 </ul>
-<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
+<h3 id="fixed-1-4"><a class="header" href="#fixed-1-4">Fixed</a></h3>
 <ul>
 <li><em>(ci)</em> read benchmark results from Criterion</li>
 <li><em>(ci)</em> prevent modified workflows from pushing</li>
@@ -2333,7 +2353,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>update benchmark results</li>
 </ul>
 <h2 id="0112---2026-08-18"><a class="header" href="#0112---2026-08-18"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.1...pg-proto-v0.11.2">0.11.2</a> - 2026-08-18</a></h2>
-<h3 id="changed-1"><a class="header" href="#changed-1">Changed</a></h3>
+<h3 id="changed-2"><a class="header" href="#changed-2">Changed</a></h3>
 <ul>
 <li>add in-memory protocol throughput suite</li>
 <li>use criterion for in-memory throughput</li>
@@ -2352,7 +2372,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>add runnable architecture examples</li>
 </ul>
 <h2 id="0111---2026-08-17"><a class="header" href="#0111---2026-08-17"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.11.0...pg-proto-v0.11.1">0.11.1</a> - 2026-08-17</a></h2>
-<h3 id="added-1-4"><a class="header" href="#added-1-4">Added</a></h3>
+<h3 id="added-2-4"><a class="header" href="#added-2-4">Added</a></h3>
 <ul>
 <li>modernize burn-in command interface</li>
 <li>run every burn-in profile from the CLI</li>
@@ -2362,7 +2382,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>delegate performance runs to optimized binary</li>
 </ul>
 <h2 id="0110---2026-08-17"><a class="header" href="#0110---2026-08-17"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.7...pg-proto-v0.11.0">0.11.0</a> - 2026-08-17</a></h2>
-<h3 id="added-2-4"><a class="header" href="#added-2-4">Added</a></h3>
+<h3 id="added-3-1"><a class="header" href="#added-3-1">Added</a></h3>
 <ul>
 <li>generate stable protocol transition ids</li>
 <li>add burn-in smoke harness</li>
@@ -2374,7 +2394,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>capture controlled intermediary load</li>
 <li>audit reviewed protocol dispositions</li>
 </ul>
-<h3 id="changed-2"><a class="header" href="#changed-2">Changed</a></h3>
+<h3 id="changed-3"><a class="header" href="#changed-3">Changed</a></h3>
 <ul>
 <li>integrate burn-in verification workflows</li>
 <li>require scripted malformed conformance</li>
@@ -2387,7 +2407,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>review transition observation facade</li>
 <li>describe burn-in verification suite</li>
 </ul>
-<h3 id="fixed-1-4"><a class="header" href="#fixed-1-4">Fixed</a></h3>
+<h3 id="fixed-2-2"><a class="header" href="#fixed-2-2">Fixed</a></h3>
 <ul>
 <li>terminate rejected startup routes</li>
 </ul>
@@ -2396,17 +2416,17 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>exercise TLS authentication profiles</li>
 </ul>
 <h2 id="0107---2026-08-14"><a class="header" href="#0107---2026-08-14"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.6...pg-proto-v0.10.7">0.10.7</a> - 2026-08-14</a></h2>
-<h3 id="fixed-2-2"><a class="header" href="#fixed-2-2">Fixed</a></h3>
+<h3 id="fixed-3-2"><a class="header" href="#fixed-3-2">Fixed</a></h3>
 <ul>
 <li>forward startup parameter statuses</li>
 <li>keep startup statuses outside query middleware</li>
 </ul>
 <h2 id="0106---2026-08-14"><a class="header" href="#0106---2026-08-14"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.5...pg-proto-v0.10.6">0.10.6</a> - 2026-08-14</a></h2>
-<h3 id="added-3-1"><a class="header" href="#added-3-1">Added</a></h3>
+<h3 id="added-4-1"><a class="header" href="#added-4-1">Added</a></h3>
 <ul>
 <li>make intermediary futures sendable</li>
 </ul>
-<h3 id="changed-3"><a class="header" href="#changed-3">Changed</a></h3>
+<h3 id="changed-4"><a class="header" href="#changed-4">Changed</a></h3>
 <ul>
 <li>pin fuzz jobs to dated nightly</li>
 </ul>
@@ -2415,56 +2435,56 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>require sync peer in intermediary example</li>
 </ul>
 <h2 id="0105---2026-08-13"><a class="header" href="#0105---2026-08-13"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.4...pg-proto-v0.10.5">0.10.5</a> - 2026-08-13</a></h2>
-<h3 id="fixed-3-2"><a class="header" href="#fixed-3-2">Fixed</a></h3>
+<h3 id="fixed-4-1"><a class="header" href="#fixed-4-1">Fixed</a></h3>
 <ul>
 <li>project deferred local errors before emission</li>
 </ul>
 <h2 id="0104---2026-08-13"><a class="header" href="#0104---2026-08-13"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.3...pg-proto-v0.10.4">0.10.4</a> - 2026-08-13</a></h2>
-<h3 id="fixed-4-1"><a class="header" href="#fixed-4-1">Fixed</a></h3>
+<h3 id="fixed-5-1"><a class="header" href="#fixed-5-1">Fixed</a></h3>
 <ul>
 <li>discard failed extended-query messages locally</li>
 </ul>
 <h2 id="0103---2026-08-12"><a class="header" href="#0103---2026-08-12"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.2...pg-proto-v0.10.3">0.10.3</a> - 2026-08-12</a></h2>
-<h3 id="fixed-5-1"><a class="header" href="#fixed-5-1">Fixed</a></h3>
+<h3 id="fixed-6-1"><a class="header" href="#fixed-6-1">Fixed</a></h3>
 <ul>
 <li>diagnose plaintext startup when TLS is required</li>
 </ul>
 <h2 id="0102---2026-08-12"><a class="header" href="#0102---2026-08-12"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.1...pg-proto-v0.10.2">0.10.2</a> - 2026-08-12</a></h2>
-<h3 id="added-4-1"><a class="header" href="#added-4-1">Added</a></h3>
+<h3 id="added-5-1"><a class="header" href="#added-5-1">Added</a></h3>
 <ul>
 <li>add reusable intermediary protocol adapters</li>
 </ul>
-<h3 id="fixed-6-1"><a class="header" href="#fixed-6-1">Fixed</a></h3>
+<h3 id="fixed-7-1"><a class="header" href="#fixed-7-1">Fixed</a></h3>
 <ul>
 <li>restore rustdoc grammar and diagrams</li>
 <li>review proxy adapter facade exports</li>
 </ul>
 <h2 id="0101---2026-08-11"><a class="header" href="#0101---2026-08-11"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.0...pg-proto-v0.10.1">0.10.1</a> - 2026-08-11</a></h2>
-<h3 id="added-5-1"><a class="header" href="#added-5-1">Added</a></h3>
+<h3 id="added-6-1"><a class="header" href="#added-6-1">Added</a></h3>
 <ul>
 <li>expose intermediary operation correlation</li>
 </ul>
 <h2 id="0100---2026-08-11"><a class="header" href="#0100---2026-08-11"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.9.0...pg-proto-v0.10.0">0.10.0</a> - 2026-08-11</a></h2>
-<h3 id="fixed-7-1"><a class="header" href="#fixed-7-1">Fixed</a></h3>
+<h3 id="fixed-8-1"><a class="header" href="#fixed-8-1">Fixed</a></h3>
 <ul>
 <li>preserve projected state across pipelined responses</li>
 </ul>
 <h2 id="090---2026-08-10"><a class="header" href="#090---2026-08-10"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.8.0...pg-proto-v0.9.0">0.9.0</a> - 2026-08-10</a></h2>
-<h3 id="added-6-1"><a class="header" href="#added-6-1">Added</a></h3>
+<h3 id="added-7-1"><a class="header" href="#added-7-1">Added</a></h3>
 <ul>
 <li>add ordered backend batch holding</li>
 </ul>
 <h2 id="080---2026-08-10"><a class="header" href="#080---2026-08-10"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.7.0...pg-proto-v0.8.0">0.8.0</a> - 2026-08-10</a></h2>
-<h3 id="added-7-1"><a class="header" href="#added-7-1">Added</a></h3>
+<h3 id="added-8"><a class="header" href="#added-8">Added</a></h3>
 <ul>
 <li>support backend middleware fan-out</li>
 </ul>
-<h3 id="fixed-8-1"><a class="header" href="#fixed-8-1">Fixed</a></h3>
+<h3 id="fixed-9-1"><a class="header" href="#fixed-9-1">Fixed</a></h3>
 <ul>
 <li>preserve fuzz checks when reusing CI</li>
 </ul>
 <h2 id="070---2026-08-09"><a class="header" href="#070---2026-08-09"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.6.2...pg-proto-v0.7.0">0.7.0</a> - 2026-08-09</a></h2>
-<h3 id="added-8"><a class="header" href="#added-8">Added</a></h3>
+<h3 id="added-9"><a class="header" href="#added-9">Added</a></h3>
 <ul>
 <li>expose async intermediary middleware decisions</li>
 </ul>
@@ -2478,7 +2498,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>inventory supported protocol messages</li>
 </ul>
 <h2 id="061---2026-08-09"><a class="header" href="#061---2026-08-09"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.6.0...pg-proto-v0.6.1">0.6.1</a> - 2026-08-09</a></h2>
-<h3 id="changed-4"><a class="header" href="#changed-4">Changed</a></h3>
+<h3 id="changed-5"><a class="header" href="#changed-5">Changed</a></h3>
 <ul>
 <li>preserve explicit Rust toolchain policy</li>
 </ul>
@@ -2487,7 +2507,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>link official PostgreSQL protocol references</li>
 </ul>
 <h2 id="060---2026-08-09"><a class="header" href="#060---2026-08-09"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.5.0...pg-proto-v0.6.0">0.6.0</a> - 2026-08-09</a></h2>
-<h3 id="added-9"><a class="header" href="#added-9">Added</a></h3>
+<h3 id="added-10"><a class="header" href="#added-10">Added</a></h3>
 <ul>
 <li>add operational client builder</li>
 <li>add plaintext trust server builder (<a href="https://github.com/freshtonic/pg-proto/pull/32">#32</a>)</li>
@@ -2499,7 +2519,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>forward intermediary cancellation safely</li>
 <li>migrate examples to builder facade</li>
 </ul>
-<h3 id="changed-5"><a class="header" href="#changed-5">Changed</a></h3>
+<h3 id="changed-6"><a class="header" href="#changed-6">Changed</a></h3>
 <ul>
 <li>Merge branch 'main' into dependabot/cargo/base64-0.23.0</li>
 <li>Merge branch 'main' into dependabot/cargo/tokio-postgres-rustls-0.14.0</li>
@@ -2513,7 +2533,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>preserve builder domain decisions</li>
 <li>verify and label code snippets</li>
 </ul>
-<h3 id="fixed-9-1"><a class="header" href="#fixed-9-1">Fixed</a></h3>
+<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
 <ul>
 <li>connect generated railroad diagrams</li>
 <li>align CI with builder-only test layout</li>
@@ -2524,11 +2544,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>initialize rustls provider independently</li>
 </ul>
 <h2 id="050---2026-08-07"><a class="header" href="#050---2026-08-07"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.4.0...pg-proto-v0.5.0">0.5.0</a> - 2026-08-07</a></h2>
-<h3 id="added-10"><a class="header" href="#added-10">Added</a></h3>
+<h3 id="added-11"><a class="header" href="#added-11">Added</a></h3>
 <ul>
 <li>generate phase associations from grammar (<a href="https://github.com/freshtonic/pg-proto/pull/23">#23</a>)</li>
 </ul>
-<h3 id="changed-6"><a class="header" href="#changed-6">Changed</a></h3>
+<h3 id="changed-7"><a class="header" href="#changed-7">Changed</a></h3>
 <ul>
 <li>deepen pipeline ledger interface (<a href="https://github.com/freshtonic/pg-proto/pull/24">#24</a>)</li>
 <li>consolidate inbound interception</li>
@@ -2538,18 +2558,18 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>configure Matt Pocock agent skills</li>
 </ul>
 <h2 id="040---2026-08-06"><a class="header" href="#040---2026-08-06"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.3.0...pg-proto-v0.4.0">0.4.0</a> - 2026-08-06</a></h2>
-<h3 id="added-11"><a class="header" href="#added-11">Added</a></h3>
+<h3 id="added-12"><a class="header" href="#added-12">Added</a></h3>
 <ul>
 <li>add typed bounded pipeline middleware</li>
 <li>compose typed pipeline middleware</li>
 <li>track exact pipeline response phases</li>
 <li>type outbound middleware by connection phase</li>
 </ul>
-<h3 id="changed-7"><a class="header" href="#changed-7">Changed</a></h3>
+<h3 id="changed-8"><a class="header" href="#changed-8">Changed</a></h3>
 <ul>
 <li>deepen typed pipeline middleware</li>
 </ul>
-<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
+<h3 id="fixed-11"><a class="header" href="#fixed-11">Fixed</a></h3>
 <ul>
 <li>separate server authentication decision phases</li>
 </ul>
@@ -2560,12 +2580,12 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>match Linux macro diagnostic indentation</li>
 </ul>
 <h2 id="030---2026-08-06"><a class="header" href="#030---2026-08-06"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.3...pg-proto-v0.3.0">0.3.0</a> - 2026-08-06</a></h2>
-<h3 id="added-12"><a class="header" href="#added-12">Added</a></h3>
+<h3 id="added-13"><a class="header" href="#added-13">Added</a></h3>
 <ul>
 <li>make message middleware async</li>
 </ul>
 <h2 id="023---2026-08-06"><a class="header" href="#023---2026-08-06"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.2...pg-proto-v0.2.3">0.2.3</a> - 2026-08-06</a></h2>
-<h3 id="added-13"><a class="header" href="#added-13">Added</a></h3>
+<h3 id="added-14"><a class="header" href="#added-14">Added</a></h3>
 <ul>
 <li>generate typed message projections</li>
 <li>add stateful message middleware core</li>
@@ -2576,7 +2596,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>migrate rewriting example to typed middleware</li>
 <li>add typed wire pass-through adapter</li>
 </ul>
-<h3 id="changed-8"><a class="header" href="#changed-8">Changed</a></h3>
+<h3 id="changed-9"><a class="header" href="#changed-9">Changed</a></h3>
 <ul>
 <li>reuse successful PR checks on main</li>
 <li>tolerate post-merge API lag</li>
@@ -2590,7 +2610,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>complete typed middleware plan</li>
 <li>explain dropped pipeline messages</li>
 </ul>
-<h3 id="fixed-11"><a class="header" href="#fixed-11">Fixed</a></h3>
+<h3 id="fixed-12"><a class="header" href="#fixed-12">Fixed</a></h3>
 <ul>
 <li>preserve negotiation observations in proxy example</li>
 <li>align typed projections with completion plan</li>
@@ -2601,23 +2621,23 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>stabilize compile-fail diagnostics</li>
 </ul>
 <h2 id="022---2026-08-05"><a class="header" href="#022---2026-08-05"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.1...pg-proto-v0.2.2">0.2.2</a> - 2026-08-05</a></h2>
-<h3 id="added-14"><a class="header" href="#added-14">Added</a></h3>
+<h3 id="added-15"><a class="header" href="#added-15">Added</a></h3>
 <ul>
 <li>add configurable network transports</li>
 <li>expose buffered transport borrowing</li>
 <li>split negotiated network streams</li>
 <li>expose negotiated channel binding</li>
 </ul>
-<h3 id="fixed-12"><a class="header" href="#fixed-12">Fixed</a></h3>
+<h3 id="fixed-13"><a class="header" href="#fixed-13">Fixed</a></h3>
 <ul>
 <li>satisfy Linux socket lint</li>
 </ul>
 <h2 id="021---2026-08-04"><a class="header" href="#021---2026-08-04"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.2.0...pg-proto-v0.2.1">0.2.1</a> - 2026-08-04</a></h2>
-<h3 id="added-15"><a class="header" href="#added-15">Added</a></h3>
+<h3 id="added-16"><a class="header" href="#added-16">Added</a></h3>
 <ul>
 <li>add crate discovery metadata</li>
 </ul>
-<h3 id="changed-9"><a class="header" href="#changed-9">Changed</a></h3>
+<h3 id="changed-10"><a class="header" href="#changed-10">Changed</a></h3>
 <ul>
 <li>change project licence to MIT</li>
 </ul>
@@ -2626,7 +2646,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>show README on crate documentation landing page</li>
 <li>add community and security policies</li>
 </ul>
-<h3 id="fixed-13"><a class="header" href="#fixed-13">Fixed</a></h3>
+<h3 id="fixed-14"><a class="header" href="#fixed-14">Fixed</a></h3>
 <ul>
 <li>select nightly fuzzing and current cargo-deny</li>
 </ul>
