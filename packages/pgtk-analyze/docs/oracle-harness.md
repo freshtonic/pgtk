@@ -21,7 +21,7 @@ the same question in the same terms. The verdict for a statement is one of:
 | Unsupported | The Subject cannot analyse it yet. Never a wrong answer. |
 | Agree | Both accepted with the same descriptor, or both rejected with the same SQLSTATE, message and position. |
 | Known divergence | The answers differ as a pinned known divergence records. |
-| Disagree | Anything else. Written to `target/oracle/<file>.txt` with both answers. |
+| Disagree | Anything else. Written to `target/oracle/<server>-grammar-<grammar>/<file>.txt` with both answers. |
 
 A whole-row reference has a source table and no source column: the wire
 protocol sends column 0, which the client reads as none, and the Subject's
@@ -34,14 +34,19 @@ This is the pattern `pgtk-sql` uses for its own differential baseline.
 
 ## How the corpus is split
 
-The corpus is the `vendor/postgres` submodule, pinned to the same
-PostgreSQL 17.9 commit `pgtk-sql` vendors, so both crates read the same bytes.
+The corpus is the regression suite of the release that the server runs, so
+PostgreSQL 16 replays the scripts of 16.15. `packages/pgtk-oracle/pins.tsv`
+names the commit of each release, and the harness reads the scripts from the
+object store of the `vendor/postgres` submodule (`tests/support/corpus.rs`).
+PostgreSQL 14 keeps some scripts in `input/*.source`, and the harness reads
+those too.
+
 The regression files are psql documents. The harness reads what psql sends
-to the server: the psql submissions that `pgtk-sql` freezes for its own
-differential test (`packages/pgtk-sql/baselines/postgresql-17.9-submissions.json`,
-freshtonic/pgtk#10). It mounts the same reader,
-`packages/pgtk-sql/tests/support/submissions.rs`, and it reads each file by
-its frozen Git blob ID from the object store of the submodule.
+to the server. `packages/pgtk-psql/tests/support/derive.rs` derives it, and
+pgtk-psql checks that derivation against the submissions that `pgtk-sql`
+freezes for its own differential test
+(`packages/pgtk-sql/baselines/postgresql-17.9-submissions.json`,
+freshtonic/pgtk#10).
 `pgtk-psql` derives the submissions (`Rendered::submissions`): psql ends a
 query buffer at a `;` outside parentheses and outside a `BEGIN ATOMIC` body
 and at a send command, it sends no COPY data and no meta-command, and it
@@ -60,31 +65,11 @@ tokens up to a `;` that `pgtk-sql` parses as one statement, so a `;` in a
 of a submission that `pgtk-sql` cannot parse is one item, and it is compared
 like any other: the server has to give the same syntax error.
 
-Before #10 the harness read the legacy statement ranges that `pgtk-sql`
-froze, and rendered each one with `pgtk-psql`. The change to the
-submissions moved the pinned totals from 42,902 items to 43,976, and Agree
-from 41,727 to 42,516. Most new items are statements that the legacy split
-dropped because of a colon in a string. The 125 legacy parse-error items
-are now statements, and `pgtk-sql` and the server reject most of them, so
-"not a statement" became "parse failed". The new items found one analyzer
-gap: `SELECT $1` (from `\bind` in `psql.sql`) describes `$1` as `text`,
-because `resolveTargetListUnknowns` coerces the parameter and
-`variable_coerce_param_hook` gives it the type. The analyzer now does the
-same, so Disagree stays at 0.
-
-#212 added the statements that the harness used to skip: 173 that `pgtk-sql`
-cannot parse, 218 in a failed transaction and 32 array slices, which the
-frozen submissions read as an unset variable. It also stopped counting the 23
-empty queries. The totals moved from 43,976 items to 43,953, Agree from 42,516
-to 42,926, and Skipped from 687 to 241. The comparison found 18 more known
-divergences: 15 messages of the parser and 3 statements that depend on
-`standard_conforming_strings`.
-
 ## Order, state and parallelism
 
 Files depend on state left by earlier files, so the schedule matters, and
 the run is parallel anyway. The harness does it in two passes. Both run on
-this host, with the pinned PostgreSQL release that `pgtk-test-server` builds
+this host, with the PostgreSQL release that `pgtk-test-server` builds
 from the vendored source (`tests/support/cluster.rs`).
 
 **Snapshots.** The first pass makes an empty cluster with the `oracle`
@@ -93,8 +78,8 @@ every file in `parallel_schedule` order on that one server, with a fresh
 session per file as pg_regress uses. After each schedule group it stops the
 server and copies the whole cluster into a snapshot. No comparison happens;
 it is pure execution. The snapshots are in the target directory
-(`CARGO_TARGET_TMPDIR`) under a directory named after the vendored
-PostgreSQL commit and a format number. A run whose
+(`CARGO_TARGET_TMPDIR`) under a directory named after the server, the
+grammar, the commit of the release and a format number. A run whose
 snapshots are complete skips the pass; `PG_ANALYZE_ORACLE_REBUILD=1` forces
 it.
 
@@ -135,15 +120,18 @@ These details follow:
   `PG_ANALYZE_UPDATE_BASELINE=1` removes the pins that did not occur, and
   never adds one.
 
-  | Cause | Statements | Reason |
-  |---|--:|---|
-  | `literal-text` | 738 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
-  | `parse-error-message` | 15 | PostgreSQL's grammar has an error of its own, and `pgtk-sql` reports a syntax error. |
-  | `rewriter-check` | 10 | The rewriter makes a check that Analysis does not make yet. |
-  | `row-level-security` | 9 | The rewriter adds policies that the Catalog does not hold. |
-  | `session-setting` | 8 | The error depends on a setting that Settings does not hold. |
-  | `parse-analysis-check` | 5 | Parse analysis makes a check that Analysis does not make yet. |
-  | `harness-session` | 1 | The server holds a cursor that the harness's Session misses. |
+  | Cause | 14 | 15 | 16 | 17 | 18 | 19 | Reason |
+  |---|--:|--:|--:|--:|--:|--:|---|
+  | `literal-text` | 462 | 578 | 689 | 738 | 743 | 855 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
+  | `parse-error-message` | 7 | 14 | 14 | 15 | 18 | 26 | PostgreSQL's grammar has an error of its own, and `pgtk-sql` reports a syntax error (#221). |
+  | `rewriter-check` | 10 | 10 | 10 | 10 | 10 | 10 | The rewriter makes a check that Analysis does not make yet (#215). |
+  | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
+  | `session-setting` | 8 | 8 | 8 | 8 | 8 | 2 | The error depends on a setting that Settings does not hold (#215). |
+  | `parse-analysis-check` | 4 | 6 | 6 | 5 | 5 | 5 | Parse analysis makes a check that Analysis does not make yet (#215). |
+  | `wrong-answer` | 1 | 2 | 3 | 5 | 5 | 5 | Analysis gives a wrong answer (#214). |
+  | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
+  | `postgresql-18` | 0 | 0 | 0 | 0 | 64 | 0 | PostgreSQL 18 changed the rules, and Analysis applies those of 17 (#216). |
+  | `postgresql-19` | 0 | 0 | 0 | 0 | 0 | 92 | PostgreSQL 18 or 19 changed the rules, and Analysis applies those of 17 (#216, #217). |
 - **Search path.** `current_schemas(false)` is read before every comparison,
   so `SET search_path` and `SET ROLE` need no tracking.
 - **The Session.** EXECUTE, FETCH and SHOW of a custom parameter are
@@ -186,10 +174,40 @@ locale settings to `C`, `bytea_output` to `hex`, the `America/Los_Angeles`
 time zone, `Postgres, MDY` date style and `postgres_verbose` interval style,
 so message text and literal handling match the expected output files.
 
+## Versions
+
+A build has one grammar, chosen by a Cargo feature, and one run compares with
+one server. `PG_ANALYZE_ORACLE_SERVER=pg16` chooses the server. The default is
+the version of the grammar. The server can be older than the grammar and never
+newer (ADR 0005).
+
+| | 14 | 15 | 16 | 17 | 18 | 19 |
+|---|--:|--:|--:|--:|--:|--:|
+| Agree | 38,390 | 40,924 | 42,591 | 44,971 | 48,528 | 53,257 |
+| Known divergence | 505 | 632 | 744 | 795 | 867 | 1,015 |
+| Unsupported | 0 | 0 | 0 | 0 | 6 | 74 |
+| Skipped | 68 | 214 | 242 | 246 | 264 | 297 |
+
+A newer grammar gives the answers of the older server, with the same baseline.
+Three things make that possible:
+
+- A construct that the server's own grammar does not have is a syntax error
+  (`pgtk_sql::minimum_version`).
+- Some of the grammar's errors have no position before 18
+  (`Rejection::for_server`).
+- A pin with `newer_grammar` records a difference that only a newer grammar
+  has. PostgreSQL 16 moved the check of a partitioning strategy into the raw
+  parser, so `PARTITION BY MAGIC (a)` is such a pin on 14 and 15.
+
+CI runs 17 and 19 on every pull request. On `main` it runs all six versions,
+and the grammar of 19 against the five older servers.
+`scripts/gate-versions` runs the same set before a release.
+
 ## Running it
 
 ```sh
-cargo test --release --test oracle -- --nocapture
+cargo test --release --test oracle -- --include-ignored --nocapture
+cargo test --release --no-default-features --features pg16 --test oracle -- --include-ignored
 ```
 
 The first run on a machine builds the server (`pgtk-test-server`). Each
@@ -208,6 +226,3 @@ server that an earlier run of the checkout left behind when it starts.
 
 - The tree-level Oracle, a `nodeToString` extension, is a later workspace
   member (design session Q15 and Q34).
-- Oracles for 14, 15 and 16 need only a server of that pinned release
-  (`pgtk_test_server::installation_of`) and a baseline file each; the
-  harness reads the major from the server's binaries.

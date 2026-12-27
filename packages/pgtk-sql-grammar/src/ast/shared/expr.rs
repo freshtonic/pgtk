@@ -2251,8 +2251,10 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum TypeCastFunc {
         Fixed(FixedTypeCastFunc),
-        // Added in 17: see `JsonTypeCastFunc`.
-        #[config(since = pg17)]
+        // From 17: see `JsonTypeCastFunc`. Every version accepts
+        // `json '...'`, so this gate only moves the word and records no
+        // version: a plain `cfg`, not `config(since)`.
+        #[cfg(feature = "since-pg17")]
         Json(JsonTypeCastFunc),
         Named(NamedTypeCastFunc),
     }
@@ -3464,14 +3466,20 @@ recursa::ast_node! {
     /// expression-led entry parser from claiming the reserved `RETURNING`
     /// token as an entry key.
     ///
+    /// Every version accepts the legacy form: before 16 it is an ordinary
+    /// function call. So the version gates are on the other variants.
+    ///
     /// The legacy and the key/value forms share an expression-led prefix of
     /// any length. The LR parser parts them at the token after the first
     /// expression, the way gram.y does.
     #[derive(Debug)]
     pub enum JsonObject {
         Legacy(#[tok(JSON_OBJECT, LPAREN, this, RPAREN)] JsonObjectLegacyArgs),
+        #[config(since = pg16)]
         Entries(#[tok(JSON_OBJECT, LPAREN, this, RPAREN)] JsonObjectArgs),
+        #[config(since = pg16)]
         Returning(#[tok(JSON_OBJECT, LPAREN, this, RPAREN)] JsonReturning),
+        #[config(since = pg16)]
         #[tok(JSON_OBJECT, LPAREN, RPAREN)]
         Empty,
     }
@@ -4676,8 +4684,9 @@ recursa::ast_node! {
         #[config(since = pg17)]
         MergeAction(MergeActionCall),
         /// `JSON_OBJECT(...)` SQL/JSON object constructor. Before `Func`.
-        // Added in 16: see its node.
-        #[config(since = pg16)]
+        // From 16: see its node. Before it, the legacy form is an ordinary
+        // function call, so the variants of the node carry the version.
+        #[cfg(feature = "since-pg16")]
         JsonObject(boxed!(JsonObject)),
         /// `JSON_ARRAY(...)` SQL/JSON array constructor. Before `Func`.
         // Added in 16: see its node.
@@ -4976,8 +4985,8 @@ recursa::ast_node! {
         // Added in 17: see `Expr::MergeAction`.
         #[config(since = pg17)]
         MergeAction,
-        // Added in 16: see its node.
-        #[config(since = pg16)]
+        // From 16: see `Expr::JsonObject`.
+        #[cfg(feature = "since-pg16")]
         JsonObject,
         // Added in 16: see its node.
         #[config(since = pg16)]
@@ -5073,8 +5082,8 @@ recursa::ast_node! {
         // Added in 17: see `Expr::MergeAction`.
         #[config(since = pg17)]
         MergeAction,
-        // Added in 16: see its node.
-        #[config(since = pg16)]
+        // From 16: see `Expr::JsonObject`.
+        #[cfg(feature = "since-pg16")]
         JsonObject,
         // Added in 16: see its node.
         #[config(since = pg16)]
@@ -5269,8 +5278,8 @@ recursa::ast_node! {
         // Added in 17: see `Expr::MergeAction`.
         #[config(since = pg17)]
         MergeAction,
-        // Added in 16: see its node.
-        #[config(since = pg16)]
+        // From 16: see `Expr::JsonObject`.
+        #[cfg(feature = "since-pg16")]
         JsonObject,
         // Added in 16: see its node.
         #[config(since = pg16)]

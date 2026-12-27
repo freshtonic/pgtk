@@ -1,27 +1,23 @@
-//! Diagnostic, no server needed: which statements of the psql submissions of
-//! the frozen corpus does `pgtk-sql` still reject? Run with
+//! Diagnostic, no server needed: which statements of the regression scripts
+//! of the Grammar Version does `pgtk-sql` reject? Run with
 //! `cargo test --test corpus_parse -- --ignored --nocapture`.
 
 mod support;
 
-use support::corpus::{FrozenSplit, ItemKind, schedule};
+use support::corpus::{Corpus, ItemKind};
 use support::replay::{parse, statements};
 
 #[test]
 #[ignore = "diagnostic listing, not a gate"]
 fn list_parse_failures() {
-    let split = FrozenSplit::load();
+    let corpus = Corpus::of(pgtk_analyze::GRAMMAR_VERSION);
     let mut total = 0;
-    for name in schedule() {
-        if !split.file_names().any(|known| known == name) {
-            continue;
-        }
-        let file = split.read(&name);
-        for item in &file.items {
+    for name in corpus.schedule().into_iter().flatten() {
+        for item in corpus.submissions(&name).unwrap_or_default() {
             if item.kind != ItemKind::Statement {
                 continue;
             }
-            for sql in statements(file.text_of(item)) {
+            for sql in statements(&item.text) {
                 if parse(&sql).is_some() {
                     continue;
                 }

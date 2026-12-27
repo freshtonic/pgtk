@@ -15,16 +15,11 @@ them upstream to PostgreSQL as a patch.
 
 ## Target Versions after 17 and below 17
 
-ADR 0005 lets the Target Version be 14 through 19. Only 17 is measured.
+ADR 0005 lets the Target Version be 14 through 19. The Oracle harness
+measures each of them against a server of that version.
 
-- Target Versions 18 and 19 apply the 17 rules. Audit the analysis changes
-  after 17, as `docs/research/parse-analysis-differences-14-17.md` does for
-  14 to 17, and add the version rules it finds.
-- The Oracle harness and its baseline exist for 17 only. Add a baseline and
-  a run for each other version. The server of each version is the Oracle of
-  that Target Version.
-- pgtk-catalog loads servers 14 through 17 only, so a Catalog from an 18 or 19
-  server cannot be loaded yet.
+- Target Versions 18 and 19 apply the 17 rules. The known divergences of 18
+  and 19 list the statements where that gives a wrong answer (#216, #217).
 
 ## Reject syntax newer than the Target Version
 

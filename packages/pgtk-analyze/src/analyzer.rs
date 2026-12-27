@@ -537,7 +537,16 @@ impl<'c> Analyzer<'c> {
                     .tokens()
                     .find(|token| token.span().start() as usize >= at)
                     .map_or("", |token| token.text());
-                Diagnostic::new("42601", format!("syntax error at or near \"{token}\""))
+                let is_number = token.starts_with(|c: char| c == '.' || c.is_ascii_digit());
+                if is_number && target == TargetVersion::Pg15 {
+                    let junk = number_with_junk(token);
+                    Diagnostic::new(
+                        "42601",
+                        format!("trailing junk after numeric literal at or near \"{junk}\""),
+                    )
+                } else {
+                    Diagnostic::new("42601", format!("syntax error at or near \"{token}\""))
+                }
             }
         };
         if let Some(hint) = found.hint() {
@@ -563,7 +572,7 @@ impl<'c> Analyzer<'c> {
     fn parsed<T>(&self, sql: &str, f: impl FnOnce(&ParsedStatement<'_>) -> Result<T>) -> Result<T> {
         let lexed = pgtk_sql::lex(sql);
         if lexed.errors().next().is_some() {
-            return Err(rejected(sql, "statement does not lex"));
+            return Err(self.rejected(sql, "statement does not lex"));
         }
         // A trailing semicolon is the document's terminator, not part of
         // the statement.
@@ -593,24 +602,42 @@ impl<'c> Analyzer<'c> {
             return Err(d.into());
         }
         let Some(statement) = statement.filter(|_| complete) else {
-            return Err(rejected(sql, "statement does not parse"));
+            return Err(self.rejected(sql, "statement does not parse"));
         };
         f(&statement)
     }
+
+    /// The Rejection of a text that the statement parse refuses: the
+    /// `pgtk-sql` Rejection of the text, as the Target Version reports it.
+    ///
+    /// The strict document parse of `pgtk-sql` parses the text as PostgreSQL
+    /// parses a query string. When it accepts the text, the text holds more
+    /// than one statement, which Analysis does not take: that is Unsupported,
+    /// with `what`.
+    fn rejected(&self, sql: &str, what: &str) -> AnalyzeError {
+        match pgtk_sql::document::parse_sql(sql) {
+            Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection
+                .rejection()
+                .for_server(self.settings.target_version())
+                .into(),
+            Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
+        }
+    }
 }
 
-/// The Rejection of a text that the statement parse refuses: the `pgtk-sql`
-/// Rejection of the text, with no change.
-///
-/// The strict document parse of `pgtk-sql` parses the text as PostgreSQL
-/// parses a query string. When it accepts the text, the text holds more than
-/// one statement, which Analysis does not take: that is Unsupported, with
-/// `what`.
-fn rejected(sql: &str, what: &str) -> AnalyzeError {
-    match pgtk_sql::document::parse_sql(sql) {
-        Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection.rejection().into(),
-        Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
-    }
+/// The part of a number of PostgreSQL 16 that the scanner of 15 refuses: the
+/// digits and the identifier that follows them (`integer_junk` and the rules
+/// after it, REL_15_19 scan.l 401). 14 reads the two as two tokens.
+fn number_with_junk(token: &str) -> &str {
+    let digits = if token.starts_with('0') && token[1..].starts_with(char::is_alphabetic) {
+        1
+    } else {
+        token.find('_').unwrap_or(token.len())
+    };
+    let junk = token[digits..]
+        .find(|c: char| c != '_' && !c.is_ascii_alphanumeric())
+        .unwrap_or(token.len() - digits);
+    &token[..digits + junk]
 }
 
 /// The savepoint clause of a ROLLBACK TO, or `None` for a ROLLBACK that ends

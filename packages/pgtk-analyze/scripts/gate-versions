@@ -5,9 +5,9 @@
 #
 # FEATURE is a version feature: pg14, pg15, pg16, pg17, pg18 or pg19.
 # With no argument, the script runs all six, one after the other. For each
-# version it runs clippy and the full test suite in that build. The Oracle
-# harness runs only in the pg17 build, and only when PG_ANALYZE_ORACLE_IMAGE
-# is set.
+# version it runs clippy, the full test suite and the Oracle harness in that
+# build. The harness compares with a server of the same version. The pg19
+# build, the default, also compares with a server of each older version.
 #
 # Each version has its own target directory under target/versions, because
 # each one is a different build of the pgtk-sql grammar and a shared directory
@@ -39,4 +39,14 @@ for version in "${versions[@]}"; do
 
   run cargo clippy --locked --all-targets "${features[@]}" -- -D warnings
   run cargo test --locked "${features[@]}"
+
+  servers=("$version")
+  if [ "$version" = pg19 ]; then
+    servers=(pg14 pg15 pg16 pg17 pg18 pg19)
+  fi
+  for server in "${servers[@]}"; do
+    # The harness is much faster in a release build.
+    PG_ANALYZE_ORACLE_SERVER="$server" run cargo test --locked --release "${features[@]}" \
+      --test oracle -- --include-ignored
+  done
 done

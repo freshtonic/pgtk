@@ -168,6 +168,41 @@ impl Rejection {
         Self::new(postgres_error(source, error), explanation(source, error))
     }
 
+    /// The Rejection as a server of `version` reports it, for a server that is
+    /// older than this build.
+    ///
+    /// Before 18, PostgreSQL gives no cursor position with some of the errors
+    /// that its grammar raises, such as `unrecognized JSON encoding`. The
+    /// older position of a second `LIMIT` or `OFFSET` clause, and of a wrong
+    /// `VARIADIC` argument of an ordered-set aggregate, is not restored: these
+    /// keep the position that this build gives.
+    ///
+    /// ```
+    /// use pgtk_sql::TargetVersion;
+    /// use pgtk_sql::rejection::Rejection;
+    ///
+    /// let source = "SELECT 1 FETCH FIRST 2 ROWS WITH TIES";
+    /// let lexed = pgtk_sql::lex(source);
+    /// let error = pgtk_sql::ast::Statement::parse(&mut lexed.input()).expect_err("PostgreSQL rejects it");
+    /// let rejection = Rejection::of(source, &error).for_server(TargetVersion::Pg17);
+    /// assert_eq!(rejection.message(), "WITH TIES cannot be specified without ORDER BY clause");
+    /// assert_eq!(rejection.position(), None);
+    /// ```
+    #[must_use]
+    pub fn for_server(mut self, version: crate::TargetVersion) -> Self {
+        let message = self.postgres.message.as_str();
+        let positioned_from_18 = message == "WITH TIES cannot be specified without ORDER BY clause"
+            || message == "SKIP LOCKED and WITH TIES options cannot be used together"
+            || message == "OUT and INOUT arguments aren't allowed in TABLE functions"
+            || message.starts_with("unrecognized partitioning strategy \"")
+            || message.starts_with("unrecognized JSON encoding: ");
+        if version < crate::TargetVersion::Pg18 && positioned_from_18 {
+            self.postgres.location = None;
+            self.postgres.position = None;
+        }
+        self
+    }
+
     /// The PostgreSQL part: what PostgreSQL reports, exactly.
     pub fn postgres(&self) -> &PostgresError {
         &self.postgres

@@ -102,7 +102,7 @@ _Avoid_: Unimplemented, todo, unknown
 ### Fidelity
 
 **Oracle**:
-A real PostgreSQL 17 server whose behaviour on a Statement is the authority for what Analysis must produce.
+A real PostgreSQL server, of the version that Analysis targets, whose behaviour on a Statement is the authority for what Analysis must produce.
 _Avoid_: Reference implementation, golden
 
 **Literal Validator**:

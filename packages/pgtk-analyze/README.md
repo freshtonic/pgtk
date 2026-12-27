@@ -30,11 +30,12 @@ Rust.
   Analysis is a function call.
 - **Bug-for-bug fidelity.** The goal is not "close to PostgreSQL". The goal is the same answer
   as PostgreSQL, for each statement, including the strange cases.
-- **Proven on PostgreSQL's own tests.** The Oracle harness replays PostgreSQL's regression suite
-  against a live PostgreSQL 17 server and against this crate. **42,926** statements get the same
-  answer, with **0 disagreements** and **0 unsupported** statements. The other 786
-  are known divergences, each pinned with its cause. In 738 of them a literal is not valid input for its
-  type, as in `'abc'::int`, which this crate does not check.
+- **Proven on PostgreSQL's own tests.** The Oracle harness replays the regression suite of each
+  release from PostgreSQL 14 to 19 against a live server and against this crate. About **98 of
+  every 100** statements get the same answer on each version. The others are known divergences,
+  each pinned with its cause. In most of them a literal is not valid input for its type, as in
+  `'abc'::int`, which this crate does not check. PostgreSQL 18 and 19 add some syntax that this
+  crate does not analyse yet.
 - **Errors that users understand.** A typo in a column name gives the same `42703 column
   "relnmae" does not exist` as the server, at the same position.
 - **Version aware.** Analyse for the server that the SQL will run on, from PostgreSQL 14.
@@ -209,14 +210,15 @@ The spans are byte ranges in the statement text, so give the report the text wit
 
 ## The Oracle harness
 
-`tests/oracle.rs` replays the vendored regression corpus against live
-PostgreSQL servers and pins the per-file counts in `baselines/`. The servers
-are the pinned PostgreSQL 17 release, built from the vendored source
-(`pgtk-test-server`). The harness starts one server for each file it replays.
-It is part of the default suite:
+`tests/oracle.rs` replays the regression corpus of a PostgreSQL release against
+a live server of that release and pins the per-file counts in `baselines/`. The
+servers are the pinned releases of PostgreSQL 14 to 19, built from the vendored
+source (`pgtk-test-server`). The harness starts one server for each file it
+replays. The replay takes minutes, so it is an ignored test and CI runs it in
+jobs of its own:
 
 ```sh
-cargo test --release --test oracle
+PG_ANALYZE_ORACLE_SERVER=pg17 cargo test --release --test oracle -- --include-ignored
 ```
 
 `docs/oracle-harness.md` describes what is compared and the verdicts. The
