@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-223c6df7.js";
+            window.path_to_searchindex_js = "../searchindex-c18c83fa.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2ede50.js"></script>
+        <script src="../toc-ca009744.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -206,7 +206,7 @@ savepoints and prepared statements don't count, because drivers make them up.</p
 <p>The names of tables, columns and aliases do count. pgtk-sql doesn't know your search path, so <code>orders</code> and
 <code>public.orders</code> are different.</p>
 <p>A few unusual spellings of the same query, such as <code>TABLE orders</code> and <code>SELECT * FROM orders</code>, get different
-fingerprints.</p>
+fingerprints. The <a href="../sql/fingerprint-algorithm.html">full rules</a> cover each case.</p>
 <h2 id="store-a-fingerprint"><a class="header" href="#store-a-fingerprint">Store a fingerprint</a></h2>
 <p>The number is the same on every machine, so you can keep it in a database. Store <code>FINGERPRINT_VERSION</code> next
 to it. A release that calculates fingerprints differently has a higher version, and numbers from different

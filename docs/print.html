@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-223c6df7.js";
+            window.path_to_searchindex_js = "searchindex-c18c83fa.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-ea2ede50.js"></script>
+        <script src="toc-ca009744.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -682,6 +682,130 @@ pg19 = ["pgtk-sql/pg19"]
 <p>The parser is generated when you build, which takes about a minute the first time. Cargo repeats it when
 you change the version feature or update pgtk-sql, but not when you edit your own code.
 <a href="#make-the-first-build-faster">Two settings</a> shorten it to about 7 seconds.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="how-fingerprints-work"><a class="header" href="#how-fingerprints-work">How fingerprints work</a></h1>
+<p><code>pgtk_sql::fingerprint</code> gives the same 64-bit number to statements that differ only in their constants and
+their spelling. It aims to follow PostgreSQL's raw parser: if PostgreSQL builds the same tree for two
+statements once the constants are set aside, they get the same fingerprint. The usual reason to want one is to
+<a href="#group-similar-queries">group similar queries</a>.</p>
+<p>Fingerprints are on the main branch and not yet in a crates.io release. They need the <code>spans</code> feature.</p>
+<h2 id="the-steps"><a class="header" href="#the-steps">The steps</a></h2>
+<ol>
+<li>Parse the statement. If PostgreSQL would reject it, there is no fingerprint.</li>
+<li>Split the source into tokens again. White space and comments aren't tokens, so they disappear here.</li>
+<li>Walk the syntax tree in source order. At each node, the walk marks tokens to drop or to replace, using the
+rules below.</li>
+<li>Feed what remains to the hash, as a sequence of tagged elements.</li>
+</ol>
+<p>For <code>SELECT name FROM users AS u WHERE id IN (1, 2, 3)</code>, the hash reads this, one element per line:</p>
+<pre><code class="language-text">open                  the query starts
+word      SELECT
+open                  an expression starts
+name      name
+close
+word      FROM
+name      users
+name      u           AS was dropped
+word      WHERE
+open
+open
+name      id
+close
+word      IN
+word      (
+item      9be21bb4dc927352
+word      )
+close
+close                 the query ends
+</code></pre>
+<p>Each element starts with a byte for its kind and ends with the byte <code>0xFF</code>, which UTF-8 text can't contain.
+Two neighbours therefore can't run together and look like another pair.</p>
+<p>The <code>open</code> and <code>close</code> elements surround each expression, except a plain constant, and each query. They record
+the structure, so the walk can drop every redundant parenthesis and <code>(a + b) * c</code> still differs from
+<code>a + b * c</code>.</p>
+<h2 id="constants"><a class="header" href="#constants">Constants</a></h2>
+<p>A literal or a parameter becomes one <code>constant</code> element, whatever its type: <code>1</code>, <code>-1</code>, <code>'a'</code>, <code>TRUE</code>, <code>NULL</code>
+and <code>$1</code> are all the same. The values of <code>SET</code> are treated this way too, but <code>DEFAULT</code> isn't.</p>
+<p>A literal that belongs to a definition or an option stays in the hash. Examples are the 10 in <code>varchar(10)</code>,
+the body of a function, the text of a <code>COMMENT</code> and a <code>fillfactor</code>. The field in <code>EXTRACT(year FROM d)</code> stays
+as well. PostgreSQL's tree stores it as a constant, but a query for the year isn't the same query as one for
+the month.</p>
+<h2 id="lists"><a class="header" href="#lists">Lists</a></h2>
+<p><code>IN (1, 2)</code> and <code>IN (1, 2, 3)</code> should match, and so should inserts of 10 and 100 rows. Each item of an <code>IN</code>
+list, an <code>ARRAY[...]</code> or a <code>VALUES</code> list gets a hash of its own, and that hash becomes one <code>item</code> element. An
+item is skipped when it contains a constant and its hash equals that of the item just before it.</p>
+<p>Both conditions matter. <code>IN (b, b)</code> has no constant, so both items count. In <code>IN (1, b, 2)</code>, the 1 and the 2
+aren't neighbours, so all three count. The arguments of a function aren't a list of this kind, and <code>f(1)</code>
+differs from <code>f(1, 2)</code>.</p>
+<h2 id="spelling"><a class="header" href="#spelling">Spelling</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Written as</th><th>Read as</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Users</code>, <code>"users"</code></td><td>the name <code>users</code></td></tr>
+<tr><td><code>t AS u</code>, <code>INNER JOIN</code>, <code>LEFT OUTER JOIN</code>, <code>SELECT ALL</code></td><td>without the optional word</td></tr>
+<tr><td><code>CAST(a AS t)</code></td><td><code>a::t</code></td></tr>
+<tr><td><code>date '2026-01-01'</code></td><td><code>'2026-01-01'::date</code></td></tr>
+<tr><td><code>!=</code></td><td><code>&lt;&gt;</code></td></tr>
+<tr><td><code>a ISNULL</code>, <code>a NOTNULL</code></td><td><code>a IS NULL</code>, <code>a IS NOT NULL</code></td></tr>
+<tr><td><code>integer</code>, <code>decimal</code>, <code>character varying</code></td><td><code>int</code>, <code>numeric</code>, <code>varchar</code></td></tr>
+<tr><td><code>FETCH FIRST 5 ROWS ONLY</code></td><td><code>LIMIT 5</code></td></tr>
+<tr><td><code>OFFSET 2 LIMIT 5</code>, <code>FOR UPDATE LIMIT 1</code></td><td>with <code>LIMIT</code> first</td></tr>
+<tr><td><code>END</code>, <code>ABORT</code>, <code>BEGIN WORK</code></td><td><code>COMMIT</code>, <code>ROLLBACK</code>, <code>BEGIN</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The names of savepoints, cursors, prepared statements and prepared transactions become one placeholder,
+because drivers often generate them. Every other name counts, including aliases. Nothing is looked up in a
+catalog, so <code>t</code> and <code>public.t</code> differ even when they are the same table.</p>
+<p>This program compares pairs of statements:</p>
+<pre><code class="language-rust ignore">use pgtk_sql::fingerprint::fingerprint;
+
+fn main() {
+    let pairs = [
+        ("SELECT CAST(a AS integer) FROM t", "SELECT a::int FROM t"),
+        ("SELECT a + (b * c)", "SELECT a + b * c"),
+        ("SELECT (a + b) * c", "SELECT a + b * c"),
+        ("SELECT a IN (1, 2, 3)", "SELECT a IN ($1)"),
+        ("SELECT a IN (b, b)", "SELECT a IN (b)"),
+        ("SELECT a IN (1, b, 2)", "SELECT a IN (1, b)"),
+        ("SELECT * FROM t", "SELECT * FROM public.t"),
+        ("SELECT a::varchar(10)", "SELECT a::varchar(20)"),
+    ];
+    for (left, right) in pairs {
+        let same = fingerprint(left).unwrap() == fingerprint(right).unwrap();
+        let answer = if same { "same" } else { "different" };
+        println!("{answer:&lt;10} {left:&lt;33} {right}");
+    }
+}</code></pre>
+<pre><code class="language-text">same       SELECT CAST(a AS integer) FROM t  SELECT a::int FROM t
+same       SELECT a + (b * c)                SELECT a + b * c
+different  SELECT (a + b) * c                SELECT a + b * c
+same       SELECT a IN (1, 2, 3)             SELECT a IN ($1)
+different  SELECT a IN (b, b)                SELECT a IN (b)
+different  SELECT a IN (1, b, 2)             SELECT a IN (1, b)
+different  SELECT * FROM t                   SELECT * FROM public.t
+different  SELECT a::varchar(10)             SELECT a::varchar(20)
+</code></pre>
+<h2 id="the-hash"><a class="header" href="#the-hash">The hash</a></h2>
+<p>The elements go through SipHash-1-3, which gives 64 bits. The key is <code>FINGERPRINT_VERSION</code>, now 1, so the
+result is the same on every machine and in every process. If you store fingerprints, store the version with
+them: it increases when a release changes the values.</p>
+<p>By chance, two different queries in a set of a million share a fingerprint about once in 37 million such sets.
+The key is public, though, so someone can search for a collision on purpose. Don't use a fingerprint alone to
+decide what a user may run.</p>
+<p>The values don't match those of <code>pg_stat_statements</code> or pg_query.rs, which hash other trees with other rules.</p>
+<h2 id="how-it-is-tested"><a class="header" href="#how-it-is-tested">How it is tested</a></h2>
+<p>A test groups 43,910 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
+PostgreSQL's own parser prints for them. No two different trees share a fingerprint, on PostgreSQL 16 to 19.
+Older versions can't print the whole tree, so the comparison doesn't run there.</p>
+<p>In the other direction, 102 fingerprints separate statements that have one tree on PostgreSQL 19. Some do so
+on purpose, such as the fields of <code>EXTRACT</code>. The rest are rare spellings: <code>TABLE t</code> for <code>SELECT * FROM t</code>,
+<code>SET TIME ZONE</code> for <code>SET timezone</code>, <code>VACUUM FULL t</code> for <code>VACUUM (FULL) t</code>, and clauses that spell out their
+default.</p>
+<p>The same test keeps a hash of all the fingerprints, so a change to the values can't go unnoticed.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="load-a-catalog"><a class="header" href="#load-a-catalog">Load a catalog</a></h1>
 <p>A <code>Catalog</code> holds the schemas, tables, types, functions, operators and casts of one database. You can load
@@ -1469,7 +1593,7 @@ savepoints and prepared statements don't count, because drivers make them up.</p
 <p>The names of tables, columns and aliases do count. pgtk-sql doesn't know your search path, so <code>orders</code> and
 <code>public.orders</code> are different.</p>
 <p>A few unusual spellings of the same query, such as <code>TABLE orders</code> and <code>SELECT * FROM orders</code>, get different
-fingerprints.</p>
+fingerprints. The <a href="#how-fingerprints-work">full rules</a> cover each case.</p>
 <h2 id="store-a-fingerprint"><a class="header" href="#store-a-fingerprint">Store a fingerprint</a></h2>
 <p>The number is the same on every machine, so you can keep it in a database. Store <code>FINGERPRINT_VERSION</code> next
 to it. A release that calculates fingerprints differently has a higher version, and numbers from different
