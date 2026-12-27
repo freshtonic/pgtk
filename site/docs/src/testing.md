@@ -23,21 +23,20 @@ so the later versions have more statements.
 
 | PostgreSQL | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Same answer | 38,390 | 40,924 | 42,591 | 44,971 | 48,528 | 53,257 |
-| Known difference | 505 | 632 | 744 | 795 | 867 | 1,015 |
+| Same answer | 38,390 | 40,925 | 42,593 | 44,975 | 48,532 | 53,261 |
+| Known difference | 505 | 631 | 742 | 791 | 863 | 1,011 |
 | Not supported yet | 0 | 0 | 0 | 0 | 6 | 74 |
 | Any other difference | 0 | 0 | 0 | 0 | 0 | 0 |
 | Not compared | 68 | 214 | 242 | 246 | 264 | 297 |
 
 Each known difference is recorded with its statement and its cause. In most of them, 738 of the
-795 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
+791 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
 values, so it accepts the query.
 
 pgtk-analyze applies the rules of PostgreSQL 17 to 18 and 19. That gives a wrong answer for 64 statements
 on [18](https://github.com/freshtonic/pgtk/issues/216) and 92 on
 [19](https://github.com/freshtonic/pgtk/issues/217). Most of them use `old` and `new` in `RETURNING`.
-On 14 to 17, 1 to 5 statements get a
-[wrong answer](https://github.com/freshtonic/pgtk/issues/214).
+On each version, one statement names a table in `pg_toast`, the internal schema that pgtk-catalog leaves out.
 
 The statements that aren't compared use a psql variable whose value comes from running the script, such as
 the result of an earlier query. Three contain a command that psql doesn't know.

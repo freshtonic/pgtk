@@ -240,3 +240,51 @@ fn syntax_newer_than_target_is_rejected() {
         "ERROR 42P01 relation \"missing\" does not exist @Some(12)"
     );
 }
+
+/// Before 17, PostgreSQL takes no MERGE in WITH, and `merge_action()` is a
+/// function that does not exist (issue #214).
+#[cfg(feature = "since-pg15")]
+#[test]
+fn merge_in_with_and_merge_action_need_17() {
+    let catalog = catalog();
+    let with =
+        "WITH m AS (MERGE INTO pg_am a USING pg_am b ON true WHEN MATCHED THEN DELETE) SELECT 1";
+    let action = "SELECT merge_action()";
+    assert_eq!(
+        describe_for(&catalog, TargetVersion::Pg15, with),
+        "ERROR 0A000 MERGE not supported in WITH query @Some(6)"
+    );
+    assert_eq!(
+        describe_for(&catalog, TargetVersion::Pg15, action),
+        "ERROR 42883 function merge_action() does not exist @Some(8)"
+    );
+    if GRAMMAR_VERSION >= TargetVersion::Pg17 {
+        assert_eq!(
+            describe_for(&catalog, TargetVersion::Pg17, with),
+            "?column?:int4(-1)"
+        );
+        assert_eq!(
+            describe_for(&catalog, TargetVersion::Pg17, action),
+            "ERROR 42601 MERGE_ACTION() can only be used in the RETURNING list of a MERGE command @Some(8)"
+        );
+    }
+}
+
+/// Every constant is a valid DEFAULT of a SQL/JSON query function (issue #214).
+#[cfg(feature = "since-pg17")]
+#[test]
+fn a_json_default_is_any_constant() {
+    let catalog = catalog();
+    for (ty, value, column) in [
+        ("bit(3)", "b'10101'", "json_value:bit(3)"),
+        ("bit(8)", "x'1F'", "json_value:bit(8)"),
+        ("text", "e'a\\n'", "json_value:text(-1)"),
+        ("text", "$$a$$", "json_value:text(-1)"),
+        ("text", "U&'a'", "json_value:text(-1)"),
+    ] {
+        let sql = format!(
+            "SELECT JSON_VALUE(jsonb '{{}}', '$.a' RETURNING {ty} DEFAULT {value} ON EMPTY)"
+        );
+        assert_eq!(describe(&catalog, &sql), column, "{sql}");
+    }
+}

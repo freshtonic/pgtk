@@ -9,7 +9,7 @@
     "rewriter-check": "The rewriter rejects the statement. Analysis does not make this check yet (#215).",
     "row-level-security": "The rewriter rejects the statement when it adds the row-level security policies, which the Catalog does not hold.",
     "session-setting": "The error depends on a session setting that Settings does not hold yet (#215).",
-    "wrong-answer": "Analysis gives a wrong answer (#214)."
+    "toast-schema": "The statement names a table of the pg_toast schema, which pgtk-catalog does not load."
   },
   "files": {
     "aggregates.sql": [
@@ -3521,7 +3521,7 @@
     "privileges.sql": [
       {
         "item": 121,
-        "cause": "wrong-answer",
+        "cause": "toast-schema",
         "sql": "UPDATE pg_toast.pg_toast_1213 SET chunk_id = 1;",
         "subject": {
           "sqlstate": "42P01",

@@ -10,7 +10,7 @@
     "rewriter-check": "The rewriter rejects the statement. Analysis does not make this check yet (#215).",
     "row-level-security": "The rewriter rejects the statement when it adds the row-level security policies, which the Catalog does not hold.",
     "session-setting": "The error depends on a session setting that Settings does not hold yet (#215).",
-    "wrong-answer": "Analysis gives a wrong answer (#214)."
+    "toast-schema": "The statement names a table of the pg_toast schema, which pgtk-catalog does not load."
   },
   "files": {
     "aggregates.sql": [
@@ -3951,19 +3951,6 @@
     ],
     "merge.sql": [
       {
-        "item": 28,
-        "cause": "wrong-answer",
-        "sql": "WITH foo AS (\n  MERGE INTO target USING source ON (true)\n  WHEN MATCHED THEN DELETE\n) SELECT * FROM foo;",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "MERGE not supported in WITH query"
-        },
-        "subject": {
-          "sqlstate": "0A000",
-          "message": "WITH query \"foo\" does not have a RETURNING clause"
-        }
-      },
-      {
         "item": 31,
         "cause": "parse-analysis-check",
         "sql": "MERGE INTO tv t\nUSING source s\nON t.tid = s.sid\nWHEN NOT MATCHED THEN\n\tINSERT DEFAULT VALUES;",
@@ -4583,7 +4570,7 @@
     "privileges.sql": [
       {
         "item": 137,
-        "cause": "wrong-answer",
+        "cause": "toast-schema",
         "sql": "UPDATE pg_toast.pg_toast_1213 SET chunk_id = 1;",
         "subject": {
           "sqlstate": "42P01",
