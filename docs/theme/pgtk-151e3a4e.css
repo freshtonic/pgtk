@@ -1,0 +1,28 @@
+/* The colours of site/style.css, applied to mdBook's light and coal themes. */
+@import url("https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap");
+html.light, .light {
+  --bg: #fff; --fg: #1d1417; --links: #9b1030; --sidebar-bg: #f3f0f1; --sidebar-fg: #1d1417;
+  --sidebar-active: #9b1030; --sidebar-non-existant: #5a4d51; --icons: #5a4d51; --icons-hover: #1d1417;
+  --quote-bg: #f3f0f1; --inline-code-color: #1d1417; --theme-hover: #f3f0f1; --theme-popup-bg: #fff;
+  --table-border-color: #d6cccf; --table-header-bg: #f3f0f1; --table-alternate-bg: #fff; --accent: #9b1030;
+}
+html.coal, .coal {
+  --bg: #171214; --fg: #f0e8ea; --links: #f0899b; --sidebar-bg: #211a1d; --sidebar-fg: #f0e8ea;
+  --sidebar-active: #f0899b; --icons: #bfb1b5; --icons-hover: #f0899b; --quote-bg: #211a1d;
+  --inline-code-color: #f0e8ea;
+  --table-border-color: #443a3e; --table-header-bg: #211a1d; --table-alternate-bg: #171214; --accent: #f0899b;
+}
+:root { --content-max-width: 760px; --mono-font: "Source Code Pro", monospace; }
+html { font-family: "Source Sans 3", system-ui, sans-serif; }
+.content { font-size: 1.08em; }
+h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; letter-spacing: -0.012em; }
+.menu-title a { color: var(--fg); display: inline-block; vertical-align: middle; line-height: 0; }
+.menu-title svg { width: 62px; height: auto; }
+.content main { line-height: 1.6; }
+.content main a:link, .content main a:visited { text-decoration: underline; text-underline-offset: 3px; }
+.light code.hljs { background: #f3f0f1; }
+.coal code.hljs { background: #211a1d; }
+.content table { margin-inline: 0; }
+.content th { text-align: start; }
+@media (min-width: 620px) { .content :not(pre) > code { white-space: nowrap; } }
+@media (max-width: 619px) { .content table td, .content table th { padding: 4px 8px; } }
