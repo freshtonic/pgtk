@@ -23,20 +23,22 @@ so the later versions have more statements.
 
 | PostgreSQL | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Same answer | 38,419 | 40,963 | 42,635 | 45,016 | 48,646 | 53,473 |
-| Known difference | 476 | 593 | 700 | 750 | 755 | 873 |
+| Same answer | 38,476 | 41,166 | 42,866 | 45,250 | 48,899 | 53,758 |
+| Known difference | 475 | 592 | 699 | 750 | 755 | 876 |
 | Not supported yet | 0 | 0 | 0 | 0 | 0 | 0 |
 | Any other difference | 0 | 0 | 0 | 0 | 0 | 0 |
-| Not compared | 68 | 214 | 242 | 246 | 264 | 297 |
+| Not compared | 12 | 12 | 12 | 12 | 12 | 10 |
 
-Each known difference is recorded with its statement and its cause. In most of them, 734 of the
+Each known difference is recorded with its statement and its cause. In most of them, 733 of the
 750 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
 values, so it accepts the query.
 
-One statement on each version names a table in `pg_toast`, the internal schema that pgtk-catalog leaves out.
+On each version, one to five statements name a table in `pg_toast`, the internal schema that pgtk-catalog leaves out.
 
-The statements that aren't compared use a psql variable whose value comes from running the script, such as
-the result of an earlier query. Three contain a command that psql doesn't know.
+Many scripts depend on what the server answers, because psql can put the result of a query into a variable.
+The tests run each script as psql does, so they compare these statements too. Up to 12 aren't
+compared. Ten need the number of a file that psql uploads itself, with its `\lo_import` command. The other two,
+up to PostgreSQL 18, have backslashes in strings, and the tests take these for psql commands.
 
 ## psql scripts
 

@@ -24,7 +24,7 @@ use pgtk_sql::ast::Statement;
 use super::corpus::ItemKind;
 use super::known::KnownDivergence;
 use super::literals::OracleLiterals;
-use super::oracle::{Oracle, OracleOutcome, Server, SessionSettings};
+use super::oracle::{Executed, Oracle, OracleOutcome, Server, SessionSettings};
 use super::plan::PlannedFile;
 use super::subject::{Subject, SubjectOutcome};
 
@@ -418,14 +418,15 @@ impl Session {
         Ok(())
     }
 
-    /// Run the statement, and say whether the server accepted it. A
-    /// statement the harness does not run, or one the server rejected,
-    /// changes nothing in the session.
-    fn run(&mut self, shape: Shape, sql: &str) -> bool {
-        let mut ran = false;
+    /// Run the statement, and return the server's answer. There is none for a
+    /// statement that the harness does not run, or when the session ended. Such
+    /// a statement, and one the server rejected, changes nothing in the
+    /// session.
+    fn run(&mut self, shape: Shape, sql: &str) -> Option<Executed> {
+        let mut answer = None;
         if shape.runnable {
             match self.oracle.execute(sql) {
-                Ok(accepted) => ran = accepted,
+                Ok(executed) => answer = Some(executed),
                 Err(error) => self.recover(&error),
             }
         }
@@ -443,7 +444,7 @@ impl Session {
                 Err(error) => self.recover(&error),
             }
         }
-        ran
+        answer
     }
 
     /// Fold in what the statement did to the session, once it has run.
@@ -530,9 +531,12 @@ impl Session {
 /// without comparing anything.
 pub fn execute_file(server: &Server, file: &PlannedFile) {
     let mut session = Session::open(server);
-    for item in &file.items {
-        if let Some(sql) = &item.sql {
-            session.run(item.shape, sql);
+    let mut run = file.run();
+    while let Some(item) = run.item() {
+        if let Some(sql) = &item.sql
+            && let Some(answer) = session.run(item.shape, sql)
+        {
+            run.executed(&answer);
         }
     }
 }
@@ -553,10 +557,14 @@ pub fn replay_file(
     let mut unsupported: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
 
-    for (index, item) in file.items.iter().enumerate() {
+    let mut run = file.run();
+    let mut items = 0..;
+    while let Some(item) = run.item() {
+        let index = items.next().expect("the range has no end");
         if item.kind == ItemKind::Empty {
             continue;
         }
+        let mut answer = None;
         let verdict = match &item.sql {
             Some(sql) => replay_one(
                 &mut session,
@@ -568,10 +576,23 @@ pub fn replay_file(
                 &mut unsupported,
                 &file.name,
                 index,
+                &mut answer,
             ),
-            None => Verdict::Skipped(SkipReason::NotAStatement),
+            None => {
+                if let Some(text) = &item.other {
+                    let _ = writeln!(
+                        report,
+                        "--- {} item {index}: not a statement\n{text}\n",
+                        file.name
+                    );
+                }
+                Verdict::Skipped(SkipReason::NotAStatement)
+            }
         };
         counts.record(&verdict);
+        if let Some(answer) = &answer {
+            run.executed(answer);
+        }
     }
     if !unsupported.is_empty() {
         let _ = writeln!(report, "--- unsupported in {}", file.name);
@@ -599,6 +620,7 @@ fn replay_one(
     unsupported: &mut std::collections::BTreeMap<String, usize>,
     file: &str,
     index: usize,
+    executed: &mut Option<Executed>,
 ) -> Verdict {
     let aborted = match session.oracle.in_failed_transaction() {
         Ok(aborted) => aborted,
@@ -623,7 +645,7 @@ fn replay_one(
     };
     if let Err(error) = load {
         eprintln!("{file} item {index}: cannot load the catalog: {error}");
-        session.run(shape, sql);
+        *executed = session.run(shape, sql);
         return Verdict::Skipped(SkipReason::CatalogUnavailable);
     }
     // The settings also decide how a text that does not parse is read.
@@ -638,7 +660,7 @@ fn replay_one(
             Ok(settings) => settings,
             Err(error) => {
                 session.recover(&error);
-                session.run(shape, sql);
+                *executed = session.run(shape, sql);
                 return Verdict::Skipped(SkipReason::NoAnswer);
             }
         }
@@ -666,7 +688,7 @@ fn replay_one(
             Ok(outcome) => Some(outcome),
             Err(error) => {
                 session.recover(&error);
-                session.run(shape, sql);
+                *executed = session.run(shape, sql);
                 return Verdict::Skipped(SkipReason::NoAnswer);
             }
         }
@@ -678,7 +700,7 @@ fn replay_one(
         Err(error) => {
             session.recover(&error);
             if !wants {
-                session.run(shape, sql);
+                *executed = session.run(shape, sql);
             }
             return Verdict::Skipped(SkipReason::NoAnswer);
         }
@@ -730,7 +752,8 @@ fn replay_one(
     }
 
     // The statement changes the session only when the server accepted it.
-    if session.run(shape, sql) {
+    *executed = session.run(shape, sql);
+    if let Some(Executed::Accepted(_)) = executed {
         if shape.begins_transaction {
             session.in_transaction = true;
         }

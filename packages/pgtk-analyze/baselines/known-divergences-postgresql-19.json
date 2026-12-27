@@ -528,17 +528,6 @@
         }
       }
     ],
-    "create_type.sql": [
-      {
-        "item": 54,
-        "cause": "literal-text",
-        "sql": "SELECT format_type(atttypid,atttypmod) FROM pg_attribute\nWHERE attrelid = 'mytab'::regclass AND attnum > 0;",
-        "oracle": {
-          "sqlstate": "42P01",
-          "message": "relation \"mytab\" does not exist"
-        }
-      }
-    ],
     "date.sql": [
       {
         "item": 8,
@@ -5216,6 +5205,17 @@
         }
       }
     ],
+    "misc_functions.sql": [
+      {
+        "item": 135,
+        "cause": "toast-schema",
+        "sql": "SELECT pg_column_toast_chunk_id(a) IS NULL,\n  pg_column_toast_chunk_id(b) IN (SELECT chunk_id FROM pg_toast.pg_toast_31992)\n  FROM test_chunk_id;",
+        "subject": {
+          "sqlstate": "42P01",
+          "message": "relation \"pg_toast.pg_toast_31992\" does not exist"
+        }
+      }
+    ],
     "money.sql": [
       {
         "item": 58,
@@ -7363,6 +7363,33 @@
         "oracle": {
           "sqlstate": "22P02",
           "message": "invalid input syntax for type bytea"
+        }
+      },
+      {
+        "item": 369,
+        "cause": "toast-schema",
+        "sql": "SELECT count(*) FROM pg_toast.pg_toast_17079 WHERE chunk_seq = 0;",
+        "subject": {
+          "sqlstate": "42P01",
+          "message": "relation \"pg_toast.pg_toast_17079\" does not exist"
+        }
+      },
+      {
+        "item": 379,
+        "cause": "toast-schema",
+        "sql": "SELECT count(*) FROM pg_toast.pg_toast_17079;",
+        "subject": {
+          "sqlstate": "42P01",
+          "message": "relation \"pg_toast.pg_toast_17079\" does not exist"
+        }
+      },
+      {
+        "item": 386,
+        "cause": "toast-schema",
+        "sql": "SELECT count(*) FROM pg_toast.pg_toast_17079 WHERE chunk_seq = 0;",
+        "subject": {
+          "sqlstate": "42P01",
+          "message": "relation \"pg_toast.pg_toast_17079\" does not exist"
         }
       }
     ],

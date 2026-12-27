@@ -496,17 +496,6 @@
         }
       }
     ],
-    "create_type.sql": [
-      {
-        "item": 49,
-        "cause": "literal-text",
-        "sql": "SELECT format_type(atttypid,atttypmod) FROM pg_attribute\nWHERE attrelid = 'mytab'::regclass AND attnum > 0;",
-        "oracle": {
-          "sqlstate": "42P01",
-          "message": "relation \"mytab\" does not exist"
-        }
-      }
-    ],
     "date.sql": [
       {
         "item": 8,
@@ -5019,6 +5008,17 @@
         "oracle": {
           "sqlstate": "22P02",
           "message": "invalid input syntax for type macaddr8: \"not even close\""
+        }
+      }
+    ],
+    "misc_functions.sql": [
+      {
+        "item": 120,
+        "cause": "toast-schema",
+        "sql": "SELECT pg_column_toast_chunk_id(a) IS NULL,\n  pg_column_toast_chunk_id(b) IN (SELECT chunk_id FROM pg_toast.pg_toast_29124)\n  FROM test_chunk_id;",
+        "subject": {
+          "sqlstate": "42P01",
+          "message": "relation \"pg_toast.pg_toast_29124\" does not exist"
         }
       }
     ],

@@ -9,7 +9,7 @@
 use pgtk_analyze::LiteralError;
 use pgtk_catalog::Loaded;
 use postgres::error::{ErrorPosition, SqlState};
-use postgres::{Client, NoTls};
+use postgres::{Client, NoTls, SimpleQueryMessage};
 
 /// One result column as Describe reports it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,6 +39,16 @@ pub enum OracleOutcome {
         columns: Vec<OracleColumn>,
     },
     Rejected(OracleError),
+}
+
+/// What the server did with a statement that the harness ran.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Executed {
+    /// It ran. The first rows of the result, at most two: the name and the
+    /// text of each column.
+    Accepted(Vec<Vec<(String, Option<String>)>>),
+    /// It failed with this message.
+    Rejected(String),
 }
 
 /// The settings of a session that Analysis reads.
@@ -192,12 +202,37 @@ impl Oracle {
     /// the server's state forward. `false` says the server rejected it,
     /// which is not a harness failure; only a broken connection is. The
     /// harness reads the answer to know whether the statement changed the
-    /// session, since a statement that fails changes nothing.
-    pub fn execute(&mut self, sql: &str) -> Result<bool, postgres::Error> {
+    /// session, since a statement that fails changes nothing, and to set the
+    /// variables that psql takes from it.
+    pub fn execute(&mut self, sql: &str) -> Result<Executed, postgres::Error> {
         match self.client.simple_query(sql) {
-            Ok(_) => Ok(true),
-            Err(error) if error.as_db_error().is_some() => Ok(false),
-            Err(error) => Err(error),
+            Ok(messages) => Ok(Executed::Accepted(
+                messages
+                    .iter()
+                    .filter_map(|message| match message {
+                        SimpleQueryMessage::Row(row) => Some(
+                            row.columns()
+                                .iter()
+                                .enumerate()
+                                .map(|(index, column)| {
+                                    // A script for another encoding can
+                                    // return bytes that are not UTF-8.
+                                    let value = row.try_get(index).ok().flatten();
+                                    (column.name().to_owned(), value.map(str::to_owned))
+                                })
+                                .collect(),
+                        ),
+                        _ => None,
+                    })
+                    // Two rows are as good as any number for `\gset`, which
+                    // takes exactly one.
+                    .take(2)
+                    .collect(),
+            )),
+            Err(error) => match error.as_db_error() {
+                Some(db) => Ok(Executed::Rejected(db.message().to_owned())),
+                None => Err(error),
+            },
         }
     }
 

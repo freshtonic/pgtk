@@ -53,10 +53,29 @@ and at a send command, it sends no COPY data and no meta-command, and it
 rewrites `\;`, a send command and a variable. `packages/pgtk-sql/docs/differential-baseline.md`
 gives the rules and the change from the legacy statement ranges.
 
-A submission that is not server SQL is Skipped as not a statement: an
-interpolation of a variable that is not set (its value comes from `\gset`,
-`\getenv` or `LASTOID` when psql runs the script), or an unknown
-meta-command. An empty query gives the server nothing to parse, so it is not
+Some variables come from running the script, so the harness runs it as psql
+does, one submission at a time (`tests/support/script.rs`):
+
+- `\gset` puts the columns of the row that the server returned into
+  variables. These values also decide the branch of a later `\if`.
+- `LAST_ERROR_MESSAGE` is the message of the last statement that failed.
+- `DBNAME` is the name of the database.
+- The variables that a script reads with `\getenv` hold the paths that
+  pg_regress gives: the directory of the regression tests in the tree that
+  `pgtk-test-server` built, and the `regress` library in it. The harness
+  puts the same paths into the scripts of PostgreSQL 14, which have a
+  placeholder for each one. It leaves `@testtablespace@` as it is, because the
+  servers of one run would share that directory.
+
+The harness runs no meta-command, so it goes on after a `\quit`, and
+`\gexec` sends only its query. `COPY` is compared but not run.
+
+psql sends an interpolation of an unset variable as it is, so an array slice
+such as `[1:NULL]` is compared. An exception is `LASTOID`, which
+`\lo_import` sets in psql. In a script with that command, an interpolation
+that still has no value is Skipped as not a statement. So is an unknown
+meta-command. Two statements of `strings.sql` have one before 19, because the
+derivation does not follow `standard_conforming_strings = off`. An empty query gives the server nothing to parse, so it is not
 an item at all. A submission can hold more than one statement (`\;`, or a
 variable whose value holds a `;`). A Parse takes one statement, so the
 harness splits such a submission: each statement is the shortest run of
@@ -122,10 +141,10 @@ These details follow:
 
   | Cause | 14 | 15 | 16 | 17 | 18 | 19 | Reason |
   |---|--:|--:|--:|--:|--:|--:|---|
-  | `literal-text` | 462 | 578 | 685 | 734 | 739 | 851 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
+  | `literal-text` | 461 | 577 | 684 | 733 | 738 | 850 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
   | `parse-error-message` | 0 | 0 | 0 | 1 | 1 | 1 | The path of JSON_TABLE is not a string constant. PostgreSQL's grammar has an error of its own for this, and `pgtk-sql` reports a syntax error. |
   | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
-  | `toast-schema` | 1 | 1 | 1 | 1 | 1 | 1 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
+  | `toast-schema` | 1 | 1 | 1 | 2 | 2 | 5 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
 - **Literals.** The Subject analyses each statement twice. The second time it
   has a Literal Validator that asks the server about each literal
@@ -187,10 +206,10 @@ newer (ADR 0005).
 
 | | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Agree | 38,419 | 40,963 | 42,635 | 45,016 | 48,646 | 53,473 |
-| Known divergence | 476 | 593 | 700 | 750 | 755 | 873 |
+| Agree | 38,476 | 41,166 | 42,866 | 45,250 | 48,899 | 53,758 |
+| Known divergence | 475 | 592 | 699 | 750 | 755 | 876 |
 | Unsupported | 0 | 0 | 0 | 0 | 0 | 0 |
-| Skipped | 68 | 214 | 242 | 246 | 264 | 297 |
+| Skipped | 12 | 12 | 12 | 12 | 12 | 10 |
 
 A newer grammar gives the answers of the older server, with the same baseline.
 Three things make that possible:

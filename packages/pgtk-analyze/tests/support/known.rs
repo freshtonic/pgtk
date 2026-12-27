@@ -51,6 +51,30 @@ fn without_line_comments(sql: &str) -> impl Iterator<Item = &str> {
         .filter(|line| !line.is_empty())
 }
 
+/// `text` without the OID in the name of each TOAST table. It is the OID of
+/// the table that has the TOAST table, and a run can give that another one.
+fn without_toast_oids(text: &str) -> String {
+    const PREFIX: &str = "pg_toast_";
+    let mut parts = text.split(PREFIX);
+    let mut result = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        result.push_str(PREFIX);
+        result.push_str(part.trim_start_matches(|c: char| c.is_ascii_digit()));
+    }
+    result
+}
+
+fn same_error(a: Option<&PinnedError>, b: Option<&PinnedError>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => {
+            a.sqlstate == b.sqlstate
+                && without_toast_oids(&a.message) == without_toast_oids(&b.message)
+        }
+        _ => false,
+    }
+}
+
 impl KnownDivergence {
     /// The pin that would record this difference, with an empty cause.
     pub fn of(item: usize, sql: &str, oracle: &OracleOutcome, subject: &SubjectOutcome) -> Self {
@@ -81,9 +105,10 @@ impl KnownDivergence {
     /// Whether the two pins record the same difference, whatever its cause.
     pub fn matches(&self, other: &Self) -> bool {
         self.item == other.item
-            && without_line_comments(&self.sql).eq(without_line_comments(&other.sql))
-            && self.oracle == other.oracle
-            && self.subject == other.subject
+            && without_line_comments(&without_toast_oids(&self.sql))
+                .eq(without_line_comments(&without_toast_oids(&other.sql)))
+            && same_error(self.oracle.as_ref(), other.oracle.as_ref())
+            && same_error(self.subject.as_ref(), other.subject.as_ref())
     }
 }
 
