@@ -172,7 +172,8 @@ impl Rejection {
     /// older than this build.
     ///
     /// Before 18, PostgreSQL gives no cursor position with some of the errors
-    /// that its grammar raises, such as `unrecognized JSON encoding`. The
+    /// that its grammar raises, such as `unrecognized JSON encoding`. Three
+    /// errors about constraints have another text in an older version. The
     /// older position of a second `LIMIT` or `OFFSET` clause, and of a wrong
     /// `VARIADIC` argument of an ordered-set aggregate, is not restored: these
     /// keep the position that this build gives.
@@ -190,13 +191,23 @@ impl Rejection {
     /// ```
     #[must_use]
     pub fn for_server(mut self, version: crate::TargetVersion) -> Self {
+        let before_18 = version < crate::TargetVersion::Pg18;
+        if before_18 && self.postgres.message == "constraints cannot be altered to be NOT VALID" {
+            self.postgres.message = "FOREIGN KEY constraints cannot be marked NOT VALID".to_owned();
+        }
+        if version < crate::TargetVersion::Pg19
+            && let Some(rest) = self.postgres.message.strip_prefix("constraint triggers ")
+        {
+            self.postgres.message = format!("TRIGGER constraints {rest}");
+        }
         let message = self.postgres.message.as_str();
         let positioned_from_18 = message == "WITH TIES cannot be specified without ORDER BY clause"
             || message == "SKIP LOCKED and WITH TIES options cannot be used together"
             || message == "OUT and INOUT arguments aren't allowed in TABLE functions"
             || message.starts_with("unrecognized partitioning strategy \"")
-            || message.starts_with("unrecognized JSON encoding: ");
-        if version < crate::TargetVersion::Pg18 && positioned_from_18 {
+            || message.starts_with("unrecognized JSON encoding: ")
+            || message.contains(" constraints cannot be marked ");
+        if before_18 && positioned_from_18 {
             self.postgres.location = None;
             self.postgres.position = None;
         }
@@ -625,6 +636,52 @@ pub(crate) fn declared_error(
             let location = cfg!(feature = "since-pg18").then_some(start);
             return PostgresError::new(source, sqlstate, text, location);
         }
+        "WHERE clause not allowed with COPY TO" => {
+            let location = keyword_position(source, span, &["WHERE"]);
+            return PostgresError::new(source, sqlstate, message.to_owned(), location);
+        }
+        "CREATE SCHEMA IF NOT EXISTS cannot include schema elements" => {
+            let location = keyword_position(source, span, &["CREATE", "GRANT"]);
+            return PostgresError::new(source, sqlstate, message.to_owned(), location);
+        }
+        // The position is the closing parenthesis (`parser_errposition(@3)`).
+        "missing argument" => {
+            return PostgresError::new(source, sqlstate, message.to_owned(), Some(span.end - 1));
+        }
+        // The position is `generated_when`, the word after `GENERATED`.
+        "for a generated column, GENERATED ALWAYS must be specified" => {
+            let location = tokens_in(source, &span)
+                .get(1)
+                .map_or(start, |(_, range)| range.start);
+            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+        }
+        // `key_update` reports its first word, the `ON` of `ON UPDATE`.
+        "a column list with SET NULL is only supported for ON DELETE actions"
+        | "a column list with SET DEFAULT is only supported for ON DELETE actions" => {
+            let location = tokens_in(source, &(0..start))
+                .iter()
+                .rfind(|(text, _)| text.eq_ignore_ascii_case("ON"))
+                .map_or(start, |(_, range)| range.start);
+            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+        }
+        "invalid publication object list"
+        | "invalid table name"
+        | "invalid schema name"
+        | "WHERE clause not allowed for schema"
+        | "column specification not allowed for schema" => {
+            let location = publication_object_position(source, span);
+            return PostgresError::new(source, sqlstate, message.to_owned(), Some(location));
+        }
+        _ if message == "constraints cannot be altered to be NOT VALID"
+            || message.contains("constraints cannot be marked ")
+            || message.starts_with("constraint triggers cannot be marked ") =>
+        {
+            // Before 18 the list has no location (REL_17_11 gram.y 73-79,
+            // `YYLLOC_DEFAULT`).
+            let location =
+                cfg!(feature = "since-pg18").then(|| constraint_attributes_start(source, start));
+            return PostgresError::new(source, sqlstate, message.to_owned(), location);
+        }
         // The `ereport`s that format the name that they refuse.
         "unrecognized row security option" => {
             format!("{message} \"{}\"", folded_name(source, start))
@@ -639,6 +696,91 @@ pub(crate) fn declared_error(
         _ => message.to_owned(),
     };
     PostgresError::new(source, sqlstate, message, Some(start))
+}
+
+/// The byte offset of the first word of `span`, outside parentheses, that is
+/// one of `keywords`.
+fn keyword_position(
+    source: &str,
+    span: std::ops::Range<usize>,
+    keywords: &[&str],
+) -> Option<usize> {
+    clause_tokens(source, span, keywords)
+        .first()
+        .map(|(_, range)| range.start)
+}
+
+/// The position that PostgreSQL reports for a publication object that it
+/// refuses.
+///
+/// For `ALL TABLES` and `ALL SEQUENCES` it is the first object that repeats a
+/// kind. For another object it is its first word, but gram.y sets no location
+/// for `ONLY name` and `name *`, and reports the start of the statement
+/// (REL_17_11 gram.y 10626).
+fn publication_object_position(source: &str, span: std::ops::Range<usize>) -> usize {
+    let start = span.start;
+    let mut depth = 0_usize;
+    let mut tokens = tokens_in(source, &span);
+    tokens.retain(|(text, _)| match *text {
+        "(" => {
+            depth += 1;
+            depth == 1
+        }
+        ")" => {
+            depth = depth.saturating_sub(1);
+            false
+        }
+        _ => depth == 0,
+    });
+    let is = |index: usize, word: &str| {
+        tokens
+            .get(index)
+            .is_some_and(|(text, _)| text.eq_ignore_ascii_case(word))
+    };
+    if is(0, "ALL") {
+        let mut seen = Vec::new();
+        for index in (0..tokens.len()).filter(|index| is(*index, "ALL")) {
+            let tables = is(index + 1, "TABLES");
+            if seen.contains(&tables) {
+                return tokens[index].1.start;
+            }
+            seen.push(tables);
+        }
+        return start;
+    }
+    let first = tokens
+        .iter()
+        .position(|(text, _)| [",", "(", "*"].contains(text) || text.eq_ignore_ascii_case("WHERE"));
+    let star = first.is_some_and(|index| tokens[index].0 == "*");
+    if is(0, "ONLY") || star { 0 } else { start }
+}
+
+/// The start of the `ConstraintAttributeSpec` that holds the attribute at
+/// `at`: `processCASbits` reports the list, not the attribute.
+fn constraint_attributes_start(source: &str, at: usize) -> usize {
+    const WORDS: &[&str] = &[
+        "NOT",
+        "DEFERRABLE",
+        "INITIALLY",
+        "IMMEDIATE",
+        "DEFERRED",
+        "VALID",
+        "NO",
+        "INHERIT",
+        "ENFORCED",
+    ];
+    let tokens = tokens_in(source, &(0..at));
+    let mut start = at;
+    for (index, (text, range)) in tokens.iter().enumerate().rev() {
+        // The word after `CONSTRAINT` is a name.
+        let name = index > 0 && tokens[index - 1].0.eq_ignore_ascii_case("CONSTRAINT");
+        let attribute = WORDS.iter().any(|word| text.eq_ignore_ascii_case(word));
+        if name || !attribute {
+            break;
+        }
+        start = range.start;
+    }
+    start
 }
 
 /// The byte offset of the `WITH` of the first `WITH TIES` in `span` that no

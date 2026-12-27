@@ -8,8 +8,8 @@
     "skipped_no_answer": 0,
     "skipped_catalog_unavailable": 0,
     "unsupported": 0,
-    "agree": 48629,
-    "known_divergence": 772,
+    "agree": 48646,
+    "known_divergence": 755,
     "disagree": 0
   },
   "files": {
@@ -339,8 +339,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 565,
-      "known_divergence": 1,
+      "agree": 566,
+      "known_divergence": 0,
       "disagree": 0
     },
     "conversion.sql": {
@@ -372,8 +372,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 280,
-      "known_divergence": 1,
+      "agree": 281,
+      "known_divergence": 0,
       "disagree": 0
     },
     "copydml.sql": {
@@ -647,8 +647,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 479,
-      "known_divergence": 3,
+      "agree": 481,
+      "known_divergence": 1,
       "disagree": 0
     },
     "drop_if_exists.sql": {
@@ -713,8 +713,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 85,
-      "known_divergence": 2,
+      "agree": 87,
+      "known_divergence": 0,
       "disagree": 0
     },
     "euc_kr.sql": {
@@ -823,8 +823,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 1247,
-      "known_divergence": 2,
+      "agree": 1249,
+      "known_divergence": 0,
       "disagree": 0
     },
     "functional_deps.sql": {
@@ -845,8 +845,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 434,
-      "known_divergence": 1,
+      "agree": 435,
+      "known_divergence": 0,
       "disagree": 0
     },
     "generated_virtual.sql": {
@@ -856,8 +856,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 460,
-      "known_divergence": 1,
+      "agree": 461,
+      "known_divergence": 0,
       "disagree": 0
     },
     "geometry.sql": {
@@ -1439,8 +1439,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 41,
-      "known_divergence": 1,
+      "agree": 42,
+      "known_divergence": 0,
       "disagree": 0
     },
     "numa.sql": {
@@ -1758,8 +1758,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 704,
-      "known_divergence": 6,
+      "agree": 710,
+      "known_divergence": 0,
       "disagree": 0
     },
     "random.sql": {

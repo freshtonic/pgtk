@@ -104,6 +104,23 @@ mod tests {
         assert!(input.is_eof());
     }
 
+    /// gram.y has the `index_elem` of CREATE INDEX in ON CONFLICT, and parse
+    /// analysis refuses the order and the options.
+    #[test]
+    fn parse_insert_on_conflict_index_element() {
+        for source in [
+            "INSERT INTO t VALUES (1) ON CONFLICT (k ASC) DO NOTHING",
+            "INSERT INTO t VALUES (1) ON CONFLICT (k NULLS LAST, l DESC NULLS FIRST) DO NOTHING",
+            "INSERT INTO t VALUES (1) ON CONFLICT (k COLLATE \"C\" s.text_ops (a = 1)) DO NOTHING",
+        ] {
+            let lexed = crate::lex(source);
+            let mut input = lexed.input();
+            crate::ast::test_support::parse_node::<InsertStmt>(&mut input)
+                .unwrap_or_else(|error| panic!("{source}: {error}"));
+            assert!(input.is_eof(), "{source}");
+        }
+    }
+
     #[test]
     fn parse_insert_on_conflict_do_update() {
         let lexed = crate::lex(

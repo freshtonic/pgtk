@@ -462,90 +462,10 @@ const REJECTION_GAPS: &[(&str, usize, &str, &[u8])] = &[
         &[14, 15],
     ),
     (
-        "copy2.sql",
-        16,
-        "WHERE clause not allowed with COPY TO",
-        ALL,
-    ),
-    ("errors.sql", 48, "missing argument", ALL),
-    ("errors.sql", 50, "missing argument", ALL),
-    (
-        "foreign_key.sql",
-        227,
-        "a column list with SET NULL is only supported for ON DELETE actions",
-        &[15, 16, 17, 18, 19],
-    ),
-    (
-        "foreign_key.sql",
-        425,
-        "FOREIGN KEY constraints cannot be marked NO INHERIT",
-        &[14, 15, 16, 17],
-    ),
-    (
-        "foreign_key.sql",
-        426,
-        "FOREIGN KEY constraints cannot be marked NOT VALID",
-        &[14, 15, 16, 17],
-    ),
-    (
-        "foreign_key.sql",
-        426,
-        "constraints cannot be altered to be NOT VALID",
-        &[18, 19],
-    ),
-    (
-        "generated.sql",
-        20,
-        "for a generated column, GENERATED ALWAYS must be specified",
-        ALL,
-    ),
-    (
         "merge.sql",
         36,
         "subquery in FROM must have an alias",
         &[15],
-    ),
-    (
-        "namespace.sql",
-        25,
-        "CREATE SCHEMA IF NOT EXISTS cannot include schema elements",
-        ALL,
-    ),
-    (
-        "publication.sql",
-        43,
-        "invalid table name",
-        &[15, 16, 17, 18, 19],
-    ),
-    (
-        "publication.sql",
-        44,
-        "invalid schema name",
-        &[15, 16, 17, 18, 19],
-    ),
-    (
-        "publication.sql",
-        111,
-        "WHERE clause not allowed for schema",
-        &[15, 16, 17, 18, 19],
-    ),
-    (
-        "publication.sql",
-        508,
-        "invalid publication object list",
-        &[15, 16, 17, 18, 19],
-    ),
-    (
-        "publication.sql",
-        527,
-        "column specification not allowed for schema",
-        &[15, 16, 17, 18, 19],
-    ),
-    (
-        "publication.sql",
-        567,
-        "invalid publication object list",
-        &[15, 16, 17, 18, 19],
     ),
     (
         "random.sql",
@@ -621,9 +541,6 @@ const REJECTION_GAPS: &[(&str, usize, &str, &[u8])] = &[
     ),
 ];
 
-/// Every target version, for a gap that all of them have.
-const ALL: &[u8] = &[14, 15, 16, 17, 18, 19];
-
 /// The major version of the build.
 const fn target_major() -> u8 {
     if cfg!(feature = "since-pg19") {
@@ -685,21 +602,12 @@ fn rejections_report_what_postgresql_reports() {
                 actual.position(),
             );
             let expected = (expected.sqlstate, expected.message, expected.position);
-            // The SET NULL column list is new in 15: PostgreSQL 14 reports a
-            // syntax error there, as pgtk-sql does.
             let gap = gaps
                 .iter()
                 .find(|(file, gap, _)| *file == name && *gap == index);
             if let Some(gap) = gap {
-                // Before 18 PostgreSQL words the NOT VALID refusal otherwise.
-                let message =
-                    if !cfg!(feature = "since-pg18") && (name, index) == ("foreign_key.sql", 426) {
-                        "FOREIGN KEY constraints cannot be marked NOT VALID"
-                    } else {
-                        gap.2
-                    };
                 assert_eq!(
-                    expected.1, message,
+                    expected.1, gap.2,
                     "{name} #{index}: the gap names PostgreSQL's message"
                 );
                 assert_ne!(

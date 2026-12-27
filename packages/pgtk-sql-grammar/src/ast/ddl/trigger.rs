@@ -303,8 +303,8 @@ recursa::ast_node! {
     /// constraint arm of `CreateTrigStmt`.
     ///
     /// The grammar parses the full `ConstraintAttributeElem` list here, and
-    /// the actions reject the other attributes, so the raw parser rejects
-    /// them. `processCASbits` gets no `not_valid` and no `no_inherit` pointer,
+    /// the actions reject the other attributes. Each one is a refused variant,
+    /// so that the error is PostgreSQL's. `processCASbits` gets no `not_valid` and no `no_inherit` pointer,
     /// so it rejects `NOT VALID` and `NO INHERIT` in every version (REL_17_11
     /// gram.y 5947-5949 and 19318-19342; REL_18_6 gram.y 6062-6064 and
     /// 19487-19511). In 18 it also gets no `is_enforced` pointer, so it
@@ -336,7 +336,63 @@ recursa::ast_node! {
         message = "conflicting constraint properties",
         cite = "REL_14_24 gram.y 5566; REL_17_11 gram.y 6121; REL_18_6 gram.y 6237, ConstraintAttributeSpec",
     )]
+    #[config_attr(before = pg19, reject(
+        variant(NotValid),
+        code = "0A000",
+        message = "TRIGGER constraints cannot be marked NOT VALID",
+        cite = "REL_14_24 gram.y 5393 and 17132; REL_17_11 gram.y 5947 and 19280, processCASbits",
+    ))]
+    #[config_attr(since = pg19, reject(
+        variant(NotValid),
+        code = "0A000",
+        message = "constraint triggers cannot be marked NOT VALID",
+        cite = "REL_19_0 gram.y 6128, CreateTrigStmt",
+    ))]
+    #[config_attr(before = pg19, reject(
+        variant(NoInherit),
+        code = "0A000",
+        message = "TRIGGER constraints cannot be marked NO INHERIT",
+        cite = "REL_14_24 gram.y 5393 and 17132; REL_17_11 gram.y 5947 and 19280, processCASbits",
+    ))]
+    #[config_attr(since = pg19, reject(
+        variant(NoInherit),
+        code = "0A000",
+        message = "constraint triggers cannot be marked NO INHERIT",
+        cite = "REL_19_0 gram.y 6128, CreateTrigStmt",
+    ))]
+    #[config_attr(since = pg18, before = pg19, reject(
+        variant(NotEnforced),
+        code = "0A000",
+        message = "TRIGGER constraints cannot be marked NOT ENFORCED",
+        cite = "REL_18_6 gram.y 6062 and 19447, processCASbits",
+    ))]
+    #[config_attr(since = pg18, before = pg19, reject(
+        variant(RefusedEnforced),
+        code = "0A000",
+        message = "TRIGGER constraints cannot be marked ENFORCED",
+        cite = "REL_18_6 gram.y 6062 and 19447, processCASbits",
+    ))]
+    #[config_attr(since = pg19, reject(
+        variant(NotEnforced),
+        code = "0A000",
+        message = "constraint triggers cannot be marked NOT ENFORCED",
+        cite = "REL_19_0 gram.y 6140, CreateTrigStmt",
+    ))]
     pub enum ConstraintTriggerAttr {
+        /// Refused: see the declared rejections of this enum.
+        #[tok(NOT, VALID)]
+        NotValid,
+        /// Refused, as `NOT VALID`.
+        #[tok(NO, INHERIT)]
+        NoInherit,
+        /// Refused. The word is a keyword only from 18.
+        #[cfg(feature = "since-pg18")]
+        #[tok(NOT, ENFORCED)]
+        NotEnforced,
+        /// `ENFORCED` in 18, which `processCASbits` refuses.
+        #[config(since = pg18, before = pg19)]
+        #[tok(ENFORCED)]
+        RefusedEnforced,
         #[tok(NOT, DEFERRABLE)]
         NotDeferrable,
         #[tok(INITIALLY, IMMEDIATE)]

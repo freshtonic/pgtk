@@ -149,8 +149,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ON UPDATE action`: gram.y `key_update`. Its action rejects a column
     /// list on `SET NULL` and `SET DEFAULT` (REL_17_11 gram.y 4432; REL_15_19
-    /// gram.y 4264), so the action has no column list. PostgreSQL 14 has no
-    /// column list on any `key_action`.
+    /// gram.y 4264), so a column list is a refused variant. PostgreSQL 14 has
+    /// no column list on any `key_action`.
     #[derive(Debug)]
     pub struct OnUpdateAction {
         #[tok(ON, UPDATE, this)]
@@ -159,8 +159,20 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// gram.y `key_action` after `ON UPDATE`, without the column list.
+    /// gram.y `key_action` after `ON UPDATE`.
     #[derive(Debug)]
+    #[config_attr(since = pg15, reject(
+        variant(SetNullColumns),
+        code = "0A000",
+        message = "a column list with SET NULL is only supported for ON DELETE actions",
+        cite = "REL_15_19 gram.y 4264; REL_17_11 gram.y 4429, key_update",
+    ))]
+    #[config_attr(since = pg15, reject(
+        variant(SetDefaultColumns),
+        code = "0A000",
+        message = "a column list with SET DEFAULT is only supported for ON DELETE actions",
+        cite = "REL_15_19 gram.y 4264; REL_17_11 gram.y 4429, key_update",
+    ))]
     pub enum UpdateReferentialAction {
         #[tok(NO, ACTION)]
         NoAction,
@@ -168,6 +180,12 @@ recursa::ast_node! {
         SetNull,
         #[tok(SET, DEFAULT)]
         SetDefault,
+        /// `SET NULL (columns)`, which the action of `key_update` refuses.
+        #[cfg(feature = "since-pg15")]
+        SetNullColumns(#[tok(SET, NULL, this)] ReferentialActionColumnList),
+        /// `SET DEFAULT (columns)`, which the action of `key_update` refuses.
+        #[cfg(feature = "since-pg15")]
+        SetDefaultColumns(#[tok(SET, DEFAULT, this)] ReferentialActionColumnList),
         #[tok(CASCADE)]
         Cascade,
         #[tok(RESTRICT)]
@@ -286,7 +304,25 @@ recursa::ast_node! {
         message = "conflicting constraint properties",
         cite = "REL_18_6 gram.y 6237, ConstraintAttributeSpec",
     ))]
+    #[reject(
+        variant(Deferrable),
+        code = "0A000",
+        message = "CHECK constraints cannot be marked DEFERRABLE",
+        cite = "REL_14_24 gram.y 3794 and 17132; REL_17_11 gram.y 4138 and 19280, processCASbits",
+    )]
+    #[reject(
+        variant(InitiallyDeferred),
+        code = "0A000",
+        message = "CHECK constraints cannot be marked DEFERRABLE",
+        cite = "REL_14_24 gram.y 3794 and 17132; REL_17_11 gram.y 4138 and 19280, processCASbits",
+    )]
     pub enum TableCheckAttr {
+        /// Refused: see the declared rejections of this enum.
+        #[tok(DEFERRABLE)]
+        Deferrable,
+        /// Refused, as `DEFERRABLE`.
+        #[tok(INITIALLY, DEFERRED)]
+        InitiallyDeferred,
         #[tok(NOT, DEFERRABLE)]
         NotDeferrable,
         #[tok(NOT, VALID)]
@@ -345,7 +381,16 @@ recursa::ast_node! {
         message = "conflicting constraint properties",
         cite = "REL_18_6 gram.y 6237, ConstraintAttributeSpec",
     ))]
+    #[reject(
+        variant(NoInherit),
+        code = "0A000",
+        message = "FOREIGN KEY constraints cannot be marked NO INHERIT",
+        cite = "REL_14_24 gram.y 3893 and 17132; REL_17_11 gram.y 4245 and 19280, processCASbits",
+    )]
     pub enum ForeignKeyConstraintAttr {
+        /// Refused: see the declared rejections of this enum.
+        #[tok(NO, INHERIT)]
+        NoInherit,
         #[tok(NOT, DEFERRABLE)]
         NotDeferrable,
         #[tok(NOT, VALID)]
@@ -403,7 +448,32 @@ recursa::ast_node! {
         message = "conflicting constraint properties",
         cite = "REL_18_6 gram.y 6237, ConstraintAttributeSpec",
     ))]
+    #[config_attr(before = pg18, reject(
+        variant(NotValid),
+        code = "0A000",
+        message = "FOREIGN KEY constraints cannot be marked NOT VALID",
+        cite = "REL_14_24 gram.y 17178; REL_17_11 gram.y 19326, processCASbits",
+    ))]
+    #[config_attr(before = pg18, reject(
+        variant(RefusedNoInherit),
+        code = "0A000",
+        message = "FOREIGN KEY constraints cannot be marked NO INHERIT",
+        cite = "REL_14_24 gram.y 17191; REL_17_11 gram.y 19339, processCASbits",
+    ))]
+    #[config_attr(since = pg18, reject(
+        variant(NotValid),
+        code = "0A000",
+        message = "constraints cannot be altered to be NOT VALID",
+        cite = "REL_18_6 gram.y 2675, alter_table_cmd",
+    ))]
     pub enum AlterConstraintAttr {
+        /// `NOT VALID`, which the action of `alter_table_cmd` refuses.
+        #[tok(NOT, VALID)]
+        NotValid,
+        /// `NO INHERIT` before 18, which `processCASbits` refuses.
+        #[config(before = pg18)]
+        #[tok(NO, INHERIT)]
+        RefusedNoInherit,
         #[tok(NOT, DEFERRABLE)]
         NotDeferrable,
         #[tok(INITIALLY, IMMEDIATE)]
@@ -415,7 +485,12 @@ recursa::ast_node! {
         /// Added in 18: `ALTER CONSTRAINT name NO INHERIT`
         /// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 18,
         /// item 5; REL_18_6 gram.y `alter_table_cmd` 2682-2683).
-        #[config(since = pg18)]
+        #[config(
+            since = pg18,
+            code = "0A000",
+            message = "FOREIGN KEY constraints cannot be marked NO INHERIT",
+            cite = "REL_14_24 gram.y 17191; REL_17_11 gram.y 19339, processCASbits"
+        )]
         #[tok(NO, INHERIT)]
         NoInherit,
         /// Added in 18: see [`TableCheckAttr::NotEnforced`] and research item 5.
@@ -441,7 +516,43 @@ recursa::ast_node! {
     ///
     /// Variant ordering: multi-keyword forms first.
     #[derive(Debug)]
+    #[reject(
+        variant(Deferrable),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked DEFERRABLE",
+        cite = "REL_18_6 gram.y 4224 and 19447, processCASbits",
+    )]
+    #[reject(
+        variant(InitiallyDeferred),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked DEFERRABLE",
+        cite = "REL_18_6 gram.y 4224 and 19447, processCASbits",
+    )]
+    #[reject(
+        variant(NotEnforced),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked NOT ENFORCED",
+        cite = "REL_18_6 gram.y 4224 and 19447, processCASbits",
+    )]
+    #[reject(
+        variant(Enforced),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked ENFORCED",
+        cite = "REL_18_6 gram.y 4224 and 19447, processCASbits",
+    )]
     pub enum TableNotNullAttr {
+        /// Refused: see the declared rejections of this enum.
+        #[tok(DEFERRABLE)]
+        Deferrable,
+        /// Refused, as `DEFERRABLE`.
+        #[tok(INITIALLY, DEFERRED)]
+        InitiallyDeferred,
+        /// Refused.
+        #[tok(NOT, ENFORCED)]
+        NotEnforced,
+        /// Refused.
+        #[tok(ENFORCED)]
+        Enforced,
         #[tok(NOT, DEFERRABLE)]
         NotDeferrable,
         #[tok(NOT, VALID)]
@@ -684,9 +795,38 @@ recursa::ast_node! {
     // A large variant: boxing it would change the AST of a published crate.
     #[allow(clippy::large_enum_variant)]
     #[derive(Debug)]
+    #[reject(
+        variant(ByDefaultExpr),
+        code = "42601",
+        message = "for a generated column, GENERATED ALWAYS must be specified",
+        cite = "REL_14_24 gram.y 3680; REL_17_11 gram.y 3992, ColConstraintElem",
+    )]
     pub enum GeneratedConstraint {
         Always(GeneratedAlwaysConstraint),
         ByDefault(GeneratedByDefaultConstraint),
+        /// `GENERATED BY DEFAULT AS (expr) ...`, which the action refuses.
+        ByDefaultExpr(GeneratedByDefaultExprConstraint),
+    }
+}
+
+recursa::ast_node! {
+    /// `GENERATED BY DEFAULT AS (expr) [STORED | VIRTUAL]`. PostgreSQL refuses
+    /// it, so no parsed statement has it.
+    #[derive(Debug)]
+    #[tok(GENERATED, BY, DEFAULT, AS, this)]
+    pub struct GeneratedByDefaultExprConstraint {
+        pub body: GeneratedExprBody,
+    }
+}
+
+recursa::ast_node! {
+    /// The expression forms of [`GeneratedBody`].
+    #[derive(Debug)]
+    pub enum GeneratedExprBody {
+        Stored(GeneratedStoredTail),
+        /// Added in 18: see [`GeneratedBody`].
+        #[config(since = pg18)]
+        Virtual(GeneratedVirtualTail),
     }
 }
 

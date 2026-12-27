@@ -188,12 +188,17 @@ recursa::ast_node! {
     ///
     /// Matches the index-element grammar: an expression (plain column name,
     /// qualified name, parenthesized expression, or function call) optionally
-    /// followed by a `COLLATE "name"` clause and an optional opclass ident.
+    /// followed by a `COLLATE "name"` clause and an opclass. gram.y has the
+    /// `index_elem` of `CREATE INDEX` here, so opclass options, `ASC`, `DESC`
+    /// and `NULLS` parse too. Parse analysis refuses them
+    /// (`resolve_unique_index_expr`, REL_17_11 parse_clause.c 3222).
     #[derive(Debug)]
     pub struct ConflictTargetItem {
         pub target: crate::ast::ddl::index::IndexTarget,
         pub collate: Option<crate::ast::ddl::table::CollateClause>,
-        pub opclass: Option<crate::tokens::ColId>,
+        pub opclass: Option<crate::ast::ddl::index::OpclassSpec>,
+        pub dir: Option<crate::ast::dml::select::SortDir>,
+        pub nulls: Option<crate::ast::dml::select::NullsOrder>,
     }
 }
 

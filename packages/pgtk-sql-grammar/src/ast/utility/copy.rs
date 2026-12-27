@@ -64,6 +64,12 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The direction and the tail of a table-form COPY.
     #[derive(Debug)]
+    #[reject(
+        variant(ToWhere),
+        code = "42601",
+        message = "WHERE clause not allowed with COPY TO",
+        cite = "REL_14_24 gram.y 3109; REL_17_11 gram.y 3361; REL_19_0 gram.y 3476, CopyStmt",
+    )]
     #[allow(
         clippy::large_enum_variant,
         reason = "keep the public parser AST variants inline"
@@ -71,6 +77,18 @@ recursa::ast_node! {
     pub enum CopyTableTransfer {
         From(CopyFromTail),
         To(CopyToTail),
+        /// `TO ... WHERE expr`, which the action of gram.y `CopyStmt` refuses.
+        ToWhere(CopyToWhereTail),
+    }
+}
+
+recursa::ast_node! {
+    /// `TO ... WHERE expr`. gram.y has one tail for the two directions, and its
+    /// action refuses this one, so no parsed statement has it.
+    #[derive(Debug)]
+    pub struct CopyToWhereTail {
+        pub tail: CopyToTail,
+        pub where_clause: CopyWhereClause,
     }
 }
 
@@ -120,7 +138,7 @@ impl<'input> CopyTableBody<'input> {
     pub fn direction(&self) -> CopyDirection {
         match self.transfer {
             CopyTableTransfer::From(_) => CopyDirection::From,
-            CopyTableTransfer::To(_) => CopyDirection::To,
+            CopyTableTransfer::To(_) | CopyTableTransfer::ToWhere(_) => CopyDirection::To,
         }
     }
 
@@ -129,6 +147,7 @@ impl<'input> CopyTableBody<'input> {
         match &self.transfer {
             CopyTableTransfer::From(tail) => &tail.file,
             CopyTableTransfer::To(tail) => &tail.file,
+            CopyTableTransfer::ToWhere(refused) => &refused.tail.file,
         }
     }
 
@@ -137,6 +156,7 @@ impl<'input> CopyTableBody<'input> {
         match &self.transfer {
             CopyTableTransfer::From(tail) => tail.delimiter.as_ref(),
             CopyTableTransfer::To(tail) => tail.delimiter.as_ref(),
+            CopyTableTransfer::ToWhere(refused) => refused.tail.delimiter.as_ref(),
         }
     }
 
@@ -145,6 +165,7 @@ impl<'input> CopyTableBody<'input> {
         match &self.transfer {
             CopyTableTransfer::From(tail) => tail.with,
             CopyTableTransfer::To(tail) => tail.with,
+            CopyTableTransfer::ToWhere(refused) => refused.tail.with,
         }
     }
 
@@ -153,6 +174,7 @@ impl<'input> CopyTableBody<'input> {
         match &self.transfer {
             CopyTableTransfer::From(tail) => tail.options.as_ref(),
             CopyTableTransfer::To(tail) => tail.options.as_ref(),
+            CopyTableTransfer::ToWhere(refused) => refused.tail.options.as_ref(),
         }
     }
 
@@ -161,6 +183,7 @@ impl<'input> CopyTableBody<'input> {
         match &self.transfer {
             CopyTableTransfer::From(tail) => tail.where_clause.as_ref(),
             CopyTableTransfer::To(_) => None,
+            CopyTableTransfer::ToWhere(refused) => Some(&refused.where_clause),
         }
     }
 }
