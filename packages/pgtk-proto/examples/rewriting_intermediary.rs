@@ -10,6 +10,7 @@ use pgtk_proto::{
     TrustClientAuthentication, TrustIdentity, TrustServerAuthentication,
 };
 
+// ANCHOR: route
 struct Route;
 impl<Peer: Sync> StartupRouteResolver<Peer> for Route {
     type Error = Infallible;
@@ -22,6 +23,8 @@ impl<Peer: Sync> StartupRouteResolver<Peer> for Route {
     }
 }
 
+// ANCHOR_END: route
+
 #[derive(Clone, Copy)]
 struct Rewrite;
 impl
@@ -33,6 +36,7 @@ impl
 {
     type Error = std::convert::Infallible;
 
+    // ANCHOR: frontend
     async fn frontend(
         &mut self,
         _: &ServerConnectionContext<(), TrustIdentity>,
@@ -54,6 +58,7 @@ impl
             },
         ))
     }
+    // ANCHOR_END: frontend
     async fn backend(
         &mut self,
         _: &ServerConnectionContext<(), TrustIdentity>,
@@ -80,6 +85,7 @@ async fn main() {
         .unwrap_or_else(|| "127.0.0.1:5432".into())
         .parse()
         .unwrap();
+    // ANCHOR: build
     let server = Server::builder()
         .tls(ServerTlsPolicy::Disabled)
         .authentication(TrustServerAuthentication)
@@ -103,11 +109,13 @@ async fn main() {
         )
         .build()
         .unwrap();
+    // ANCHOR_END: build
     let listen = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "127.0.0.1:6432".into());
     let listener = tokio::net::TcpListener::bind(&listen).await.unwrap();
     let (transport, _) = listener.accept().await.unwrap();
+    // ANCHOR: forward
     let mut session = Box::pin(intermediary.accept(transport, (), ()))
         .await
         .unwrap()
@@ -122,4 +130,5 @@ async fn main() {
             break;
         }
     }
+    // ANCHOR_END: forward
 }

@@ -55,14 +55,19 @@ def write_index(benchmarks: Path, entries: list) -> None:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pgtk parser benchmarks</title>
 <style>
-body {{ margin: 0; background: #fff; color: #111827; font: 15px/1.55 -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }}
+@import url('https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap');
+body {{ margin: 0; background: #fff; color: #0c1a2b; font: 16px/1.55 'Hanken Grotesk', system-ui, sans-serif; }}
+nav {{ background: #a9d6ff; padding: 14px 16px; }}
+nav a {{ color: #0c1a2b; font: 800 20px Gabarito, sans-serif; text-decoration: none; }}
+h1 {{ font-family: Gabarito, 'Hanken Grotesk', sans-serif; font-weight: 800; }}
 main {{ max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }}
-a {{ color: #1d4ed8; }}
+main a {{ color: #0b57c2; }}
 li {{ margin: 10px 0; }}
-span, small {{ color: #4b5563; }}
+span, small {{ color: #34475c; }}
 </style>
 </head>
 <body>
+<nav><a href="/pgtk/">pgtk</a></nav>
 <main>
 <h1>pgtk parser benchmarks</h1>
 <p>pgtk-sql, its flat AST, PostgreSQL's raw parser, pg_query.rs and sqlparser-rs on the whole

@@ -63,15 +63,15 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `OWNED BY { NONE | qualified_name }` sequence option.
+    /// `OWNED BY { NONE | column }` sequence option.
     ///
     /// `NONE` is an unreserved identifier in this position, so
-    /// [`QualifiedName`] already accepts both grammar branches. Keeping a
+    /// [`AnyColumnName`] already accepts both grammar branches. Keeping a
     /// separate fixed-token `None` arm would describe the same token stream
     /// twice and create two LR derivations for the same input.
     #[derive(Debug)]
     pub enum OwnedByTarget {
-        Name(crate::ast::shared::names::AnyName),
+        Name(crate::ast::shared::names::AnyColumnName),
     }
 }
 

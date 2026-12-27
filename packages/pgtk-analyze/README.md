@@ -6,6 +6,8 @@
 [![docs.rs](https://img.shields.io/docsrs/pgtk-analyze)](https://docs.rs/pgtk-analyze)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/freshtonic/pgtk/blob/main/LICENSE)
 
+[Website and guides](https://freshtonic.github.io/pgtk/pgtk-analyze/)
+
 pgtk-analyze is PostgreSQL parse analysis in Rust: the type checker of PostgreSQL, without
 PostgreSQL. It takes one statement from [`pgtk-sql`](https://crates.io/crates/pgtk-sql) and one
 catalog from [`pgtk-catalog`](https://crates.io/crates/pgtk-catalog). Then it resolves each name,

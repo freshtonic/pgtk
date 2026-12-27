@@ -23,6 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     serve(connection).await
 }
 
+// ANCHOR: serve
 async fn serve(
     mut connection: ServerConnection<tokio::net::TcpStream, (), std::net::SocketAddr>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -65,3 +66,4 @@ async fn serve(
         }
     }
 }
+// ANCHOR_END: serve

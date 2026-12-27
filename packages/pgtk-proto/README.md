@@ -6,6 +6,8 @@
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-blue.svg)](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/LICENSE)
 
+[Website and guides](https://freshtonic.github.io/pgtk/pgtk-proto/)
+
 `pgtk-proto` is an asynchronous Rust implementation of the PostgreSQL frontend/backend wire protocol designed for
 proxies, poolers, gateways, drivers, and protocol-aware test infrastructure.
 
@@ -125,7 +127,7 @@ return typed identity evidence. `pgtk-proto` orchestrates the protocol but remai
 policy-neutral: it does not store credentials, authorise identities, choose
 authentication mechanisms, or provision certificates.
 
-The default one-mebibyte frame limits are conservative. Raising a limit or
+The default frame limits are 16 MiB for a server and 1 MiB for a client. Raising a limit or
 calling `ProtocolLimits::without_frame_limit` is an explicit resource-exhaustion
 downgrade; production services should instead choose the smallest limit their
 workload needs. Likewise, `SslMode::Allow`, `Prefer`, `Require`, and `VerifyCa`

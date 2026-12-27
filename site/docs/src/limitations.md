@@ -34,10 +34,11 @@ The first build has to generate the grammar, which takes about a minute unless y
 [change two settings](getting-started.md#make-the-first-build-faster). PostgreSQL's C parser is also
 [faster](compare.md#speed-and-coverage).
 
-There is no way yet to fingerprint a query or to replace its constants with parameters.
+[Fingerprints](how-to/group-queries.md) of queries are in the repository but not in a published version yet.
+pgtk-sql can't replace the constants in a query with parameters.
 
-If you generate random statements, PostgreSQL rejects about 20% of them, because some types in the
-tree still allow more than the grammar does.
+A [random statement](how-to/random-statements.md) is valid syntax, but the tables and columns in it are made
+up, so it usually won't run.
 
 ## psql scripts
 

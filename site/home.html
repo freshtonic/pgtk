@@ -56,7 +56,7 @@ FROM pg_class</code></pre>
 <li>pgtk checks queries. It doesn't run them, so it can't find an error that depends on your data.</li>
 <li>Analysis doesn't apply <code>CREATE TABLE</code> to the catalog. After a schema change, load the catalog again.</li>
 <li>The crates are before version 1.0, so the API can change. The <a href="docs/limitations.html">limitations</a> cover each crate.</li>
-<li>pg_query.rs is a better choice if you need query fingerprints. <a href="docs/compare.html">Compare SQL parsers</a> covers this and sqlparser-rs.</li></ul></div></div></section>
+<li>pg_query.rs is a better choice if you need to replace the constants in a query. <a href="docs/compare.html">Compare SQL parsers</a> covers this and sqlparser-rs.</li></ul></div></div></section>
 <!-- script -->
 <script>{
 const tabs=[...document.querySelectorAll('[role=tab]')];
