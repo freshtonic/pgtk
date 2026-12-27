@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-1e3733df.js";
+            window.path_to_searchindex_js = "searchindex-03f669dd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-35c97c20.js"></script>
@@ -895,6 +895,11 @@ the main crates:</p>
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<h3 id="query-fingerprints"><a class="header" href="#query-fingerprints">Query fingerprints</a></h3>
+<p><code>pgtk_sql::fingerprint::fingerprint</code> gives one value for all the statements that differ only in
+their constants and their spelling, and <code>fingerprint_parsed</code> gives it for a parsed statement. The
+values are pgtk's own: they are not those of <code>pg_stat_statements</code> or <code>pg_query</code>. The module
+needs the <code>spans</code> feature. The new dependency is <code>siphasher</code>.</p>
 <h3 id="breaking-changes"><a class="header" href="#breaking-changes">Breaking changes</a></h3>
 <p>Each AST node that holds a <code>(</code> or a <code>[</code> now also holds its closing delimiter. The delimiters are
 no longer fields, so code that names these types or fields must change:</p>
