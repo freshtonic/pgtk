@@ -17,7 +17,7 @@ body:
     id: postgres
     attributes:
       label: PostgreSQL version
-      options: ["14", "15", "16", "17", "18", "Not applicable"]
+      options: ["14", "15", "16", "17", "18", "19", "Not applicable"]
     validations:
       required: true
   - type: textarea

@@ -24,12 +24,13 @@ fn physical_replication_profile_records_wal_feedback_and_teardown() {
     .expect("parse JSON artifact");
     assert_eq!(result["schema_version"], 1);
     assert_eq!(result["profile"], "replication");
-    assert_eq!(result["postgres_version"], "18");
+    assert_eq!(result["postgres_version"], "19");
     assert_eq!(result["success"], true);
 
     let replication = &result["replication"];
     assert_eq!(replication["wal_received"], true);
     assert_eq!(replication["standby_status_sent"], true);
+    assert_eq!(replication["primary_status_received"], true);
     assert_eq!(replication["cancelled"], true);
     assert_eq!(replication["sqlstate"], "57014");
     assert_eq!(replication["teardown_complete"], true);

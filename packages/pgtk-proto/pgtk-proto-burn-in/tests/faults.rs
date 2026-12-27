@@ -24,7 +24,7 @@ fn disposable_fault_profiles_record_recovery_without_performance_evidence() {
     .expect("valid result JSON");
     assert_eq!(result["schema_version"], 1);
     assert_eq!(result["command"], "faults");
-    assert_eq!(result["postgres_version"], "18");
+    assert_eq!(result["postgres_version"], "19");
     assert_eq!(result["isolated_containers"], 5);
     assert_eq!(result["performance_evidence_included"], false);
     assert_eq!(result["success"], true);

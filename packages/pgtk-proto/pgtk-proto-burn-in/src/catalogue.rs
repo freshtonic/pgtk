@@ -233,7 +233,7 @@ fn add_reviewed_dispositions(
         let (kind, evidence) = if generated_real.contains(id) {
             (
                 DispositionKind::RealPostgres,
-                "conformance smoke artifact through public Intermediary and PostgreSQL 14-18"
+                "conformance smoke artifact through public Intermediary and PostgreSQL 14-19"
                     .to_owned(),
             )
         } else {
@@ -637,7 +637,7 @@ mod tests {
         let exemption = |expires_on: &str| Exemption {
             id: "entry".into(),
             reason: "driver cannot emit it".into(),
-            postgres_versions: vec!["14-18".into()],
+            postgres_versions: vec!["14-19".into()],
             scripted_coverage: Some("scripted-substitute".into()),
             owner: "protocol-team".into(),
             reviewed_by: "reviewer".into(),

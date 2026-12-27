@@ -61,7 +61,7 @@ const SCENARIOS: [ScenarioDefinition; 3] = [
             "backend.SyncResponse.Ready",
         ],
         assertions: &["value-equals-42"],
-        postgres_versions: "14-18",
+        postgres_versions: "14-19",
         replay_parameters: &["expected"],
     },
     ScenarioDefinition {
@@ -83,7 +83,7 @@ const SCENARIOS: [ScenarioDefinition; 3] = [
             "backend.SyncResponse.Ready",
         ],
         assertions: &["row-count-equals-rows-parameter"],
-        postgres_versions: "14-18",
+        postgres_versions: "14-19",
         replay_parameters: &["rows"],
     },
     ScenarioDefinition {
@@ -96,7 +96,7 @@ const SCENARIOS: [ScenarioDefinition; 3] = [
             "backend.SimpleError.Ready",
         ],
         assertions: &["sqlstate-42601", "connection-recovers"],
-        postgres_versions: "14-18",
+        postgres_versions: "14-19",
         replay_parameters: &[],
     },
 ];
@@ -900,7 +900,7 @@ async fn execute(
     sequence: &[SequenceEntry],
     pace: Option<std::time::Duration>,
 ) -> Result<ExecutionOutcome, Box<dyn Error>> {
-    let server = start_postgres(pgtk_test_server::Server::builder_of("pg18").tcp()).await?;
+    let server = start_postgres(pgtk_test_server::Server::builder_of("pg19").tcp()).await?;
     let upstream = server.tcp_address();
     let long: Vec<_> = sequence
         .iter()

@@ -29,12 +29,12 @@ use rustls::{
 };
 use std::sync::Arc;
 
-/// The major version of the test servers: `PGTK_PROTO_POSTGRES_VERSION`, 18 by
+/// The major version of the test servers: `PGTK_PROTO_POSTGRES_VERSION`, 19 by
 /// default.
 fn postgres_version() -> String {
-    let version = std::env::var("PGTK_PROTO_POSTGRES_VERSION").unwrap_or_else(|_| "18".to_owned());
+    let version = std::env::var("PGTK_PROTO_POSTGRES_VERSION").unwrap_or_else(|_| "19".to_owned());
     assert!(
-        matches!(version.as_str(), "14" | "15" | "16" | "17" | "18"),
+        matches!(version.as_str(), "14" | "15" | "16" | "17" | "18" | "19"),
         "unsupported PostgreSQL test version"
     );
     version
@@ -171,7 +171,7 @@ async fn run_select_42(
 
 fn assert_negotiation(negotiation: Option<NegotiateProtocolVersion>) {
     let negotiation = negotiation.expect("server did not negotiate protocol 3.2 options");
-    let expected = if postgres_version() == "18" {
+    let expected = if matches!(postgres_version().as_str(), "18" | "19") {
         ProtocolVersion::V3_2
     } else {
         ProtocolVersion::V3_0

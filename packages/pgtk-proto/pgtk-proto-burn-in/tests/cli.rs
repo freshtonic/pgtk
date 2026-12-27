@@ -170,6 +170,7 @@ fn run_all_executes_every_conventional_run_and_writes_the_report() {
         "smoke-pg16",
         "smoke-pg17",
         "smoke-pg18",
+        "smoke-pg19",
         "authentication",
         "replication",
         "rewrites",

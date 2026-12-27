@@ -27,6 +27,17 @@ pub(crate) enum BackendReplication {
         /// Whether the server requests an immediate status reply.
         reply_requested: bool,
     },
+    /// The transaction status of the primary (`PostgreSQL` 19 and later).
+    PrimaryStatusUpdate {
+        /// End of the last WAL record inserted on the server.
+        wal_end: u64,
+        /// Oldest transaction in its commit phase, with its epoch in the high 32 bits.
+        oldest_committing_xid: u64,
+        /// Next transaction to be assigned, with its epoch in the high 32 bits.
+        next_xid: u64,
+        /// Server clock as microseconds since 2000-01-01 UTC.
+        server_time: i64,
+    },
     /// An extension payload whose tag is not recognised by this crate.
     Unknown {
         /// Replication sub-message tag.
@@ -64,6 +75,11 @@ pub(crate) enum FrontendReplication {
         catalog_xmin: u32,
         /// Epoch disambiguating wraparound of `catalog_xmin`.
         catalog_xmin_epoch: u32,
+    },
+    /// A request for a primary status update (`PostgreSQL` 19 and later).
+    PrimaryStatusRequest {
+        /// Client clock as microseconds since 2000-01-01 UTC.
+        client_time: i64,
     },
     /// An extension payload whose tag is not recognised by this crate.
     Unknown {
@@ -103,6 +119,15 @@ impl BackendReplication {
                     reply_requested,
                 })
             }
+            b's' => {
+                require_exact(&payload, 32, "invalid primary status update length")?;
+                Ok(Self::PrimaryStatusUpdate {
+                    wal_end: payload.get_u64(),
+                    oldest_committing_xid: payload.get_u64(),
+                    next_xid: payload.get_u64(),
+                    server_time: payload.get_i64(),
+                })
+            }
             tag => Ok(Self::Unknown { tag, body: payload }),
         }
     }
@@ -133,6 +158,18 @@ impl BackendReplication {
                 output.put_u64(*wal_end);
                 output.put_i64(*server_time);
                 output.put_u8(u8::from(*reply_requested));
+            }
+            Self::PrimaryStatusUpdate {
+                wal_end,
+                oldest_committing_xid,
+                next_xid,
+                server_time,
+            } => {
+                output.put_u8(b's');
+                output.put_u64(*wal_end);
+                output.put_u64(*oldest_committing_xid);
+                output.put_u64(*next_xid);
+                output.put_i64(*server_time);
             }
             Self::Unknown { tag, body } => {
                 output.put_u8(*tag);
@@ -177,6 +214,12 @@ impl FrontendReplication {
                     catalog_xmin_epoch: payload.get_u32(),
                 })
             }
+            b'p' => {
+                require_exact(&payload, 8, "invalid primary status request length")?;
+                Ok(Self::PrimaryStatusRequest {
+                    client_time: payload.get_i64(),
+                })
+            }
             tag => Ok(Self::Unknown { tag, body: payload }),
         }
     }
@@ -213,6 +256,10 @@ impl FrontendReplication {
                 output.put_u32(*xmin_epoch);
                 output.put_u32(*catalog_xmin);
                 output.put_u32(*catalog_xmin_epoch);
+            }
+            Self::PrimaryStatusRequest { client_time } => {
+                output.put_u8(b'p');
+                output.put_i64(*client_time);
             }
             Self::Unknown { tag, body } => {
                 output.put_u8(*tag);
@@ -278,6 +325,12 @@ mod tests {
                 server_time: 50,
                 reply_requested: true,
             },
+            BackendReplication::PrimaryStatusUpdate {
+                wal_end: 60,
+                oldest_committing_xid: 0x1_0000_0046,
+                next_xid: 0x1_0000_0050,
+                server_time: 90,
+            },
             BackendReplication::Unknown {
                 tag: b'z',
                 body: Bytes::from_static(b"extension"),
@@ -305,6 +358,7 @@ mod tests {
                 catalog_xmin: 80,
                 catalog_xmin_epoch: 90,
             },
+            FrontendReplication::PrimaryStatusRequest { client_time: 100 },
             FrontendReplication::Unknown {
                 tag: b'z',
                 body: Bytes::from_static(b"extension"),
@@ -321,6 +375,8 @@ mod tests {
     #[test]
     fn known_messages_reject_invalid_shapes() {
         assert!(BackendReplication::decode(Bytes::from_static(b"kshort")).is_err());
+        assert!(BackendReplication::decode(Bytes::from_static(b"sshort")).is_err());
+        assert!(FrontendReplication::decode(Bytes::from_static(b"pshort")).is_err());
         let mut invalid_bool = BytesMut::new();
         invalid_bool.put_u8(b'k');
         invalid_bool.extend_from_slice(&[0; 16]);

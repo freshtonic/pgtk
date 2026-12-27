@@ -65,8 +65,8 @@ struct ConformanceArgs {
     /// Conformance profile: smoke, authentication, replication, rewrites, or scripted.
     #[arg(long)]
     profile: String,
-    /// PostgreSQL major version used by the smoke profile (14 through 18).
-    #[arg(long, default_value = "18")]
+    /// PostgreSQL major version used by the smoke profile (14 through 19).
+    #[arg(long, default_value = "19")]
     postgres_version: String,
     /// Directory in which this run writes its evidence artifacts.
     #[arg(long)]

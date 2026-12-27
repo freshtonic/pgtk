@@ -13,7 +13,7 @@ number. `PasswordResponse` uses pgtk-proto's redacted `Debug` implementation.
 Logging is implemented as a core message-middleware stage and composed with the
 SQL and row-statistics stages used by the companion example.
 
-Run without arguments to start and retain a PostgreSQL 18 server, started by
+Run without arguments to start and retain a PostgreSQL 19 server, started by
 `pgtk-test-server` and loaded with the customer/orders fixture:
 
 ```bash

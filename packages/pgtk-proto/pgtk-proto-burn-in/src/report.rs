@@ -10,6 +10,7 @@ const RUN_DIRECTORIES: &[&str] = &[
     "smoke-pg16",
     "smoke-pg17",
     "smoke-pg18",
+    "smoke-pg19",
     "authentication",
     "replication",
     "rewrites",

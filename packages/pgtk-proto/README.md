@@ -364,14 +364,14 @@ The finite profiles cover distinct protocol and deployment concerns:
   sizes, simple and extended queries, statement/portal lifecycles, binary data,
   portal suspension, pipelining, SQLSTATE recovery, session dirty/reset cycles,
   asynchronous traffic, cancellation, and COPY IN/OUT. This profile runs
-  against PostgreSQL 14 through 18 in compatibility CI.
+  against PostgreSQL 14 through 19 in compatibility CI.
 - `conformance --profile authentication` covers trust, cleartext password, MD5,
   SCRAM-SHA-256, TLS negotiation, and TLS rejection. SCRAM-SHA-256-PLUS is
   reported separately where the independent driver cannot supply channel
   binding.
 - `conformance --profile replication` drives physical-replication COPY-BOTH,
   WAL receipt, standby status, cancellation, and both scripted half-close
-  orderings against PostgreSQL 18.
+  orderings against PostgreSQL 19.
 - `conformance --profile scripted` finitely covers exchanges that ordinary
   PostgreSQL or `tokio-postgres` cannot reliably produce: legacy function calls,
   GSS/Kerberos/SSPI branches, exact CopyFail, COPY-BOTH ordering, malformed
@@ -434,7 +434,7 @@ cargo run -p pgtk-proto-burn-in -- \
 ```
 
 `make-report` writes `REPORT.md` alongside the conventional run directories:
-`smoke-pg14` through `smoke-pg18`, `authentication`, `replication`, `rewrites`,
+`smoke-pg14` through `smoke-pg19`, `authentication`, `replication`, `rewrites`,
 `scripted`, `faults`, `performance-controlled`, `performance-scheduled-soak`,
 `performance-overnight`, `performance-diagnostic`, `soak`, and `catalogue`.
 The report links every artifact file found in each run directory and marks
@@ -461,13 +461,13 @@ coverage model, stopping conditions, and workflow policy.
 
 ## Supported PostgreSQL versions
 
-PostgreSQL **14, 15, 16, 17, and 18** are supported. Each version runs the same
+PostgreSQL **14, 15, 16, 17, 18, and 19** are supported. Each version runs the same
 live suite against the pinned release of the pgtk workspace, which
 `pgtk-test-server` builds from the vendored source. PostgreSQL 14–17 negotiate a
-requested protocol 3.2 startup down to 3.0; PostgreSQL 18 reports protocol 3.2.
+requested protocol 3.2 startup down to 3.0; PostgreSQL 18 and 19 report protocol 3.2.
 Both behaviours are covered explicitly.
 
-`cargo test` runs the suite against PostgreSQL 18. Run another version with:
+`cargo test` runs the suite against PostgreSQL 19. Run another version with:
 
 ```bash
 PGTK_PROTO_POSTGRES_VERSION=14 \

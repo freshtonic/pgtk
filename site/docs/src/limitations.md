@@ -46,5 +46,5 @@ pgtk-psql runs no command, so `\i` doesn't include a file and a variable set by 
 
 ## The wire protocol
 
-pgtk-proto isn't on crates.io yet. It supports PostgreSQL 14 to 18. It has no connection pool, routing
+pgtk-proto isn't on crates.io yet. It supports PostgreSQL 14 to 19. It has no connection pool, routing
 or storage for credentials, and it leaves the platform side of Kerberos and SSPI to you.

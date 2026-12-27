@@ -191,7 +191,7 @@ fn readme_documents_the_burn_in_topology_profiles_and_artifact_policy() {
         "`soak`",
         "`replay`",
         "`performance`",
-        "PostgreSQL 14 through 18",
+        "PostgreSQL 14 through 19",
         "real-PostgreSQL, scripted, indirect, or reviewed exemption",
         "diagnostic payload capture is opt-in",
         "docs/design/burn-in-verification.md",

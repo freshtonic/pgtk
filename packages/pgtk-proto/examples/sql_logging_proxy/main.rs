@@ -160,11 +160,11 @@ impl ExampleUpstream {
                 _server: None,
             });
         }
-        let version = env::var("PGTK_PROTO_POSTGRES_VERSION").unwrap_or_else(|_| "18".to_owned());
-        if !matches!(version.as_str(), "14" | "15" | "16" | "17" | "18") {
+        let version = env::var("PGTK_PROTO_POSTGRES_VERSION").unwrap_or_else(|_| "19".to_owned());
+        if !matches!(version.as_str(), "14" | "15" | "16" | "17" | "18" | "19") {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "PGTK_PROTO_POSTGRES_VERSION must be 14, 15, 16, 17, or 18",
+                "PGTK_PROTO_POSTGRES_VERSION must be 14, 15, 16, 17, 18, or 19",
             )
             .into());
         }

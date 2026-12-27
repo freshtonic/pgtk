@@ -37,7 +37,7 @@ One dedicated `pgtk-proto-burn-in` workspace binary provides these public comman
   report roots into an SVG chart embedded by `TRENDS.md`.
 
 The top-level `--run-all` option executes every valid conformance profile (with
-smoke against PostgreSQL 14–18), every performance profile, and the soak and
+smoke against PostgreSQL 14–19), every performance profile, and the soak and
 fault suites. `--soak-duration-seconds` supplies the wall-clock budget to each
 performance capture and to soak; `--output-dir` is their shared artifact root.
 It runs the catalogue audit last and generates `REPORT.md` only after every
@@ -54,8 +54,8 @@ are:
 
 | Profile | Scope |
 | --- | --- |
-| `smoke` | At most five minutes against PostgreSQL 18 |
-| `conformance` | Finite PostgreSQL 14–18 matrix, targeting at most 30 minutes |
+| `smoke` | At most five minutes against PostgreSQL 19 |
+| `conformance` | Finite PostgreSQL 14–19 matrix, targeting at most 30 minutes |
 | `scheduled-soak` | 60 minutes on a stable runner |
 | `overnight` | Eight hours |
 | `diagnostic` | Caller-selected scenarios, duration, iterations, and profiling |
@@ -102,7 +102,7 @@ all required roles, databases, and extensions. Destructive phases recreate and
 reseed their container. Ordinary phases use isolated transaction/schema
 namespaces, explicit cleanup, and periodic fixture checksum verification.
 
-Finite conformance runs on PostgreSQL 14 through 18. PostgreSQL 18 is the primary
+Finite conformance runs on PostgreSQL 14 through 19. PostgreSQL 19 is the primary
 soak version. Version-dependent expectations and coverage entries are explicit.
 
 ## Coverage authority
@@ -327,7 +327,7 @@ The project is complete when:
 
 - every catalogue entry has real PostgreSQL coverage, scripted-peer coverage, or
   an unexpired reviewed exemption;
-- finite PostgreSQL 14–18 conformance is green;
+- finite PostgreSQL 14–19 conformance is green;
 - smoke and scheduled soak profiles operate unattended;
 - replay has reproduced a captured failure;
 - leak diagnostics and stable-runner performance reporting work;

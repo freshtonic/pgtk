@@ -45,7 +45,7 @@ fn smoke_profile_crosses_a_real_intermediary_and_writes_artifacts() {
     assert_eq!(result["schema_version"], 1);
     assert_eq!(result["command"], "conformance");
     assert_eq!(result["profile"], "smoke");
-    assert_eq!(result["postgres_version"], "18");
+    assert_eq!(result["postgres_version"], "19");
     assert_eq!(result["scenario"]["name"], "extended-select-scalar");
     assert_eq!(result["scenario"]["value"], 42);
     assert_eq!(result["success"], true);
@@ -313,7 +313,7 @@ fn authentication_profile_writes_versioned_security_evidence() {
     assert!(
         profiles
             .iter()
-            .all(|profile| profile["postgres_versions"] == "14-18")
+            .all(|profile| profile["postgres_versions"] == "14-19")
     );
     assert!(
         profiles
