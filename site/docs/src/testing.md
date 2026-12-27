@@ -23,9 +23,9 @@ so the later versions have more statements.
 
 | PostgreSQL | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Same answer | 38,412 | 40,949 | 42,621 | 45,002 | 48,559 | 53,282 |
-| Known difference | 483 | 607 | 714 | 764 | 836 | 990 |
-| Not supported yet | 0 | 0 | 0 | 0 | 6 | 74 |
+| Same answer | 38,412 | 40,949 | 42,621 | 45,002 | 48,629 | 53,358 |
+| Known difference | 483 | 607 | 714 | 764 | 772 | 922 |
+| Not supported yet | 0 | 0 | 0 | 0 | 0 | 66 |
 | Any other difference | 0 | 0 | 0 | 0 | 0 | 0 |
 | Not compared | 68 | 214 | 242 | 246 | 264 | 297 |
 
@@ -33,9 +33,9 @@ Each known difference is recorded with its statement and its cause. In most of t
 764 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
 values, so it accepts the query.
 
-pgtk-analyze applies the rules of PostgreSQL 17 to 18 and 19. That gives a wrong answer for 64 statements
-on [18](https://github.com/freshtonic/pgtk/issues/216) and 92 on
-[19](https://github.com/freshtonic/pgtk/issues/217). Most of them use `old` and `new` in `RETURNING`.
+pgtk-analyze applies the rules of PostgreSQL 18 to 19. That gives a wrong answer for 24 statements
+[on 19](https://github.com/freshtonic/pgtk/issues/217), and 66 statements with `ON CONFLICT DO SELECT` aren't
+supported yet.
 On each version, one statement names a table in `pg_toast`, the internal schema that pgtk-catalog leaves out.
 
 The statements that aren't compared use a psql variable whose value comes from running the script, such as

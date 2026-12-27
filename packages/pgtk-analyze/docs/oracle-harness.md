@@ -127,8 +127,7 @@ These details follow:
   | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
   | `toast-schema` | 1 | 1 | 1 | 1 | 1 | 1 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
-  | `postgresql-18` | 0 | 0 | 0 | 0 | 64 | 0 | PostgreSQL 18 changed the rules, and Analysis applies those of 17 (#216). |
-  | `postgresql-19` | 0 | 0 | 0 | 0 | 0 | 92 | PostgreSQL 18 or 19 changed the rules, and Analysis applies those of 17 (#216, #217). |
+  | `postgresql-19` | 0 | 0 | 0 | 0 | 0 | 24 | PostgreSQL 19 changed the rules, and Analysis applies those of 18 (#217). |
 - **Search path.** `current_schemas(false)` is read before every comparison,
   so `SET search_path` and `SET ROLE` need no tracking.
 - **The Session.** EXECUTE, FETCH and SHOW of a custom parameter are
@@ -180,9 +179,9 @@ newer (ADR 0005).
 
 | | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Agree | 38,412 | 40,949 | 42,621 | 45,002 | 48,559 | 53,282 |
-| Known divergence | 483 | 607 | 714 | 764 | 836 | 990 |
-| Unsupported | 0 | 0 | 0 | 0 | 6 | 74 |
+| Agree | 38,412 | 40,949 | 42,621 | 45,002 | 48,629 | 53,358 |
+| Known divergence | 483 | 607 | 714 | 764 | 772 | 922 |
+| Unsupported | 0 | 0 | 0 | 0 | 0 | 66 |
 | Skipped | 68 | 214 | 242 | 246 | 264 | 297 |
 
 A newer grammar gives the answers of the older server, with the same baseline.

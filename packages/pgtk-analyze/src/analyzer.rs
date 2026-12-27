@@ -104,6 +104,8 @@ use pgtk_sql::ast::dml::select::{
     TableAlias, XmlNamespaceItem, XmlTableColumnKind, XmlTableColumnOption, XmlTableRef,
 };
 use pgtk_sql::ast::dml::select::{ValuesRow, WhereClause, WhereOrCurrentClause};
+#[cfg(feature = "since-pg18")]
+use pgtk_sql::ast::dml::update::ReturningOptionKind;
 use pgtk_sql::ast::dml::update::{ReturningClause, SetAssignment, UpdateStmt, UpdateTableAlias};
 use pgtk_sql::ast::dml::values::{QueryBody, Subquery, TableStmt};
 use pgtk_sql::ast::session::set_reset::{
@@ -1239,29 +1241,33 @@ fn parse_definition(sql: &str) -> Option<ParsedStatement<'_>> {
     Some(statement)
 }
 
-/// Whether a CREATE RULE statement has an action with a RETURNING list.
-fn rule_action_returns(statement: &Statement<'_>) -> bool {
+/// The command of each action of a CREATE RULE statement that modifies data,
+/// and whether it has a RETURNING list.
+fn rule_action_commands(statement: &Statement<'_>) -> Vec<(Option<DmlEvent>, bool)> {
     use pgtk_sql::ast::ddl::rule::{RuleActionStmt, RuleActions, RuleWithBody};
     let Statement::CreateRule(r) = statement else {
-        return false;
+        return Vec::new();
     };
     let actions: &[RuleActionStmt<'_>] = match &r.do_clause.actions {
         RuleActions::Nothing => &[],
         RuleActions::Single(a) => std::slice::from_ref(a),
         RuleActions::Multi(l) => &l.actions,
     };
-    actions.iter().any(|a| match a {
-        RuleActionStmt::Insert(i) => i.returning.is_some(),
-        RuleActionStmt::Update(u) => u.returning.is_some(),
-        RuleActionStmt::Delete(d) => d.returning.is_some(),
-        RuleActionStmt::With(w) => match &w.body {
-            RuleWithBody::Insert(i) => i.returning.is_some(),
-            RuleWithBody::Update(u) => u.returning.is_some(),
-            RuleWithBody::Delete(d) => d.returning.is_some(),
-            RuleWithBody::Query(_) => false,
-        },
-        RuleActionStmt::Query(_) | RuleActionStmt::Notify(_) => false,
-    })
+    actions
+        .iter()
+        .map(|action| match action {
+            RuleActionStmt::Insert(i) => (Some(DmlEvent::Insert), i.returning.is_some()),
+            RuleActionStmt::Update(u) => (Some(DmlEvent::Update), u.returning.is_some()),
+            RuleActionStmt::Delete(d) => (Some(DmlEvent::Delete), d.returning.is_some()),
+            RuleActionStmt::With(w) => match &w.body {
+                RuleWithBody::Insert(i) => (Some(DmlEvent::Insert), i.returning.is_some()),
+                RuleWithBody::Update(u) => (Some(DmlEvent::Update), u.returning.is_some()),
+                RuleWithBody::Delete(d) => (Some(DmlEvent::Delete), d.returning.is_some()),
+                RuleWithBody::Query(_) => (None, false),
+            },
+            RuleActionStmt::Query(_) | RuleActionStmt::Notify(_) => (None, false),
+        })
+        .collect()
 }
 
 /// What the rewriter has to know of one action of a rule.
@@ -1403,6 +1409,17 @@ struct OuterRef {
     /// The `Var` with `levelsup` 0.
     var: Var,
     location: usize,
+}
+
+/// Where a column reference that has to be grouped is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UngroupedPlace {
+    /// In the query that groups.
+    Query,
+    /// In a direct argument of an ordered-set aggregate of that query.
+    DirectArgument,
+    /// In a subquery of that query.
+    Subquery,
 }
 
 /// `ParseExprKind`, with `ParseExprKindName`'s spelling.
@@ -4870,14 +4887,25 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn where_or_current_clause(
         &mut self,
         scope: &Scope,
+        target: pgtk_catalog::Handle<pgtk_catalog::Relation>,
         clause: Option<&'a WhereOrCurrentClause<'a>>,
     ) -> Result<()> {
         let Some(where_clause) = clause else {
             return Ok(());
         };
         let clause = self.get(where_clause);
-        // transformCurrentOfExpr: the cursor is looked up at execution.
         let WhereCondition::Expr(expr) = self.get(&clause.condition) else {
+            // transformCurrentOfExpr: the cursor is looked up at execution.
+            // Before 18, a view is refused then too.
+            if self.settings.target_version() >= TargetVersion::Pg18
+                && self.catalog()[target].kind == RelationKind::View
+            {
+                return Err(Diagnostic::new(
+                    "0A000",
+                    "WHERE CURRENT OF on a view is not implemented",
+                )
+                .into());
+            }
             return Ok(());
         };
         self.where_expr(scope, expr, ExprKind::Where)
@@ -5246,23 +5274,97 @@ impl<'a, 'c> Walker<'a, 'c> {
         Ok((t.ty, t.typmod))
     }
 
+    /// The scope of a RETURNING list from 18 on, where `OLD` and `NEW` name
+    /// the row of the target relation before and after the command, unless
+    /// `RETURNING WITH` gives them other names. `target` is the target's
+    /// range table index.
+    fn returning_scope(
+        &self,
+        scope: &Scope,
+        target: usize,
+        clause: &'a ReturningClause<'a>,
+    ) -> Result<Scope> {
+        /// `addNSItemForReturning`: the name takes a relation name and gives
+        /// no unqualified column. The entry is one more of the target
+        /// relation, where PostgreSQL has one entry with two namespace items.
+        fn add(scope: &mut Scope, target: usize, name: String) {
+            let mut entry = scope.rtable[target - 1].clone();
+            entry.alias = Some(name.clone());
+            entry.eref_name = name;
+            scope.rtable.push(entry);
+            scope.namespace.push(NamespaceItem {
+                cols_visible: false,
+                ..NamespaceItem::plain(scope.rtable.len())
+            });
+        }
+        let taken = |scope: &Scope, name: &str| -> Result<bool> {
+            Ok(self
+                .relations
+                .refname_namespace_item(scope, &[], None, name, NO_LOCATION)?
+                .is_some())
+        };
+        let mut scope = scope.clone();
+        #[cfg(feature = "since-pg18")]
+        let (mut old_named, mut new_named) = (false, false);
+        #[cfg(not(feature = "since-pg18"))]
+        let (old_named, new_named) = (false, false);
+        #[cfg(feature = "since-pg18")]
+        if let Some(ref with) = clause.with {
+            for option in self.list(&self.get(with).0) {
+                let at = self.span(option).start;
+                let option = self.get(option);
+                let (what, named) = match self.get(&option.kind) {
+                    ReturningOptionKind::Old => ("OLD", &mut old_named),
+                    ReturningOptionKind::New => ("NEW", &mut new_named),
+                };
+                if std::mem::replace(named, true) {
+                    return Err(Diagnostic::new(
+                        "42601",
+                        format!("{what} cannot be specified multiple times"),
+                    )
+                    .at(at)
+                    .into());
+                }
+                let name = self.col_id(&option.alias)?.0;
+                if taken(&scope, &name)? {
+                    return Err(Diagnostic::new(
+                        "42712",
+                        format!("table name \"{name}\" specified more than once"),
+                    )
+                    .at(at)
+                    .into());
+                }
+                add(&mut scope, target, name);
+            }
+        }
+        #[cfg(not(feature = "since-pg18"))]
+        let _ = clause;
+        for (named, name) in [(old_named, "old"), (new_named, "new")] {
+            if !named && !taken(&scope, name)? {
+                add(&mut scope, target, name.to_owned());
+            }
+        }
+        Ok(scope)
+    }
+
     /// `transformReturningList`.
     fn returning(
         &mut self,
         scope: &Scope,
+        target: usize,
         clause: Option<&'a ReturningClause<'a>>,
         kind: ExprKind,
     ) -> Result<Vec<TargetEntry>> {
         let Some(r) = clause else {
             return Ok(Vec::new());
         };
-        #[cfg(feature = "since-pg18")]
-        if let Some(ref with) = self.get(r).with {
-            return Err(unsupported(
-                "RETURNING WITH",
-                Some(self.span(with).start..self.span(with).end),
-            ));
-        }
+        let with_old_and_new;
+        let scope = if self.settings.target_version() >= TargetVersion::Pg18 {
+            with_old_and_new = self.returning_scope(scope, target, self.get(r))?;
+            &with_old_and_new
+        } else {
+            scope
+        };
         let saved = self.expr_kind;
         self.expr_kind = kind;
         let mut list = Vec::new();
@@ -5271,9 +5373,11 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         self.expr_kind = saved;
         if list.is_empty() {
+            let first = self.list(&self.get(r).items).first();
+            let first = first.expect("RETURNING has an item");
             return Err(
                 Diagnostic::new("42601", "RETURNING must have at least one column")
-                    .at(self.span(r).start)
+                    .at(self.span(first).start)
                     .into(),
             );
         }
@@ -5492,7 +5596,12 @@ impl<'a, 'c> Walker<'a, 'c> {
             Some(oc) => self.on_conflict(&mut scope, oc, relation, &relname)?,
             None => None,
         };
-        let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
+        let returning = self.returning(
+            &scope,
+            rt_index,
+            stmt.returning.as_deref(),
+            ExprKind::Returning,
+        )?;
         // The rewriter's generated and identity column checks.
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
         let assigned: Vec<AssignedColumn> = attnums
@@ -5522,7 +5631,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 insert: false,
             });
         }
-        self.rewrite_target(
+        let returns = self.rewrite_target(
             relation,
             DmlEvent::Insert,
             sets,
@@ -5530,7 +5639,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             stmt.on_conflict.is_some(),
             &[],
         )?;
-        Ok(returning)
+        Ok(if returns { returning } else { Vec::new() })
     }
 
     /// `transformOnConflictClause`: the arbiter, then for DO UPDATE the
@@ -5723,12 +5832,17 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         scope.namespace[0].lateral_only = false;
         scope.namespace[0].lateral_ok = true;
-        self.where_or_current_clause(&scope, stmt.where_clause.as_deref())?;
-        let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
+        self.where_or_current_clause(&scope, relation, stmt.where_clause.as_deref())?;
+        let returning = self.returning(
+            &scope,
+            rt_index,
+            stmt.returning.as_deref(),
+            ExprKind::Returning,
+        )?;
         // transformUpdateTargetList: every value first, then each column.
         let assignments = self.refs(&self.get(&stmt.assignments).0);
         let assigned = self.set_assignments(&scope, relation, &relname, &assignments)?;
-        self.rewrite_target(
+        let returns = self.rewrite_target(
             relation,
             DmlEvent::Update,
             vec![AssignedSet {
@@ -5740,7 +5854,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             false,
             &[],
         )?;
-        Ok(returning)
+        Ok(if returns { returning } else { Vec::new() })
     }
 
     /// The rewriter's check of `restrict_nonsystem_relation_kind` on each
@@ -5767,6 +5881,10 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// statement: the rewriter's generated-column checks, its rules, and
     /// the rewriting of an automatically updatable view onto its base
     /// relation, repeated for that relation.
+    ///
+    /// It returns whether the statement still returns the rows of its
+    /// RETURNING list. It does not when rules put only commands of other kinds
+    /// in its place: PostgreSQL then describes no columns.
     fn rewrite_target(
         &mut self,
         relation: pgtk_catalog::Handle<pgtk_catalog::Relation>,
@@ -5775,7 +5893,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         has_returning: bool,
         has_on_conflict: bool,
         merge_kinds: &[MergeKind],
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let mut relation = relation;
         let mut sets = sets;
         // The rule actions that take the place of the command or run with it.
@@ -6005,11 +6123,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                 // of a WITH item.
                 if self.level() > 0 {
                     check_rewritten_cte(&products, !instead)?;
+                    return Ok(true);
                 }
-                return Ok(());
+                return Ok(!instead
+                    || !has_returning
+                    || self.replacement_returns(&matching, event));
             }
         }
-        Ok(())
+        Ok(true)
     }
 
     /// `view_has_instead_trigger`.
@@ -6095,6 +6216,19 @@ impl<'a, 'c> Walker<'a, 'c> {
         })
     }
 
+    /// Whether the command that takes the place of the Statement returns rows.
+    /// `QueryRewrite` gives that role to the last action of a DO INSTEAD rule
+    /// that is a command of the same kind.
+    fn replacement_returns(&self, rules: &[&pgtk_catalog::Rule], event: DmlEvent) -> bool {
+        rules
+            .iter()
+            .filter(|rule| rule.instead)
+            .filter_map(|rule| parse_definition(&rule.definition))
+            .flat_map(|rule| rule_action_commands(rule.ast()))
+            .rfind(|&(command, _)| command == Some(event))
+            .is_some_and(|(_, returns)| returns)
+    }
+
     /// Whether a DO INSTEAD rule for the event has an action with a
     /// RETURNING list, read from the rule's definition.
     fn rule_returns(
@@ -6111,7 +6245,11 @@ impl<'a, 'c> Walker<'a, 'c> {
         self.catalog()[relation].rules.iter().any(|r| {
             r.event == rule_event
                 && r.instead
-                && parse_definition(&r.definition).is_some_and(|st| rule_action_returns(st.ast()))
+                && parse_definition(&r.definition).is_some_and(|st| {
+                    rule_action_commands(st.ast())
+                        .iter()
+                        .any(|&(_, returns)| returns)
+                })
         })
     }
 
@@ -6678,7 +6816,12 @@ impl<'a, 'c> Walker<'a, 'c> {
         // MERGE ... RETURNING is from 17.
         #[cfg(feature = "since-pg17")]
         let (returning, has_returning) = (
-            self.returning(&scope, stmt.returning.as_deref(), ExprKind::MergeReturning)?,
+            self.returning(
+                &scope,
+                rt_index,
+                stmt.returning.as_deref(),
+                ExprKind::MergeReturning,
+            )?,
             stmt.returning.is_some(),
         );
         #[cfg(not(feature = "since-pg17"))]
@@ -6905,9 +7048,14 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
         scope.namespace[0].lateral_only = false;
         scope.namespace[0].lateral_ok = true;
-        self.where_or_current_clause(&scope, stmt.where_clause.as_deref())?;
-        let returning = self.returning(&scope, stmt.returning.as_deref(), ExprKind::Returning)?;
-        self.rewrite_target(
+        self.where_or_current_clause(&scope, relation, stmt.where_clause.as_deref())?;
+        let returning = self.returning(
+            &scope,
+            rt_index,
+            stmt.returning.as_deref(),
+            ExprKind::Returning,
+        )?;
+        let returns = self.rewrite_target(
             relation,
             DmlEvent::Delete,
             Vec::new(),
@@ -6915,7 +7063,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             false,
             &[],
         )?;
-        Ok(returning)
+        Ok(if returns { returning } else { Vec::new() })
     }
 
     /// `transformExplainStmt` plus `ExplainResultDesc`.
@@ -7404,10 +7552,30 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             let mut checked: Vec<&'a Expr<'a>> = target_exprs.iter().flatten().copied().collect();
             checked.extend(having_expr.as_ref().map(|e| self.get(*e)));
-            for expr in checked {
-                self.check_ungrouped(&scope, expr, &group_entries, &common_entries, false)?;
+            // The walker does not enter these, so a subquery inside one of
+            // them can refer to an ungrouped column.
+            let mut accepted: Vec<std::ops::Range<usize>> = Vec::new();
+            let checked = checked.into_iter().try_for_each(|expr| {
+                self.check_ungrouped(
+                    &scope,
+                    expr,
+                    &group_entries,
+                    &common_entries,
+                    false,
+                    &mut accepted,
+                )
+            });
+            // The walker enters a subquery where it is, so its error comes
+            // first when the subquery does.
+            let end = match &checked {
+                Err(AnalyzeError::Diagnostic(d)) => d.location,
+                _ => None,
             }
+            .unwrap_or(usize::MAX);
             for r in outer_refs {
+                if r.location > end || accepted.iter().any(|span| span.contains(&r.location)) {
+                    continue;
+                }
                 if matches!(
                     r.kind,
                     ExprKind::SelectTarget
@@ -7422,10 +7590,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                         &group_entries,
                         &common_entries,
                         r.location,
-                        false,
+                        UngroupedPlace::Subquery,
                     )?;
                 }
             }
+            checked?;
         }
         // CheckSelectLocking, for this level's own clause and for one
         // pushed down from above.
@@ -7924,7 +8093,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         groups: &[GroupEntry<'a>],
         common: &[GroupEntry<'a>],
         location: usize,
-        direct: bool,
+        place: UngroupedPlace,
     ) -> Result<()> {
         if var.levelsup != 0 {
             return Ok(());
@@ -7939,7 +8108,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         if let RteKind::Join { inputs, .. } = &rte.kind {
             let inputs = &inputs[usize::try_from(var.varattno - 1).expect("join attnum")];
             for input in inputs {
-                self.check_ungrouped_var(scope, *input, groups, common, NO_LOCATION, direct)?;
+                self.check_ungrouped_var(scope, *input, groups, common, NO_LOCATION, place)?;
             }
             return Ok(());
         }
@@ -7973,24 +8142,34 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             .to_owned()
         };
-        let mut diagnostic = Diagnostic::new(
-            "42803",
-            format!(
-                "column \"{}.{}\" must appear in the GROUP BY clause or be used in an aggregate function",
-                rte.eref_name, attname
-            ),
-        );
-        if direct {
-            diagnostic = diagnostic.detail(
+        let column = format!("\"{}.{}\"", rte.eref_name, attname);
+        let diagnostic = if place == UngroupedPlace::Subquery {
+            Diagnostic::new(
+                "42803",
+                format!("subquery uses ungrouped column {column} from outer query"),
+            )
+        } else {
+            Diagnostic::new(
+                "42803",
+                format!(
+                    "column {column} must appear in the GROUP BY clause or be used in an aggregate function"
+                ),
+            )
+        };
+        let diagnostic = if place == UngroupedPlace::DirectArgument {
+            diagnostic.detail(
                 "Direct arguments of an ordered-set aggregate must use only grouped columns.",
-            );
-        }
+            )
+        } else {
+            diagnostic
+        };
         Err(diagnostic.at(location).into())
     }
 
     /// `check_ungrouped_columns` over one expression: every column
     /// reference must be grouped, be inside an aggregate, or be part of an
-    /// expression equal to a GROUP BY expression.
+    /// expression equal to a GROUP BY expression. `accepted` gets the spans
+    /// of those expressions and of the GROUPING calls.
     fn check_ungrouped(
         &self,
         scope: &Scope,
@@ -7998,9 +8177,11 @@ impl<'a, 'c> Walker<'a, 'c> {
         groups: &[GroupEntry<'a>],
         common: &[GroupEntry<'a>],
         direct: bool,
+        accepted: &mut Vec<std::ops::Range<usize>>,
     ) -> Result<()> {
         // GROUPING arguments are checked by finalize_grouping_exprs.
         if matches!(self.get(expr), Expr::Grouping(_)) {
+            accepted.push(self.span(expr));
             return Ok(());
         }
         let have_non_var = groups.iter().any(|g| matches!(g, GroupEntry::Expr(_)));
@@ -8009,6 +8190,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 if let GroupEntry::Expr(ge) = g
                     && self.expr_equal(ge, expr)
                 {
+                    accepted.push(self.span(expr));
                     return Ok(());
                 }
             }
@@ -8020,7 +8202,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                 groups,
                 common,
                 self.span(expr).start,
-                direct,
+                if direct {
+                    UngroupedPlace::DirectArgument
+                } else {
+                    UngroupedPlace::Query
+                },
             );
         }
         // The subquery's own expressions belong to its level; its
@@ -8045,13 +8231,13 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .any(|r| r.location == start && r.level == level);
             if local && !direct {
                 for arg in self.direct_arg_handles(expr) {
-                    self.check_ungrouped(scope, arg, groups, common, true)?;
+                    self.check_ungrouped(scope, arg, groups, common, true, accepted)?;
                 }
             }
             return Ok(());
         }
         for child in self.child_exprs(expr) {
-            self.check_ungrouped(scope, child, groups, common, direct)?;
+            self.check_ungrouped(scope, child, groups, common, direct, accepted)?;
         }
         Ok(())
     }

@@ -34,8 +34,8 @@ Rust.
   release from PostgreSQL 14 to 19 against a live server and against this crate. About **98 of
   every 100** statements get the same answer on each version. The others are known divergences,
   each pinned with its cause. In most of them a literal is not valid input for its type, as in
-  `'abc'::int`, which this crate does not check. PostgreSQL 18 and 19 add some syntax that this
-  crate does not analyse yet.
+  `'abc'::int`, which this crate does not check. PostgreSQL 19 adds some syntax that this crate
+  does not analyse yet.
 - **Errors that users understand.** A typo in a column name gives the same `42703 column
   "relnmae" does not exist` as the server, at the same position.
 - **Version aware.** Analyse for the server that the SQL will run on, from PostgreSQL 14.
