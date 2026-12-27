@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-b791f88b.js";
+            window.path_to_searchindex_js = "searchindex-28354af2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -1070,6 +1070,12 @@ for sql in [
 </code></pre>
 <p>If the session doesn't have the prepared statement, the result has no columns and there is no error.
 PostgreSQL reports that error later, when the statement runs.</p>
+<h2 id="failed-transactions"><a class="header" href="#failed-transactions">Failed transactions</a></h2>
+<p>After an error inside a transaction, PostgreSQL rejects every statement with <code>25P02</code> until the transaction
+ends or rolls back to a savepoint. pgtk-analyze can't know that a statement failed when it ran, so call
+<code>session.fail_transaction()</code> when one does. Applying the change of a <code>ROLLBACK</code>, <code>COMMIT</code> or <code>ROLLBACK TO</code>
+ends that state.</p>
+<h2 id="single-queries"><a class="header" href="#single-queries">Single queries</a></h2>
 <p>Most applications send each query on its own. In that case, pass an empty <code>Session</code> every time.</p>
 <h2 id="statements-that-change-the-schema"><a class="header" href="#statements-that-change-the-schema">Statements that change the schema</a></h2>
 <p>A session doesn't record <code>CREATE TABLE</code>, because tables belong to the catalog. To check queries that depend
@@ -1760,7 +1766,7 @@ and compares the answers.</p>
 <p>The tests link PostgreSQL's own parser, built from its source code. Both parsers read each statement,
 and both must accept it or both must reject it. This is repeated for PostgreSQL 14, 15, 16, 17, 18
 and 19, with the parser from that version.</p>
-<p>All 44,132 statements get the same answer on every version.</p>
+<p>All 44,164 statements get the same answer on every version.</p>
 <h2 id="types-and-errors"><a class="header" href="#types-and-errors">Types and errors</a></h2>
 <p>For pgtk-analyze, the tests start a real PostgreSQL 17 server and ask it to describe each statement.
 The server returns the parameter types and result columns, or an error. pgtk-analyze has to return
@@ -1771,18 +1777,18 @@ the same types, names and source columns, or the same error code, message and po
 <tr><th>Result</th><th style="text-align: right">Statements</th></tr>
 </thead>
 <tbody>
-<tr><td>Same answer</td><td style="text-align: right">42,516</td></tr>
-<tr><td>Known difference</td><td style="text-align: right">773</td></tr>
+<tr><td>Same answer</td><td style="text-align: right">42,926</td></tr>
+<tr><td>Known difference</td><td style="text-align: right">786</td></tr>
 <tr><td>Any other difference</td><td style="text-align: right">0</td></tr>
-<tr><td>Not compared</td><td style="text-align: right">687</td></tr>
+<tr><td>Not compared</td><td style="text-align: right">241</td></tr>
 </tbody>
 </table>
 </div>
 <p>Each known difference is recorded with its statement and its cause. In 738 of them, PostgreSQL rejects the
-text of a value, as in <code>'abc'::int</code>. pgtk doesn't read values, so it accepts the query. The other 35 include
+text of a value, as in <code>'abc'::int</code>. pgtk doesn't read values, so it accepts the query. The other 48 include
 15 checks that pgtk-analyze <a href="https://github.com/freshtonic/pgtk/issues/215">doesn't make yet</a>.</p>
-<p>The statements that aren't compared include psql commands, text that the parser rejects, and
-statements in a transaction that has already failed.</p>
+<p>The statements that aren't compared use a psql variable whose value comes from running the script, such as
+the result of an earlier query. Three contain a command that psql doesn't know.</p>
 <h2 id="psql-scripts"><a class="header" href="#psql-scripts">psql scripts</a></h2>
 <p>pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source.</p>
 <h2 id="when-an-answer-changes"><a class="header" href="#when-an-answer-changes">When an answer changes</a></h2>
