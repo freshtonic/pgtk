@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-28354af2.js";
+            window.path_to_searchindex_js = "../searchindex-41fa8548.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -217,6 +217,10 @@ sequence is an <code>AnyColumnName</code>. It was an <code>AnyName</code>. A nam
 <p>The name of a parameter in <code>SET</code>, <code>SHOW</code> and <code>RESET</code> is a <code>ParameterName</code>. It was an <code>AnyName</code>.
 <code>ParameterName</code> and <code>ParameterNamePart</code> moved from <code>ast::utility::grant</code> to <code>ast::shared::names</code>, and
 builds for PostgreSQL 14 have them too.</p>
+<p><code>TypeName</code> is gone. Every type name in DDL, such as <code>CreateOperatorClassStmt::datatype</code> and the two
+types of a cast, is a <code>CastType</code>. The value of a <code>COPY</code> option is a <code>CopyGenericOptionArg</code> with the
+variants <code>Default</code>, <code>Star</code>, <code>ParenList</code>, <code>Number</code> and <code>Word</code>, and a list of values is a
+<code>CopyGenericOptionArgList</code>. <code>ExplainOptValue::Number</code> replaces <code>Numeric</code> and <code>Integer</code>.</p>
 <p>The formatter puts the content of a call or of a parenthesis that is too wide for the line on its
 own indented lines, with the <code>)</code> below it. Before, the arguments had no indentation.</p>
 <p>A typed literal with an <code>ORDER BY</code> in its modifiers, such as <code>char(20 ORDER BY 1) 'x'</code>, now gets
@@ -225,6 +229,16 @@ PostgreSQL's message, "type modifier cannot have ORDER BY".</p>
 <ul>
 <li><code>SET a.select = 1</code> is a syntax error, as it is in PostgreSQL. pgtk-sql accepted a reserved keyword
 after a dot in the name of a parameter in <code>SET</code>, <code>SHOW</code> and <code>RESET</code>.</li>
+<li>pgtk-sql rejected valid SQL in these places (<a href="https://github.com/freshtonic/pgtk/issues/226">#226</a>):
+<ul>
+<li><code>on</code>, <code>true</code>, <code>false</code> and a number with a sign as the value of a <code>COPY</code> option, and a string in
+a list of values</li>
+<li>a number with a sign as the value of an <code>EXPLAIN</code> option</li>
+<li>an array type, a type with modifiers and a type with a time zone in the DDL for operators,
+operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[] AS my_type)</code></li>
+<li><code>FORMAT JSON</code> after the query in <code>JSON_ARRAY(SELECT ... FORMAT JSON)</code></li>
+</ul>
+</li>
 </ul>
 <h2 id="050---2026-12-19"><a class="header" href="#050---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0">0.5.0</a> - 2026-12-19</a></h2>
 <h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
