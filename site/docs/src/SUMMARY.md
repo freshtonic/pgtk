@@ -43,13 +43,21 @@
 - [Check every query in CI](how-to/check-queries.md)
 - [Check migrations for risky changes](how-to/lint-migrations.md)
 - [Find the oldest version that runs a statement](how-to/oldest-version.md)
+- [Group similar queries](how-to/group-queries.md)
 - [Log the SQL an application sends](how-to/log-queries.md)
 - [Test with random statements](how-to/random-statements.md)
 
+# Reference
+
+- [Cargo features](reference/features.md)
+- [Glossary](reference/glossary.md)
+
 # How it works
 
+- [How the crates fit together](architecture.md)
 - [How pgtk is tested](testing.md)
 - [Limitations](limitations.md)
+- [Design decisions](design.md)
 
 # Project
 

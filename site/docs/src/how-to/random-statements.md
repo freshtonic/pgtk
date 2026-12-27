@@ -13,6 +13,10 @@ The same bytes always give the same statement, so you can repeat a failure. With
 Statements can be deeply nested. Run the code on a thread with a large stack, such as 64 MiB, or it may
 overflow.
 
-PostgreSQL rejects about 20% of the statements, because some types in the tree still allow more than the
-grammar does. If your test needs valid SQL, parse each statement first and skip those that are rejected.
-`SampleMode::Plausible` leaves out forms that parse but always fail later, such as a name with four parts.
+PostgreSQL's parser rejects fewer than 1 in 1,000 of the statements. Those break a rule that the types can't
+express, and pgtk-sql rejects them with the same error. If your test needs valid syntax every time, parse
+each statement first and skip those that are rejected. The names of tables and columns are made up, so most
+statements won't run on a real database.
+
+`SampleMode::Plausible` leaves out long names such as `a.b.c.d` in statements like `DROP TABLE`. They parse,
+but PostgreSQL refuses them when it looks for the table.

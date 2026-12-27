@@ -11,14 +11,15 @@ page compares pgtk-sql 0.5 with [pg_query.rs](https://github.com/pganalyze/pg_qu
 | Other databases | No | No | Many dialects |
 | Needs a C compiler | No | Yes | No |
 | Syntax tree | A type for each part of the grammar | PostgreSQL's parse tree | One set of types for all dialects |
-| Fingerprints and normalised queries | No | Yes | No |
+| Fingerprints | Yes, from the next release | Yes | No |
+| Text of a query without its constants | No | Yes | No |
 | Types and result columns | With pgtk-analyze | No | No |
 
 ## When pg_query.rs is the better choice
 
-It contains PostgreSQL's parser, so it's correct by definition for its version. Choose it to group
-similar queries, because it can fingerprint a query and replace its constants with parameters. It can
-also shorten a long query for display. Its tree has the same shape as the tree inside PostgreSQL,
+It contains PostgreSQL's parser, so it's correct by definition for its version. Choose it to display
+queries from a log, because it can replace their constants with parameters and shorten long ones. If you
+already store fingerprints that pg_query made, note that pgtk-sql's are different. Its tree has the same shape as the tree inside PostgreSQL,
 which helps if you already know that structure.
 
 It builds C code, so you need a C compiler for each platform you target.

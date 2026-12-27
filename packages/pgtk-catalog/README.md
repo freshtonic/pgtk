@@ -6,6 +6,8 @@
 [![docs.rs](https://img.shields.io/docsrs/pgtk-catalog)](https://docs.rs/pgtk-catalog)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/freshtonic/pgtk/blob/main/LICENSE)
 
+[Website and guides](https://freshtonic.github.io/pgtk/pgtk-catalog/)
+
 pgtk-catalog loads the system catalog of one PostgreSQL database into an immutable `Catalog`:
 its schemas, types, tables, columns, functions, operators, casts, collations and extensions.
 Load it once from a live server. Then ask it questions with no server, no connection and no SQL.

@@ -6,6 +6,8 @@
 [![docs.rs](https://img.shields.io/docsrs/pgtk-sql)](https://docs.rs/pgtk-sql)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/freshtonic/pgtk/blob/main/LICENSE)
 
+[Website and guides](https://freshtonic.github.io/pgtk/pgtk-sql/)
+
 Most SQL parsers speak "approximately PostgreSQL". pgtk-sql speaks the PostgreSQL of one exact
 release. It accepts each statement that PostgreSQL's `gram.y` accepts, and it rejects each
 statement that `gram.y` rejects. You select the release with a Cargo feature: PostgreSQL 14, 15,
@@ -60,13 +62,12 @@ The design gives three results:
   that PostgreSQL accepts, and the compiler tells you when you forget one.
 - **Generated SQL is almost always valid.** With the `arbitrary` feature, each AST type
   derives `arbitrary::Arbitrary`, so a fuzz test or a property test gets typed statements, not
-  random bytes. Today, PostgreSQL accepts about 80% of the random statements. Each of the other
-  20% shows a place where a type permits more than PostgreSQL does. A test measures this on each
-  run, and issues
-  [#50 to #61](https://github.com/freshtonic/pgtk/issues?q=is%3Aissue+label%3Abug+%22pgtk-sql+accepts%22)
-  record the gaps that remain. Some forms pass the parser and fail in a later PostgreSQL step,
-  such as a dotted name of four parts or more. `recursa::SampleMode::Plausible` does not sample
-  those forms, so use it when you show samples as examples.
+  random bytes. PostgreSQL's raw parser accepts more than 99.9% of the random statements. The
+  others break a rule that PostgreSQL checks in the code of a grammar action, which a type cannot
+  express. pgtk-sql refuses them too, with the same error. A test checks this against PostgreSQL
+  on each run. Some forms pass the parser and fail in a later PostgreSQL step,
+  such as `DROP TABLE a.b.c.d`. `recursa::SampleMode::Plausible` does not sample dotted names of
+  four parts or more in these places, so use it when you show samples as examples.
 - **Traversal is free.** Each AST type derives `Visit` and `VisitMut`, so a lint or a rewrite
   is a visitor, not a recursive function for each node type.
 
