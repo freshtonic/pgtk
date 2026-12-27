@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-41fa8548.js";
+            window.path_to_searchindex_js = "searchindex-ddef44dd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -1906,6 +1906,28 @@ the main crates:</p>
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<h2 id="060---2026-12-27"><a class="header" href="#060---2026-12-27"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.5.0...pgtk-sql-v0.6.0">0.6.0</a> - 2026-12-27</a></h2>
+<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] model a failed transaction, and compare the statements the harness skipped (<a href="https://github.com/freshtonic/pgtk/pull/225">#225</a>)</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] give the name of a column its own type (<a href="https://github.com/freshtonic/pgtk/pull/205">#205</a>)</li>
+<li><em>(pgtk-sql)</em> fingerprint a statement without its constants (<a href="https://github.com/freshtonic/pgtk/pull/198">#198</a>)</li>
+</ul>
+<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] accept every COPY option value, Typename in DDL and FORMAT JSON after a query (<a href="https://github.com/freshtonic/pgtk/pull/227">#227</a>)</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a reserved keyword in a parameter name (<a href="https://github.com/freshtonic/pgtk/pull/207">#207</a>)</li>
+</ul>
+<h3 id="other"><a class="header" href="#other">Other</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> explain how fingerprints work (<a href="https://github.com/freshtonic/pgtk/pull/202">#202</a>)</li>
+<li>finish the website and correct the random statement figure (<a href="https://github.com/freshtonic/pgtk/pull/201">#201</a>)</li>
+<li>publish a website for pgtk (<a href="https://github.com/freshtonic/pgtk/pull/196">#196</a>)</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] hold both delimiters in each parenthesised AST node (<a href="https://github.com/freshtonic/pgtk/pull/194">#194</a>)</li>
+<li><em>(pgtk-sql-grammar)</em> parse only statements and expressions (<a href="https://github.com/freshtonic/pgtk/pull/193">#193</a>)</li>
+<li>compile the grammar crates with 4 rustc front-end threads in Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/192">#192</a>)</li>
+<li>move the generated pgtk-sql grammar into its own crate (<a href="https://github.com/freshtonic/pgtk/pull/191">#191</a>)</li>
+</ul>
 <h3 id="query-fingerprints"><a class="header" href="#query-fingerprints">Query fingerprints</a></h3>
 <p><code>pgtk_sql::fingerprint::fingerprint</code> gives one value for all the statements that differ only in
 their constants and their spelling, and <code>fingerprint_parsed</code> gives it for a parsed statement. The
@@ -1946,7 +1968,7 @@ variants <code>Default</code>, <code>Star</code>, <code>ParenList</code>, <code>
 own indented lines, with the <code>)</code> below it. Before, the arguments had no indentation.</p>
 <p>A typed literal with an <code>ORDER BY</code> in its modifiers, such as <code>char(20 ORDER BY 1) 'x'</code>, now gets
 PostgreSQL's message, "type modifier cannot have ORDER BY".</p>
-<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
 <ul>
 <li><code>SET a.select = 1</code> is a syntax error, as it is in PostgreSQL. pgtk-sql accepted a reserved keyword
 after a dot in the name of a parameter in <code>SET</code>, <code>SHOW</code> and <code>RESET</code>.</li>
@@ -1962,11 +1984,11 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 </li>
 </ul>
 <h2 id="050---2026-12-19"><a class="header" href="#050---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0">0.5.0</a> - 2026-12-19</a></h2>
-<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
+<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
 <ul>
 <li>build pgtk-sql and pgtk-analyze for pg14 to pg16 again (<a href="https://github.com/freshtonic/pgtk/pull/188">#188</a>)</li>
 </ul>
-<h3 id="other"><a class="header" href="#other">Other</a></h3>
+<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
 <ul>
 <li><em>(deps)</em> bump recursa to 0.2.1 for the parser speed-ups (<a href="https://github.com/freshtonic/pgtk/pull/186">#186</a>)</li>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] box the largest AST variants and rarely present fields (<a href="https://github.com/freshtonic/pgtk/pull/185">#185</a>)</li>
@@ -1978,7 +2000,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li>compile the grammar crates incrementally in local Buck2 builds (<a href="https://github.com/freshtonic/pgtk/pull/181">#181</a>)</li>
 </ul>
 <h2 id="040---2026-12-07"><a class="header" href="#040---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.3.0...pgtk-sql-v0.4.0">0.4.0</a> - 2026-12-07</a></h2>
-<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> restore provenance-aware SQL and psql formatting (<a href="https://github.com/freshtonic/pgtk/pull/162">#162</a>)</li>
 <li><em>(pgtk-sql)</em> a plausible sample does not choose a dotted name of four parts (<a href="https://github.com/freshtonic/pgtk/pull/159">#159</a>)</li>
@@ -1987,23 +2009,23 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li>[<strong>breaking</strong>] give each Rejection PostgreSQL's SQLSTATE, message and position (<a href="https://github.com/freshtonic/pgtk/pull/163">#163</a>)</li>
 <li><em>(pgtk-sql-bench)</em> benchmark every parser on the full corpus and publish each release (<a href="https://github.com/freshtonic/pgtk/pull/161">#161</a>)</li>
 </ul>
-<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
+<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> fix the release gate failures (<a href="https://github.com/freshtonic/pgtk/pull/170">#170</a>)</li>
 <li><em>(pgtk-sql)</em> depend on recursa 0.1.10 and drop the CREATE RULE known failure (<a href="https://github.com/freshtonic/pgtk/pull/112">#112</a>) (<a href="https://github.com/freshtonic/pgtk/pull/165">#165</a>)</li>
 </ul>
-<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
+<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> mark the Flat AST experimental and unstable (<a href="https://github.com/freshtonic/pgtk/pull/169">#169</a>)</li>
 </ul>
 <h2 id="030---2026-12-02"><a class="header" href="#030---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.2.0...pgtk-sql-v0.3.0">0.3.0</a> - 2026-12-02</a></h2>
-<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
+<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] lex CURRENT_SCHEMA as a type-function-name keyword</li>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a type-function-name keyword in every ColId position</li>
 <li><em>(pgtk-sql)</em> keep the flame bench out of a bare cargo bench</li>
 </ul>
-<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
+<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> check more COLLATION FOR (...) COLLATE shapes against the oracle</li>
 <li><em>(pgtk-sql)</em> check every DO item form from gram.y</li>
@@ -2011,27 +2033,27 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> describe the parse and flame benches as they run</li>
 </ul>
 <h2 id="020---2026-12-02"><a class="header" href="#020---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.1...pgtk-sql-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
-<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
+<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
 <ul>
 <li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
 <li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
 </ul>
-<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
+<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> reject an unquoted current_schema in every ColId position (<a href="https://github.com/freshtonic/pgtk/pull/147">#147</a>)</li>
 <li><em>(pgtk-sql)</em> give DO a list of Sconst bodies and LANGUAGE items (<a href="https://github.com/freshtonic/pgtk/pull/146">#146</a>)</li>
 </ul>
-<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
+<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> accept a COLLATE clause after COLLATION FOR (<a href="https://github.com/freshtonic/pgtk/pull/145">#145</a>)</li>
 </ul>
 <h2 id="011---2026-11-02"><a class="header" href="#011---2026-11-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.0...pgtk-sql-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
-<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
+<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> lay out pretty-printed SQL with one clause on each line</li>
 </ul>
 <h2 id="010---2026-10-28"><a class="header" href="#010---2026-10-28"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-sql-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
-<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
+<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> read U&amp;"x" UESCAPE 'c' in each identifier position</li>
 <li><em>(pgtk-psql)</em> end query buffers and read COPY data as psql does</li>
@@ -2039,7 +2061,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> refuse what the gram.y action checks of #55 refuse</li>
 <li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
 </ul>
-<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
+<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> take a <code>)</code> before a string literal in DISTINCT ON and RETURNING WITH</li>
 <li><em>(pgtk-sql)</em> refuse an unquoted current_schema in the column-name lists</li>
@@ -2077,7 +2099,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> accept only SCONST where gram.y wants Sconst</li>
 <li><em>(pgtk-sql)</em> do not start a sampled dollar-quote tag with a digit</li>
 </ul>
-<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
+<h3 id="other-5"><a class="header" href="#other-5">Other</a></h3>
 <ul>
 <li>remove the legacy import provenance check</li>
 <li><em>(pgtk-sql)</em> run the Arbitrary round trip at pg19-beta again</li>
@@ -2119,13 +2141,18 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased-1"><a class="header" href="#unreleased-1">[Unreleased]</a></h2>
+<h2 id="015---2026-12-27"><a class="header" href="#015---2026-12-27"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.4...pgtk-catalog-v0.1.5">0.1.5</a> - 2026-12-27</a></h2>
+<h3 id="other-6"><a class="header" href="#other-6">Other</a></h3>
+<ul>
+<li>finish the website and correct the random statement figure (<a href="https://github.com/freshtonic/pgtk/pull/201">#201</a>)</li>
+</ul>
 <h2 id="014---2026-12-19"><a class="header" href="#014---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.3...pgtk-catalog-v0.1.4">0.1.4</a> - 2026-12-19</a></h2>
-<h3 id="other-5"><a class="header" href="#other-5">Other</a></h3>
+<h3 id="other-1-1"><a class="header" href="#other-1-1">Other</a></h3>
 <ul>
 <li>run more integration tests under Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/182">#182</a>)</li>
 </ul>
 <h2 id="013---2026-12-07"><a class="header" href="#013---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.2...pgtk-catalog-v0.1.3">0.1.3</a> - 2026-12-07</a></h2>
-<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
+<h3 id="added-5"><a class="header" href="#added-5">Added</a></h3>
 <ul>
 <li><em>(pgtk-catalog)</em> decompress the Fixtures with pure-Rust ruzstd (<a href="https://github.com/freshtonic/pgtk/pull/156">#156</a>)</li>
 </ul>
@@ -2135,7 +2162,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
 </ul>
 <h2 id="011---2026-11-02-1"><a class="header" href="#011---2026-11-02-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.0...pgtk-catalog-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
-<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
+<h3 id="fixed-7"><a class="header" href="#fixed-7">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-catalog)</em> take the load time from the server, so that the Loader runs in wasm32</li>
 </ul>
@@ -2148,7 +2175,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <ul>
 <li><em>(pgtk-catalog)</em> build the describe_schema example with the non-exhaustive enums</li>
 </ul>
-<h3 id="other-1-1"><a class="header" href="#other-1-1">Other</a></h3>
+<h3 id="other-2-1"><a class="header" href="#other-2-1">Other</a></h3>
 <ul>
 <li><em>(pgtk-catalog)</em> add the describe_schema and snapshot examples, and a doc example for load_async</li>
 <li>put each README in the crate docs, turn on doctests, and add policy files and checks</li>
@@ -2167,19 +2194,35 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased-2"><a class="header" href="#unreleased-2">[Unreleased]</a></h2>
+<h2 id="060---2026-12-27-1"><a class="header" href="#060---2026-12-27-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.5.0...pgtk-analyze-v0.6.0">0.6.0</a> - 2026-12-27</a></h2>
+<h3 id="added-6"><a class="header" href="#added-6">Added</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] model a failed transaction, and compare the statements the harness skipped (<a href="https://github.com/freshtonic/pgtk/pull/225">#225</a>)</li>
+</ul>
+<h3 id="fixed-8"><a class="header" href="#fixed-8">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a reserved keyword in a parameter name (<a href="https://github.com/freshtonic/pgtk/pull/207">#207</a>)</li>
+</ul>
+<h3 id="other-7"><a class="header" href="#other-7">Other</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> pin each known difference by statement and cause (<a href="https://github.com/freshtonic/pgtk/pull/222">#222</a>)</li>
+<li>finish the website and correct the random statement figure (<a href="https://github.com/freshtonic/pgtk/pull/201">#201</a>)</li>
+<li>publish a website for pgtk (<a href="https://github.com/freshtonic/pgtk/pull/196">#196</a>)</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] hold both delimiters in each parenthesised AST node (<a href="https://github.com/freshtonic/pgtk/pull/194">#194</a>)</li>
+</ul>
 <h2 id="050---2026-12-19-1"><a class="header" href="#050---2026-12-19-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.4.0...pgtk-analyze-v0.5.0">0.5.0</a> - 2026-12-19</a></h2>
-<h3 id="fixed-7"><a class="header" href="#fixed-7">Fixed</a></h3>
+<h3 id="fixed-1-2"><a class="header" href="#fixed-1-2">Fixed</a></h3>
 <ul>
 <li>build pgtk-sql and pgtk-analyze for pg14 to pg16 again (<a href="https://github.com/freshtonic/pgtk/pull/188">#188</a>)</li>
 </ul>
-<h3 id="other-6"><a class="header" href="#other-6">Other</a></h3>
+<h3 id="other-1-2"><a class="header" href="#other-1-2">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] box the largest AST variants and rarely present fields (<a href="https://github.com/freshtonic/pgtk/pull/185">#185</a>)</li>
 <li>use recursa 0.2.0, which removes the Flat AST</li>
 <li><em>(pgtk-analyze)</em> read the arena AST instead of the Flat AST</li>
 </ul>
 <h2 id="040---2026-12-07-1"><a class="header" href="#040---2026-12-07-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.3.0...pgtk-analyze-v0.4.0">0.4.0</a> - 2026-12-07</a></h2>
-<h3 id="added-5"><a class="header" href="#added-5">Added</a></h3>
+<h3 id="added-1-2"><a class="header" href="#added-1-2">Added</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> explain undefined functions and type mismatches (<a href="https://github.com/freshtonic/pgtk/pull/167">#167</a>)</li>
 <li>[<strong>breaking</strong>] an optional miette feature for terminal output (<a href="https://github.com/freshtonic/pgtk/pull/166">#166</a>)</li>
@@ -2188,35 +2231,35 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-analyze)</em> add the Utility Check for the object names of utility statements (<a href="https://github.com/freshtonic/pgtk/pull/158">#158</a>)</li>
 </ul>
 <h2 id="030---2026-12-02-1"><a class="header" href="#030---2026-12-02-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.2.0...pgtk-analyze-v0.3.0">0.3.0</a> - 2026-12-02</a></h2>
-<h3 id="fixed-1-2"><a class="header" href="#fixed-1-2">Fixed</a></h3>
+<h3 id="fixed-2-1"><a class="header" href="#fixed-2-1">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] lex CURRENT_SCHEMA as a type-function-name keyword</li>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a type-function-name keyword in every ColId position</li>
 </ul>
 <h2 id="020---2026-12-02-1"><a class="header" href="#020---2026-12-02-1"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.1...pgtk-analyze-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
-<h3 id="added-1-2"><a class="header" href="#added-1-2">Added</a></h3>
+<h3 id="added-2-2"><a class="header" href="#added-2-2">Added</a></h3>
 <ul>
 <li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
 <li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
 </ul>
-<h3 id="fixed-2-1"><a class="header" href="#fixed-2-1">Fixed</a></h3>
+<h3 id="fixed-3-1"><a class="header" href="#fixed-3-1">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> reject an unquoted current_schema in every ColId position (<a href="https://github.com/freshtonic/pgtk/pull/147">#147</a>)</li>
 </ul>
 <h2 id="011---2026-11-02-2"><a class="header" href="#011---2026-11-02-2"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.0...pgtk-analyze-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
-<h3 id="other-1-2"><a class="header" href="#other-1-2">Other</a></h3>
+<h3 id="other-2-2"><a class="header" href="#other-2-2">Other</a></h3>
 <ul>
 <li>update Cargo.toml dependencies</li>
 </ul>
 <h2 id="010---2026-10-28-2"><a class="header" href="#010---2026-10-28-2"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-analyze-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
-<h3 id="added-2-2"><a class="header" href="#added-2-2">Added</a></h3>
+<h3 id="added-3-1"><a class="header" href="#added-3-1">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> read U&amp;"x" UESCAPE 'c' in each identifier position</li>
 <li><em>(pgtk-sql)</em> refuse what the gram.y action checks of #55 refuse</li>
 <li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
 <li><em>(pgtk-catalog)</em> [<strong>breaking</strong>] load PostgreSQL 18, and 19 beta with pg19-beta</li>
 </ul>
-<h3 id="fixed-3-1"><a class="header" href="#fixed-3-1">Fixed</a></h3>
+<h3 id="fixed-4-1"><a class="header" href="#fixed-4-1">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> build at pg14 and pg15 again</li>
 <li><em>(pgtk-sql)</em> refuse a U&amp;"..." identifier with an incorrect escape</li>
@@ -2239,7 +2282,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-sql)</em> keep type names to the forms of gram.y Typename</li>
 <li><em>(pgtk-sql)</em> give qualified_name, any_name and name_list their own types</li>
 </ul>
-<h3 id="other-2-1"><a class="header" href="#other-2-1">Other</a></h3>
+<h3 id="other-3-1"><a class="header" href="#other-3-1">Other</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> replay psql's submissions in the oracle harness</li>
 <li>define Rejection, Explanation and the recovering parse in the glossaries</li>
@@ -2262,39 +2305,49 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased-3"><a class="header" href="#unreleased-3">[Unreleased]</a></h2>
+<h2 id="030---2026-12-27"><a class="header" href="#030---2026-12-27"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.3...pgtk-psql-v0.3.0">0.3.0</a> - 2026-12-27</a></h2>
+<h3 id="added-7"><a class="header" href="#added-7">Added</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] model a failed transaction, and compare the statements the harness skipped (<a href="https://github.com/freshtonic/pgtk/pull/225">#225</a>)</li>
+</ul>
+<h3 id="other-8"><a class="header" href="#other-8">Other</a></h3>
+<ul>
+<li>finish the website and correct the random statement figure (<a href="https://github.com/freshtonic/pgtk/pull/201">#201</a>)</li>
+<li>compile the grammar crates with 4 rustc front-end threads in Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/192">#192</a>)</li>
+</ul>
 <h2 id="023---2026-12-19"><a class="header" href="#023---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.2...pgtk-psql-v0.2.3">0.2.3</a> - 2026-12-19</a></h2>
-<h3 id="other-7"><a class="header" href="#other-7">Other</a></h3>
+<h3 id="other-1-3"><a class="header" href="#other-1-3">Other</a></h3>
 <ul>
 <li>run more integration tests under Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/182">#182</a>)</li>
 <li>compile the grammar crates incrementally in local Buck2 builds (<a href="https://github.com/freshtonic/pgtk/pull/181">#181</a>)</li>
 </ul>
 <h2 id="022---2026-12-07"><a class="header" href="#022---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.1...pgtk-psql-v0.2.2">0.2.2</a> - 2026-12-07</a></h2>
-<h3 id="added-6"><a class="header" href="#added-6">Added</a></h3>
+<h3 id="added-1-3"><a class="header" href="#added-1-3">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> restore provenance-aware SQL and psql formatting (<a href="https://github.com/freshtonic/pgtk/pull/162">#162</a>)</li>
 </ul>
-<h3 id="fixed-8"><a class="header" href="#fixed-8">Fixed</a></h3>
+<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> fix the release gate failures (<a href="https://github.com/freshtonic/pgtk/pull/170">#170</a>)</li>
 </ul>
 <h2 id="021---2026-12-02"><a class="header" href="#021---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.0...pgtk-psql-v0.2.1">0.2.1</a> - 2026-12-02</a></h2>
-<h3 id="other-1-3"><a class="header" href="#other-1-3">Other</a></h3>
+<h3 id="other-2-3"><a class="header" href="#other-2-3">Other</a></h3>
 <ul>
 <li>update Cargo.toml dependencies</li>
 </ul>
 <h2 id="020---2026-12-02-2"><a class="header" href="#020---2026-12-02-2"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.1.1...pgtk-psql-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
-<h3 id="added-1-3"><a class="header" href="#added-1-3">Added</a></h3>
+<h3 id="added-2-3"><a class="header" href="#added-2-3">Added</a></h3>
 <ul>
 <li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
 <li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
 </ul>
 <h2 id="011---2026-11-02-3"><a class="header" href="#011---2026-11-02-3"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.1.0...pgtk-psql-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
-<h3 id="other-2-2"><a class="header" href="#other-2-2">Other</a></h3>
+<h3 id="other-3-2"><a class="header" href="#other-3-2">Other</a></h3>
 <ul>
 <li>update Cargo.toml dependencies</li>
 </ul>
 <h2 id="010---2026-10-28-3"><a class="header" href="#010---2026-10-28-3"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-psql-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
-<h3 id="added-2-3"><a class="header" href="#added-2-3">Added</a></h3>
+<h3 id="added-3-2"><a class="header" href="#added-3-2">Added</a></h3>
 <ul>
 <li><em>(pgtk-psql)</em> end query buffers and read COPY data as psql does</li>
 <li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
@@ -2304,7 +2357,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-sql)</em> lex identifiers and dollar tags as scan.l, and verify E'...' bytes</li>
 <li><em>(pgtk-psql)</em> continue an escape string over a newline as psql does</li>
 </ul>
-<h3 id="other-3-1"><a class="header" href="#other-3-1">Other</a></h3>
+<h3 id="other-4-1"><a class="header" href="#other-4-1">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> check psql's submissions against the oracle, not the legacy ranges</li>
 <li>put each README in the crate docs, turn on doctests, and add policy files and checks</li>
@@ -2325,11 +2378,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>This is the first release of <code>pgtk-proto</code> and <code>pgtk-proto-fsm</code>. They replace the <code>pg-proto</code> and
 <code>pg-proto-fsm</code> crates, whose releases are listed below. To move from pg-proto 0.12.0, change the
 crate name in <code>Cargo.toml</code> and <code>pg_proto</code> to <code>pgtk_proto</code> in the code.</p>
-<h3 id="added-7"><a class="header" href="#added-7">Added</a></h3>
+<h3 id="added-8"><a class="header" href="#added-8">Added</a></h3>
 <ul>
 <li>support PostgreSQL 19</li>
 </ul>
-<h3 id="fixed-9"><a class="header" href="#fixed-9">Fixed</a></h3>
+<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
 <ul>
 <li>send <code>NegotiateProtocolVersion</code> to a client that asks for a newer protocol version or for an
 unsupported <code>_pq_.</code> option</li>
@@ -2403,7 +2456,7 @@ the PostgreSQL 19 warning about MD5 passwords</li>
 <li>delegate performance runs to optimized binary</li>
 </ul>
 <h2 id="0110---2026-08-17"><a class="header" href="#0110---2026-08-17"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.7...pg-proto-v0.11.0">0.11.0</a> - 2026-08-17</a></h2>
-<h3 id="added-3-1"><a class="header" href="#added-3-1">Added</a></h3>
+<h3 id="added-3-3"><a class="header" href="#added-3-3">Added</a></h3>
 <ul>
 <li>generate stable protocol transition ids</li>
 <li>add burn-in smoke harness</li>
@@ -2456,7 +2509,7 @@ the PostgreSQL 19 warning about MD5 passwords</li>
 <li>require sync peer in intermediary example</li>
 </ul>
 <h2 id="0105---2026-08-13"><a class="header" href="#0105---2026-08-13"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.10.4...pg-proto-v0.10.5">0.10.5</a> - 2026-08-13</a></h2>
-<h3 id="fixed-4-1"><a class="header" href="#fixed-4-1">Fixed</a></h3>
+<h3 id="fixed-4-2"><a class="header" href="#fixed-4-2">Fixed</a></h3>
 <ul>
 <li>project deferred local errors before emission</li>
 </ul>
@@ -2496,7 +2549,7 @@ the PostgreSQL 19 warning about MD5 passwords</li>
 <li>add ordered backend batch holding</li>
 </ul>
 <h2 id="080---2026-08-10"><a class="header" href="#080---2026-08-10"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.7.0...pg-proto-v0.8.0">0.8.0</a> - 2026-08-10</a></h2>
-<h3 id="added-8"><a class="header" href="#added-8">Added</a></h3>
+<h3 id="added-8-1"><a class="header" href="#added-8-1">Added</a></h3>
 <ul>
 <li>support backend middleware fan-out</li>
 </ul>
@@ -2554,7 +2607,7 @@ the PostgreSQL 19 warning about MD5 passwords</li>
 <li>preserve builder domain decisions</li>
 <li>verify and label code snippets</li>
 </ul>
-<h3 id="fixed-10"><a class="header" href="#fixed-10">Fixed</a></h3>
+<h3 id="fixed-10-1"><a class="header" href="#fixed-10-1">Fixed</a></h3>
 <ul>
 <li>connect generated railroad diagrams</li>
 <li>align CI with builder-only test layout</li>
@@ -2678,7 +2731,7 @@ the PostgreSQL 19 warning about MD5 passwords</li>
 <li>tighten Clippy lint policy</li>
 </ul>
 <h2 id="020---2026-08-04"><a class="header" href="#020---2026-08-04"><a href="https://github.com/freshtonic/pg-proto/compare/pg-proto-v0.1.1...pg-proto-v0.2.0">0.2.0</a> - 2026-08-04</a></h2>
-<h3 id="other-8"><a class="header" href="#other-8">Other</a></h3>
+<h3 id="other-9"><a class="header" href="#other-9">Other</a></h3>
 <ul>
 <li>add bounded intermediary pipelines</li>
 </ul>

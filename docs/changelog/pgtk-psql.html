@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-28354af2.js";
+            window.path_to_searchindex_js = "../searchindex-ddef44dd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -185,14 +185,24 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
-<h2 id="023---2026-12-19"><a class="header" href="#023---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.2...pgtk-psql-v0.2.3">0.2.3</a> - 2026-12-19</a></h2>
+<h2 id="030---2026-12-27"><a class="header" href="#030---2026-12-27"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.3...pgtk-psql-v0.3.0">0.3.0</a> - 2026-12-27</a></h2>
+<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] model a failed transaction, and compare the statements the harness skipped (<a href="https://github.com/freshtonic/pgtk/pull/225">#225</a>)</li>
+</ul>
 <h3 id="other"><a class="header" href="#other">Other</a></h3>
+<ul>
+<li>finish the website and correct the random statement figure (<a href="https://github.com/freshtonic/pgtk/pull/201">#201</a>)</li>
+<li>compile the grammar crates with 4 rustc front-end threads in Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/192">#192</a>)</li>
+</ul>
+<h2 id="023---2026-12-19"><a class="header" href="#023---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.2...pgtk-psql-v0.2.3">0.2.3</a> - 2026-12-19</a></h2>
+<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
 <ul>
 <li>run more integration tests under Buck2 (<a href="https://github.com/freshtonic/pgtk/pull/182">#182</a>)</li>
 <li>compile the grammar crates incrementally in local Buck2 builds (<a href="https://github.com/freshtonic/pgtk/pull/181">#181</a>)</li>
 </ul>
 <h2 id="022---2026-12-07"><a class="header" href="#022---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.1...pgtk-psql-v0.2.2">0.2.2</a> - 2026-12-07</a></h2>
-<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> restore provenance-aware SQL and psql formatting (<a href="https://github.com/freshtonic/pgtk/pull/162">#162</a>)</li>
 </ul>
@@ -201,23 +211,23 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-sql)</em> fix the release gate failures (<a href="https://github.com/freshtonic/pgtk/pull/170">#170</a>)</li>
 </ul>
 <h2 id="021---2026-12-02"><a class="header" href="#021---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.0...pgtk-psql-v0.2.1">0.2.1</a> - 2026-12-02</a></h2>
-<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
+<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
 <ul>
 <li>update Cargo.toml dependencies</li>
 </ul>
 <h2 id="020---2026-12-02"><a class="header" href="#020---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.1.1...pgtk-psql-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
-<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
+<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
 <ul>
 <li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
 <li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
 </ul>
 <h2 id="011---2026-11-02"><a class="header" href="#011---2026-11-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.1.0...pgtk-psql-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
-<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
+<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
 <ul>
 <li>update Cargo.toml dependencies</li>
 </ul>
 <h2 id="010---2026-10-28"><a class="header" href="#010---2026-10-28"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-psql-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
-<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
+<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
 <ul>
 <li><em>(pgtk-psql)</em> end query buffers and read COPY data as psql does</li>
 <li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
@@ -227,7 +237,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-sql)</em> lex identifiers and dollar tags as scan.l, and verify E'...' bytes</li>
 <li><em>(pgtk-psql)</em> continue an escape string over a newline as psql does</li>
 </ul>
-<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
+<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> check psql's submissions against the oracle, not the legacy ranges</li>
 <li>put each README in the crate docs, turn on doctests, and add policy files and checks</li>
