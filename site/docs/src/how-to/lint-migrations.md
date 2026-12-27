@@ -35,5 +35,5 @@ fails.
 ## Rules that need the database
 
 The linter sees only the SQL. It can't tell that a table is small enough to lock, or that it was created
-earlier in the same migration. The [catalog](../../pgtk-catalog/index.html) of your database has the
-columns and indexes that exist already, but not the number of rows.
+earlier in the same migration. The [catalog](../catalog/load.md) of your database can tell a rule which
+tables and columns exist already, but not how many rows a table has or which indexes are on it.
