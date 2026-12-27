@@ -128,8 +128,17 @@ echo "Done. Generated sources and static libs are in $PG_TREE."
 
 # With PGTK_PG_INSTALL=1, also install the server into TREE/install, so tests
 # can run it (pgtk-test-server). The last line names the bin directory.
+#
+# It installs a tree once. A second install would write the binaries again
+# while another process runs a server from them, and for a moment that process
+# would find a file that it cannot execute. The stamp is in the install
+# directory, so it goes away with the tree when the tree is built again.
 if [ -n "${PGTK_PG_INSTALL:-}" ]; then
-  echo "Installing into $PREFIX..."
-  make -C "$PG_TREE" -s -j"$(getconf _NPROCESSORS_ONLN)" install >/dev/null
+  INSTALL_STAMP="$PREFIX/pgtk-installed"
+  if [ ! -e "$INSTALL_STAMP" ]; then
+    echo "Installing into $PREFIX..."
+    make -C "$PG_TREE" -s -j"$(getconf _NPROCESSORS_ONLN)" install >/dev/null
+    touch "$INSTALL_STAMP"
+  fi
   echo "PGTK_PG_BIN=$PREFIX/bin"
 fi
