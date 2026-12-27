@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.5.0...pgtk-analyze-v0.6.0) - 2026-12-27
+
+### Added
+
+- *(pgtk-analyze)* [**breaking**] model a failed transaction, and compare the statements the harness skipped ([#225](https://github.com/freshtonic/pgtk/pull/225))
+
+### Fixed
+
+- *(pgtk-sql)* [**breaking**] refuse a reserved keyword in a parameter name ([#207](https://github.com/freshtonic/pgtk/pull/207))
+
+### Other
+
+- *(pgtk-analyze)* pin each known difference by statement and cause ([#222](https://github.com/freshtonic/pgtk/pull/222))
+- finish the website and correct the random statement figure ([#201](https://github.com/freshtonic/pgtk/pull/201))
+- publish a website for pgtk ([#196](https://github.com/freshtonic/pgtk/pull/196))
+- *(pgtk-sql)* [**breaking**] hold both delimiters in each parenthesised AST node ([#194](https://github.com/freshtonic/pgtk/pull/194))
+
 ## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.4.0...pgtk-analyze-v0.5.0) - 2026-12-19
 
 ### Fixed

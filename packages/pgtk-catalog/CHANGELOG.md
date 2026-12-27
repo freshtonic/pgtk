@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.4...pgtk-catalog-v0.1.5) - 2026-12-27
+
+### Other
+
+- finish the website and correct the random statement figure ([#201](https://github.com/freshtonic/pgtk/pull/201))
+
 ## [0.1.4](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.3...pgtk-catalog-v0.1.4) - 2026-12-19
 
 ### Other
