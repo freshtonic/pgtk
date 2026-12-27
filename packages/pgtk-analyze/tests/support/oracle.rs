@@ -40,6 +40,16 @@ pub enum OracleOutcome {
     Rejected(OracleError),
 }
 
+/// One open cursor of the server's session.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenCursor {
+    pub name: String,
+    /// The text of the DECLARE, or of the query that a function opened.
+    pub statement: String,
+    pub scroll: bool,
+    pub hold: bool,
+}
+
 /// The session settings pg_regress applies, so message text, date literals
 /// and the like match the expected output files.
 const SESSION_SETUP: &str = "
@@ -114,8 +124,8 @@ impl Oracle {
         Ok(())
     }
 
-    /// Is the session inside a failed transaction? PostgreSQL rejects every
-    /// statement until it is rolled back, which is not an analysis outcome.
+    /// Is the session inside a failed transaction? PostgreSQL then rejects
+    /// every statement until the transaction is rolled back.
     pub fn in_failed_transaction(&mut self) -> Result<bool, postgres::Error> {
         match self.client.simple_query("SELECT 1") {
             Ok(_) => Ok(false),
@@ -178,6 +188,24 @@ impl Oracle {
     pub fn search_path(&mut self) -> Result<Vec<String>, postgres::Error> {
         let row = self.client.query_one("SELECT current_schemas(true)", &[])?;
         Ok(row.get::<_, Vec<String>>(0))
+    }
+
+    /// Every open cursor of the session, as `pg_cursors` shows it.
+    pub fn cursors(&mut self) -> Result<Vec<OpenCursor>, postgres::Error> {
+        let rows = self.client.query(
+            "SELECT name, statement, is_scrollable, is_holdable FROM pg_catalog.pg_cursors
+             WHERE name <> ''",
+            &[],
+        )?;
+        Ok(rows
+            .iter()
+            .map(|row| OpenCursor {
+                name: row.get(0),
+                statement: row.get(1),
+                scroll: row.get(2),
+                hold: row.get(3),
+            })
+            .collect())
     }
 
     /// A cheap summary of the catalogs the loader reads, to notice a

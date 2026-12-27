@@ -141,7 +141,9 @@ use pgtk_sql::ast::tcl::prepared::PreparableStmt;
 use pgtk_sql::ast::tcl::prepared::{
     DeallocateStmt, DeallocateTarget, ExecuteStmt, PrepareStmt, PrepareStmtBody,
 };
-use pgtk_sql::ast::tcl::transaction::{RollbackAfterWork, RollbackBody, RollbackStmt};
+use pgtk_sql::ast::tcl::transaction::{
+    CommitBody, RollbackAfterWork, RollbackBody, RollbackStmt, RollbackToClause,
+};
 use pgtk_sql::ast::utility::explain::{
     ExplainInput, ExplainOptValue, ExplainStmt, ExplainableStmt,
 };
@@ -261,6 +263,15 @@ impl<'c> Analyzer<'c> {
         declared_params: &[Option<TypeRef>],
         session: &Session,
     ) -> Result<StatementAnalysis> {
+        if session.in_failed_transaction() && !leaves_failed_transaction(statement.ast()) {
+            // `exec_parse_message` checks this between the raw parse and the
+            // analysis.
+            return Err(Diagnostic::new(
+                "25P02",
+                "current transaction is aborted, commands ignored until end of transaction block",
+            )
+            .into());
+        }
         let mut walker = self.walker(source, statement, session);
         *walker.resolver.coercer.params.borrow_mut() = declared_params.to_vec();
         match walker.statement() {
@@ -599,6 +610,31 @@ fn rejected(sql: &str, what: &str) -> AnalyzeError {
     match pgtk_sql::document::parse_sql(sql) {
         Err(pgtk_sql::document::SqlParseError::Rejected(rejection)) => rejection.rejection().into(),
         Ok(_) | Err(pgtk_sql::document::SqlParseError::Fatal(_)) => unsupported(what, None),
+    }
+}
+
+/// The savepoint clause of a ROLLBACK TO, or `None` for a ROLLBACK that ends
+/// the transaction.
+fn rollback_target<'a>(rollback: &'a RollbackStmt<'a>) -> Option<&'a RollbackToClause<'a>> {
+    match rollback.body.as_ref()? {
+        RollbackBody::To(to) => Some(to),
+        RollbackBody::WithWork(work) => match work.after.as_ref()? {
+            RollbackAfterWork::To(to) => Some(to),
+            RollbackAfterWork::Chain(_) => None,
+        },
+        RollbackBody::Prepared(_) | RollbackBody::Chain(_) => None,
+    }
+}
+
+/// `IsTransactionExitStmt`: whether PostgreSQL accepts the Statement in a
+/// failed transaction.
+fn leaves_failed_transaction(statement: &Statement<'_>) -> bool {
+    match statement {
+        Statement::Commit(commit) => !matches!(commit.body, Some(CommitBody::Prepared(_))),
+        Statement::End(_) | Statement::Abort(_) => true,
+        Statement::Rollback(rollback) => !matches!(rollback.body, Some(RollbackBody::Prepared(_))),
+        Statement::Prepare(prepare) => matches!(prepare.body, PrepareStmtBody::Transaction(_)),
+        _ => false,
     }
 }
 
@@ -1752,9 +1788,22 @@ impl<'a, 'c> Walker<'a, 'c> {
             }
             Statement::Rollback(r) => {
                 self.utility()?;
-                if self.rollback_ends_transaction(r) {
-                    self.analysis.session_effect = Some(SessionEffect::TransactionEnd);
-                }
+                self.analysis.session_effect = Some(match rollback_target(self.get(r)) {
+                    None => SessionEffect::TransactionEnd,
+                    Some(to) => SessionEffect::RollbackToSavepoint(self.col_id(&to.name)?.0),
+                });
+                Ok(())
+            }
+            Statement::Savepoint(s) => {
+                self.utility()?;
+                let name = self.col_id(&self.get(s).name)?.0;
+                self.analysis.session_effect = Some(SessionEffect::Savepoint(name));
+                Ok(())
+            }
+            Statement::Release(r) => {
+                self.utility()?;
+                let name = self.col_id(&self.get(r).name)?.0;
+                self.analysis.session_effect = Some(SessionEffect::ReleaseSavepoint(name));
                 Ok(())
             }
             // Utility Statements with a query inside them, which parse
@@ -2791,6 +2840,8 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// statement would not exist.
     fn prepare_effect(&mut self, handle: &'a PrepareStmt<'a>) {
         let PrepareStmtBody::Standard(body) = self.get(&self.get(handle).body) else {
+            // PREPARE TRANSACTION.
+            self.analysis.session_effect = Some(SessionEffect::TransactionEnd);
             return;
         };
         let Ok((name, _)) = self.col_id(&self.get(body).name) else {
@@ -2864,19 +2915,6 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         self.analysis.session_effect = Some(SessionEffect::Set(Placeholder { name, value }));
         Ok(())
-    }
-
-    /// Does this ROLLBACK end the transaction? ROLLBACK TO SAVEPOINT does
-    /// not, so it closes no cursor.
-    fn rollback_ends_transaction(&self, handle: &'a RollbackStmt<'a>) -> bool {
-        match self.get(handle).body.as_ref().map(|b| self.get(b)) {
-            None | Some(RollbackBody::Prepared(_)) | Some(RollbackBody::Chain(_)) => true,
-            Some(RollbackBody::To(_)) => false,
-            Some(RollbackBody::WithWork(w)) => !matches!(
-                self.get(w).after.as_ref().map(|a| self.get(a)),
-                Some(RollbackAfterWork::To(_))
-            ),
-        }
     }
 
     /// `GetPGVariableResultDesc`: SHOW ALL is three text columns, SHOW

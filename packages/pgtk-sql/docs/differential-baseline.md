@@ -136,10 +136,15 @@ SQL, and it counts each other kind with a stable reason:
 
 | Kind | Reason | Count | What it is |
 |---|---|---|---|
-| `S` | (checked) | 44,132 | Server SQL. |
+| `S` | (checked) | 44,164 | Server SQL. |
 | `E` | `empty-query` | 23 | No SQL token but `;`. At a `;` psql sends an empty query, and at a send command with an empty buffer it sends the previous query again. |
-| `U` | `unbound-variable` | 270 | An interpolation of a variable that is not set, also through the value of another variable (`\set f :abs_srcdir '/x'`). The value comes from the execution: `\gset`, `\getenv` or `LASTOID`. |
+| `U` | `unbound-variable` | 238 | An interpolation of a variable that is not set, also through the value of another variable (`\set f :abs_srcdir '/x'`). The value comes from the execution: `\gset`, `\getenv` or `LASTOID`. |
 | `C` | `unknown-meta-command` | 3 | An unknown meta-command. psql reports it and sends none of it. pgtk-psql keeps it in the text (ADR 0013). |
+
+psql also reads the upper bound of an array slice, as in `a[1:5]`, as an
+interpolation of the variable `5`. No script sets a variable whose name
+starts with a digit, so psql always sends the slice unchanged, and such a
+submission is server SQL (#212).
 
 The `pgtk-sql` check of a submission (`check_submission` in
 `tests/support/diff_check.rs`) is the check of a statement, with one
@@ -303,6 +308,15 @@ cut the body at its first `;`, so no check saw that `MERGE` before. Commit
 `c928d997` fixed the grammar and removed the gap. The oracle rejects 173 of the
 checked submissions; it rejected 353 of the legacy statements, because many
 legacy pieces were not whole statements.
+
+### Array slices (#212)
+
+#10 gave the kind `U` to each submission with an array slice such as
+`a[1:5]`, so the differential did not check it. They are server SQL. This
+moved 32 submissions from `U` to `S`: 27 in `arrays.sql`, 2 in `jsonb.sql`, 2
+in `tuplesort.sql` and 1 in `domain.sql`. The differential now checks 44,164
+submissions and excludes 264. The counts for #10 above are those of its own
+change.
 
 ## One baseline for each target version
 

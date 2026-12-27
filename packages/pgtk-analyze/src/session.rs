@@ -51,7 +51,17 @@ pub struct Placeholder {
     pub value: String,
 }
 
-/// The objects a PostgreSQL session holds that a Parse or a Describe reads.
+/// One savepoint of the transaction block that is open.
+#[derive(Clone, Debug)]
+struct Savepoint {
+    name: String,
+    /// The names of the cursors that were open when SAVEPOINT made it and
+    /// that are still the same cursors.
+    cursors: Vec<String>,
+}
+
+/// What a PostgreSQL session holds that a Parse or a Describe reads: its
+/// objects, and whether its transaction has failed.
 ///
 /// A Session is a snapshot the caller supplies next to the [`Settings`], and
 /// an empty Session is the default. Analysis reads it and never changes it.
@@ -65,11 +75,14 @@ pub struct Session {
     prepared: Vec<PreparedStatement>,
     cursors: Vec<Cursor>,
     placeholders: Vec<Placeholder>,
+    /// The savepoints of the open transaction block, oldest first.
+    savepoints: Vec<Savepoint>,
+    failed_transaction: bool,
 }
 
 impl Session {
-    /// An empty Session: no prepared statement, no cursor and no
-    /// placeholder.
+    /// An empty Session: no prepared statement, no cursor, no placeholder
+    /// and no failed transaction.
     pub fn new() -> Self {
         Self::default()
     }
@@ -117,7 +130,24 @@ impl Session {
         }
     }
 
-    /// Add a cursor. An entry of the same name is replaced.
+    /// Whether the session is in a transaction block that failed.
+    pub fn in_failed_transaction(&self) -> bool {
+        self.failed_transaction
+    }
+
+    /// Record that a Statement failed inside a transaction block.
+    ///
+    /// PostgreSQL then refuses each Statement with `25P02`, until one ends
+    /// the transaction or rolls back to a savepoint. Analysis cannot know
+    /// that a Statement fails when it runs, so the caller calls this.
+    /// [`Session::apply`] of the Session Effect of such a Statement clears
+    /// the state.
+    pub fn fail_transaction(&mut self) {
+        self.failed_transaction = true;
+    }
+
+    /// Add a cursor. An entry of the same name is replaced, and the new
+    /// entry is as old as the one it replaces, for a rollback to a savepoint.
     pub fn add_cursor(&mut self, cursor: Cursor) {
         match self.cursors.iter_mut().find(|c| c.name == cursor.name) {
             Some(slot) => *slot = cursor,
@@ -137,24 +167,79 @@ impl Session {
         }
     }
 
+    /// Remove every placeholder.
+    pub fn clear_placeholders(&mut self) {
+        self.placeholders.clear();
+    }
+
     /// Fold one Session Effect in, as running the Statement would.
     pub fn apply(&mut self, effect: &SessionEffect) {
         match effect {
             SessionEffect::Prepare(prepared) => self.add_prepared(prepared.clone()),
             SessionEffect::Deallocate(name) => self.prepared.retain(|p| &p.name != name),
             SessionEffect::DeallocateAll => self.prepared.clear(),
-            SessionEffect::Declare(cursor) => self.add_cursor(cursor.clone()),
-            SessionEffect::Close(name) => self.cursors.retain(|c| &c.name != name),
-            SessionEffect::CloseAll => self.cursors.clear(),
+            SessionEffect::Declare(cursor) => {
+                self.forget_in_savepoints(&cursor.name);
+                self.add_cursor(cursor.clone());
+            }
+            SessionEffect::Close(name) => {
+                self.cursors.retain(|c| &c.name != name);
+                self.forget_in_savepoints(name);
+            }
+            SessionEffect::CloseAll => {
+                self.cursors.clear();
+                for savepoint in &mut self.savepoints {
+                    savepoint.cursors.clear();
+                }
+            }
             SessionEffect::Set(placeholder) => self.add_placeholder(placeholder.clone()),
             SessionEffect::TransactionEnd => self.end_transaction(),
+            SessionEffect::Savepoint(name) => self.savepoints.push(Savepoint {
+                name: name.clone(),
+                cursors: self.cursors.iter().map(|c| c.name.clone()).collect(),
+            }),
+            SessionEffect::ReleaseSavepoint(name) => {
+                if let Some(at) = self.savepoint(name) {
+                    self.savepoints.truncate(at);
+                }
+            }
+            SessionEffect::RollbackToSavepoint(name) => self.rollback_to_savepoint(name),
         }
     }
 
     /// End the transaction: every cursor that is not held closes, as
-    /// PostgreSQL closes it at COMMIT or ROLLBACK.
+    /// PostgreSQL closes it at COMMIT or ROLLBACK, and the transaction is no
+    /// longer failed.
     pub fn end_transaction(&mut self) {
         self.cursors.retain(|c| c.hold);
+        self.savepoints.clear();
+        self.failed_transaction = false;
+    }
+
+    /// Roll back to a savepoint: every cursor opened after it closes, also a
+    /// held one, and the transaction is no longer failed. A savepoint that
+    /// the Session does not hold closes no cursor.
+    fn rollback_to_savepoint(&mut self, name: &str) {
+        if let Some(at) = self.savepoint(name) {
+            // The savepoint itself stays, and the later ones go.
+            self.savepoints.truncate(at + 1);
+            let open = &self.savepoints[at].cursors;
+            self.cursors.retain(|c| open.contains(&c.name));
+        }
+        self.failed_transaction = false;
+    }
+
+    /// The place of the newest savepoint of that name.
+    fn savepoint(&self, name: &str) -> Option<usize> {
+        self.savepoints.iter().rposition(|s| s.name == name)
+    }
+
+    /// A cursor of that name closed, or a new one took the name: it is no
+    /// longer the cursor that was open at an earlier savepoint.
+    fn forget_in_savepoints(&mut self, cursor: &str) {
+        for savepoint in &mut self.savepoints {
+            savepoint.cursors.retain(|name| name != cursor);
+        }
     }
 }
 
@@ -182,9 +267,16 @@ pub enum SessionEffect {
     /// SET of a custom configuration parameter adds a placeholder.
     Set(Placeholder),
     /// The end of a transaction closes every cursor that is not held.
-    /// COMMIT, ROLLBACK, END and ABORT end one, and so do COMMIT PREPARED
-    /// and ROLLBACK PREPARED.
+    /// COMMIT, ROLLBACK, END, ABORT and PREPARE TRANSACTION end one, and so
+    /// do COMMIT PREPARED and ROLLBACK PREPARED.
     TransactionEnd,
+    /// SAVEPOINT makes a savepoint in the open transaction block.
+    Savepoint(String),
+    /// RELEASE removes a savepoint and the later ones.
+    ReleaseSavepoint(String),
+    /// ROLLBACK TO closes every cursor opened after the savepoint, and ends
+    /// the failed state of the transaction.
+    RollbackToSavepoint(String),
 }
 
 /// The empty Session, for an Analysis that has none of its own: the query
@@ -193,4 +285,6 @@ pub(crate) static EMPTY_SESSION: Session = Session {
     prepared: Vec::new(),
     cursors: Vec::new(),
     placeholders: Vec::new(),
+    savepoints: Vec::new(),
+    failed_transaction: false,
 };

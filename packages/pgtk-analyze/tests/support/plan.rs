@@ -10,8 +10,8 @@ use super::replay::{Shape, parse, statements};
 pub struct PlannedItem {
     /// The statement as psql sends it, when the submission is server SQL.
     pub sql: Option<String>,
-    /// What `pgtk-sql` made of it, when it parsed.
-    pub shape: Option<Shape>,
+    /// What `pgtk-sql` made of it.
+    pub shape: Shape,
     /// Whether the frozen submissions call it server SQL at all.
     pub kind: ItemKind,
 }
@@ -53,14 +53,14 @@ impl Plan {
                         ItemKind::Statement => statements(file.text_of(item))
                             .into_iter()
                             .map(|sql| PlannedItem {
-                                shape: parse(&sql),
+                                shape: parse(&sql).unwrap_or(Shape::UNPARSED),
                                 sql: Some(sql),
                                 kind: item.kind,
                             })
                             .collect::<Vec<_>>(),
-                        ItemKind::Other => vec![PlannedItem {
+                        ItemKind::Empty | ItemKind::Other => vec![PlannedItem {
                             sql: None,
-                            shape: None,
+                            shape: Shape::UNPARSED,
                             kind: item.kind,
                         }],
                     })

@@ -17,7 +17,7 @@ the same question in the same terms. The verdict for a statement is one of:
 
 | Verdict | Meaning |
 |---|---|
-| Skipped | Not compared: a psql submission that is not server SQL, text `pgtk-sql` cannot parse, or the Oracle's session was in a failed transaction. |
+| Skipped | Not compared: a psql submission that is not server SQL, or the Oracle's session ended before it answered. |
 | Unsupported | The Subject cannot analyse it yet. Never a wrong answer. |
 | Agree | Both accepted with the same descriptor, or both rejected with the same SQLSTATE, message and position. |
 | Known divergence | The answers differ as a pinned known divergence records. |
@@ -48,16 +48,17 @@ and at a send command, it sends no COPY data and no meta-command, and it
 rewrites `\;`, a send command and a variable. `packages/pgtk-sql/docs/differential-baseline.md`
 gives the rules and the change from the legacy statement ranges.
 
-A submission that is not server SQL is Skipped as not a statement: an empty
-query, an interpolation of a variable that is not set (its value comes from
-`\gset`, `\getenv` or `LASTOID` when psql runs the script), or an unknown
-meta-command. A submission can hold more than one statement (`\;`, or a
+A submission that is not server SQL is Skipped as not a statement: an
+interpolation of a variable that is not set (its value comes from `\gset`,
+`\getenv` or `LASTOID` when psql runs the script), or an unknown
+meta-command. An empty query gives the server nothing to parse, so it is not
+an item at all. A submission can hold more than one statement (`\;`, or a
 variable whose value holds a `;`). A Parse takes one statement, so the
 harness splits such a submission: each statement is the shortest run of
 tokens up to a `;` that `pgtk-sql` parses as one statement, so a `;` in a
 `BEGIN ATOMIC` body does not split it. Each statement is one item. The rest
-of a submission that `pgtk-sql` cannot parse is one item, Skipped because
-the parse failed.
+of a submission that `pgtk-sql` cannot parse is one item, and it is compared
+like any other: the server has to give the same syntax error.
 
 Before #10 the harness read the legacy statement ranges that `pgtk-sql`
 froze, and rendered each one with `pgtk-psql`. The change to the
@@ -70,6 +71,14 @@ gap: `SELECT $1` (from `\bind` in `psql.sql`) describes `$1` as `text`,
 because `resolveTargetListUnknowns` coerces the parameter and
 `variable_coerce_param_hook` gives it the type. The analyzer now does the
 same, so Disagree stays at 0.
+
+#212 added the statements that the harness used to skip: 173 that `pgtk-sql`
+cannot parse, 218 in a failed transaction and 32 array slices, which the
+frozen submissions read as an unset variable. It also stopped counting the 23
+empty queries. The totals moved from 43,976 items to 43,953, Agree from 42,516
+to 42,926, and Skipped from 687 to 241. The comparison found 18 more known
+divergences: 15 messages of the parser and 3 statements that depend on
+`standard_conforming_strings`.
 
 ## Order, state and parallelism
 
@@ -129,11 +138,12 @@ These details follow:
   | Cause | Statements | Reason |
   |---|--:|---|
   | `literal-text` | 738 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
+  | `parse-error-message` | 15 | PostgreSQL's grammar has an error of its own, and `pgtk-sql` reports a syntax error. |
   | `rewriter-check` | 10 | The rewriter makes a check that Analysis does not make yet. |
   | `row-level-security` | 9 | The rewriter adds policies that the Catalog does not hold. |
-  | `harness-session` | 6 | The server holds a cursor that the harness's Session misses. |
+  | `session-setting` | 8 | The error depends on a setting that Settings does not hold. |
   | `parse-analysis-check` | 5 | Parse analysis makes a check that Analysis does not make yet. |
-  | `session-setting` | 5 | The error depends on a setting that Settings does not hold. |
+  | `harness-session` | 1 | The server holds a cursor that the harness's Session misses. |
 - **Search path.** `current_schemas(false)` is read before every comparison,
   so `SET search_path` and `SET ROLE` need no tracking.
 - **The Session.** EXECUTE, FETCH and SHOW of a custom parameter are
@@ -143,20 +153,26 @@ These details follow:
   earlier in the file is there when the EXECUTE, the FETCH or the SHOW
   arrives. A statement the server rejected changes nothing. The end of a
   transaction closes the cursors that are not held; a transaction that ends
-  while it is failed closes every cursor, since it rolls everything back.
+  while it is failed closes every cursor, since it rolls everything back. A
+  ROLLBACK TO closes the cursors opened after the savepoint.
   A Session holds Catalog handles, so it is rewritten against the new
   Catalog whenever the harness reloads one, and a reconnection empties it.
   A name the Session does not hold answers with an empty Result Descriptor,
-  as the server's Describe answers it, so the two agree. The Session the
-  harness keeps can still miss a name the server holds, since it sees only
-  the statements it replays: a cursor a function or a plpgsql body opened
-  is invisible to it, and so is one whose columns come from a table that
-  was dropped, because a Catalog Handle names a live relation. The Subject
+  as the server's Describe answers it, so the two agree. A cursor that a
+  function opened is in no Session Effect, so before a FETCH or a MOVE the
+  harness reads `pg_cursors`, and the Subject analyses the text of each
+  cursor that the Session misses. The Session can still miss a cursor whose
+  columns come from a table that was dropped, because a Catalog Handle names
+  a live relation. The Subject
   then answers with no columns while the server answers with the cursor's,
   which is the `harness-session` cause above.
 - **Failed transactions.** PostgreSQL rejects everything after an error inside
-  a transaction with `25P02`, which is not an analysis outcome. The harness
-  probes the session before each statement and skips while it is failed.
+  a transaction with `25P02`, until a statement ends the transaction or rolls
+  back to a savepoint. The harness probes the session before each statement
+  and records a failed transaction in its Session. Only a Session Effect clears
+  that state, so an Effect that is missing or wrong is a disagreement. The
+  loader cannot query a failed session, so the harness keeps the Catalog it
+  has: no answer in that state depends on it.
 
 `COPY` statements are compared but never run: `FROM STDIN` would put the
 connection into copy mode, and every other form names a file the server

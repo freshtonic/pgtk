@@ -76,8 +76,11 @@ pub fn frozen_file(path: &str) -> String {
 pub enum ItemKind {
     /// A submission of server SQL.
     Statement,
-    /// A submission that is not server SQL: an empty query, an interpolation
-    /// of a variable that is not set, or an unknown meta-command.
+    /// An empty query: the server has nothing to parse, so there is nothing
+    /// to compare, and the harness does not count it.
+    Empty,
+    /// A submission that is not server SQL: an interpolation of a variable
+    /// that is not set, or an unknown meta-command.
     Other,
 }
 
@@ -143,10 +146,10 @@ impl FrozenSplit {
             .into_iter()
             .map(|submission| Item {
                 range: submission.range,
-                kind: if submission.kind == SubmissionKind::Server {
-                    ItemKind::Statement
-                } else {
-                    ItemKind::Other
+                kind: match submission.kind {
+                    SubmissionKind::Server => ItemKind::Statement,
+                    SubmissionKind::Empty => ItemKind::Empty,
+                    _ => ItemKind::Other,
                 },
                 text: submission.text.into_owned(),
             })

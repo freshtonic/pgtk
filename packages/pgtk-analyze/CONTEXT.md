@@ -36,11 +36,11 @@ The configuration that changes what a Statement means, supplied by the caller fo
 _Avoid_: GUCs, config, options, session state
 
 **Session**:
-The objects a PostgreSQL session holds that a Parse or a Describe reads: its prepared statements, its open cursors and the custom configuration placeholders a SET created. A Session is a snapshot the caller supplies next to the Settings; an empty Session is the default. Analysis reads it and never changes it: EXECUTE answers with the prepared statement's Result Descriptor, FETCH with the cursor's, SHOW of a placeholder with its name. A prepared statement or a cursor the Session does not hold answers with an empty Result Descriptor and no Diagnostic, because a Describe answers that way and PostgreSQL raises the error only when the Statement runs.
+What a PostgreSQL session holds that a Parse or a Describe reads: its prepared statements, its open cursors, the custom configuration placeholders a SET created, and whether its transaction has failed. A Session is a snapshot the caller supplies next to the Settings; an empty Session is the default. Analysis reads it and never changes it: EXECUTE answers with the prepared statement's Result Descriptor, FETCH with the cursor's, SHOW of a placeholder with its name. A prepared statement or a cursor the Session does not hold answers with an empty Result Descriptor and no Diagnostic, because a Describe answers that way and PostgreSQL raises the error only when the Statement runs.
 _Avoid_: connection, backend, portal, plan cache
 
 **Session Effect**:
-What a Statement would add to or remove from the Session when it runs, reported by Analysis so that a caller replaying statements in order can fold it into the next Session: PREPARE adds a prepared statement, DECLARE a cursor, SET a placeholder, DEALLOCATE and CLOSE remove theirs, and the end of a transaction closes the cursors that are not held. Analysis reports the Effect; applying it is the caller's job.
+What a Statement would add to or remove from the Session when it runs, reported by Analysis so that a caller replaying statements in order can fold it into the next Session: PREPARE adds a prepared statement, DECLARE a cursor, SET a placeholder, DEALLOCATE and CLOSE remove theirs, the end of a transaction closes the cursors that are not held, and ROLLBACK TO closes the cursors opened after the savepoint. The end of a transaction and ROLLBACK TO also end the failed state. Analysis reports the Effect; applying it is the caller's job.
 _Avoid_: side effect, mutation, execution
 
 **Target Version**:
