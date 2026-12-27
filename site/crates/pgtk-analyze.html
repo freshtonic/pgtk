@@ -10,13 +10,7 @@ https://docs.rs/pgtk-analyze
 <!-- api_label -->
 API reference
 <!-- picture -->
-<div class="answer"><pre class="sql"><code>SELECT c.relname,
-       c.relpages * 8192 AS bytes,
-       now() - s.last_seq_scan AS idle
-FROM pg_class c
-JOIN pg_stat_user_tables s ON s.relid = c.oid
-WHERE c.relkind = $1</code></pre>
-<div class="rails"><b>relname</b><i></i><span class="stop">name</span><i></i><em>pg_class.relname</em><b>bytes</b><i></i><span class="stop">int4</span><i></i><em>computed</em><b>idle</b><i></i><span class="stop">interval</span><i></i><em>computed</em><b>$1</b><i></i><span class="stop">"char"</span><i></i><em>parameter</em></div></div>
+<div class="answer"><div class="q"><span>SELECT</span><span><b>c.relname<small>name</small></b>,</span><b>c.relpages * 8192<small>int4</small></b><span>AS bytes,</span><i></i><b>now() - s.last_seq_scan<small>interval</small></b><span>AS idle</span><i></i><span>FROM</span><span>pg_class c</span><span>JOIN</span><span>pg_stat_user_tables s</span><i></i><span>ON</span><b>s.relid = c.oid<small>bool</small></b><span>WHERE c.relkind =</span><b>$1<small>"char"</small></b></div></div>
 <!-- samples -->
 <h2>What a Describe message would tell you</h2>
 <p>A driver learns the types of a query by sending it to the server. pgtk-analyze works them out from the catalog, including the types of the parameters.</p>

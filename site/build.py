@@ -27,9 +27,10 @@ ROOT = SITE.parent
 OUT = SITE / "out"
 # The path of the site on GitHub Pages.
 BASE = "/pgtk/"
+# The logo with the letters. logo.svg is the page icon, which has only the first letter.
+WORDMARK = (SITE / "wordmark.svg").read_text().strip()
 KEYWORDS = {
     "rust": r"\b(?:use|let|if|for|in|fn|pub|struct|impl|mut|self)\b",
-    "sql": r"\b(?:SELECT|FROM|JOIN|ON|WHERE|AS)\b",
 }
 
 
@@ -63,17 +64,17 @@ def colour(match):
     marked = tokens.sub(
         lambda token: f'<span class="{"csk"[token.lastindex - 1]}">{token[0]}</span>',
         code,
-    ) if "<mark" not in code else code
+    )
     return f'<pre class="{language}"><code>{marked}</code></pre>'
 
 
 def write(path, title, description, content, root):
     page = fill(
         (SITE / "page.html").read_text(),
-        {"script": "", **content, "title": title, "description": html.escape(description), "root": root},
+        {"script": "", "wordmark": WORDMARK, **content, "title": title, "description": html.escape(description), "root": root},
     )
     page = re.sub(r"\{\{include:([^}]+)\}\}", include, page)
-    page = re.sub(r'<pre class="(rust|sql)"><code>(.*?)</code></pre>', colour, page, flags=re.S)
+    page = re.sub(r'<pre class="(rust)"><code>(.*?)</code></pre>', colour, page, flags=re.S)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page)
 
@@ -96,9 +97,9 @@ def dedent_samples():
 
 
 def link_title():
-    """Makes the book's title on each page a link to the home page."""
+    """Replaces the book's title on each page with the logo, as a link to the home page."""
     title = '<h1 class="menu-title">pgtk</h1>'
-    link = f'<h1 class="menu-title"><a href="{BASE}">pgtk</a></h1>'
+    link = f'<h1 class="menu-title"><a href="{BASE}" aria-label="pgtk home">{WORDMARK}</a></h1>'
     for path in (OUT / "docs").rglob("*.html"):
         text = path.read_text()
         if title in text:
@@ -153,7 +154,7 @@ def check_links():
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
-    for name in ("style.css", "logo.svg"):
+    for name in ("style.css", "logo.svg", "wordmark.svg"):
         shutil.copy(SITE / name, OUT)
     home = parts((SITE / "home.html").read_text())
     write(OUT / "index.html", "pgtk: PostgreSQL's understanding of SQL, in Rust",

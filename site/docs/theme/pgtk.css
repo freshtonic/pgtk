@@ -1,26 +1,27 @@
 /* The colours of site/style.css, applied to mdBook's light and coal themes. */
-@import url("https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap");
 html.light, .light {
-  --bg: #fff; --fg: #0c1a2b; --links: #0b57c2; --sidebar-bg: #a9d6ff; --sidebar-fg: #0c1a2b;
-  --sidebar-active: #7a2100; --sidebar-non-existant: #34475c; --icons: #34475c; --icons-hover: #0c1a2b;
-  --quote-bg: #ffe9a3; --inline-code-color: #0c1a2b; --theme-hover: #ffe9a3; --theme-popup-bg: #fff;
-  --table-border-color: #c8d8e8; --table-header-bg: #ffe9a3; --table-alternate-bg: #f6fafe;
+  --bg: #fff; --fg: #1d1417; --links: #9b1030; --sidebar-bg: #f3f0f1; --sidebar-fg: #1d1417;
+  --sidebar-active: #9b1030; --sidebar-non-existant: #5a4d51; --icons: #5a4d51; --icons-hover: #1d1417;
+  --quote-bg: #f3f0f1; --inline-code-color: #1d1417; --theme-hover: #f3f0f1; --theme-popup-bg: #fff;
+  --table-border-color: #d6cccf; --table-header-bg: #f3f0f1; --table-alternate-bg: #fff; --accent: #9b1030;
 }
 html.coal, .coal {
-  --bg: #0d141d; --fg: #e9f2fb; --links: #8cc6ff; --sidebar-bg: #0f2a47; --sidebar-fg: #e9f2fb;
-  --sidebar-active: #ffd36b; --icons: #b4c4d5; --icons-hover: #8cc6ff; --quote-bg: #2f2a12;
-  --inline-code-color: #e9f2fb;
-  --table-border-color: #24364a; --table-header-bg: #2f2a12; --table-alternate-bg: #111b27;
+  --bg: #171214; --fg: #f0e8ea; --links: #f0899b; --sidebar-bg: #211a1d; --sidebar-fg: #f0e8ea;
+  --sidebar-active: #f0899b; --icons: #bfb1b5; --icons-hover: #f0899b; --quote-bg: #211a1d;
+  --inline-code-color: #f0e8ea;
+  --table-border-color: #443a3e; --table-header-bg: #211a1d; --table-alternate-bg: #171214; --accent: #f0899b;
 }
-:root { --content-max-width: 760px; }
-html { font-family: "Hanken Grotesk", system-ui, sans-serif; }
-h1, h2, h3, .menu-title { font-family: Gabarito, "Hanken Grotesk", sans-serif; font-weight: 800; }
-.menu-title a { color: inherit; text-decoration: none; }
-.menu-title a:hover { text-decoration: underline; }
+:root { --content-max-width: 760px; --mono-font: "Source Code Pro", monospace; }
+html { font-family: "Source Sans 3", system-ui, sans-serif; }
+.content { font-size: 1.08em; }
+h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; letter-spacing: -0.012em; }
+.menu-title a { color: var(--fg); display: inline-block; vertical-align: middle; line-height: 0; }
+.menu-title svg { width: 62px; height: auto; }
 .content main { line-height: 1.6; }
 .content main a:link, .content main a:visited { text-decoration: underline; text-underline-offset: 3px; }
-.light code.hljs { background: #f1f7fd; }
-.coal code.hljs { background: #141f2c; }
+.light code.hljs { background: #f3f0f1; }
+.coal code.hljs { background: #211a1d; }
 .content table { margin-inline: 0; }
 .content th { text-align: start; }
 @media (min-width: 620px) { .content :not(pre) > code { white-space: nowrap; } }
