@@ -14,20 +14,30 @@ All 44,164 statements get the same answer on every version.
 
 ## Types and errors
 
-For pgtk-analyze, the tests start a real PostgreSQL 17 server and ask it to describe each statement.
+For pgtk-analyze, the tests start a real PostgreSQL server and ask it to describe each statement.
 The server returns the parameter types and result columns, or an error. pgtk-analyze has to return
 the same types, names and source columns, or the same error code, message and position.
 
-| Result | Statements |
-|---|--:|
-| Same answer | 42,926 |
-| Known difference | 786 |
-| Any other difference | 0 |
-| Not compared | 241 |
+This is repeated for PostgreSQL 14 to 19. Each version runs the regression suite of its own release,
+so the later versions have more statements.
 
-Each known difference is recorded with its statement and its cause. In 738 of them, PostgreSQL rejects the
-text of a value, as in `'abc'::int`. pgtk doesn't read values, so it accepts the query. The other 48 include
-15 checks that pgtk-analyze [doesn't make yet](https://github.com/freshtonic/pgtk/issues/215).
+| PostgreSQL | 14 | 15 | 16 | 17 | 18 | 19 |
+|---|--:|--:|--:|--:|--:|--:|
+| Same answer | 38,390 | 40,924 | 42,591 | 44,971 | 48,528 | 53,257 |
+| Known difference | 505 | 632 | 744 | 795 | 867 | 1,015 |
+| Not supported yet | 0 | 0 | 0 | 0 | 6 | 74 |
+| Any other difference | 0 | 0 | 0 | 0 | 0 | 0 |
+| Not compared | 68 | 214 | 242 | 246 | 264 | 297 |
+
+Each known difference is recorded with its statement and its cause. In most of them, 738 of the
+795 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
+values, so it accepts the query.
+
+pgtk-analyze applies the rules of PostgreSQL 17 to 18 and 19. That gives a wrong answer for 64 statements
+on [18](https://github.com/freshtonic/pgtk/issues/216) and 92 on
+[19](https://github.com/freshtonic/pgtk/issues/217). Most of them use `old` and `new` in `RETURNING`.
+On 14 to 17, 1 to 5 statements get a
+[wrong answer](https://github.com/freshtonic/pgtk/issues/214).
 
 The statements that aren't compared use a psql variable whose value comes from running the script, such as
 the result of an earlier query. Three contain a command that psql doesn't know.

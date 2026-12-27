@@ -114,7 +114,7 @@ start them from any directory.
 | --- | --- |
 | `packages/pgtk-sql/scripts/merge-gate` | pg19, the default, with `spans`, `arbitrary` and both oracles, and the `Arbitrary` round trip with 100,000 statements. Run it before a merge. |
 | `packages/pgtk-sql/scripts/release-gate [pgN...]` | Each Target Version (all six if you give none), and the `Arbitrary` round trip with 1,000,000 statements for each version. Run it before a release, and for the oldest affected version when you change a version gate. |
-| `packages/pgtk-analyze/scripts/gate-versions [pgN...]` | clippy and the tests of pgtk-analyze for each Grammar Version. |
+| `packages/pgtk-analyze/scripts/gate-versions [pgN...]` | clippy, the tests and the Oracle harness of pgtk-analyze for each Grammar Version. |
 
 The CI workflow `Release gate` (`.github/workflows/release-gate.yml`) runs `release-gate` and
 `gate-versions` for each version, one job for each script and version. It does not run on each
@@ -140,11 +140,14 @@ socket in a directory of its own, so the tests run in parallel and use no TCP po
 - **pgtk-analyze oracle** (`tests/oracle.rs`): one server for each corpus file that it replays.
   `packages/pgtk-analyze/docs/oracle-harness.md` describes the design and the variables, for
   example `PG_ANALYZE_ORACLE_FILES=int4,join` to replay only some files. The harness is faster in a
-  release build:
+  release build. It takes some minutes, so `cargo test` does not run it unless you ask:
 
   ```sh
-  cargo test -p pgtk-analyze --release --test oracle
+  cargo test -p pgtk-analyze --release --test oracle -- --include-ignored
   ```
+
+  This compares with PostgreSQL 19. `PG_ANALYZE_ORACLE_SERVER=pg17` compares with another server, which
+  must not be newer than the grammar of the build.
 
 ### Formatting and lints
 

@@ -1,38 +1,38 @@
-//! The regression corpus: PostgreSQL's `src/test/regress/sql/*.sql` from the
-//! `vendor/postgres` submodule, as psql sends it to the server.
+//! The regression corpus: PostgreSQL's `src/test/regress/sql/*.sql`, as psql
+//! sends it to the server.
 //!
-//! The files are psql documents. The harness reads the psql submissions that
-//! `pgtk-sql` freezes for its own differential test
-//! (`packages/pgtk-sql/baselines/postgresql-17.9-submissions.json`, issue
-//! #10), through the same reader (`pgtk-sql/tests/support/submissions.rs`).
-//! A submission is one query string that psql sends: the text of one query
-//! buffer, with psql's own rewrites (`\;` and a send command become `;`, and
+//! Each PostgreSQL version is tested with the scripts of its own pinned
+//! release (`packages/pgtk-oracle/pins.tsv`), read from the object store of
+//! the `vendor/postgres` submodule. PostgreSQL 14 keeps ten more scripts in
+//! `src/test/regress/input`, where pg_regress fills in the paths of the
+//! machine. The harness leaves the placeholders of those paths, such as
+//! `@libdir@`, as they are.
+//!
+//! The scripts are psql documents. `pgtk-psql` derives the submissions: a
+//! submission is one query string that psql sends, the text of one query
+//! buffer, with psql's own rewrites (`\\;` and a send command become `;`, and
 //! a variable becomes its value). Only a submission of server SQL is a
-//! statement; the others (an empty query, a variable that is not set, an
-//! unknown meta-command) are not.
+//! statement.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[allow(dead_code)]
-#[path = "../../../pgtk-sql/tests/support/submissions.rs"]
-mod frozen;
+use pgtk_analyze::TargetVersion;
 
-use frozen::{FrozenSubmissions, SubmissionKind};
+#[path = "../../../pgtk-psql/tests/support/derive.rs"]
+mod derive;
 
-/// The PostgreSQL commit of the frozen corpus.
-const GITLINK: &str = "6d396980fc5aed4f1a525e0bd75cb16b25ed40ca";
+/// The pinned PostgreSQL releases: `feature<TAB>ref<TAB>commit`.
+const PINS: &str = include_str!("../../../pgtk-oracle/pins.tsv");
 
-/// This crate's root.
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
-}
+/// Where PostgreSQL keeps its regression tests.
+const REGRESS: &str = "src/test/regress";
 
 /// The vendored PostgreSQL repository, the `vendor/postgres` submodule at the
-/// repository root. Its checkout can be a later release than the corpus, so
-/// the tests read the corpus from its object store, not from its checkout.
-pub fn postgres_dir() -> PathBuf {
-    root().join("../../vendor/postgres")
+/// repository root. Its checkout is one release, so the tests read each
+/// corpus from its object store, not from its checkout.
+fn postgres_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vendor/postgres")
 }
 
 /// Runs git in the vendored PostgreSQL repository and returns its output, or
@@ -48,27 +48,6 @@ fn git(arguments: &[&str]) -> Result<Vec<u8>, String> {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
     }
     Ok(output.stdout)
-}
-
-/// Panics when the object store of the vendored PostgreSQL does not hold
-/// `commit`.
-fn require_commit(commit: &str) {
-    if let Err(error) = git(&["cat-file", "-e", &format!("{commit}^{{commit}}")]) {
-        panic!(
-            "vendor/postgres does not hold the commit {commit} of the frozen corpus \
-             ({error}); run `git submodule update --init` with full history"
-        );
-    }
-}
-
-/// A file of the PostgreSQL commit of the frozen corpus, such as
-/// `src/test/regress/parallel_schedule`.
-pub fn frozen_file(path: &str) -> String {
-    require_commit(GITLINK);
-    let spec = format!("{GITLINK}:{path}");
-    let bytes = git(&["cat-file", "-p", &spec])
-        .unwrap_or_else(|error| panic!("cannot read {spec} from vendor/postgres: {error}"));
-    String::from_utf8(bytes).unwrap_or_else(|_| panic!("{spec} is not UTF-8"))
 }
 
 /// What one item is.
@@ -87,89 +66,102 @@ pub enum ItemKind {
 /// One submission of one corpus file.
 #[derive(Clone, Debug)]
 pub struct Item {
-    /// The extent in the psql source.
-    pub range: std::ops::Range<usize>,
-    /// What the frozen submissions say the item is.
     pub kind: ItemKind,
     /// The query string that psql sends.
     pub text: String,
 }
 
-/// One corpus file with its submissions.
-#[derive(Debug)]
-pub struct CorpusFile {
-    /// The file name, such as `int4.sql`.
-    pub name: String,
-    /// The submissions in source order.
-    pub items: Vec<Item>,
+/// The regression scripts of one pinned PostgreSQL release.
+pub struct Corpus {
+    commit: &'static str,
+    /// The path of each script, by the name that the schedule gives it.
+    scripts: std::collections::BTreeMap<String, String>,
 }
 
-impl CorpusFile {
-    /// The text of one item: what psql sends.
-    pub fn text_of<'a>(&self, item: &'a Item) -> &'a str {
-        &item.text
-    }
-}
-
-/// The frozen submissions of every corpus file.
-pub struct FrozenSplit {
-    submissions: &'static FrozenSubmissions,
-}
-
-impl FrozenSplit {
-    /// Read the frozen submissions, after checking that the vendored
-    /// PostgreSQL holds the commit of the corpus.
-    pub fn load() -> Self {
-        require_commit(GITLINK);
-        Self {
-            submissions: FrozenSubmissions::pinned(),
+impl Corpus {
+    /// The corpus of the pinned release of `version`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the object store of `vendor/postgres` does not hold the
+    /// pinned commit.
+    pub fn of(version: TargetVersion) -> Self {
+        let commit = PINS
+            .lines()
+            .filter_map(|line| line.strip_prefix(version.feature())?.strip_prefix('\t'))
+            .find_map(|pin| Some(pin.split_once('\t')?.1))
+            .unwrap_or_else(|| panic!("pins.tsv has no {}", version.feature()));
+        if let Err(error) = git(&["cat-file", "-e", &format!("{commit}^{{commit}}")]) {
+            panic!(
+                "vendor/postgres does not hold the commit {commit} of {} ({error}); run \
+                 `packages/pgtk-sql/scripts/fetch-postgres-pins`",
+                version.feature()
+            );
         }
+        let mut scripts = std::collections::BTreeMap::new();
+        for (directory, extension) in [("sql", ".sql"), ("input", ".source")] {
+            let tree = format!("{commit}:{REGRESS}/{directory}");
+            // Only PostgreSQL 14 has the `input` directory.
+            let Ok(listing) = git(&["ls-tree", "--name-only", &tree]) else {
+                continue;
+            };
+            for file in String::from_utf8_lossy(&listing).lines() {
+                if let Some(name) = file.strip_suffix(extension) {
+                    scripts.insert(name.to_owned(), format!("{REGRESS}/{directory}/{file}"));
+                }
+            }
+        }
+        Self { commit, scripts }
     }
 
     /// The PostgreSQL commit of the corpus.
-    pub fn gitlink(&self) -> &str {
-        GITLINK
+    pub fn commit(&self) -> &str {
+        self.commit
     }
 
-    /// Every file name in the corpus.
-    pub fn file_names(&self) -> impl Iterator<Item = &str> {
-        self.submissions.file_names().into_iter()
+    /// The text of one file of the release. One script, for a collation of
+    /// Windows, is not UTF-8. Its other bytes are in names that both sides read
+    /// alike, so a replacement character stands for each of them.
+    fn file(&self, path: &str) -> String {
+        let spec = format!("{}:{path}", self.commit);
+        let bytes = git(&["cat-file", "-p", &spec])
+            .unwrap_or_else(|error| panic!("cannot read {spec} from vendor/postgres: {error}"));
+        String::from_utf8_lossy(&bytes).into_owned()
     }
 
-    /// Read one corpus file, by its frozen blob ID, with its submissions.
-    pub fn read(&self, name: &str) -> CorpusFile {
-        let file = self.submissions.file(name);
-        let source = file.source();
-        let items = file
-            .submissions(&source)
-            .unwrap_or_else(|error| panic!("{name}: {error}"))
-            .into_iter()
-            .map(|submission| Item {
-                range: submission.range,
-                kind: match submission.kind {
-                    SubmissionKind::Server => ItemKind::Statement,
-                    SubmissionKind::Empty => ItemKind::Empty,
-                    _ => ItemKind::Other,
-                },
-                text: submission.text.into_owned(),
-            })
-            .collect();
-        CorpusFile {
-            name: name.to_owned(),
-            items,
-        }
+    /// The submissions of one script, in order. `None` when the release has no
+    /// script of that name.
+    pub fn submissions(&self, name: &str) -> Option<Vec<Item>> {
+        let source = self.file(self.scripts.get(name)?);
+        let derived = derive::derive(name, &source);
+        Some(
+            derived
+                .kinds
+                .chars()
+                .zip(derived.texts)
+                .map(|(kind, text)| Item {
+                    kind: match kind {
+                        'S' => ItemKind::Statement,
+                        'E' => ItemKind::Empty,
+                        _ => ItemKind::Other,
+                    },
+                    text,
+                })
+                .collect(),
+        )
     }
-}
 
-/// The order pg_regress runs the files in, from `parallel_schedule`.
-///
-/// Later files depend on tables that earlier files make, so the replay must
-/// follow this order. Files in one parallel group run in the listed order,
-/// which is one valid serialisation of the group.
-pub fn schedule() -> Vec<String> {
-    frozen_file("src/test/regress/parallel_schedule")
-        .lines()
-        .filter_map(|line| line.strip_prefix("test:"))
-        .flat_map(|names| names.split_whitespace().map(|name| format!("{name}.sql")))
-        .collect()
+    /// The groups in which pg_regress runs the scripts, from
+    /// `parallel_schedule`.
+    ///
+    /// Later scripts depend on tables that earlier ones make, so the replay
+    /// must follow this order. The scripts of one group run in the listed
+    /// order, which is one valid serialisation of the group.
+    pub fn schedule(&self) -> Vec<Vec<String>> {
+        self.file(&format!("{REGRESS}/parallel_schedule"))
+            .lines()
+            .filter_map(|line| line.strip_prefix("test:"))
+            .map(|names| names.split_whitespace().map(str::to_owned).collect())
+            .collect()
+    }
 }

@@ -12,13 +12,15 @@
 //! where the snapshots persist between runs. Each server listens only on a
 //! Unix socket in the socket directory of the checkout, with the worker's port
 //! in the socket name, so a run shares no port with any other process. Only
-//! one run of the harness in a checkout may use the servers at a time: a run
-//! stops every server it finds when it starts.
+//! one run of the harness in a checkout may use the servers of one version at a
+//! time: a run stops every server of that version that it finds when it starts.
 
 use std::ffi::OsString;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use pgtk_analyze::TargetVersion;
 
 /// The port of worker 0. Worker `n` uses `PORT_BASE + n`, and the snapshot
 /// build uses `PORT_BASE`. A port only names a socket in the socket
@@ -39,18 +41,26 @@ full_page_writes = off
 
 /// The host that runs the harness's servers.
 pub struct Host {
+    installation: &'static pgtk_test_server::Installation,
     root: String,
     sockets: PathBuf,
     path: OsString,
 }
 
 impl Host {
-    /// Install the server binaries if the cache does not hold them, and make
-    /// the directories of the harness.
-    pub fn ensure() -> Self {
-        let installation = pgtk_test_server::installation();
-        let root = concat!(env!("CARGO_TARGET_TMPDIR"), "/pgtk-analyze-oracle").to_owned();
-        // A short directory, named after the checkout: the socket path must
+    /// Install the server binaries of `version` if the cache does not hold
+    /// them, and make the directories of the harness. Each version has
+    /// directories of its own, and so has each Grammar Version, because it
+    /// decides how the harness splits and runs the statements.
+    pub fn ensure(version: TargetVersion) -> Self {
+        let installation = pgtk_test_server::installation_of(version.feature());
+        let root = format!(
+            "{}/pgtk-analyze-oracle/{}-grammar-{}",
+            env!("CARGO_TARGET_TMPDIR"),
+            version.feature(),
+            pgtk_analyze::GRAMMAR_VERSION.feature()
+        );
+        // A short directory, named after the checkout and the version: the socket path must
         // fit in `sun_path`.
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         root.hash(&mut hasher);
@@ -61,6 +71,7 @@ impl Host {
                 .unwrap_or_else(|error| panic!("cannot make {}: {error}", dir.display()));
         }
         Self {
+            installation,
             root,
             sockets,
             path: installation.path_env(),
@@ -96,7 +107,7 @@ impl Host {
 
     /// The major version of the server binaries.
     pub fn major(&self) -> u32 {
-        pgtk_test_server::installation().major()
+        self.installation.major()
     }
 
     /// Stop every server an earlier run left behind and remove its cluster.

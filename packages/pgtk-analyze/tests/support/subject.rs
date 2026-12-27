@@ -77,16 +77,17 @@ pub trait Subject: Send {
 
 /// The real Analyzer as a Subject.
 #[derive(Clone, Copy)]
-pub struct AnalyzerSubject;
+pub struct AnalyzerSubject {
+    /// The version of the Oracle.
+    pub target: TargetVersion,
+}
 
-fn analyzer<'c>(catalog: &'c Catalog, search_path: &[String]) -> Analyzer<'c> {
-    let settings = Settings::new(
-        catalog,
-        TargetVersion::Pg17,
-        search_path.iter().map(String::as_str),
-    )
-    .expect("the Oracle harness runs only in the pg17 build");
-    Analyzer::new(catalog, settings)
+impl AnalyzerSubject {
+    fn analyzer<'c>(&self, catalog: &'c Catalog, search_path: &[String]) -> Analyzer<'c> {
+        let settings = Settings::new(catalog, self.target, search_path.iter().map(String::as_str))
+            .expect("the server is not newer than the Grammar Version");
+        Analyzer::new(catalog, settings)
+    }
 }
 
 impl Subject for AnalyzerSubject {
@@ -102,7 +103,7 @@ impl Subject for AnalyzerSubject {
         session: &Session,
     ) -> SubjectAnswer {
         use pgtk_analyze::AnalyzeError;
-        let analyzer = analyzer(catalog, search_path);
+        let analyzer = self.analyzer(catalog, search_path);
         // getBaseTypeAndTypmod, as SendRowDescriptionMessage applies it.
         let base = |mut ty: pgtk_catalog::Handle<pgtk_catalog::Type>, mut typmod: i32| {
             while let pgtk_catalog::TypeKind::Domain(d) = &catalog[ty].kind {
@@ -166,7 +167,8 @@ impl Subject for AnalyzerSubject {
         search_path: &[String],
         sql: &str,
     ) -> Option<ResultDescriptor> {
-        let analysis = analyzer(catalog, search_path)
+        let analysis = self
+            .analyzer(catalog, search_path)
             .analyze_sql(sql, &[], &Session::new())
             .ok()?;
         match analysis.session_effect {

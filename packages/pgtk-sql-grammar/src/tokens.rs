@@ -2178,8 +2178,11 @@ pub mod literal {
             /// `_LA` token. Added in 16 with `FORMAT_LA` itself: research,
             /// PostgreSQL 16, "Lexical and literal syntax" (REL_16_15
             /// parser.c, case `FORMAT`); REL_15_19 gram.y 11648-11651 has no
-            /// such arm and REL_15_19 parser.c no such case.
-            #[config(since = pg16)]
+            /// such arm and REL_15_19 parser.c no such case. There `FORMAT` is
+            /// a `NonReservedWord` like any other, so every version accepts
+            /// the text and the gate records no version: a plain `cfg`, not
+            /// `config(since)`.
+            #[cfg(feature = "since-pg16")]
             #[tok(FORMAT_LA)]
             Format,
             Text(

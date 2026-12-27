@@ -33,6 +33,7 @@ pub fn run(
 ) -> BTreeMap<String, FileResult> {
     let queue = Mutex::new(selected.iter().copied().collect::<VecDeque<_>>());
     let results = Mutex::new(BTreeMap::new());
+    let newer_grammar = pgtk_analyze::GRAMMAR_VERSION.major() > known.postgres_major;
 
     std::thread::scope(|scope| {
         for worker in 0..jobs {
@@ -50,7 +51,7 @@ pub fn run(
                         snapshots,
                         plan,
                         file,
-                        known.of_file(&file.name),
+                        &known.of_file(&file.name, newer_grammar),
                         worker,
                         subject.as_mut(),
                     );

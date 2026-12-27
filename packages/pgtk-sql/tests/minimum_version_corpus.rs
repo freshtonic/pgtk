@@ -38,44 +38,34 @@ const LEXICAL: &str = "<lexical>";
 /// The constructs whose report an older oracle may still accept.
 ///
 /// A report from one of these may name a version above the oldest one whose
-/// oracle accepts the text. A report from any other construct may not. Two
-/// causes put a construct here, and `docs/minimum-version.md` says which is
-/// which.
+/// oracle accepts the text. A report from any other construct may not.
+/// `docs/minimum-version.md` gives the reasons.
 const REINTERPRETED_BY_AN_OLDER_GRAMMAR: &[&str] = &[
-    // An unsplit widening: the 15 publication object list also covers the 14
-    // `FOR TABLE relation_expr_list`, so `FOR TABLE t` reports 15 although 14
-    // parses it. Splitting it needs gates on `TABLES IN SCHEMA`, on the
-    // column list and on the `WHERE` clause.
-    "AlterPublicationAction::AddObjs",
-    "AlterPublicationAction::DropObjs",
-    "AlterPublicationAction::SetObjs",
-    "PublicationForClause::Objects",
     // A reinterpretation: a word that is a keyword only from 16 or later.
     // Before it the word is an identifier, so the same text is a function
-    // call, a column reference or a type name.
+    // call or a column reference.
     "Expr::JsonArray",
     "Expr::JsonArrayAgg",
     "Expr::JsonCtor",
     "Expr::JsonExists",
-    "Expr::JsonObject",
+    "JsonObject::Empty",
+    "JsonObject::Entries",
+    "JsonObject::Returning",
     "Expr::JsonQuery",
     "Expr::JsonScalar",
     "Expr::JsonSerialize",
     "Expr::JsonValue",
     "Expr::MergeAction",
     "SqlValueFunction::SystemUser",
-    "TypeCastFunc::Json",
     // A reinterpretation of the second kind: a word that an older `base_yylex`
     // does not merge with the word after it. `FORMAT` before `JSON` is
     // `FORMAT_LA` from 16 (REL_16_15 `parser.c`, case `FORMAT`), and gram.y
     // gained the arms that admit it in the same release. Before 16 there is no
     // such kind and the same text reads `FORMAT` as an ordinary unreserved
-    // word, so `EXPLAIN (FORMAT json)` parses in 14 and 15 as well, and
-    // `COPY ... (FORMAT json)` parses there too -- 16, 17 and 18 are the
+    // word, so `COPY ... (FORMAT json)` parses in 14 and 15 -- 16, 17 and 18 are the
     // releases that reject it, because only 19 gave
     // `copy_generic_opt_elem` its `FORMAT_LA` arm (issue #87).
     "CopyGenericOptionName::Format",
-    "UtilityOptionName::Format",
     // A lexical gate: an older lexer reads the same characters as more than
     // one token. `pgtk_sql::minimum_version::LEXICAL_GATES` names them.
     LEXICAL,

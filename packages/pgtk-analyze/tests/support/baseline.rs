@@ -119,6 +119,17 @@ impl Baseline {
         Self::from_results(self.postgres_major, files)
     }
 
+    /// The counts that a newer Grammar Version gives: `pins` says how many
+    /// more statements of a file differ in a known way.
+    pub fn with_newer_grammar(mut self, pins: impl Fn(&str) -> usize) -> Self {
+        for (name, counts) in &mut self.files {
+            let pins = pins(name);
+            counts.agree -= pins;
+            counts.known_divergence += pins;
+        }
+        Self::from_results(self.postgres_major, self.files)
+    }
+
     pub fn load(postgres_major: u32) -> Option<Self> {
         let path = Self::path(postgres_major);
         let text = std::fs::read_to_string(&path).ok()?;

@@ -2,14 +2,14 @@
   "schema_version": 2,
   "postgres_major": 17,
   "totals": {
-    "items": 43953,
-    "skipped": 241,
-    "skipped_not_a_statement": 241,
+    "items": 46012,
+    "skipped": 246,
+    "skipped_not_a_statement": 246,
     "skipped_no_answer": 0,
     "skipped_catalog_unavailable": 0,
     "unsupported": 0,
-    "agree": 42926,
-    "known_divergence": 786,
+    "agree": 44971,
+    "known_divergence": 795,
     "disagree": 0
   },
   "files": {
@@ -58,13 +58,13 @@
       "disagree": 0
     },
     "alter_table.sql": {
-      "items": 1653,
+      "items": 1659,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 1653,
+      "agree": 1659,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -233,6 +233,28 @@
       "known_divergence": 0,
       "disagree": 0
     },
+    "collate.icu.utf8.sql": {
+      "items": 519,
+      "skipped": 1,
+      "skipped_not_a_statement": 1,
+      "skipped_no_answer": 0,
+      "skipped_catalog_unavailable": 0,
+      "unsupported": 0,
+      "agree": 518,
+      "known_divergence": 0,
+      "disagree": 0
+    },
+    "collate.linux.utf8.sql": {
+      "items": 206,
+      "skipped": 1,
+      "skipped_not_a_statement": 1,
+      "skipped_no_answer": 0,
+      "skipped_catalog_unavailable": 0,
+      "unsupported": 0,
+      "agree": 205,
+      "known_divergence": 0,
+      "disagree": 0
+    },
     "collate.sql": {
       "items": 144,
       "skipped": 0,
@@ -241,6 +263,28 @@
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
       "agree": 144,
+      "known_divergence": 0,
+      "disagree": 0
+    },
+    "collate.utf8.sql": {
+      "items": 24,
+      "skipped": 0,
+      "skipped_not_a_statement": 0,
+      "skipped_no_answer": 0,
+      "skipped_catalog_unavailable": 0,
+      "unsupported": 0,
+      "agree": 24,
+      "known_divergence": 0,
+      "disagree": 0
+    },
+    "collate.windows.win1252.sql": {
+      "items": 173,
+      "skipped": 1,
+      "skipped_not_a_statement": 1,
+      "skipped_no_answer": 0,
+      "skipped_catalog_unavailable": 0,
+      "unsupported": 0,
+      "agree": 172,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -277,6 +321,17 @@
       "known_divergence": 0,
       "disagree": 0
     },
+    "compression_pglz.sql": {
+      "items": 18,
+      "skipped": 2,
+      "skipped_not_a_statement": 2,
+      "skipped_no_answer": 0,
+      "skipped_catalog_unavailable": 0,
+      "unsupported": 0,
+      "agree": 16,
+      "known_divergence": 0,
+      "disagree": 0
+    },
     "constraints.sql": {
       "items": 319,
       "skipped": 2,
@@ -300,24 +355,24 @@
       "disagree": 0
     },
     "copy.sql": {
-      "items": 87,
+      "items": 88,
       "skipped": 10,
       "skipped_not_a_statement": 10,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 77,
+      "agree": 78,
       "known_divergence": 0,
       "disagree": 0
     },
     "copy2.sql": {
-      "items": 200,
+      "items": 276,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 199,
+      "agree": 275,
       "known_divergence": 1,
       "disagree": 0
     },
@@ -333,13 +388,13 @@
       "disagree": 0
     },
     "copyselect.sql": {
-      "items": 21,
-      "skipped": 1,
-      "skipped_not_a_statement": 1,
+      "items": 42,
+      "skipped": 0,
+      "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 20,
+      "agree": 42,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -399,13 +454,13 @@
       "disagree": 0
     },
     "create_index.sql": {
-      "items": 611,
+      "items": 615,
       "skipped": 3,
       "skipped_not_a_statement": 3,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 608,
+      "agree": 612,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -454,13 +509,13 @@
       "disagree": 0
     },
     "create_role.sql": {
-      "items": 137,
+      "items": 144,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 137,
+      "agree": 144,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -487,13 +542,13 @@
       "disagree": 0
     },
     "create_table_like.sql": {
-      "items": 144,
+      "items": 157,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 144,
+      "agree": 157,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -608,13 +663,13 @@
       "disagree": 0
     },
     "encoding.sql": {
-      "items": 67,
+      "items": 75,
       "skipped": 6,
       "skipped_not_a_statement": 6,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 61,
+      "agree": 69,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -696,13 +751,13 @@
       "disagree": 0
     },
     "expressions.sql": {
-      "items": 71,
+      "items": 79,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 71,
+      "agree": 79,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -740,13 +795,13 @@
       "disagree": 0
     },
     "foreign_data.sql": {
-      "items": 530,
+      "items": 539,
       "skipped": 1,
       "skipped_not_a_statement": 1,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 529,
+      "agree": 538,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -773,13 +828,13 @@
       "disagree": 0
     },
     "generated.sql": {
-      "items": 119,
+      "items": 403,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 118,
+      "agree": 402,
       "known_divergence": 1,
       "disagree": 0
     },
@@ -806,13 +861,13 @@
       "disagree": 0
     },
     "gist.sql": {
-      "items": 62,
+      "items": 69,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 62,
+      "agree": 69,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -861,13 +916,13 @@
       "disagree": 0
     },
     "hash_part.sql": {
-      "items": 28,
+      "items": 29,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 28,
+      "agree": 29,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -927,13 +982,13 @@
       "disagree": 0
     },
     "indexing.sql": {
-      "items": 560,
+      "items": 605,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 560,
+      "agree": 605,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -1059,13 +1114,13 @@
       "disagree": 0
     },
     "join.sql": {
-      "items": 722,
+      "items": 726,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 722,
+      "agree": 726,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -1114,13 +1169,13 @@
       "disagree": 0
     },
     "jsonb_jsonpath.sql": {
-      "items": 821,
+      "items": 827,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 812,
+      "agree": 818,
       "known_divergence": 9,
       "disagree": 0
     },
@@ -1312,24 +1367,24 @@
       "disagree": 0
     },
     "money.sql": {
-      "items": 109,
+      "items": 113,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 101,
+      "agree": 105,
       "known_divergence": 8,
       "disagree": 0
     },
     "multirangetypes.sql": {
-      "items": 605,
+      "items": 618,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 591,
+      "agree": 604,
       "known_divergence": 14,
       "disagree": 0
     },
@@ -1389,13 +1444,13 @@
       "disagree": 0
     },
     "object_address.sql": {
-      "items": 81,
+      "items": 82,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 81,
+      "agree": 82,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -1466,13 +1521,13 @@
       "disagree": 0
     },
     "partition_prune.sql": {
-      "items": 698,
+      "items": 707,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 698,
+      "agree": 707,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -1609,35 +1664,35 @@
       "disagree": 0
     },
     "prepared_xacts.sql": {
-      "items": 83,
+      "items": 96,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 83,
+      "agree": 96,
       "known_divergence": 0,
       "disagree": 0
     },
     "privileges.sql": {
-      "items": 1216,
+      "items": 1293,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 1213,
-      "known_divergence": 3,
+      "agree": 1289,
+      "known_divergence": 4,
       "disagree": 0
     },
     "psql.sql": {
-      "items": 452,
+      "items": 459,
       "skipped": 8,
       "skipped_not_a_statement": 8,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 443,
+      "agree": 450,
       "known_divergence": 1,
       "disagree": 0
     },
@@ -1686,13 +1741,13 @@
       "disagree": 0
     },
     "rangetypes.sql": {
-      "items": 407,
+      "items": 419,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 396,
+      "agree": 408,
       "known_divergence": 11,
       "disagree": 0
     },
@@ -1763,14 +1818,14 @@
       "disagree": 0
     },
     "rowsecurity.sql": {
-      "items": 774,
+      "items": 1184,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 765,
-      "known_divergence": 9,
+      "agree": 1171,
+      "known_divergence": 13,
       "disagree": 0
     },
     "rowtypes.sql": {
@@ -1785,13 +1840,13 @@
       "disagree": 0
     },
     "rules.sql": {
-      "items": 618,
+      "items": 619,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 618,
+      "agree": 619,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -1928,57 +1983,57 @@
       "disagree": 0
     },
     "sqljson.sql": {
-      "items": 219,
+      "items": 232,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 219,
-      "known_divergence": 0,
+      "agree": 230,
+      "known_divergence": 2,
       "disagree": 0
     },
     "sqljson_jsontable.sql": {
-      "items": 117,
+      "items": 120,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 116,
-      "known_divergence": 1,
+      "agree": 118,
+      "known_divergence": 2,
       "disagree": 0
     },
     "sqljson_queryfuncs.sql": {
-      "items": 312,
+      "items": 317,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 312,
-      "known_divergence": 0,
+      "agree": 316,
+      "known_divergence": 1,
       "disagree": 0
     },
     "stats.sql": {
-      "items": 446,
-      "skipped": 82,
-      "skipped_not_a_statement": 82,
+      "items": 449,
+      "skipped": 83,
+      "skipped_not_a_statement": 83,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 364,
+      "agree": 366,
       "known_divergence": 0,
       "disagree": 0
     },
     "stats_ext.sql": {
-      "items": 816,
+      "items": 830,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 816,
+      "agree": 830,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -2203,13 +2258,13 @@
       "disagree": 0
     },
     "tsearch.sql": {
-      "items": 442,
+      "items": 445,
       "skipped": 1,
       "skipped_not_a_statement": 1,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 441,
+      "agree": 444,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -2280,24 +2335,24 @@
       "disagree": 0
     },
     "unicode.sql": {
-      "items": 17,
+      "items": 29,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 17,
+      "agree": 29,
       "known_divergence": 0,
       "disagree": 0
     },
     "union.sql": {
-      "items": 191,
+      "items": 192,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 190,
+      "agree": 191,
       "known_divergence": 1,
       "disagree": 0
     },
@@ -2368,13 +2423,13 @@
       "disagree": 0
     },
     "window.sql": {
-      "items": 384,
+      "items": 400,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 384,
+      "agree": 400,
       "known_divergence": 0,
       "disagree": 0
     },
@@ -2412,13 +2467,13 @@
       "disagree": 0
     },
     "xml.sql": {
-      "items": 270,
+      "items": 272,
       "skipped": 0,
       "skipped_not_a_statement": 0,
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 263,
+      "agree": 265,
       "known_divergence": 7,
       "disagree": 0
     },

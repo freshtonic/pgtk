@@ -49,7 +49,9 @@ recursa::ast_node! {
         /// gram.y `PublicationObjSpec: TABLE relation_expr ...`.
         #[tok(TABLE, this)]
         pub relation: crate::ast::shared::names::RelationExpr,
+        #[config(since = pg15)]
         pub columns: Option<PublicationColumnList>,
+        #[config(since = pg15)]
         pub r#where: Option<PublicationWhereClause>,
     }
 }
@@ -98,7 +100,9 @@ recursa::ast_node! {
     pub struct PublicationObjOnly {
         /// `ONLY name` or `ONLY ( name )`; neither takes a `*`.
         pub relation: crate::ast::shared::names::OnlyRelation,
+        #[config(since = pg15)]
         pub columns: Option<PublicationColumnList>,
+        #[config(since = pg15)]
         pub r#where: Option<PublicationWhereClause>,
     }
 }
@@ -118,7 +122,9 @@ recursa::ast_node! {
         pub name: QualifiedName,
         #[presence(STAR)]
         pub star: bool,
+        #[config(since = pg15)]
         pub columns: Option<PublicationColumnList>,
+        #[config(since = pg15)]
         pub r#where: Option<PublicationWhereClause>,
     }
 }
@@ -144,6 +150,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum PublicationObjGroup {
         Table(boxed!(PublicationTableGroup)),
+        #[config(since = pg15)]
         TablesInSchema(boxed!(PublicationSchemaGroup)),
     }
 }
@@ -186,6 +193,7 @@ recursa::ast_node! {
     /// `TABLES` is also a `ColId`, and the token after it decides.
     #[derive(Debug)]
     pub enum PublicationTableNext {
+        #[config(since = pg15)]
         Group(PublicationObjGroup),
         Table(boxed!(PublicationTableContinuation)),
     }
@@ -326,7 +334,10 @@ recursa::ast_node! {
         AllObjects(PublicationForAllObjects),
         /// Added in 15: `FOR pub_obj_list` (research, PostgreSQL 15,
         /// "Changes to existing statements").
-        #[config(since = pg15)]
+        // A widening (`docs/minimum-version.md`): 14 has `FOR TABLE
+        // relation_expr_list`. The gates sit on what 15 adds: `TABLES IN
+        // SCHEMA`, a second `TABLE`, the column list and the `WHERE` clause.
+        #[cfg(feature = "since-pg15")]
         Objects(PublicationForObjects),
         /// Removed in 15: `FOR TABLE relation_expr_list` (REL_14_24 gram.y
         /// `publication_for_tables`), which `FOR pub_obj_list` replaces.
@@ -547,14 +558,17 @@ recursa::ast_node! {
         Owner(OwnerTo),
         /// Added in 15: `ADD pub_obj_list` (research, PostgreSQL 15,
         /// "Changes to existing statements").
-        #[config(since = pg15)]
+        // A widening, as `PublicationForClause::Objects`.
+        #[cfg(feature = "since-pg15")]
         AddObjs(AlterPublicationAddObjects),
         /// Added in 15: `DROP pub_obj_list`.
-        #[config(since = pg15)]
+        // A widening, as `PublicationForClause::Objects`.
+        #[cfg(feature = "since-pg15")]
         DropObjs(AlterPublicationDropObjects),
         SetDef(SetDefinitionClause),
         /// Added in 15: `SET pub_obj_list`.
-        #[config(since = pg15)]
+        // A widening, as `PublicationForClause::Objects`.
+        #[cfg(feature = "since-pg15")]
         SetObjs(AlterPublicationSetObjects),
         /// Removed in 15: `{ ADD | SET | DROP } TABLE relation_expr_list`
         /// (REL_14_24 gram.y `AlterPublicationStmt`).

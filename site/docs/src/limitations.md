@@ -26,7 +26,8 @@ choose.
 A build for PostgreSQL 19 can still tell you what an older server would say, with pgtk-analyze or with
 the minimum version of a statement. It can't do the reverse.
 
-The comparison of [types and errors](testing.md) runs against PostgreSQL 17 only.
+pgtk-analyze applies the rules of PostgreSQL 17 to 18 and 19, so it gets some new syntax wrong, such as
+`RETURNING old.*`. [How pgtk is tested](testing.md#types-and-errors) has the numbers for each version.
 
 ## The parser
 

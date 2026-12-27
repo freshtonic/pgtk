@@ -177,6 +177,53 @@ fn target_older_than_grammar_applies_its_rules() {
     );
 }
 
+/// `json '...'` reads the same on every version, and the errors that the
+/// grammar of 18 gives a position have none before it (issue #213).
+#[cfg(feature = "since-pg18")]
+#[test]
+fn older_targets_read_json_and_report_no_position() {
+    let catalog = catalog();
+    let sql = "SELECT json '{}'";
+    let encoding = "SELECT JSON_OBJECT(RETURNING text FORMAT JSON ENCODING nosuch)";
+    let error = "ERROR 22023 unrecognized JSON encoding: nosuch";
+    for (target, position) in [
+        (TargetVersion::Pg16, "None"),
+        (TargetVersion::Pg18, "Some(56)"),
+    ] {
+        assert_eq!(describe_for(&catalog, target, sql), "json:json(-1)");
+        assert_eq!(
+            describe_for(&catalog, target, encoding),
+            format!("{error} @{position}")
+        );
+    }
+}
+
+/// Text that an older grammar reads with other rules keeps its meaning on the
+/// older Target Version (issue #213).
+#[cfg(feature = "since-pg16")]
+#[test]
+fn older_targets_read_the_text_as_the_older_grammar_does() {
+    let catalog = catalog();
+    for (sql, expected) in [
+        ("SELECT json_object('{a,b}')", "json_object:json(-1)"),
+        ("EXPLAIN (FORMAT json) SELECT 1", "QUERY PLAN:json(-1)"),
+        (
+            "SELECT 1_2_3",
+            "ERROR 42601 trailing junk after numeric literal at or near \"1_2_3\" @Some(8)",
+        ),
+        (
+            "SELECT 1_0.5",
+            "ERROR 42601 trailing junk after numeric literal at or near \"1_0\" @Some(8)",
+        ),
+        (
+            "SELECT 0x1F",
+            "ERROR 42601 trailing junk after numeric literal at or near \"0x1F\" @Some(8)",
+        ),
+    ] {
+        assert_eq!(describe_for(&catalog, TargetVersion::Pg15, sql), expected);
+    }
+}
+
 /// MERGE arrived in 15, so a Target Version of 14 gives the syntax error
 /// that server gives, before any name is resolved.
 #[cfg(feature = "since-pg15")]

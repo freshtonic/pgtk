@@ -128,6 +128,52 @@ jobs:
           key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
       - run: cargo test --locked -p pgtk-proto --lib internal_tests::postgres_container
 
+  # pgtk-analyze against a PostgreSQL server: the replay of PostgreSQL's own regression scripts
+  # (packages/pgtk-analyze/docs/oracle-harness.md). It is #[ignore], so the cargo job does not run
+  # it. A pull request runs PostgreSQL 17 and 19. A push to main runs each version with the grammar
+  # of that version, and each older server with the default grammar.
+  analyze-oracle:
+    name: pgtk-analyze PostgreSQL ${{ matrix.run.server }}, grammar ${{ matrix.run.grammar }}
+    # Not ubuntu-latest: see release-gate.yml.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"server":17,"grammar":17},{"server":19,"grammar":19}]'
+          || '[{"server":14,"grammar":14},{"server":15,"grammar":15},{"server":16,"grammar":16},{"server":17,"grammar":17},{"server":18,"grammar":18},{"server":19,"grammar":19},{"server":14,"grammar":19},{"server":15,"grammar":19},{"server":16,"grammar":19},{"server":17,"grammar":19},{"server":18,"grammar":19}]') }}
+    env:
+      PG_ANALYZE_ORACLE_SERVER: pg${{ matrix.run.server }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+      - run: rustup show active-toolchain || rustup toolchain install
+      # Caches the compiled dependencies. See the cargo job.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: grammar-${{ matrix.run.grammar }}
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.run.server == matrix.run.grammar }}
+      - run: packages/pgtk-sql/scripts/fetch-postgres-pins
+      - run: sudo apt-get update && sudo apt-get install --yes bison flex libxml2-dev
+      - id: image
+        run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      # Restore only. See the proto-postgres job.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pgtk-sql/postgres
+          key: postgres-${{ runner.os }}-${{ steps.image.outputs.release }}-${{ runner.arch }}-${{ hashFiles('packages/pgtk-oracle/pins.tsv', 'packages/pgtk-oracle/scripts/build-pg.sh') }}
+      - run: >-
+          cargo test --locked --release -p pgtk-analyze --no-default-features
+          --features pg${{ matrix.run.grammar }} --test oracle -- --include-ignored
+      # The report of each file with a disagreement or an unsupported statement.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-server-${{ matrix.run.server }}-grammar-${{ matrix.run.grammar }}
+          path: packages/pgtk-analyze/target/oracle
+
   # The pgtk-proto tests that need local networking. They are #[ignore], so the cargo job does not
   # run them.
   proto-networking:

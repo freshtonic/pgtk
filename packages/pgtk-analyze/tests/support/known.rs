@@ -37,6 +37,18 @@ pub struct KnownDivergence {
     /// The error of the Subject, or nothing when it analyses the statement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject: Option<PinnedError>,
+    /// Whether the difference occurs only when the Grammar Version is newer
+    /// than the server.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub newer_grammar: bool,
+}
+
+/// `sql` without its `--` comments. The derivation of the statements follows
+/// the psql of the Grammar Version, and psql keeps these comments only from 15.
+fn without_line_comments(sql: &str) -> impl Iterator<Item = &str> {
+    sql.lines()
+        .map(|line| line.split_once("--").map_or(line, |(code, _)| code).trim())
+        .filter(|line| !line.is_empty())
 }
 
 impl KnownDivergence {
@@ -62,13 +74,14 @@ impl KnownDivergence {
                 }),
                 SubjectOutcome::Analysed { .. } | SubjectOutcome::Unsupported(_) => None,
             },
+            newer_grammar: false,
         }
     }
 
     /// Whether the two pins record the same difference, whatever its cause.
     pub fn matches(&self, other: &Self) -> bool {
         self.item == other.item
-            && self.sql == other.sql
+            && without_line_comments(&self.sql).eq(without_line_comments(&other.sql))
             && self.oracle == other.oracle
             && self.subject == other.subject
     }
@@ -125,9 +138,23 @@ impl KnownDivergences {
             .unwrap_or_else(|error| panic!("cannot write {}: {error}", path.display()));
     }
 
-    /// The pins of one corpus file.
-    pub fn of_file(&self, name: &str) -> &[KnownDivergence] {
-        self.files.get(name).map_or(&[], Vec::as_slice)
+    /// The pins of one corpus file that apply to a run. The pins of
+    /// `newer_grammar` apply only when the Grammar Version is newer than the
+    /// server.
+    pub fn of_file(&self, name: &str, newer_grammar: bool) -> Vec<KnownDivergence> {
+        self.files
+            .get(name)
+            .into_iter()
+            .flatten()
+            .filter(|pin| newer_grammar || !pin.newer_grammar)
+            .cloned()
+            .collect()
+    }
+
+    /// The number of pins of one corpus file that apply only to a newer
+    /// Grammar Version.
+    pub fn of_newer_grammar(&self, name: &str) -> usize {
+        self.of_file(name, true).len() - self.of_file(name, false).len()
     }
 
     /// Remove the pins that a run of `file` did not match.

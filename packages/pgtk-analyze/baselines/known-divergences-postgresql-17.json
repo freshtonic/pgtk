@@ -8,7 +8,8 @@
     "parse-error-message": "Both parsers reject the statement, but pgtk-sql reports a plain syntax error where PostgreSQL's grammar has an error of its own (#221).",
     "rewriter-check": "The rewriter rejects the statement. Analysis does not make this check yet (#215).",
     "row-level-security": "The rewriter rejects the statement when it adds the row-level security policies, which the Catalog does not hold.",
-    "session-setting": "The error depends on a session setting that Settings does not hold yet (#215)."
+    "session-setting": "The error depends on a session setting that Settings does not hold yet (#215).",
+    "wrong-answer": "Analysis gives a wrong answer (#214)."
   },
   "files": {
     "aggregates.sql": [
@@ -538,7 +539,7 @@
     ],
     "copy2.sql": [
       {
-        "item": 16,
+        "item": 50,
         "cause": "parse-error-message",
         "sql": "COPY x TO stdout WHERE a = 1;",
         "oracle": {
@@ -4323,7 +4324,7 @@
         }
       },
       {
-        "item": 549,
+        "item": 555,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"12:34:56.789\"', '$.time(-1)');",
         "oracle": {
@@ -4332,7 +4333,7 @@
         }
       },
       {
-        "item": 550,
+        "item": 556,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"12:34:56.789\"', '$.time(2.0)');",
         "oracle": {
@@ -4341,7 +4342,7 @@
         }
       },
       {
-        "item": 569,
+        "item": 575,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"12:34:56.789 +05:30\"', '$.time_tz(-1)');",
         "oracle": {
@@ -4350,7 +4351,7 @@
         }
       },
       {
-        "item": 570,
+        "item": 576,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"12:34:56.789 +05:30\"', '$.time_tz(2.0)');",
         "oracle": {
@@ -4359,7 +4360,7 @@
         }
       },
       {
-        "item": 590,
+        "item": 596,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"2023-08-15 12:34:56.789\"', '$.timestamp(-1)');",
         "oracle": {
@@ -4368,7 +4369,7 @@
         }
       },
       {
-        "item": 591,
+        "item": 597,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"2023-08-15 12:34:56.789\"', '$.timestamp(2.0)');",
         "oracle": {
@@ -4377,7 +4378,7 @@
         }
       },
       {
-        "item": 612,
+        "item": 618,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"2023-08-15 12:34:56.789 +05:30\"', '$.timestamp_tz(-1)');",
         "oracle": {
@@ -4386,7 +4387,7 @@
         }
       },
       {
-        "item": 613,
+        "item": 619,
         "cause": "literal-text",
         "sql": "select jsonb_path_query('\"2023-08-15 12:34:56.789 +05:30\"', '$.timestamp_tz(2.0)');",
         "oracle": {
@@ -5954,7 +5955,16 @@
     ],
     "privileges.sql": [
       {
-        "item": 699,
+        "item": 198,
+        "cause": "wrong-answer",
+        "sql": "UPDATE pg_toast.pg_toast_1213 SET chunk_id = 1;",
+        "subject": {
+          "sqlstate": "42P01",
+          "message": "relation \"pg_toast.pg_toast_1213\" does not exist"
+        }
+      },
+      {
+        "item": 776,
         "cause": "literal-text",
         "sql": "SELECT brin_desummarize_range('sro_brin', 0);",
         "oracle": {
@@ -5963,7 +5973,7 @@
         }
       },
       {
-        "item": 700,
+        "item": 777,
         "cause": "literal-text",
         "sql": "SELECT brin_summarize_range('sro_brin', 0);",
         "oracle": {
@@ -5972,7 +5982,7 @@
         }
       },
       {
-        "item": 874,
+        "item": 951,
         "cause": "literal-text",
         "sql": "SELECT '\"\"=r*/\"\"'::aclitem;",
         "oracle": {
@@ -5983,7 +5993,7 @@
     ],
     "psql.sql": [
       {
-        "item": 306,
+        "item": 313,
         "cause": "literal-text",
         "sql": "INSERT INTO oer_test VALUES ('foo');",
         "oracle": {
@@ -6445,6 +6455,42 @@
           "sqlstate": "42P17",
           "message": "infinite recursion detected in policy for relation \"s1\""
         }
+      },
+      {
+        "item": 912,
+        "cause": "row-level-security",
+        "sql": "TABLE r1;",
+        "oracle": {
+          "sqlstate": "42501",
+          "message": "query would be affected by row-level security policy for table \"r1\""
+        }
+      },
+      {
+        "item": 913,
+        "cause": "row-level-security",
+        "sql": "UPDATE r1 SET a = 1;",
+        "oracle": {
+          "sqlstate": "42501",
+          "message": "query would be affected by row-level security policy for table \"r1\""
+        }
+      },
+      {
+        "item": 914,
+        "cause": "row-level-security",
+        "sql": "DELETE FROM r1;",
+        "oracle": {
+          "sqlstate": "42501",
+          "message": "query would be affected by row-level security policy for table \"r1\""
+        }
+      },
+      {
+        "item": 971,
+        "cause": "row-level-security",
+        "sql": "TABLE r1;",
+        "oracle": {
+          "sqlstate": "42501",
+          "message": "query would be affected by row-level security policy for table \"r1\""
+        }
       }
     ],
     "rowtypes.sql": [
@@ -6494,9 +6540,38 @@
         }
       }
     ],
+    "sqljson.sql": [
+      {
+        "item": 194,
+        "cause": "wrong-answer",
+        "sql": "SELECT '{\"a\":1}'::sqljson_mystr IS JSON;",
+        "oracle": {
+          "sqlstate": "42846",
+          "message": "cannot cast type sqljson_mystr to text"
+        }
+      },
+      {
+        "item": 195,
+        "cause": "wrong-answer",
+        "sql": "SELECT JSON('{\"a\":1}'::sqljson_mystr WITH UNIQUE KEYS);",
+        "oracle": {
+          "sqlstate": "42846",
+          "message": "cannot cast type sqljson_mystr to text"
+        }
+      }
+    ],
     "sqljson_jsontable.sql": [
       {
-        "item": 84,
+        "item": 27,
+        "cause": "wrong-answer",
+        "sql": "SELECT * FROM JSON_TABLE(jsonb '{}', '$'\n    COLUMNS (c bit(3) PATH '$.x' DEFAULT b'10101' ON EMPTY));",
+        "subject": {
+          "sqlstate": "42804",
+          "message": "can only specify a constant, non-aggregate function, or operator expression for DEFAULT"
+        }
+      },
+      {
+        "item": 87,
         "cause": "parse-error-message",
         "sql": "SELECT * FROM JSON_TABLE(jsonb '{\"a\": 123}', '$' || '.' || 'a' COLUMNS (foo int));",
         "oracle": {
@@ -6506,6 +6581,17 @@
         "subject": {
           "sqlstate": "42601",
           "message": "syntax error at or near \"||\""
+        }
+      }
+    ],
+    "sqljson_queryfuncs.sql": [
+      {
+        "item": 88,
+        "cause": "wrong-answer",
+        "sql": "SELECT JSON_VALUE(jsonb '{}', '$.a' RETURNING bit(3) DEFAULT b'10101' ON EMPTY);",
+        "subject": {
+          "sqlstate": "42804",
+          "message": "can only specify a constant, non-aggregate function, or operator expression for DEFAULT"
         }
       }
     ],
@@ -7234,23 +7320,23 @@
       {
         "item": 3,
         "cause": "literal-text",
-        "sql": "INSERT INTO xmltest VALUES (3, '<wrong');",
+        "sql": "INSERT INTO xmltest VALUES (3, '<value>three</wrong>  ');",
         "oracle": {
           "sqlstate": "2200N",
           "message": "invalid XML content"
         }
       },
       {
-        "item": 18,
+        "item": 19,
         "cause": "literal-text",
-        "sql": "SELECT xmlconcat('bad', '<syntax');",
+        "sql": "SELECT xmlconcat('bad', '<wrong></syntax>  ');",
         "oracle": {
           "sqlstate": "2200N",
           "message": "invalid XML content"
         }
       },
       {
-        "item": 113,
+        "item": 114,
         "cause": "literal-text",
         "sql": "SELECT '<>' IS NOT DOCUMENT;",
         "oracle": {
@@ -7259,7 +7345,7 @@
         }
       },
       {
-        "item": 123,
+        "item": 124,
         "cause": "literal-text",
         "sql": "SELECT xml '<!DOCTYPE a><a/><b/>';",
         "oracle": {
@@ -7268,7 +7354,7 @@
         }
       },
       {
-        "item": 130,
+        "item": 131,
         "cause": "literal-text",
         "sql": "SELECT xml '<!-- hi--> oops <!DOCTYPE a><a/>';",
         "oracle": {
@@ -7277,7 +7363,7 @@
         }
       },
       {
-        "item": 131,
+        "item": 132,
         "cause": "literal-text",
         "sql": "SELECT xml '<!-- hi--> <oops/> <!DOCTYPE a><a/>';",
         "oracle": {
@@ -7286,7 +7372,7 @@
         }
       },
       {
-        "item": 132,
+        "item": 133,
         "cause": "literal-text",
         "sql": "SELECT xml '<!DOCTYPE a><a/><b/>';",
         "oracle": {

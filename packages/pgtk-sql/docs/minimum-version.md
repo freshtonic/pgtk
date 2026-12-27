@@ -110,12 +110,11 @@ variants together are exactly `gram.y`'s `ColId` or `ColLabel`, and
 `ColLabel - { ADMIN }`. A quoted `"admin"` is no keyword, so it takes the
 `Other` variant and reports 16, which is right.
 
-One widening is not split yet, and it goes the other way: it reports a version
-that is too **high**. The 15 publication object list (`pub_obj_list`) also
-covers the 14 `FOR TABLE relation_expr_list`, so `CREATE PUBLICATION p FOR
-TABLE t` reports 15 although 14 parses it. The same holds for `ALTER
-PUBLICATION ... {ADD|SET|DROP}`. To split it, gate `TABLES IN SCHEMA`, the
-column list and the `WHERE` clause, which are the three shapes that 15 adds.
+The 15 publication object list (`pub_obj_list`) also covers the 14 `FOR TABLE
+relation_expr_list`, so `CREATE PUBLICATION p FOR TABLE t` needs only 14. The
+same holds for `ALTER PUBLICATION ... {ADD|SET|DROP}`. The gates sit on the
+four shapes that 15 adds: `TABLES IN SCHEMA`, a second `TABLE` in the list, the
+column list and the `WHERE` clause.
 
 `ALTER TYPE t SET (name)` shares `operator_def_list` with `ALTER OPERATOR`, and
 pgtk-sql routes it through the shared `DefList` instead. A build before 17
