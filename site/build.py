@@ -82,6 +82,9 @@ def dedent_samples():
     """Removes the shared indentation of samples that mdBook takes from the middle of a function."""
     for path in (OUT / "docs").rglob("*.html"):
         text = path.read_text()
+        # mdBook reports a missing sample as an error, but it still finishes the build.
+        if "{{#include" in text:
+            raise SystemExit(f"error: {path} has a sample that mdBook couldn't include")
         path.write_text(
             re.sub(
                 r'(<code class="language-rust[^>]*>)(.*?)(?=</code>)',

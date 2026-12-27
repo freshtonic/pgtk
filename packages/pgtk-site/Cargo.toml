@@ -14,6 +14,6 @@ pgtk-analyze = { path = "../pgtk-analyze" }
 pgtk-catalog = { path = "../pgtk-catalog", features = ["fixture"] }
 pgtk-proto = { path = "../pgtk-proto" }
 pgtk-psql = { path = "../pgtk-psql" }
-pgtk-sql = { path = "../pgtk-sql", features = ["spans"] }
+pgtk-sql = { path = "../pgtk-sql", features = ["arbitrary", "spans"] }
 recursa.workspace = true
 tokio = { workspace = true, features = ["io-util", "macros", "rt"] }

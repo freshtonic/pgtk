@@ -1,0 +1,5 @@
+code: 42601
+message: syntax error at or near "SELEC"
+position: Some(1)
+label: `SELEC` expected a statement or `(`
+help: did you mean `SELECT`?

@@ -1,0 +1,4 @@
+ok: SELECT 1;
+rejected: SELECT FROM WHERE;
+  syntax error at or near "WHERE"
+ok: SELECT 2;
