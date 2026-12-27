@@ -131,7 +131,7 @@ pub use handle::Handle;
 pub use loader::{Loaded, Loader, QueryId, Rows};
 pub use name::{Name, QualifiedName};
 pub use oid::Oid;
-pub use operator::{Operator, OperatorKind};
+pub use operator::{BtreeStrategy, Operator, OperatorKind};
 pub use operator_class::OperatorClass;
 pub use parameter::{Parameter, ParameterKind};
 pub use relation::{Column, Generated, Identity, PrimaryKey, Relation, RelationKind};

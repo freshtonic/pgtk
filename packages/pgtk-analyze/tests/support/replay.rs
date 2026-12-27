@@ -23,7 +23,7 @@ use pgtk_sql::ast::Statement;
 
 use super::corpus::ItemKind;
 use super::known::KnownDivergence;
-use super::oracle::{Oracle, OracleOutcome, Server};
+use super::oracle::{Oracle, OracleOutcome, Server, SessionSettings};
 use super::plan::PlannedFile;
 use super::subject::{Subject, SubjectOutcome};
 
@@ -474,14 +474,14 @@ impl Session {
     fn find_cursors(
         &mut self,
         subject: &mut dyn Subject,
-        search_path: &[String],
+        settings: &SessionSettings,
     ) -> Result<(), postgres::Error> {
         let catalog = self.catalog.as_ref().expect("the Catalog is loaded");
         for open in self.oracle.cursors()? {
             if self.session.cursor(&open.name).is_some() {
                 continue;
             }
-            if let Some(result) = subject.cursor_result(catalog, search_path, &open.statement) {
+            if let Some(result) = subject.cursor_result(catalog, settings, &open.statement) {
                 self.session.add_cursor(Cursor {
                     name: open.name,
                     result,
@@ -622,9 +622,16 @@ fn replay_one(
         session.run(shape, sql);
         return Verdict::Skipped(SkipReason::CatalogUnavailable);
     }
-    let search_path = if wants {
-        match session.oracle.search_path() {
-            Ok(path) => path,
+    // The settings also decide how a text that does not parse is read.
+    let settings = if !aborted {
+        let settings = session.oracle.settings().and_then(|settings| {
+            if wants && shape.reads_cursor {
+                session.find_cursors(subject, &settings)?;
+            }
+            Ok(settings)
+        });
+        match settings {
+            Ok(settings) => settings,
             Err(error) => {
                 session.recover(&error);
                 session.run(shape, sql);
@@ -632,16 +639,8 @@ fn replay_one(
             }
         }
     } else {
-        Vec::new()
+        SessionSettings::default()
     };
-    if wants
-        && shape.reads_cursor
-        && let Err(error) = session.find_cursors(subject, &search_path)
-    {
-        session.recover(&error);
-        session.run(shape, sql);
-        return Verdict::Skipped(SkipReason::NoAnswer);
-    }
     let oracle_outcome = match session.oracle.describe(sql) {
         Ok(outcome) => outcome,
         Err(error) => {
@@ -653,7 +652,7 @@ fn replay_one(
         }
     };
     let catalog = session.catalog.as_ref().expect("catalog loaded above");
-    let answer = subject.analyze(catalog, &search_path, sql, &session.session);
+    let answer = subject.analyze(catalog, &settings, sql, &session.session);
     let subject_outcome = answer.outcome;
     let mut verdict = compare(&oracle_outcome, &subject_outcome);
     if let SubjectOutcome::Unsupported(reason) = &subject_outcome {

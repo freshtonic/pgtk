@@ -12,7 +12,8 @@ use crate::types::Type;
 ///
 /// An operator is a named symbol with an optional left operand type, a right
 /// operand type, a result type, and a function that does the work. The model
-/// holds no operator family. An [`OperatorClass`](crate::OperatorClass) holds
+/// holds no operator family, but [`Operator::btree_strategies`] says what an
+/// operator does in the btree ones. An [`OperatorClass`](crate::OperatorClass) holds
 /// no member. The operators that the default btree and hash operator classes
 /// give a [`Type`] are in [`Type::btree`] and [`Type::hash_equality`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,8 +39,33 @@ pub struct Operator {
     pub commutator: Option<Handle<Operator>>,
     /// The negator of this operator, when the catalog holds one.
     pub negator: Option<Handle<Operator>>,
+    /// The comparisons that this operator makes in the btree operator
+    /// families that it is a member of, each once and in order. It is empty
+    /// for an operator of no btree family, such as `~~`.
+    ///
+    /// PostgreSQL compares two rows only with such an operator, or with one
+    /// whose [`negator`](Self::negator) is an [`Equal`](BtreeStrategy::Equal)
+    /// one.
+    pub btree_strategies: Vec<BtreeStrategy>,
     /// The extension that owns this operator, when one does.
     pub extension: Option<Handle<Extension>>,
+}
+
+/// What an operator does in a btree operator family, from
+/// `pg_amop.amopstrategy`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum BtreeStrategy {
+    /// Strategy 1, `<`.
+    Less,
+    /// Strategy 2, `<=`.
+    LessEqual,
+    /// Strategy 3, `=`.
+    Equal,
+    /// Strategy 4, `>=`.
+    GreaterEqual,
+    /// Strategy 5, `>`.
+    Greater,
 }
 
 /// The kind of an operator, from `oprkind`.

@@ -122,12 +122,9 @@ These details follow:
 
   | Cause | 14 | 15 | 16 | 17 | 18 | 19 | Reason |
   |---|--:|--:|--:|--:|--:|--:|---|
-  | `literal-text` | 462 | 578 | 689 | 738 | 743 | 855 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
+  | `literal-text` | 462 | 578 | 685 | 734 | 739 | 851 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
   | `parse-error-message` | 7 | 14 | 14 | 15 | 18 | 26 | PostgreSQL's grammar has an error of its own, and `pgtk-sql` reports a syntax error (#221). |
-  | `rewriter-check` | 10 | 10 | 10 | 10 | 10 | 10 | The rewriter makes a check that Analysis does not make yet (#215). |
   | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
-  | `session-setting` | 8 | 8 | 8 | 8 | 8 | 2 | The error depends on a setting that Settings does not hold (#215). |
-  | `parse-analysis-check` | 4 | 6 | 6 | 5 | 5 | 5 | Parse analysis makes a check that Analysis does not make yet (#215). |
   | `toast-schema` | 1 | 1 | 1 | 1 | 1 | 1 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
   | `postgresql-18` | 0 | 0 | 0 | 0 | 64 | 0 | PostgreSQL 18 changed the rules, and Analysis applies those of 17 (#216). |
@@ -183,8 +180,8 @@ newer (ADR 0005).
 
 | | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Agree | 38,390 | 40,925 | 42,593 | 44,975 | 48,532 | 53,261 |
-| Known divergence | 505 | 631 | 742 | 791 | 863 | 1,011 |
+| Agree | 38,412 | 40,949 | 42,621 | 45,002 | 48,559 | 53,282 |
+| Known divergence | 483 | 607 | 714 | 764 | 836 | 990 |
 | Unsupported | 0 | 0 | 0 | 0 | 6 | 74 |
 | Skipped | 68 | 214 | 242 | 246 | 264 | 297 |
 

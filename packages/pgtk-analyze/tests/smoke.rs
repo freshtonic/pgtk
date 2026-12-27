@@ -288,3 +288,155 @@ fn a_json_default_is_any_constant() {
         assert_eq!(describe(&catalog, &sql), column, "{sql}");
     }
 }
+
+/// The scanner takes any character in a bit string, and PostgreSQL checks the
+/// digits when it reads the constant (issue #215).
+#[test]
+fn a_bit_string_has_digits_only() {
+    let catalog = catalog();
+    for (sql, answer) in [
+        ("SELECT b'01'", "?column?:bit(-1)"),
+        ("SELECT X'1fA'", "?column?:bit(-1)"),
+        ("SELECT b''", "?column?:bit(-1)"),
+        ("SELECT b'0' -- it's 2\n'1'", "?column?:bit(-1)"),
+        (
+            "SELECT b' 0'",
+            "ERROR 22P02 \" \" is not a valid binary digit @Some(8)",
+        ),
+        (
+            "SELECT b'0'\n'2'",
+            "ERROR 22P02 \"2\" is not a valid binary digit @Some(8)",
+        ),
+        (
+            "SELECT x'0é'",
+            "ERROR 22P02 \"é\" is not a valid hexadecimal digit @Some(8)",
+        ),
+    ] {
+        assert_eq!(describe(&catalog, sql), answer, "{sql}");
+    }
+}
+
+/// `CASE` and `COALESCE` take no set-returning function among their
+/// arguments (issue #215).
+#[test]
+fn set_returning_functions_in_case_and_coalesce() {
+    let catalog = catalog();
+    for (sql, answer) in [
+        (
+            "SELECT CASE WHEN true THEN generate_series(1, 3) END",
+            "ERROR 0A000 set-returning functions are not allowed in CASE @Some(28)",
+        ),
+        (
+            "SELECT COALESCE(1, generate_series(1, 3))",
+            "ERROR 0A000 set-returning functions are not allowed in COALESCE @Some(20)",
+        ),
+        (
+            "SELECT GREATEST(1, generate_series(1, 3))",
+            "greatest:int4(-1)",
+        ),
+        (
+            "SELECT generate_series(1, 3), CASE WHEN true THEN 1 END",
+            "generate_series:int4(-1), case:int4(-1)",
+        ),
+        (
+            "SELECT COALESCE((SELECT generate_series(1, 1)), 2)",
+            "coalesce:int4(-1)",
+        ),
+    ] {
+        assert_eq!(describe(&catalog, sql), answer, "{sql}");
+    }
+}
+
+/// `SEARCH` and `CYCLE` need the recursive reference in the `FROM` clause of
+/// the recursive term's own `SELECT` (issue #215).
+#[test]
+fn search_needs_a_top_level_reference() {
+    let catalog = catalog();
+    let query = |term: &str| {
+        format!(
+            "WITH RECURSIVE x(col) AS (SELECT 1 UNION {term}) SEARCH DEPTH FIRST BY col SET seq SELECT col FROM x"
+        )
+    };
+    assert_eq!(
+        describe(&catalog, &query("SELECT col + 1 FROM x WHERE col < 3")),
+        "col:int4(-1)"
+    );
+    assert_eq!(
+        describe(&catalog, &query("SELECT x.col FROM pg_am JOIN x ON true")),
+        "col:int4(-1)"
+    );
+    let refused = "ERROR 0A000 with a SEARCH or CYCLE clause, the recursive reference to WITH query \"x\" must be at the top level of its right-hand SELECT @None";
+    assert_eq!(
+        describe(&catalog, &query("SELECT * FROM (SELECT * FROM x) AS y")),
+        refused
+    );
+    assert_eq!(
+        describe(
+            &catalog,
+            &query("(WITH x AS (SELECT * FROM x) SELECT * FROM x)")
+        ),
+        refused
+    );
+}
+
+/// With `standard_conforming_strings` off, PostgreSQL refuses a string
+/// constant with Unicode escapes (issue #215).
+#[test]
+fn unicode_escapes_need_standard_conforming_strings() {
+    let catalog = catalog();
+    let mut settings = Settings::new(&catalog, GRAMMAR_VERSION, ["public"]).unwrap();
+    settings.standard_conforming_strings = false;
+    let analyzer = Analyzer::new(&catalog, settings);
+    let refusal = |sql: &str| match analyzer.analyze_sql(sql, &[], &Session::new()) {
+        Ok(_) => "accepted".to_owned(),
+        Err(AnalyzeError::Diagnostic(d)) => format!("{} @{:?}", d.message, d.position),
+        Err(AnalyzeError::Rejected(r)) => format!("{} @{:?}", r.message(), r.position()),
+        Err(AnalyzeError::Unsupported(u)) => format!("unsupported: {}", u.what),
+    };
+    let unsafe_use = "unsafe use of string constant with Unicode escapes @Some(8)";
+    assert_eq!(refusal("SELECT U&'a'"), unsafe_use);
+    assert_eq!(refusal("SELECT u&'wrong: \\061'"), unsafe_use);
+    assert_eq!(
+        refusal("SELECT , U&'a'"),
+        "syntax error at or near \",\" @Some(8)"
+    );
+    assert_eq!(refusal("SELECT 1 AS U&\"a\""), "accepted");
+    assert_eq!(refusal("SELECT 'a\\\\b'"), "accepted");
+    assert_eq!(
+        refusal("SELECT 'a\\'"),
+        "unsupported: backslash before a quote with standard_conforming_strings off"
+    );
+}
+
+/// PostgreSQL compares two rows only with an operator of a btree operator
+/// family, or with the `<>` of one (issue #215).
+#[test]
+fn a_row_comparison_needs_a_btree_operator() {
+    let catalog = catalog();
+    let refused = |operator: &str, at: u32| {
+        format!(
+            "ERROR 0A000 could not determine interpretation of row comparison operator {operator} @Some({at})"
+        )
+    };
+    for operator in ["<", "<=", "=", ">=", ">", "<>", "~<~"] {
+        let sql = format!("SELECT ROW('a'::text, 'b'::text) {operator} ROW('c'::text, 'd'::text)");
+        assert_eq!(describe(&catalog, &sql), "?column?:bool(-1)", "{sql}");
+    }
+    assert_eq!(
+        describe(&catalog, "SELECT ROW('a', 'b') ~~ ROW('c', 'd')"),
+        refused("~~", 22)
+    );
+    // One column is an ordinary comparison.
+    assert_eq!(
+        describe(&catalog, "SELECT ROW('a') ~~ ROW('c')"),
+        "?column?:bool(-1)"
+    );
+    // `xid` has an `=` but no btree operator class.
+    assert_eq!(
+        describe(
+            &catalog,
+            "SELECT 1 FROM pg_class WHERE (xmin, 1) IN (SELECT xmin, 1 FROM pg_am)"
+        ),
+        refused("=", 40)
+    );
+}

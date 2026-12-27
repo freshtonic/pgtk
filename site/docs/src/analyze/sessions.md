@@ -14,7 +14,15 @@ let names = path.iter().map(|name| name.as_str());
 let settings = Settings::new(&catalog, TargetVersion::Pg17, names)?;
 ```
 
-The other setting is `transform_null_equals`, which is off by default, as it is in PostgreSQL.
+## Other settings
+
+These start at PostgreSQL's defaults, so set one only when your connections change it:
+
+| Field of `Settings` | Default | PostgreSQL setting |
+|---|---|---|
+| `transform_null_equals` | `false` | `transform_null_equals` |
+| `standard_conforming_strings` | `true` | `standard_conforming_strings`. PostgreSQL 19 can't turn it off. |
+| `restrict_nonsystem_views` | `false` | `restrict_nonsystem_relation_kind`, when it contains `view` |
 
 ## Prepared statements and cursors
 

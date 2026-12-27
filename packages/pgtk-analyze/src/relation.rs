@@ -1,6 +1,8 @@
 //! `parse_relation.c`: the range table and the namespace that column and
 //! table references resolve against.
 
+use std::cell::RefCell;
+
 use pgtk_catalog::{Builtin, Handle, Relation, RelationKind, SearchPath};
 
 use crate::diagnostic::{Diagnostic, Explanation, Result};
@@ -260,7 +262,13 @@ pub(crate) fn resolve_schema_name<'a>(
 pub(crate) struct Relations<'c> {
     pub types: Types<'c>,
     pub search_path: &'c SearchPath,
+    /// The views that range tables got and that are not PostgreSQL's own, in
+    /// order.
+    pub nonsystem_views: RefCell<Vec<Handle<Relation>>>,
 }
+
+/// `FirstNormalObjectId`: the first OID that `initdb` does not assign.
+const FIRST_NORMAL_OID: u32 = 16384;
 
 impl<'c> Relations<'c> {
     fn catalog(&self) -> &'c pgtk_catalog::Catalog {
@@ -337,6 +345,9 @@ impl<'c> Relations<'c> {
             .into());
         }
         let _ = numaliases_used;
+        if rel.kind == RelationKind::View && rel.oid.0 >= FIRST_NORMAL_OID {
+            self.nonsystem_views.borrow_mut().push(relation);
+        }
         scope.rtable.push(RangeTableEntry {
             kind: RteKind::Relation { relation, inh },
             alias: alias.map(str::to_owned),

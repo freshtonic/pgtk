@@ -3,6 +3,7 @@
 use pgtk_analyze::{Analyzer, ResultDescriptor, Session, SessionEffect, Settings, TargetVersion};
 use pgtk_catalog::Catalog;
 
+use super::oracle::SessionSettings;
 use super::replay::Shape;
 
 /// One result column as the Subject reports it, in the Oracle's terms so the
@@ -55,11 +56,11 @@ pub trait Subject: Send {
     fn wants(&self, shape: Shape) -> bool;
 
     /// Analyse `sql`, one statement without its terminator, as PostgreSQL
-    /// would with `search_path` in effect and `session` open.
+    /// would with `settings` in effect and `session` open.
     fn analyze(
         &mut self,
         catalog: &Catalog,
-        search_path: &[String],
+        settings: &SessionSettings,
         sql: &str,
         session: &Session,
     ) -> SubjectAnswer;
@@ -70,7 +71,7 @@ pub trait Subject: Send {
     fn cursor_result(
         &mut self,
         catalog: &Catalog,
-        search_path: &[String],
+        settings: &SessionSettings,
         sql: &str,
     ) -> Option<ResultDescriptor>;
 }
@@ -83,9 +84,15 @@ pub struct AnalyzerSubject {
 }
 
 impl AnalyzerSubject {
-    fn analyzer<'c>(&self, catalog: &'c Catalog, search_path: &[String]) -> Analyzer<'c> {
-        let settings = Settings::new(catalog, self.target, search_path.iter().map(String::as_str))
-            .expect("the server is not newer than the Grammar Version");
+    fn analyzer<'c>(&self, catalog: &'c Catalog, session: &SessionSettings) -> Analyzer<'c> {
+        let mut settings = Settings::new(
+            catalog,
+            self.target,
+            session.search_path.iter().map(String::as_str),
+        )
+        .expect("the server is not newer than the Grammar Version");
+        settings.standard_conforming_strings = session.standard_conforming_strings;
+        settings.restrict_nonsystem_views = session.restrict_nonsystem_views;
         Analyzer::new(catalog, settings)
     }
 }
@@ -98,12 +105,12 @@ impl Subject for AnalyzerSubject {
     fn analyze(
         &mut self,
         catalog: &Catalog,
-        search_path: &[String],
+        settings: &SessionSettings,
         sql: &str,
         session: &Session,
     ) -> SubjectAnswer {
         use pgtk_analyze::AnalyzeError;
-        let analyzer = self.analyzer(catalog, search_path);
+        let analyzer = self.analyzer(catalog, settings);
         // getBaseTypeAndTypmod, as SendRowDescriptionMessage applies it.
         let base = |mut ty: pgtk_catalog::Handle<pgtk_catalog::Type>, mut typmod: i32| {
             while let pgtk_catalog::TypeKind::Domain(d) = &catalog[ty].kind {
@@ -164,11 +171,11 @@ impl Subject for AnalyzerSubject {
     fn cursor_result(
         &mut self,
         catalog: &Catalog,
-        search_path: &[String],
+        settings: &SessionSettings,
         sql: &str,
     ) -> Option<ResultDescriptor> {
         let analysis = self
-            .analyzer(catalog, search_path)
+            .analyzer(catalog, settings)
             .analyze_sql(sql, &[], &Session::new())
             .ok()?;
         match analysis.session_effect {
@@ -187,14 +194,19 @@ impl Subject for Stub {
         false
     }
 
-    fn analyze(&mut self, _: &Catalog, _: &[String], _: &str, _: &Session) -> SubjectAnswer {
+    fn analyze(&mut self, _: &Catalog, _: &SessionSettings, _: &str, _: &Session) -> SubjectAnswer {
         SubjectAnswer {
             outcome: SubjectOutcome::Unsupported("no analyzer yet".to_owned()),
             effect: None,
         }
     }
 
-    fn cursor_result(&mut self, _: &Catalog, _: &[String], _: &str) -> Option<ResultDescriptor> {
+    fn cursor_result(
+        &mut self,
+        _: &Catalog,
+        _: &SessionSettings,
+        _: &str,
+    ) -> Option<ResultDescriptor> {
         None
     }
 }

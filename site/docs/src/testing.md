@@ -23,14 +23,14 @@ so the later versions have more statements.
 
 | PostgreSQL | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Same answer | 38,390 | 40,925 | 42,593 | 44,975 | 48,532 | 53,261 |
-| Known difference | 505 | 631 | 742 | 791 | 863 | 1,011 |
+| Same answer | 38,412 | 40,949 | 42,621 | 45,002 | 48,559 | 53,282 |
+| Known difference | 483 | 607 | 714 | 764 | 836 | 990 |
 | Not supported yet | 0 | 0 | 0 | 0 | 6 | 74 |
 | Any other difference | 0 | 0 | 0 | 0 | 0 | 0 |
 | Not compared | 68 | 214 | 242 | 246 | 264 | 297 |
 
-Each known difference is recorded with its statement and its cause. In most of them, 738 of the
-791 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
+Each known difference is recorded with its statement and its cause. In most of them, 734 of the
+764 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
 values, so it accepts the query.
 
 pgtk-analyze applies the rules of PostgreSQL 17 to 18 and 19. That gives a wrong answer for 64 statements
