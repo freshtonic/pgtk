@@ -12,10 +12,10 @@ This is part of the
 example. It connects without encryption and without a password, which only suits a local database.
 [Security choices](security.md) describes the alternatives.
 
-pgtk-proto isn't on crates.io yet, so add it from Git:
+Add pgtk-proto and Tokio:
 
 ```console
-cargo add pgtk-proto --git https://github.com/freshtonic/pgtk
+cargo add pgtk-proto
 cargo add tokio --features full
 ```
 

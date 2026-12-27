@@ -1,14 +1,13 @@
 <!-- lead -->
 The PostgreSQL wire protocol for async Rust. Build a client, a server, or a proxy that reads and changes the messages between them.
 <!-- install -->
-cargo add pgtk-proto \
-  --git https://github.com/freshtonic/pgtk
+cargo add pgtk-proto
 <!-- start -->
 ../docs/proto/client.html
 <!-- api -->
-https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto#readme
+https://docs.rs/pgtk-proto
 <!-- api_label -->
-README
+API reference
 <!-- picture -->
 <div class="answer"><svg class="flow small" viewBox="0 0 520 300" role="img" aria-label="A proxy passes a Query message from the client to the server, and passes RowDescription, DataRow and ReadyForQuery messages back."><path d="M62 50V290M260 50V290M458 50V290"/><rect x="7" y="10" width="110" height="40"/><text x="62" y="36">Client</text><rect x="185" y="10" width="150" height="40"/><text x="260" y="36">Your proxy</text><rect x="403" y="10" width="110" height="40"/><text x="458" y="36">Server</text><path d="M72 105H238"/><path class="tip" d="M250 105l-14 -9v18z"/><text x="161" y="95">Query</text><path d="M270 105H436"/><path class="tip" d="M448 105l-14 -9v18z"/><text x="359" y="95"></text><path d="M250 155H84"/><path class="tip" d="M72 155l14 -9v18z"/><text x="161" y="145">RowDescription</text><path d="M448 155H282"/><path class="tip" d="M270 155l14 -9v18z"/><text x="359" y="145"></text><path d="M250 205H84"/><path class="tip" d="M72 205l14 -9v18z"/><text x="161" y="195">DataRow</text><path d="M448 205H282"/><path class="tip" d="M270 205l14 -9v18z"/><text x="359" y="195"></text><path d="M250 255H84"/><path class="tip" d="M72 255l14 -9v18z"/><text x="161" y="245">ReadyForQuery</text><path d="M448 255H282"/><path class="tip" d="M270 255l14 -9v18z"/><text x="359" y="245"></text></svg></div>
 <!-- samples -->
@@ -27,13 +26,11 @@ README
 <!-- limits_intro -->
 <p>pgtk-proto handles the messages and their order. The policy is yours to write.</p>
 <!-- limits -->
-<li>It isn't on crates.io yet. Use the Git dependency above until the <a href="https://github.com/freshtonic/pgtk/issues/128">first release</a>.</li>
 <li>PostgreSQL 14 to 19 are supported.</li>
-<li>With the Git dependency, the first download is large, because the repository includes the PostgreSQL source.</li>
 <li>Pooling, routing and the storage of passwords and certificates are left to your application.</li>
 <li>Kerberos and SSPI messages are supported, but you have to supply the code that talks to the platform.</li>
 <li>A message type that PostgreSQL adds in the future is rejected until pgtk-proto knows about it.</li>
 <!-- links -->
 <div><h3>Learn</h3><ul><li><a href="../docs/proto/client.html">Connect to a server</a></li><li><a href="../docs/proto/server.html">Accept clients</a></li><li><a href="../docs/proto/proxy.html">Build a proxy</a></li><li><a href="../docs/proto/security.html">Security choices</a></li><li><a href="../docs/how-to/log-queries.html">Log the SQL an application sends</a></li></ul></div>
 <div><h3>Example programs</h3><ul><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/examples/sql_logging_proxy">SQL logging proxy</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/connection_pooler.rs">Connection pool</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/mock_postgres_server.rs">Mock PostgreSQL server</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/rewriting_intermediary.rs">Rewrite queries and results</a></li></ul></div>
-<div><h3>Reference</h3><ul><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto#readme">README</a></li><li><a href="../docs/changelog/pgtk-proto.html">Changelog</a></li></ul></div>
+<div><h3>Reference</h3><ul><li><a href="https://docs.rs/pgtk-proto">pgtk-proto API</a></li><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto#readme">README</a></li><li><a href="../docs/changelog/pgtk-proto.html">Changelog</a></li></ul></div>

@@ -5,7 +5,7 @@ their spelling. It aims to follow PostgreSQL's raw parser: if PostgreSQL builds 
 statements once the constants are set aside, they get the same fingerprint. The usual reason to want one is to
 [group similar queries](../how-to/group-queries.md).
 
-Fingerprints are on the main branch and not yet in a crates.io release. They need the `spans` feature.
+Fingerprints need the `spans` feature.
 
 ## The steps
 
