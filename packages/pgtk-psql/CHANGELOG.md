@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.3...pgtk-psql-v0.3.0) - 2026-12-27
+
+### Added
+
+- *(pgtk-analyze)* [**breaking**] model a failed transaction, and compare the statements the harness skipped ([#225](https://github.com/freshtonic/pgtk/pull/225))
+
+### Other
+
+- finish the website and correct the random statement figure ([#201](https://github.com/freshtonic/pgtk/pull/201))
+- compile the grammar crates with 4 rustc front-end threads in Buck2 ([#192](https://github.com/freshtonic/pgtk/pull/192))
+
 ## [0.2.3](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.2...pgtk-psql-v0.2.3) - 2026-12-19
 
 ### Other

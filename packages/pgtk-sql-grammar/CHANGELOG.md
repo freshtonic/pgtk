@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.5.0](https://github.com/freshtonic/pgtk/releases/tag/pgtk-sql-grammar-v0.5.0) - 2026-12-27
+
+### Added
+
+- *(pgtk-sql)* [**breaking**] give the name of a column its own type ([#205](https://github.com/freshtonic/pgtk/pull/205))
+
+### Fixed
+
+- *(pgtk-sql)* [**breaking**] accept every COPY option value, Typename in DDL and FORMAT JSON after a query ([#227](https://github.com/freshtonic/pgtk/pull/227))
+- *(pgtk-sql)* [**breaking**] refuse a reserved keyword in a parameter name ([#207](https://github.com/freshtonic/pgtk/pull/207))
+
+### Other
+
+- *(pgtk-sql)* [**breaking**] hold both delimiters in each parenthesised AST node ([#194](https://github.com/freshtonic/pgtk/pull/194))
+- *(pgtk-sql-grammar)* parse only statements and expressions ([#193](https://github.com/freshtonic/pgtk/pull/193))
+- compile the grammar crates with 4 rustc front-end threads in Buck2 ([#192](https://github.com/freshtonic/pgtk/pull/192))
+- move the generated pgtk-sql grammar into its own crate ([#191](https://github.com/freshtonic/pgtk/pull/191))
