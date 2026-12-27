@@ -377,6 +377,29 @@ impl<S, C> Conn<S, ServerAuthPolicy, C> {
     }
 }
 
+impl<S, C> Conn<S, ServerAuth, C> {
+    /// Tells the client the protocol version in use and the options that are not
+    /// supported. It must precede the first authentication message.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if an option name contains a NUL byte or counts overflow.
+    pub(crate) fn negotiate_protocol(
+        self,
+        newest: ProtocolVersion,
+        unsupported_options: Vec<Bytes>,
+    ) -> io::Result<(Self, Frame)> {
+        Ok((
+            self,
+            BackendMessage::NegotiateProtocolVersion(NegotiateProtocolVersion {
+                newest,
+                unsupported_options,
+            })
+            .to_frame()?,
+        ))
+    }
+}
+
 impl<S, C> Conn<S, ServerStartupReady, C> {
     /// Emits a startup parameter while remaining before `ReadyForQuery`.
     ///
@@ -412,26 +435,6 @@ impl<S, C> Conn<S, ServerStartupReady, C> {
                 process_id,
                 secret_key,
             }
-            .to_frame()?,
-        ))
-    }
-
-    /// Responds to unsupported protocol 3.1/3.2 startup options.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if an option name contains a NUL byte or counts overflow.
-    pub(crate) fn negotiate_protocol(
-        self,
-        newest: ProtocolVersion,
-        unsupported_options: Vec<Bytes>,
-    ) -> io::Result<(Self, Frame)> {
-        Ok((
-            self,
-            BackendMessage::NegotiateProtocolVersion(NegotiateProtocolVersion {
-                newest,
-                unsupported_options,
-            })
             .to_frame()?,
         ))
     }

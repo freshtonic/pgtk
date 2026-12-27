@@ -16,7 +16,7 @@ use crate::{
     },
     pre_startup::{DEFAULT_MAX_PRE_STARTUP_PACKET_LEN, PreStartupOffer},
     server_auth::ServerProtocolOffer,
-    startup::{ProtocolVersion, StartupMessage},
+    startup::{ProtocolVersion, StartupMessage, is_protocol_option},
     tls::ServerTls,
     transport::Buffered,
 };
@@ -1578,15 +1578,34 @@ where
             >,
         >,
 {
-    let validated = match startup_conn.validate_protocol(message.clone(), ProtocolVersion::V3_2) {
-        ServerProtocolOffer::Supported { conn, .. } => conn,
-        ServerProtocolOffer::Rejected { conn, .. } => {
-            let _ = conn.into_transport();
-            return Err(AcceptError::UnsupportedProtocolVersion);
-        }
-    };
+    let (validated, negotiate_to) =
+        match startup_conn.validate_protocol(message.clone(), ProtocolVersion::V3_2) {
+            ServerProtocolOffer::Supported {
+                conn, negotiate_to, ..
+            } => (conn, negotiate_to),
+            ServerProtocolOffer::Rejected { conn, .. } => {
+                let _ = conn.into_transport();
+                return Err(AcceptError::UnsupportedProtocolVersion);
+            }
+        };
     let mut policy = provider.create();
-    let auth = validated.begin_server_auth();
+    let mut auth = validated.begin_server_auth();
+    // No protocol option is supported, so every requested one is reported.
+    let unsupported_options = message
+        .parameters
+        .keys()
+        .filter(|name| is_protocol_option(name))
+        .cloned()
+        .collect::<Vec<_>>();
+    if negotiate_to.is_some() || !unsupported_options.is_empty() {
+        let newest = negotiate_to.unwrap_or(message.version);
+        let (conn, frame) = auth
+            .negotiate_protocol(newest, unsupported_options)
+            .map_err(AcceptError::Io)?;
+        let frame =
+            intercept_server_backend(handler, context, state, frame).map_err(AcceptError::Io)?;
+        auth = push_or_abort(conn, frame)?;
+    }
     let request = ServerAuthenticationRequest {
         startup: message,
         tls: context.tls(),

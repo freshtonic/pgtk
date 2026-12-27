@@ -40,6 +40,7 @@ STANDALONE_TESTS = [
     "intermediary_send",
     "server_builder",
     "server_middleware_lifecycle",
+    "startup_messages",
 ]
 
 rust_library(

@@ -20,9 +20,9 @@ use crate::{
     Conn, Pristine,
     auth::{AuthEvent, AuthOffer, Ready},
     codec::{Backend, FrontendMessage},
-    demux::SessionItem,
+    demux::{AsyncEvent, SessionItem},
     session::{ReadyState, SimpleTransition},
-    startup::{ProtocolVersion, StartupMessage},
+    startup::{ProtocolVersion, StartupMessage, is_protocol_option},
     transport::Buffered,
 };
 
@@ -732,6 +732,10 @@ impl StartupParameters {
     pub(crate) fn from_wire(message: &StartupMessage) -> io::Result<Self> {
         let mut parameters = Self::default();
         for (name, value) in &message.parameters {
+            // Protocol options are negotiated for each connection, not relayed.
+            if is_protocol_option(name) {
+                continue;
+            }
             let name = std::str::from_utf8(name).map_err(|_| {
                 io::Error::new(
                     io::ErrorKind::InvalidData,
@@ -1301,13 +1305,28 @@ impl<Transport, Cleanliness, Evidence, Handler>
 where
     Transport: AsyncRead + Unpin,
 {
-    pub(crate) fn pop_parameter_status(&mut self) -> Option<crate::codec::BackendMessage> {
-        self.connection.pop_parameter_status().map(|status| {
-            crate::codec::BackendMessage::ParameterStatus {
-                name: status.name,
-                value: status.value,
-            }
-        })
+    /// Removes the next asynchronous message received during startup, in wire order.
+    pub(crate) fn pop_startup_message(&mut self) -> Option<crate::codec::BackendMessage> {
+        self.connection
+            .pop_async_event()
+            .map(|event| match event.event {
+                AsyncEvent::Notice(notice) => {
+                    crate::codec::BackendMessage::NoticeResponse(notice.fields)
+                }
+                AsyncEvent::ParameterStatus(status) => {
+                    crate::codec::BackendMessage::ParameterStatus {
+                        name: status.name,
+                        value: status.value,
+                    }
+                }
+                AsyncEvent::Notification(notification) => {
+                    crate::codec::BackendMessage::NotificationResponse {
+                        process_id: notification.process_id,
+                        channel: notification.channel,
+                        payload: notification.payload,
+                    }
+                }
+            })
     }
 }
 

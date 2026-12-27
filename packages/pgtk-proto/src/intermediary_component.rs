@@ -2308,7 +2308,7 @@ where
         // These messages were already inspected by upstream establishment
         // middleware. Relay them as part of the startup transcript rather than
         // attributing them to the first operational query.
-        while let Some(message) = connection.upstream.pop_parameter_status() {
+        while let Some(message) = connection.upstream.pop_startup_message() {
             if let Err(error) = connection.downstream.send_wire_raw(message).await {
                 let _ = connection.detach_cancellation();
                 let _ = connection.teardown();
