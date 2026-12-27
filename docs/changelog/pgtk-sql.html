@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-141168fc.js";
+            window.path_to_searchindex_js = "../searchindex-bb9ed0a1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-d4c60378.js"></script>
@@ -211,6 +211,9 @@ place of <code>open</code>, <code>body</code> and <code>close</code>.</li>
 <li><code>DecoratedOperator</code> is a struct with the field <code>name</code>. It was an enum.</li>
 <li>The token kind <code>RPAREN_TYPED_LA</code> is gone. A <code>)</code> before a string literal is a plain <code>RPAREN</code>.</li>
 </ul>
+<p>The name of a column in <code>COMMENT ON COLUMN</code>, <code>SECURITY LABEL ON COLUMN</code> and the <code>OWNED BY</code> of a
+sequence is an <code>AnyColumnName</code>. It was an <code>AnyName</code>. A name of four parts
+(<code>database.schema.table.column</code>) is its <code>Database</code> variant, and <code>SampleMode::Plausible</code> now samples it.</p>
 <p>The formatter puts the content of a call or of a parenthesis that is too wide for the line on its
 own indented lines, with the <code>)</code> below it. Before, the arguments had no indentation.</p>
 <p>A typed literal with an <code>ORDER BY</code> in its modifiers, such as <code>char(20 ORDER BY 1) 'x'</code>, now gets
