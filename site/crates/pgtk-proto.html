@@ -3,6 +3,8 @@ The PostgreSQL wire protocol for async Rust. Build a client, a server, or a prox
 <!-- install -->
 cargo add pgtk-proto \
   --git https://github.com/freshtonic/pgtk
+<!-- start -->
+../docs/proto/client.html
 <!-- api -->
 https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto#readme
 <!-- api_label -->
@@ -32,6 +34,6 @@ README
 <li>Kerberos and SSPI messages are supported, but you have to supply the code that talks to the platform.</li>
 <li>A message type that PostgreSQL adds in the future is rejected until pgtk-proto knows about it.</li>
 <!-- links -->
-<div><h3>Learn</h3><ul><li><a href="../docs/limitations.html">Limitations</a></li></ul></div>
+<div><h3>Learn</h3><ul><li><a href="../docs/proto/client.html">Connect to a server</a></li><li><a href="../docs/proto/server.html">Accept clients</a></li><li><a href="../docs/proto/proxy.html">Build a proxy</a></li><li><a href="../docs/proto/security.html">Security choices</a></li><li><a href="../docs/how-to/log-queries.html">Log the SQL an application sends</a></li></ul></div>
 <div><h3>Example programs</h3><ul><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/examples/sql_logging_proxy">SQL logging proxy</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/connection_pooler.rs">Connection pool</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/mock_postgres_server.rs">Mock PostgreSQL server</a></li><li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-proto/examples/rewriting_intermediary.rs">Rewrite queries and results</a></li></ul></div>
 <div><h3>Reference</h3><ul><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto#readme">README</a></li><li><a href="../docs/changelog/pgtk-proto.html">Changelog</a></li></ul></div>

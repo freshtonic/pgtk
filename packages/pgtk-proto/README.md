@@ -125,7 +125,7 @@ return typed identity evidence. `pgtk-proto` orchestrates the protocol but remai
 policy-neutral: it does not store credentials, authorise identities, choose
 authentication mechanisms, or provision certificates.
 
-The default one-mebibyte frame limits are conservative. Raising a limit or
+The default frame limits are 16 MiB for a server and 1 MiB for a client. Raising a limit or
 calling `ProtocolLimits::without_frame_limit` is an explicit resource-exhaustion
 downgrade; production services should instead choose the smallest limit their
 workload needs. Likewise, `SslMode::Allow`, `Prefer`, `Require`, and `VerifyCa`
