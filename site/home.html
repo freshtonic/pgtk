@@ -1,38 +1,30 @@
 <!-- hero -->
-<div class="two"><div>
-<h1>Know what PostgreSQL will say, without a server.</h1>
-<p>pgtk is a set of Rust libraries that parse and type-check SQL the way PostgreSQL does. They give you the result types of a query, or the error the server would raise.</p>
+<div class="two home"><h1>Know what PostgreSQL will say, without a server.</h1>
+<div><p>pgtk is a set of Rust libraries that parse and type-check SQL the way PostgreSQL does. They give you the result types of a query, or the error the server would raise.</p>
 <pre class="install"><code>cargo add pgtk-analyze
 cargo add pgtk-catalog --features fixture</code></pre>
 <div class="row gap"><a class="btn go" href="docs/getting-started.html">Get started</a><a class="btn" href="https://freshtonic.github.io/pgtk-playground/">Try your own SQL</a></div>
 </div>
-<div class="answer"><div class="row" role="tablist" aria-label="Sample queries"><button class="btn" role="tab" id="t0" aria-controls="p0" aria-selected="true">Types</button><button class="btn" role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">An error</button><button class="btn" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Versions</button></div>
-<section id="p0" role="tabpanel" aria-labelledby="t0"><pre class="sql"><code>SELECT c.relname,
-       c.relpages * 8192 AS bytes,
-       now() - s.last_seq_scan AS idle
-FROM pg_class c
-JOIN pg_stat_user_tables s ON s.relid = c.oid
-WHERE c.relkind = $1</code></pre>
-<div class="rails"><b>relname</b><i></i><span class="stop">name</span><i></i><em>pg_class.relname</em><b>bytes</b><i></i><span class="stop">int4</span><i></i><em>computed</em><b>idle</b><i></i><span class="stop">interval</span><i></i><em>computed</em><b>$1</b><i></i><span class="stop">"char"</span><i></i><em>parameter</em></div></section>
-<section id="p1" role="tabpanel" aria-labelledby="t1" hidden><pre class="sql"><code>SELECT <mark class="bad">relnmae</mark>
-FROM pg_class</code></pre>
-<div class="fail"><strong>42703: column "relnmae" does not exist</strong>
-<p>That is PostgreSQL's code and message. pgtk adds an explanation: the only table in scope is <code>pg_class</code>. Did you mean <code>relname</code>?</p></div></section>
-<section id="p2" role="tabpanel" aria-labelledby="t2" hidden><pre class="sql"><code>SELECT * FROM (SELECT 1)</code></pre>
-<div class="line"><span class="no">14</span><span class="no">15</span><span>16</span><span>17</span><span>18</span><span>19</span></div>
-<p style="font-size:17px">PostgreSQL 16 and later accept this query. Versions 14 and 15 reject it:</p>
-<div class="fail"><strong>42601: subquery in FROM must have an alias</strong></div></section>
-</div></div>
+</div>
 <!-- main -->
+<section class="band plate" aria-label="Sample queries"><div class="in"><div class="row tabs" role="tablist" aria-label="Sample queries"><button class="btn" role="tab" id="t0" aria-controls="p0" aria-selected="true">Types</button><button class="btn" role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">An error</button><button class="btn" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Versions</button></div>
+<div id="p0" role="tabpanel" aria-labelledby="t0"><div class="q"><span>SELECT</span><span><b>c.relname<small>name</small></b>,</span><b>c.relpages * 8192<small>int4</small></b><span>AS bytes,</span><i></i><b>now() - s.last_seq_scan<small>interval</small></b><span>AS idle</span><i></i><span>FROM</span><span>pg_class c</span><span>JOIN</span><span>pg_stat_user_tables s</span><i></i><span>ON</span><b>s.relid = c.oid<small>bool</small></b><span>WHERE c.relkind =</span><b>$1<small>"char"</small></b></div></div>
+<div id="p1" role="tabpanel" aria-labelledby="t1" hidden><div class="q"><span>SELECT</span><b>relnmae<small>does not exist</small></b><i></i><span>FROM pg_class</span></div>
+<div class="fail"><strong>42703: column "relnmae" does not exist</strong>
+<p>That is PostgreSQL's code and message. pgtk adds an explanation: the only table in scope is <code>pg_class</code>. Did you mean <code>relname</code>?</p></div></div>
+<div id="p2" role="tabpanel" aria-labelledby="t2" hidden><div class="q"><span>SELECT * FROM</span><b>(SELECT 1)<small>no alias</small></b></div>
+<div class="versions"><span class="no">14<small>rejects</small></span><span class="no">15<small>rejects</small></span><span>16<small>accepts</small></span><span>17<small>accepts</small></span><span>18<small>accepts</small></span><span>19<small>accepts</small></span></div>
+<div class="fail"><strong>42601: subquery in FROM must have an alias</strong><p>That is the error from versions 14 and 15.</p></div></div>
+</div></section>
 <section class="band"><div class="in">
 <h2>Check a query in your own code</h2>
 <div class="two wide" style="margin-top:20px"><div><p>The analyzer needs a catalog, which lists the tables, types and functions of a database. This sample uses the built-in PostgreSQL 17 catalog. For your own schema, load the catalog from your database once and save it as JSON.</p>
 <p><a class="btn" href="docs/getting-started.html">Follow the tutorial</a></p></div>
 <div><pre class="rust"><code>{{include:packages/pgtk-site/src/bin/query_types.rs:sample}}</code></pre><pre class="out"><code>{{include:site/output/query_types.txt}}</code></pre></div></div></div></section>
-<section class="band butter" id="crates"><div class="in">
+<section class="band plate" id="crates"><div class="in">
 <h2>The crates</h2>
 <p>Use the parser alone, or add a catalog and get the full analysis.</p>
-<svg class="flow" viewBox="0 0 1000 230" role="img" aria-label="SQL goes through pgtk-sql, and a database goes through pgtk-catalog. Both feed pgtk-analyze, which gives types, columns and errors."><path d="M80 50H170M350 50H440Q480 50 480 85T520 120H545M150 190H170M350 190H440Q480 190 480 155T520 120M725 120H800"/><path class="tip" d="M170 50l-14 -9v18zM170 190l-14 -9v18zM545 120l-14 -9v18zM808 120l-14 -9v18z"/><rect x="172" y="24" width="180" height="52" rx="26"/><rect x="172" y="164" width="180" height="52" rx="26"/><rect x="547" y="94" width="180" height="52" rx="26"/><text x="262" y="56">pgtk-sql</text><text x="262" y="196">pgtk-catalog</text><text x="637" y="126">pgtk-analyze</text><text class="n" x="45" y="56">SQL</text><text class="n" x="75" y="196">Your database</text><text class="n" x="900" y="115">Types, columns</text><text class="n" x="900" y="137">and errors</text></svg>
+<svg class="flow" viewBox="0 0 1000 230" role="img" aria-label="SQL goes through pgtk-sql, and a database goes through pgtk-catalog. Both feed pgtk-analyze, which gives types, columns and errors."><path d="M80 50H170M350 50H440Q480 50 480 85T520 120H545M150 190H170M350 190H440Q480 190 480 155T520 120M725 120H800"/><path class="tip" d="M170 50l-14 -9v18zM170 190l-14 -9v18zM545 120l-14 -9v18zM808 120l-14 -9v18z"/><rect x="172" y="24" width="180" height="52"/><rect x="172" y="164" width="180" height="52"/><rect x="547" y="94" width="180" height="52"/><text x="262" y="56">pgtk-sql</text><text x="262" y="196">pgtk-catalog</text><text x="637" y="126">pgtk-analyze</text><text class="n" x="45" y="56">SQL</text><text class="n" x="75" y="196">Your database</text><text class="n" x="900" y="115">Types, columns</text><text class="n" x="900" y="137">and errors</text></svg>
 <div class="list">
 <a href="pgtk-sql/index.html"><h3>pgtk-sql</h3><p>Parses SQL exactly as PostgreSQL 14 to 19 do.</p><code>MERGE INTO … → MergeStmt</code></a>
 <a href="pgtk-catalog/index.html"><h3>pgtk-catalog</h3><p>Holds the schemas, tables, types and functions of a database, with no connection after the first load.</p><code>"int4" → Type</code></a>
@@ -40,14 +32,14 @@ FROM pg_class</code></pre>
 <a href="pgtk-psql/index.html"><h3>pgtk-psql</h3><p>Reads psql scripts, fills in their variables and gives you SQL for the server.</p><code>:'name' → 'Ada'</code></a>
 <a href="pgtk-proto/index.html"><h3>pgtk-proto</h3><p>Speaks the PostgreSQL wire protocol as a client, a server or a proxy. Not on crates.io yet.</p><code>Query → RowDescription</code></a>
 </div></div></section>
-<section class="band" id="parity"><div class="in">
+<section class="band field" id="parity"><div class="in">
 <h2>Tested against PostgreSQL itself</h2>
 <p>The tests run PostgreSQL's own regression suite through pgtk and compare the answers with the real thing. They fail if a single answer changes.</p>
 <div class="figs"><div><b>44,132</b><p>statements get the same accept or reject answer as PostgreSQL's parser, on each version from 14 to 19. There are no differences.</p></div>
 <div><b>42,516</b><p>statements get the same types, columns or error as a PostgreSQL 17 server. Another 773 differ for known, recorded reasons. Most have a value that is not valid for its type, which pgtk doesn't check.</p></div></div>
 <p style="margin-top:28px">Read <a href="docs/testing.html">how the comparison works</a>, or see the <a href="benchmarks/latest/index.html">latest parser benchmark</a>.</p>
 </div></section>
-<section class="band butter"><div class="in two"><div><h2>What you can build</h2><ul class="rules" style="margin-top:20px">
+<section class="band"><div class="in two"><div><h2>What you can build</h2><ul class="rules" style="margin-top:20px">
 <li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-sql/examples/migration_lint.rs">A migration linter</a> that finds a table lock before it reaches production</li>
 <li><a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/examples/check_queries.rs">A CI check</a> for every query in your application, with no database running</li>
 <li>An editor plugin that shows the type of an expression</li>

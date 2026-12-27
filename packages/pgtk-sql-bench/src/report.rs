@@ -1165,14 +1165,14 @@ fn inline(text: &str) -> String {
 /// The colours and fonts of the website (site/style.css). The charts have a white background, so the
 /// page has no dark theme.
 const CSS: &str = "
-@import url('https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap');
-:root { color-scheme: light; --ink: #0c1a2b; --muted: #34475c; --line: #c8d8e8; --bg: #ffffff; --soft: #f1f7fd; --link: #0b57c2; }
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap');
+:root { color-scheme: light; --ink: #1d1417; --muted: #5a4d51; --line: #d6cccf; --bg: #ffffff; --soft: #f3f0f1; --link: #9b1030; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 'Hanken Grotesk', system-ui, sans-serif; }
-nav { background: #a9d6ff; padding: 14px 16px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 'Source Sans 3', system-ui, sans-serif; }
+nav { background: #f3f0f1; padding: 14px 16px; }
 nav a { color: var(--ink); margin-right: 20px; }
-nav a:first-child { font: 800 20px Gabarito, sans-serif; text-decoration: none; }
-h1, h2 { font-family: Gabarito, 'Hanken Grotesk', sans-serif; font-weight: 800; }
+nav a:first-child { font: 600 22px 'Source Serif 4', Georgia, serif; text-decoration: none; }
+h1, h2 { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; }
 main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-size: 26px; margin: 8px 0 16px; }
 h2 { font-size: 20px; margin: 36px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }

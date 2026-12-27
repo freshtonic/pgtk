@@ -8,6 +8,9 @@
   `site/crate.html` gives all of them the same layout. Change the layout there, never in one crate.
 - `site/style.css` is the only style sheet of those pages. `site/docs/theme/pgtk.css` applies the same
   colours to the documentation.
+- `site/wordmark.svg` is the logo. `site/logo.svg` is the page icon. Their letters are outlines from Source
+  Serif 4, so they need no font. Keep the word PostgreSQL and any elephant out of the logo:
+  [PostgreSQL's trademark policy](https://www.postgresql.org/about/policies/trademarks/) covers both.
 - `site/docs` is an mdBook. Give each topic its own page, and add it to `site/docs/src/SUMMARY.md`.
 - `packages/pgtk-site/src/bin` holds the code samples, and `site/output` holds what they print. A test
   compares the two. After an intended change, run
