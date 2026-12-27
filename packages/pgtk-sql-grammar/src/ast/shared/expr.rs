@@ -4608,7 +4608,7 @@ recursa::ast_node! {
         /// `EscapeStringLit`.
         UnicodeStringLit(boxed!(UnicodeStringLitWithEscape)),
         /// Escape string literal: `E'foo\n'`. Must come before `CastFunc` and
-        /// `StringLit` — `CastFunc` is `TypeName StringLit` and would match `e`
+        /// `StringLit` — `CastFunc` is a type name and a `StringLit` and would match `e`
         /// as a type name followed by the string literal.
         /// scan.l refuses an incorrect Unicode escape (issue #95).
         #[validate(crate::ast::validation::escape_expr)]
@@ -4618,7 +4618,7 @@ recursa::ast_node! {
         /// `TIME [WITH|WITHOUT TIME ZONE] 'string'`.
         TimeLit(boxed!(TimeLit)),
         /// `INTERVAL 'string' [qualifier]`. Must come before `CastFunc` since
-        /// `interval` would otherwise parse as an ident-based TypeName.
+        /// `interval` would otherwise parse as an ident-based type name.
         IntervalLit(boxed!(IntervalLit)),
         /// Function-style type cast: `bool 't'` -- must come before ColumnRef
         /// since type keywords like `bool` overlap with identifiers

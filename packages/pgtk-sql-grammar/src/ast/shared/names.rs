@@ -161,13 +161,6 @@ impl<'input> RoleList<'input> {
     }
 }
 
-/// A type-name reference — Postgres' `Typename` as it appears in
-/// `DROP TYPE` / `DROP DOMAIN` / `DROP CAST`.
-///
-/// The corpus only exercises simple (possibly qualified) type names and
-/// keyword-spelled built-in types in these positions, so this delegates to
-/// the expression-level `TypeName`. Array suffixes and `%TYPE` are not used
-/// by any DROP corpus statement.
 use crate::ast::shared::expr::CastType;
 
 recursa::ast_node! {
@@ -788,7 +781,7 @@ recursa::ast_node! {
     ///
     /// `NONE` is a `COL_NAME` keyword, and `Typename`'s `type_function_name`
     /// path admits only `UNRESERVED` and `TYPE_FUNC_NAME` keywords, so
-    /// [`TypeName`] does not reach it. gram.y likewise spells
+    /// [`CastType`] does not reach it. gram.y likewise spells
     /// `'(' NONE ',' Typename ')'` as its own `oper_argtypes` alternative rather
     /// than widening the type name.
     ///

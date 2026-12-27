@@ -64,7 +64,7 @@ PostgreSQL's message, "type modifier cannot have ORDER BY".
     a list of values
   - a number with a sign as the value of an `EXPLAIN` option
   - an array type, a type with modifiers and a type with a time zone in the DDL for operators,
-    operator classes, aggregates, casts and transforms, as in `CREATE CAST (int4[] AS my_type)`
+    operator classes, aggregates, casts and transforms, as in `DROP CAST (int4[] AS my_type)`
   - `FORMAT JSON` after the query in `JSON_ARRAY(SELECT ... FORMAT JSON)`
 
 ## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0) - 2026-12-19

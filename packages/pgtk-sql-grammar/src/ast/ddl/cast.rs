@@ -8,11 +8,8 @@ use crate::ast::shared::numbers::*;
 use crate::tokens::{literal, punct};
 
 recursa::ast_node! {
-    /// `(source_type AS target_type)` — the type-pair signature shared by
-    /// `CREATE CAST` and `DROP CAST`. Distinct struct from `CastSignature`
-    /// further down (used by DROP CAST): the CREATE form uses `Typename`
-    /// (PG allows array/precision modifiers), so each type field is `CastType`,
-    /// not the bare `common::TypeName` used by DROP CAST today.
+    /// The `(source AS target)` type pair inside a `CREATE CAST` statement. Each
+    /// type is gram.y's `Typename`.
     #[derive(Debug)]
     pub struct CreateCastSignature {
         pub source: CastType,
