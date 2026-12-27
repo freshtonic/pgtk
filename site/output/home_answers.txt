@@ -1,0 +1,24 @@
+relname: name, pg_class.relname
+bytes: int4, computed
+idle: interval, computed
+$1: char, parameter
+
+42703: column "relnmae" does not exist
+
+Pg14
+42601: subquery in FROM must have an alias
+
+Pg15
+42601: subquery in FROM must have an alias
+
+Pg16
+?column?: int4, computed
+
+Pg17
+?column?: int4, computed
+
+Pg18
+?column?: int4, computed
+
+Pg19
+?column?: int4, computed

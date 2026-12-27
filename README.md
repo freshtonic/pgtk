@@ -2,6 +2,9 @@
 
 **PostgreSQL's own understanding of SQL, as Rust libraries.**
 
+[Website](https://freshtonic.github.io/pgtk/) · [Getting started](https://freshtonic.github.io/pgtk/docs/getting-started.html) ·
+[Playground](https://freshtonic.github.io/pgtk-playground/)
+
 pgtk parses SQL the way PostgreSQL parses it. It knows the database the way the system catalog
 knows it. It finds the type of each expression, the columns of each result and the error of each
 bad statement, the way the server finds them. And it does all of this in your process, with no
@@ -54,8 +57,8 @@ results with PostgreSQL itself, on PostgreSQL's own regression suite:
 
 | | Result |
 |---|---|
-| **Parser parity** | **43,474** regression-suite statements, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19** |
-| **Analysis parity** | **41,732** statements get the same types, columns or error as a live PostgreSQL 17 server, with **0 disagreements** and **0 unsupported** statements. Most of the 818 known divergences are errors that PostgreSQL raises after parse analysis, for example on bad input to a type. These are out of scope. |
+| **Parser parity** | **44,132** regression-suite statements, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19** |
+| **Analysis parity** | **42,516** statements get the same types, columns or error as a live PostgreSQL 17 server, with **0 disagreements** and **0 unsupported** statements. Most of the 773 known divergences are errors that PostgreSQL raises after parse analysis, for example on bad input to a type. These are out of scope. |
 | **Speed** | Timed on each release against PostgreSQL's own parser, `pg_query` and `sqlparser`, on the whole regression corpus: [the latest report](https://freshtonic.github.io/pgtk/benchmarks/latest/) |
 
 The parser and analysis numbers come from pinned baselines that `cargo test` checks. The test
@@ -109,8 +112,6 @@ psql scripts contain more than SQL. They contain `:variable` interpolation, `:'q
 A source map links each byte of that SQL to the byte of the script that it came from. Thus an
 error in the SQL can point to the line that the user wrote.
 
-pgtk-psql is not on crates.io yet.
-
 ## What you can build
 
 - **Migration linters** that find a slow `ALTER TABLE` or a column that does not exist, before
@@ -127,7 +128,7 @@ pgtk-psql is not on crates.io yet.
 
 ```toml
 [dependencies]
-pgtk-analyze = "0.1"
+pgtk-analyze = "0.5"
 pgtk-catalog = { version = "0.1", features = ["fixture"] }
 ```
 

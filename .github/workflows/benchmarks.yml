@@ -9,8 +9,8 @@ name: Benchmarks
 #   /benchmarks/runs/<time>-<sha>/ each run by hand
 #   /benchmarks/index.json         every published run, with the path of its data.json
 #
-# The branch is one site for the whole project (the WASM playground of #43 can live beside
-# /benchmarks/). Settings > Pages must deploy from the gh-pages branch, root folder.
+# The branch is one site for the whole project. The Website workflow (site.yml) publishes everything
+# outside /benchmarks/. Settings > Pages must deploy from the gh-pages branch, root folder.
 #
 # A release made by release-plz (release-plz.yml) uses RELEASE_PLZ_TOKEN, so its `release`
 # event starts this workflow. release-plz makes one release per crate; only pgtk-sql's runs this.
@@ -116,4 +116,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit --quiet -m "benchmarks: publish ${GITHUB_SHA::8} (run $GITHUB_RUN_ID)"
-          git push origin gh-pages
+          # The Website workflow pushes to this branch too, so another push can come first. The two
+          # never change the same files.
+          for attempt in 1 2 3 4 5; do
+            git push origin gh-pages && exit 0
+            sleep $((attempt * 5))
+            git pull --rebase origin gh-pages
+          done
+          exit 1

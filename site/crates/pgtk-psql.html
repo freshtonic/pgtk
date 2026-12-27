@@ -1,0 +1,47 @@
+<!-- lead -->
+Reads psql scripts the way psql does. It fills in the variables, follows the conditions, and gives you the SQL that would go to the server.
+<!-- install -->
+cargo add pgtk-psql
+<!-- api -->
+https://docs.rs/pgtk-psql
+<!-- api_label -->
+API reference
+<!-- picture -->
+<div class="map"><pre><code>\set table <mark class="m1">users</mark>
+\if :{?id}
+SELECT * FROM <mark class="m1">:"table"</mark> WHERE id = <mark class="m2">:'id'</mark>;
+\else
+SELECT * FROM :"table";
+\endif</code></pre>
+<pre><code>SELECT * FROM <mark class="m1">"users"</mark> WHERE id = <mark class="m2">'42'</mark>;</code></pre></div>
+<!-- samples -->
+<h2>From a script to SQL</h2>
+<p>A psql script contains commands and variables that the server never sees. pgtk-psql applies them with psql's own rules, so a colon inside a string or a comment is left alone.</p>
+<div class="two" style="margin-top:40px"><div><h3>Render a script</h3>
+<p>The caller sets <code>id</code>, and the script sets <code>table</code>.</p>
+<pre class="rust"><code>{{include:packages/pgtk-site/src/bin/psql_render.rs:script}}
+
+{{include:packages/pgtk-site/src/bin/psql_render.rs:sample}}</code></pre>
+<pre class="out"><code>{{include:site/output/psql_render.txt}}</code></pre></div>
+<div><h3>Trace an error back to the script</h3>
+<p>A source map links each byte of the SQL to the script it came from.</p>
+<pre class="rust"><code>{{include:packages/pgtk-site/src/bin/psql_error.rs:sample}}</code></pre>
+<pre class="out"><code>{{include:site/output/psql_error.txt}}</code></pre></div></div>
+<!-- features -->
+<div><h3>Variables</h3><p><code>:name</code>, <code>:'name'</code> and <code>:"name"</code> are filled in and quoted as psql does it.</p></div>
+<div><h3>Conditions</h3><p>Only the active branches of an <code>\if</code> block reach the SQL.</p></div>
+<div><h3>Meta-commands</h3><p>Commands such as <code>\copy</code> and <code>\d</code> are divided into arguments, each with psql's rules for that command.</p></div>
+<div><h3>COPY data</h3><p>The lines after <code>COPY … FROM STDIN</code> are kept as data, and never read as SQL.</p></div>
+<div><h3>Source maps</h3><p>An error in the SQL can point to the line that someone wrote.</p></div>
+<div><h3>Checked against psql</h3><p>The tests compare it with psql's own lexers, built from the PostgreSQL source.</p></div>
+<!-- limits_intro -->
+<p>pgtk-psql reads scripts. It doesn't replace psql.</p>
+<!-- limits -->
+<li>It runs no command. <code>\i</code> doesn't read a file, and <code>\!</code> doesn't start a shell.</li>
+<li>A variable set by a query, as <code>\gset</code> does, has no value, because no query runs.</li>
+<li>A command that psql doesn't know stays in the text, so you get an error when you parse the SQL.</li>
+<li>Each build follows one PostgreSQL version, which is the same one that pgtk-sql uses.</li>
+<!-- links -->
+<div><h3>Learn</h3><ul><li><a href="../docs/getting-started.html">Getting started</a></li><li><a href="../docs/limitations.html">Limitations</a></li></ul></div>
+<div><h3>Related</h3><ul><li><a href="../pgtk-sql/index.html">pgtk-sql</a>, which parses the result</li><li><a href="https://www.postgresql.org/docs/current/app-psql.html">psql in the PostgreSQL manual</a></li></ul></div>
+<div><h3>Reference</h3><ul><li><a href="https://docs.rs/pgtk-psql">pgtk-psql API</a></li><li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-psql#readme">README</a></li><li><a href="../docs/changelog/pgtk-psql.html">Changelog</a></li></ul></div>

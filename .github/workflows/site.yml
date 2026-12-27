@@ -1,0 +1,85 @@
+name: Website
+
+# Builds the website in site/ and, on main, publishes it to GitHub Pages, on the gh-pages branch. The
+# Benchmarks workflow publishes /benchmarks/ on the same branch, so this workflow leaves that folder
+# alone. Settings > Pages must deploy from the gh-pages branch, root folder.
+#
+# The CI workflow runs the samples of the website (packages/pgtk-site).
+on:
+  pull_request:
+    paths:
+      - site/**
+      - packages/pgtk-site/**
+      - packages/*/CHANGELOG.md
+      - .github/workflows/site.yml
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - packages/pgtk-site/**
+      - packages/*/CHANGELOG.md
+      - .github/workflows/site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build website
+    runs-on: ubuntu-latest
+    env:
+      MDBOOK_VERSION: 0.5.4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install mdBook
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -sSfL "https://github.com/rust-lang/mdBook/releases/download/v$MDBOOK_VERSION/mdbook-v$MDBOOK_VERSION-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C "$HOME/bin"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Build and check links
+        run: python3 site/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: site/out
+
+  publish:
+    name: Publish website
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: website
+          path: website
+      - name: Replace everything except the benchmarks
+        run: rsync -a --delete --exclude=/.git --exclude=/.nojekyll --exclude=/benchmarks website/ pages/
+      - name: Push gh-pages
+        working-directory: pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit --quiet -m "site: publish ${GITHUB_SHA::8} (run $GITHUB_RUN_ID)"
+          for attempt in 1 2 3 4 5; do
+            git push origin gh-pages && exit 0
+            sleep $((attempt * 5))
+            git pull --rebase origin gh-pages
+          done
+          exit 1

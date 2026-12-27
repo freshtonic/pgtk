@@ -1,0 +1,2 @@
+42601: syntax error at or near "FROM"
+expected an expression or `*`

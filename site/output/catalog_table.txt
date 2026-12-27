@@ -1,0 +1,8 @@
+seqrelid: oid
+seqtypid: oid
+seqstart: int8
+seqincrement: int8
+seqmax: int8
+seqmin: int8
+seqcache: int8
+seqcycle: bool

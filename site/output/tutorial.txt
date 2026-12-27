@@ -1,0 +1,8 @@
+SELECT relname, relpages * 8192 AS bytes FROM pg_class
+  relname: name
+  bytes: int4
+SELECT relnmae FROM pg_class
+  42703: column "relnmae" does not exist
+  did you mean `relname`?
+SELECT relname, FROM pg_class
+  42601: syntax error at or near "FROM"

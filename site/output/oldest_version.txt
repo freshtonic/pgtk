@@ -1,0 +1,2 @@
+needs Pg17
+because of: RETURNING s.sku

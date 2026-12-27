@@ -1196,6 +1196,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pgtk-site"
+version = "0.1.0"
+dependencies = [
+ "pgtk-analyze",
+ "pgtk-catalog",
+ "pgtk-proto",
+ "pgtk-psql",
+ "pgtk-sql",
+ "recursa",
+ "tokio",
+]
+
+[[package]]
 name = "pgtk-skills"
 version = "0.1.0"
 dependencies = [

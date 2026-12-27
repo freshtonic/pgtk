@@ -29,7 +29,7 @@ If reindeer reports a missing fixup, write `third-party/rust/fixups/<crate>/fixu
 Each crate in `packages/` needs a hand-written `BUCK` file with a `rust_library` and a `rust_test`.
 Keep its deps the same as the `[dependencies]` in its `Cargo.toml`. The Cargo-only crates
 (`pgtk-oracle`, `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`,
-`pgtk-catalog-xtask`, `pgtk-skills`, `pgtk-proto-burn-in`) have no `BUCK` file. See the ADR.
+`pgtk-catalog-xtask`, `pgtk-skills`, `pgtk-site`, `pgtk-proto-burn-in`) have no `BUCK` file. See the ADR.
 `pgtk-sql-bench` is a Cargo workspace of its own, outside the root workspace, with its own
 `Cargo.lock` (it links pg_query): build it with `--manifest-path packages/pgtk-sql-bench/Cargo.toml`.
 See its README.
@@ -60,6 +60,12 @@ lines in a README, because GitHub and crates.io show them. If you gate a new tes
 `skills/` holds the agent skills for the users of the published crates (see `skills/README.md`).
 `packages/pgtk-skills` compiles and runs their Rust code blocks as doctests. When you change an
 API that a skill uses, update the skill in the same change.
+
+### Website
+
+`site/` is the website at <https://freshtonic.github.io/pgtk/>. Read `docs/agents/website.md` before you
+change it. `packages/pgtk-site` compiles and runs its samples. When a change makes a page wrong,
+update the page in the same change.
 
 ### Formatting and lints
 

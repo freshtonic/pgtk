@@ -1,0 +1,2 @@
+Pg15: subquery in FROM must have an alias
+Pg16: valid

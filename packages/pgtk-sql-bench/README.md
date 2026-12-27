@@ -88,5 +88,5 @@ reports.
 - `/benchmarks/runs/<time>-<commit>/`: each run by hand.
 - `/benchmarks/index.json`: every report and the path of its `data.json`, for a trend page.
 
-The branch is the one GitHub Pages site of the project, so the WASM playground (#43) can live
-beside `/benchmarks/`.
+The branch is the one GitHub Pages site of the project. `.github/workflows/site.yml` publishes the
+website in `site/` to the rest of the branch, and never changes `/benchmarks/`.
