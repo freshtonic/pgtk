@@ -51,4 +51,12 @@ mod tests {
             );
         }
     }
+
+    // gram.y `utility_option_arg` takes `NumericOnly`, which takes a sign
+    // (issue #226). PostgreSQL refuses the value only after the parse.
+    #[test]
+    fn explain_option_takes_a_signed_number() {
+        reparse_stable::<ExplainStmt>("EXPLAIN (COSTS -1) SELECT 1");
+        reparse_stable::<ExplainStmt>("EXPLAIN (COSTS +1.5) SELECT 1");
+    }
 }

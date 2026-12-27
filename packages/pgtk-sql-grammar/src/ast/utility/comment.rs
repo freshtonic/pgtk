@@ -349,7 +349,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CommentTypeObject {
         #[tok(TYPE, this)]
-        pub type_name: crate::ast::shared::names::TypeName,
+        pub type_name: crate::ast::shared::expr::CastType,
     }
 }
 
@@ -358,7 +358,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CommentDomainObject {
         #[tok(DOMAIN, this)]
-        pub type_name: crate::ast::shared::names::TypeName,
+        pub type_name: crate::ast::shared::expr::CastType,
     }
 }
 

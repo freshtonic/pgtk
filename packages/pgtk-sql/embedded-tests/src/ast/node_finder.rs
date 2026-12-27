@@ -219,7 +219,6 @@ macro_rules! node_finder {
                 pgtk_sql::ast::tcl::transaction::StartTransactionStmt<'a>,
                 pgtk_sql::ast::dml::values::TableStmt<'a>,
                 pgtk_sql::ast::utility::truncate::TruncateStmt<'a>,
-                pgtk_sql::ast::shared::expr::TypeName<'a>,
                 pgtk_sql::ast::dml::update::UpdateStmt<'a>,
                 pgtk_sql::ast::utility::vacuum::VacuumStmt<'a>,
                 pgtk_sql::ast::session::set_reset::VariableSetStmt<'a>,

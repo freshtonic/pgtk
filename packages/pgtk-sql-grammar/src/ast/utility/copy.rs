@@ -2,6 +2,7 @@
 
 use crate::ast::shared::expr::{Expr, Sconst};
 use crate::ast::shared::names::QualifiedName;
+use crate::ast::shared::numbers::NumericOnly;
 use crate::ast::tcl::prepared::PreparableStmt;
 use crate::tokens::literal;
 
@@ -278,14 +279,31 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Parenthesized list used as a generic COPY option argument.
+    /// Parenthesized list used as a generic COPY option argument: gram.y
+    /// `copy_generic_opt_arg_list`.
     #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this, RPAREN)]
-    pub struct CopyGenericOptionNameList(
+    pub struct CopyGenericOptionArgList(
         #[sep(COMMA)]
         #[deref]
-        pub one_or_many!(literal::AliasName),
+        pub one_or_many!(BooleanOrString),
     );
+}
+
+recursa::ast_node! {
+    /// gram.y `opt_boolean_or_string`: `TRUE`, `FALSE`, `ON`, or a
+    /// `NonReservedWord_or_Sconst`. `OFF` is a `NonReservedWord`.
+    #[derive(Debug)]
+    pub enum BooleanOrString {
+        #[tok(ON)]
+        On,
+        #[tok(TRUE)]
+        True,
+        #[tok(FALSE)]
+        False,
+        String(Sconst),
+        Name(crate::tokens::NonReservedWord),
+    }
 }
 
 recursa::ast_node! {
@@ -327,13 +345,6 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// Value of a generic option — Postgres' `copy_generic_opt_arg`.
-    ///
-    /// Variant ordering: keyword `Default` and punctuation `Star` / `ParenList`
-    /// before the catch-all `NameOrString`, since they begin with a definite
-    /// token and `NameOrString` would otherwise consume a leading bareword.
-    /// `Numeric` precedes `NameOrString` so an integer like `42` is not parsed
-    /// as an identifier (it would not be — different lex kind — but listing
-    /// fixed-shape variants first preserves longest-match-wins semantics).
     #[derive(Debug)]
     pub enum CopyGenericOptionArg {
         // Added in 17: research, PostgreSQL 17, "Changes to existing statements"
@@ -343,11 +354,9 @@ recursa::ast_node! {
         Default,
         #[tok(STAR)]
         Star,
-        ParenList(CopyGenericOptionNameList),
-        String(Sconst),
-        Numeric(literal::NumericLit),
-        Integer(literal::IntegerLit),
-        Name(crate::tokens::NonReservedWord),
+        ParenList(CopyGenericOptionArgList),
+        Number(NumericOnly),
+        Word(BooleanOrString),
     }
 }
 

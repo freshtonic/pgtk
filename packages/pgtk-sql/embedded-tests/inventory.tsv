@@ -198,6 +198,7 @@ embedded-tests/src/ast/ddl/materialized_view.tests.rs	create_materialized_view_w
 embedded-tests/src/ast/ddl/materialized_view.tests.rs	create_unlogged_materialized_view_roundtrips	false	14-
 embedded-tests/src/ast/ddl/materialized_view.tests.rs	parse_create_materialized_view_minimal	false	14-
 embedded-tests/src/ast/ddl/operator.tests.rs	alter_operator_set_holds_an_operator_def_list	false	14-
+embedded-tests/src/ast/ddl/operator.tests.rs	ddl_takes_a_full_type_name	false	14-
 embedded-tests/src/ast/ddl/operator.tests.rs	operator_def_elem_holds_no_value_from_17	false	17-
 embedded-tests/src/ast/ddl/operator.tests.rs	parse_alter_operator_custom_op	false	14-
 embedded-tests/src/ast/ddl/operator.tests.rs	parse_alter_operator_family_add	false	14-
@@ -675,6 +676,7 @@ embedded-tests/src/ast/session/set_reset.tests.rs	parse_show_ident	false	14-
 embedded-tests/src/ast/session/set_reset.tests.rs	parse_show_param	false	14-
 embedded-tests/src/ast/session/set_reset.tests.rs	parse_show_time_zone	false	14-
 embedded-tests/src/ast/session/set_reset.tests.rs	parse_show_transaction_isolation_level	false	14-
+embedded-tests/src/ast/shared/expr.tests.rs	cast_type_keeps_the_family_of_each_type_name	false	14-
 embedded-tests/src/ast/shared/expr.tests.rs	reject_within_group_after_an_argument_order_distinct_or_variadic	false	14-
 embedded-tests/src/ast/shared/expr.tests.rs	and_binds_tighter_than_or	false	14-
 embedded-tests/src/ast/shared/expr.tests.rs	between_does_not_break_and_parse	false	14-
@@ -939,7 +941,6 @@ embedded-tests/src/ast/shared/expr.tests.rs	reject_function_call_syntax_in_coale
 embedded-tests/src/ast/shared/expr.tests.rs	reject_invalid_function_application_states	false	14-
 embedded-tests/src/ast/shared/expr.tests.rs	reject_typed_literal_with_a_psql_variable_payload	false	14-
 embedded-tests/src/ast/shared/expr.tests.rs	reject_wildcard_as_an_ordinary_function_argument	false	14-
-embedded-tests/src/ast/shared/expr.tests.rs	type_name_preserves_legacy_fixed_variants_and_json_ident	false	14-
 embedded-tests/src/ast/shared/expr.tests.rs	parse_json_value_constructors	false	17-
 embedded-tests/src/ast/shared/expr.tests.rs	json_constructor_owns_unique_keys_after_a_cast	false	17-
 embedded-tests/src/ast/shared/expr.tests.rs	json_is_an_unreserved_keyword_before_17	false	14-16
@@ -1030,6 +1031,9 @@ embedded-tests/src/ast/utility/comment.tests.rs	parse_comment_on_operator_custom
 embedded-tests/src/ast/utility/comment.tests.rs	security_label_on_role_null_roundtrips	false	14-
 embedded-tests/src/ast/utility/comment.tests.rs	security_label_on_table_is_modelled	false	14-
 embedded-tests/src/ast/utility/comment.tests.rs	security_label_with_provider_keeps_provider	false	14-
+embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_option_list_takes_strings_and_booleans	false	14-
+embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_option_takes_a_signed_number	false	14-
+embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_option_takes_every_boolean_spelling	false	14-
 embedded-tests/src/ast/utility/copy.tests.rs	copy_query_insert_returning	false	14-
 embedded-tests/src/ast/utility/copy.tests.rs	copy_query_to_file	false	14-
 embedded-tests/src/ast/utility/copy.tests.rs	copy_query_to_stdout	false	14-
@@ -1062,6 +1066,7 @@ embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_format_csv_and_text_pa
 embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_format_json_is_rejected_from_16_to_18	false	16-18
 embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_format_json_parses_before_16	false	14-15
 embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_format_json_parses_from_19	false	19-
+embedded-tests/src/ast/utility/explain.tests.rs	explain_option_takes_a_signed_number	false	14-
 embedded-tests/src/ast/utility/explain.tests.rs	parse_explain_bool_option_value	false	14-
 embedded-tests/src/ast/utility/explain.tests.rs	parse_explain_costs_off	false	14-
 embedded-tests/src/ast/utility/explain.tests.rs	parse_explain_multiple_options	false	14-

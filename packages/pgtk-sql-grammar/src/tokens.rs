@@ -1061,7 +1061,7 @@ recursa::tokens! {
         ColId = UNRESERVED + COL_NAME,
         type_function_name = UNRESERVED + TYPE_FUNC_NAME,
         // gram.y `GenericType: type_function_name ...`, less the legacy
-        // built-ins that `TypeName` keeps as fixed variants. From 17, `json`
+        // built-ins that `GenericTypeName` keeps as fixed variants. From 17, `json`
         // is a COL_NAME keyword and reaches a type name only through
         // `JsonType`, which has its own variants.
         TypeNameIdent = type_function_name - { BOOL, TEXT, SERIAL, UNKNOWN },
@@ -1752,7 +1752,7 @@ impl table_function_name<'_> {
 recursa::ast_node! {
     /// Identifier spelling admitted by an expression-level type name.
     ///
-    /// PostgreSQL treats the legacy built-ins modeled as fixed `TypeName`
+    /// PostgreSQL treats the legacy built-ins modeled as fixed `GenericTypeName`
     /// variants separately. From 17, `json` is a `COL_NAME` keyword and is no
     /// identifier-spelled type: gram.y's `JsonType` takes it, with no type
     /// modifiers.

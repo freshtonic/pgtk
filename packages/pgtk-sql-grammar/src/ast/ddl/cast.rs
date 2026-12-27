@@ -86,9 +86,9 @@ recursa::ast_node! {
     /// The `(source AS target)` type pair inside a `DROP CAST` statement.
     #[derive(Debug)]
     pub struct CastSignature {
-        pub source: crate::ast::shared::names::TypeName,
+        pub source: crate::ast::shared::expr::CastType,
         #[tok(AS, this)]
-        pub target: crate::ast::shared::names::TypeName,
+        pub target: crate::ast::shared::expr::CastType,
     }
 }
 

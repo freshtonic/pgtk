@@ -44,6 +44,11 @@ The name of a parameter in `SET`, `SHOW` and `RESET` is a `ParameterName`. It wa
 `ParameterName` and `ParameterNamePart` moved from `ast::utility::grant` to `ast::shared::names`, and
 builds for PostgreSQL 14 have them too.
 
+`TypeName` is gone. Every type name in DDL, such as `CreateOperatorClassStmt::datatype` and the two
+types of a cast, is a `CastType`. The value of a `COPY` option is a `CopyGenericOptionArg` with the
+variants `Default`, `Star`, `ParenList`, `Number` and `Word`, and a list of values is a
+`CopyGenericOptionArgList`. `ExplainOptValue::Number` replaces `Numeric` and `Integer`.
+
 The formatter puts the content of a call or of a parenthesis that is too wide for the line on its
 own indented lines, with the `)` below it. Before, the arguments had no indentation.
 
@@ -54,6 +59,13 @@ PostgreSQL's message, "type modifier cannot have ORDER BY".
 
 - `SET a.select = 1` is a syntax error, as it is in PostgreSQL. pgtk-sql accepted a reserved keyword
   after a dot in the name of a parameter in `SET`, `SHOW` and `RESET`.
+- pgtk-sql rejected valid SQL in these places ([#226](https://github.com/freshtonic/pgtk/issues/226)):
+  - `on`, `true`, `false` and a number with a sign as the value of a `COPY` option, and a string in
+    a list of values
+  - a number with a sign as the value of an `EXPLAIN` option
+  - an array type, a type with modifiers and a type with a time zone in the DDL for operators,
+    operator classes, aggregates, casts and transforms, as in `CREATE CAST (int4[] AS my_type)`
+  - `FORMAT JSON` after the query in `JSON_ARRAY(SELECT ... FORMAT JSON)`
 
 ## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.4.0...pgtk-sql-v0.5.0) - 2026-12-19
 

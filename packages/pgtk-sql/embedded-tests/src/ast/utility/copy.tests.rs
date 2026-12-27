@@ -172,6 +172,40 @@ mod tests {
         reparse_stable::<CopyStmt>("COPY t FROM STDIN (FORCE_QUOTE (a, b))");
     }
 
+    // gram.y `copy_generic_opt_arg` takes `opt_boolean_or_string`, whose `ON`,
+    // `TRUE` and `FALSE` are reserved words, and `NumericOnly`, which takes a
+    // sign: issue #226.
+    #[test]
+    fn copy_generic_option_takes_every_boolean_spelling() {
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (FREEZE on)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (FREEZE off)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (FREEZE true)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (FREEZE false)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (FREEZE 'on')");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (FREEZE off, FREEZE on)");
+    }
+
+    #[test]
+    fn copy_generic_option_takes_a_signed_number() {
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (REJECT_LIMIT 1)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (REJECT_LIMIT -1)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (REJECT_LIMIT +1)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (REJECT_LIMIT 1.5)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (REJECT_LIMIT -1.5)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (REJECT_LIMIT 3000000000)");
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (REJECT_LIMIT -3000000000)");
+    }
+
+    // `copy_generic_opt_arg_list_item` is `opt_boolean_or_string` too.
+    #[test]
+    fn copy_generic_option_list_takes_strings_and_booleans() {
+        reparse_stable::<CopyStmt>("COPY t FROM STDIN (FORCE_QUOTE ('a', b, on, true, false))");
+        assert_statements_rejected(&[
+            "COPY t FROM STDIN (FORCE_QUOTE (select))",
+            "COPY t FROM STDIN (FORCE_QUOTE (1))",
+        ]);
+    }
+
     #[test]
     fn copy_table_from_where_expr() {
         // `WHERE expr` after the option list (FROM-only).
