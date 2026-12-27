@@ -6,6 +6,8 @@
 [![docs.rs](https://img.shields.io/docsrs/pgtk-psql)](https://docs.rs/pgtk-psql)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/freshtonic/pgtk/blob/main/LICENSE)
 
+[Website and guides](https://freshtonic.github.io/pgtk/pgtk-psql/)
+
 A psql script is not SQL. It contains `:name` interpolation, `:'quoted'` and `:"identifier"`
 values, meta-commands such as `\set`, `\d` and `\copy`, send commands such as `\g` and `\gset`,
 and `\if` blocks. psql changes all of this into SQL before the server sees it. pgtk-psql does the

@@ -663,7 +663,8 @@ impl<'a> Report<'a> {
         format!(
             "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
              <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-             <title>{title}</title>\n<style>{CSS}</style>\n</head>\n<body>\n<main>\n{body}</main>\n\
+             <title>{title}</title>\n<style>{CSS}</style>\n</head>\n<body>\n\
+             <nav><a href=\"/pgtk/\">pgtk</a> <a href=\"/pgtk/benchmarks/\">All benchmarks</a></nav>\n<main>\n{body}</main>\n\
              </body>\n</html>\n",
             title = escape(&self.title()),
         )
@@ -1161,10 +1162,17 @@ fn inline(text: &str) -> String {
     out
 }
 
+/// The colours and fonts of the website (site/style.css). The charts have a white background, so the
+/// page has no dark theme.
 const CSS: &str = "
-:root { color-scheme: light; --ink: #111827; --muted: #4b5563; --line: #e5e7eb; --bg: #ffffff; --soft: #f9fafb; --link: #1d4ed8; }
+@import url('https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap');
+:root { color-scheme: light; --ink: #0c1a2b; --muted: #34475c; --line: #c8d8e8; --bg: #ffffff; --soft: #f1f7fd; --link: #0b57c2; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 'Hanken Grotesk', system-ui, sans-serif; }
+nav { background: #a9d6ff; padding: 14px 16px; }
+nav a { color: var(--ink); margin-right: 20px; }
+nav a:first-child { font: 800 20px Gabarito, sans-serif; text-decoration: none; }
+h1, h2 { font-family: Gabarito, 'Hanken Grotesk', sans-serif; font-weight: 800; }
 main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
 h1 { font-size: 26px; margin: 8px 0 16px; }
 h2 { font-size: 20px; margin: 36px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }

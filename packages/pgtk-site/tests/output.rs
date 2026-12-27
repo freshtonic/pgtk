@@ -65,6 +65,7 @@ samples!(
     psql_submissions,
     psql_unbound,
     query_types,
+    sql_fingerprint,
     sql_format,
     sql_names,
     sql_random,
