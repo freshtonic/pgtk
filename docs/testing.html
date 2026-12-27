@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-98e23018.js";
+            window.path_to_searchindex_js = "searchindex-b791f88b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -206,15 +206,16 @@ the same types, names and source columns, or the same error code, message and po
 </tbody>
 </table>
 </div>
-<p>A known difference is usually an error that PostgreSQL raises after type checking. For example, it
-rejects <code>'abc'::int</code> when it reads the value. pgtk doesn't read values, so it accepts the query.</p>
+<p>Each known difference is recorded with its statement and its cause. In 738 of them, PostgreSQL rejects the
+text of a value, as in <code>'abc'::int</code>. pgtk doesn't read values, so it accepts the query. The other 35 include
+15 checks that pgtk-analyze <a href="https://github.com/freshtonic/pgtk/issues/215">doesn't make yet</a>.</p>
 <p>The statements that aren't compared include psql commands, text that the parser rejects, and
 statements in a transaction that has already failed.</p>
 <h2 id="psql-scripts"><a class="header" href="#psql-scripts">psql scripts</a></h2>
 <p>pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source.</p>
 <h2 id="when-an-answer-changes"><a class="header" href="#when-an-answer-changes">When an answer changes</a></h2>
-<p>The counts for each file are stored in the repository. If one changes, the tests fail, even when the
-new answer is better, so every change in behaviour is reviewed.</p>
+<p>The counts for each file and the known differences are stored in the repository. If one changes, the tests
+fail, even when the new answer is better, so every change in behaviour is reviewed.</p>
 <p>The <a href="../benchmarks/latest/">parser benchmark</a> uses the same suite, and runs for each release of
 pgtk-sql.</p>
 
