@@ -471,7 +471,7 @@ fn repaired_clauses_accept_the_ordinary_multi_element_spelling() {
         "CREATE TABLE t (a int GENERATED ALWAYS AS IDENTITY (START WITH 44 INCREMENT BY 2))",
         // DeleteUsingClause.tables.
         "DELETE FROM t USING a, b",
-        // AggregateArgs::Types.
+        // CreateAggregateArgLists.
         "DROP AGGREGATE ag(int, text)",
     ] {
         let lexed = lex(source);
@@ -714,6 +714,8 @@ fn signatures_keep_the_forms_of_gram_y() {
             // definition list after it.
             "CREATE AGGREGATE A(A = A)(id)",
             "ALTER AGGREGATE A(A = .0) OWNER TO A",
+            "DROP AGGREGATE A(A = 1)",
+            "COMMENT ON AGGREGATE A(A = 1) IS 'x'",
             "CREATE OR REPLACE AGGREGATE A(A = <= )(city)",
             // `func_args` has no default.
             "DROP ROUTINE A(JSON = NOT FALSE)",
@@ -1162,6 +1164,8 @@ fn statements_that_a_gram_y_action_rejects() {
             "CREATE AGGREGATE a(x OUT int) (SFUNC = f, STYPE = int)",
             "ALTER AGGREGATE a(OUT int) RENAME TO b",
             "DROP AGGREGATE a(int ORDER BY OUT int)",
+            "DROP AGGREGATE a(OUT int)",
+            "COMMENT ON AGGREGATE a(ORDER BY INOUT int) IS 'x'",
             // `CREATE SCHEMA IF NOT EXISTS` takes no schema element.
             "CREATE SCHEMA IF NOT EXISTS s CREATE SEQUENCE q",
             "CREATE SCHEMA IF NOT EXISTS AUTHORIZATION r CREATE TABLE t (a int)",
