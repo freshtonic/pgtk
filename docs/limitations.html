@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-a239747e.js";
+            window.path_to_searchindex_js = "searchindex-68b22655.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -184,7 +184,7 @@
 <p>pgtk checks queries and never runs them. It can't find an error that depends on your data, such as a
 duplicate key or a division by zero. By default it doesn't check the values in a query either, so
 <code>'abc'::int</code> passes although PostgreSQL would reject it. You can
-<a href="analyze/errors.html#check-the-values">turn that check on</a> for the most common types. Permissions aren't checked.</p>
+<a href="analyze/errors.html#check-the-values">turn that check on</a> for most built-in types. Permissions aren't checked.</p>
 <p>All of the crates are before version 1.0, so their APIs can change between minor versions.</p>
 <h2 id="schema-changes"><a class="header" href="#schema-changes">Schema changes</a></h2>
 <p>A catalog describes a database at one moment, and nothing updates it. If a file creates a table and
@@ -201,6 +201,28 @@ choose.</p>
 <p>A build for PostgreSQL 19 can still tell you what an older server would say, with pgtk-analyze or with
 the minimum version of a statement. It can't do the reverse.</p>
 <h2 id="the-parser"><a class="header" href="#the-parser">The parser</a></h2>
+<p>pgtk-sql gives PostgreSQL's answer for <a href="testing.html#the-parser">the whole regression suite</a>, but it rejects some
+statements outside the suite that PostgreSQL accepts. These are the ones we know of:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td><code>EXPLAIN</code> options without parentheses</td><td><code>EXPLAIN ANALYZE SELECT 1</code>. <code>EXPLAIN (ANALYZE) SELECT 1</code> works</td></tr>
+<tr><td><code>LIMIT ALL</code></td><td><code>SELECT 1 LIMIT ALL</code></td></tr>
+<tr><td>A type modifier that isn't a number</td><td><code>geometry(Point,4326)</code></td></tr>
+<tr><td>Actions of <code>ALTER TABLE</code> on a sequence, index or view</td><td><code>ALTER SEQUENCE s OWNER TO r</code></td></tr>
+<tr><td><code>LOCAL</code> or <code>GLOBAL</code> before <code>TEMP</code></td><td><code>CREATE LOCAL TEMP TABLE t (a int)</code></td></tr>
+<tr><td>Transaction modes without a comma, and <code>AND NO CHAIN</code> after <code>END</code></td><td><code>BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY</code></td></tr>
+<tr><td>A parent table with a schema name</td><td><code>CREATE TABLE t () INHERITS (s.p)</code></td></tr>
+<tr><td><code>CURRENT_USER</code> or <code>CURRENT_ROLE</code> as the owner of a tablespace</td><td><code>CREATE TABLESPACE t OWNER CURRENT_USER LOCATION '/x'</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The README of pgtk-sql has <a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps">the full list</a>,
+including the rarer forms. pgtk-analyze reports these statements as <code>Rejected</code>. If you find another one, please
+<a href="https://github.com/freshtonic/pgtk/issues">open an issue</a>.</p>
 <p>The first build has to generate the grammar, which takes about a minute unless you
 <a href="getting-started.html#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
 <a href="compare.html#speed-and-coverage">faster</a>.</p>

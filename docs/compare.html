@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-a239747e.js";
+            window.path_to_searchindex_js = "searchindex-68b22655.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -182,7 +182,7 @@
                     <main>
                         <h1 id="compare-sql-parsers"><a class="header" href="#compare-sql-parsers">Compare SQL parsers</a></h1>
 <p>pg_query.rs and sqlparser-rs are the other two common ways to parse PostgreSQL's SQL in Rust. This
-page compares pgtk-sql 0.6 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
+page compares pgtk-sql 0.7 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
 <a href="https://github.com/apache/datafusion-sqlparser-rs">sqlparser-rs</a> 0.64.</p>
 <div class="table-wrapper">
 <table>
@@ -191,6 +191,7 @@ page compares pgtk-sql 0.6 with <a href="https://github.com/pganalyze/pg_query.r
 </thead>
 <tbody>
 <tr><td>How it parses</td><td>Rust, generated from its syntax tree types</td><td>PostgreSQL's own C parser</td><td>Rust, written by hand</td></tr>
+<tr><td>Accepts what PostgreSQL accepts</td><td>All of the regression suite, with <a href="limitations.html#the-parser">some gaps</a> outside it</td><td>Yes, it's the same parser</td><td>91.8% of the regression suite</td></tr>
 <tr><td>PostgreSQL versions</td><td>14 to 19, one for each build</td><td>One for each release of the crate, now 18</td><td>No specific version</td></tr>
 <tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
 <tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>
@@ -212,29 +213,30 @@ which helps if you already know that structure.</p>
 README says that it checks only syntax, and that it accepts some queries that a specific database
 would reject. The README also describes its source locations as a work in progress.</p>
 <h2 id="when-pgtk-sql-is-the-better-choice"><a class="header" href="#when-pgtk-sql-is-the-better-choice">When pgtk-sql is the better choice</a></h2>
-<p>Choose it if you need PostgreSQL's exact answer without C, or for a version other than the newest.
+<p>Choose it if you want PostgreSQL's grammar without C, or for a version other than the newest. It rejects
+<a href="limitations.html#the-parser">some statements that PostgreSQL accepts</a>, so check that list first.
 Because each part of the grammar has its own type, a <code>match</code> on the tree covers every form that
-PostgreSQL accepts. If you also need to know whether tables and columns exist, pgtk-analyze uses the
+pgtk-sql accepts. If you also need to know whether tables and columns exist, pgtk-analyze uses the
 same tree.</p>
 <h2 id="speed-and-coverage"><a class="header" href="#speed-and-coverage">Speed and coverage</a></h2>
 <p>These figures come from the
-<a href="../benchmarks/pgtk-sql-v0.5.0/">benchmark report for pgtk-sql 0.5.0</a>, which parses the 43,122
-statements of PostgreSQL's regression suite that PostgreSQL 18 accepts:</p>
+<a href="../benchmarks/pgtk-sql-v0.7.0/">benchmark report for pgtk-sql 0.7.0</a>, which parses the 43,122
+statements of its corpus, from PostgreSQL 17's regression suite, that PostgreSQL 18 accepts:</p>
 <div class="table-wrapper">
 <table>
 <thead>
 <tr><th>Parser</th><th style="text-align: right">Statements accepted</th><th style="text-align: right">Time</th></tr>
 </thead>
 <tbody>
-<tr><td>PostgreSQL's parser, called from Rust</td><td style="text-align: right">100%</td><td style="text-align: right">72 ms</td></tr>
-<tr><td>pg_query.rs, without building a Rust tree</td><td style="text-align: right">100%</td><td style="text-align: right">57 ms</td></tr>
-<tr><td>pg_query.rs</td><td style="text-align: right">100%</td><td style="text-align: right">332 ms</td></tr>
-<tr><td>pgtk-sql</td><td style="text-align: right">100%</td><td style="text-align: right">109 ms</td></tr>
-<tr><td>sqlparser-rs</td><td style="text-align: right">91.8%</td><td style="text-align: right">224 ms for the statements it accepts</td></tr>
+<tr><td>PostgreSQL's parser, called from Rust</td><td style="text-align: right">100%</td><td style="text-align: right">64 ms</td></tr>
+<tr><td>pg_query.rs, without building a Rust tree</td><td style="text-align: right">100%</td><td style="text-align: right">61 ms</td></tr>
+<tr><td>pg_query.rs</td><td style="text-align: right">100%</td><td style="text-align: right">335 ms</td></tr>
+<tr><td>pgtk-sql</td><td style="text-align: right">100%</td><td style="text-align: right">102 ms</td></tr>
+<tr><td>sqlparser-rs</td><td style="text-align: right">91.8%</td><td style="text-align: right">214 ms for the statements it accepts</td></tr>
 </tbody>
 </table>
 </div>
-<p>On the statements that all of them accept, pgtk-sql took 99 ms and sqlparser-rs took 224 ms. The
+<p>On the statements that all of them accept, pgtk-sql took 92 ms and sqlparser-rs took 214 ms. The
 regression suite tests unusual syntax on purpose, so everyday SQL is likely to be accepted more often
 than these percentages suggest.</p>
 

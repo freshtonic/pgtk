@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-a239747e.js";
+            window.path_to_searchindex_js = "searchindex-68b22655.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -181,14 +181,22 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="how-pgtk-is-tested"><a class="header" href="#how-pgtk-is-tested">How pgtk is tested</a></h1>
-<p>PostgreSQL has a regression suite of about 44,000 SQL statements, which covers its unusual syntax as
-well as the common cases. pgtk runs the same statements through its own code and through PostgreSQL,
-and compares the answers.</p>
+<p>PostgreSQL has a regression suite of SQL scripts, which covers its unusual syntax as well as the common
+cases. pgtk runs the same statements through its own code and through PostgreSQL, and compares the
+answers. The suite tests PostgreSQL's behaviour and doesn't use every form of its grammar, so a perfect
+score isn't proof for all SQL.</p>
 <h2 id="the-parser"><a class="header" href="#the-parser">The parser</a></h2>
 <p>The tests link PostgreSQL's own parser, built from its source code. Both parsers read each statement,
-and both must accept it or both must reject it. This is repeated for PostgreSQL 14, 15, 16, 17, 18
-and 19, with the parser from that version.</p>
-<p>All 44,164 statements get the same answer on every version.</p>
+and both must accept it or both must reject it. When they accept it, pgtk-sql also prints its tree as
+SQL, and PostgreSQL has to make the same tree from that text as from the original. This is repeated for
+PostgreSQL 14, 15, 16, 17, 18 and 19, with the parser from that version.</p>
+<p>The statements come from 222 of the 226 scripts of PostgreSQL 17.9, and are the same for every version.
+psql sends 44,428 queries from them. The tests leave out 264: 238 need a variable that is only known when
+the script runs, 23 are empty, and 3 hold text that reads as an unknown psql command. The
+other 44,164 get the same answer on every version.</p>
+<p>Other statements can still differ. In December 2026 we compared about 390 more, written to reach parts of the
+grammar that the suite leaves out. pgtk-sql accepted none that PostgreSQL rejects, but it rejected about
+60 that PostgreSQL accepts. The <a href="limitations.html#the-parser">limitations</a> list what they have in common.</p>
 <h2 id="types-and-errors"><a class="header" href="#types-and-errors">Types and errors</a></h2>
 <p>For pgtk-analyze, the tests start a real PostgreSQL server and ask it to describe each statement.
 The server returns the parameter types and result columns, or an error. pgtk-analyze has to return
@@ -210,19 +218,23 @@ so the later versions have more statements.</p>
 </table>
 </div>
 <p>Each known difference is recorded with its statement and its cause. In most of them, 733 of the
-736 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. pgtk doesn't read
-values, so it accepts the query.</p>
+736 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. By default pgtk doesn't
+check values, so it accepts the query.</p>
 <p>On each version, one to five statements name a table in <code>pg_toast</code>, the internal schema that pgtk-catalog leaves out.</p>
 <p>Many scripts depend on what the server answers, because psql can put the result of a query into a variable.
 The tests run each script as psql does, so they compare these statements too. Up to 12 aren't
 compared. Ten need the number of a file that psql uploads itself, with its <code>\lo_import</code> command. The other two,
 up to PostgreSQL 18, have backslashes in strings, and the tests take these for psql commands.</p>
 <h2 id="psql-scripts"><a class="header" href="#psql-scripts">psql scripts</a></h2>
-<p>pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source.</p>
+<p>pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source. Both
+read 225 of the 226 scripts of PostgreSQL 17.9 and about 150 short ones written for the purpose. The last script
+isn't UTF-8. All but 7 agree on PostgreSQL 17 to 19, 8 differ on 15 and 16, and 32 on 14. Each of these has
+a command that this version of psql doesn't know. psql drops the rest of its line, and pgtk-psql keeps the
+text so that you get an error.</p>
 <h2 id="when-an-answer-changes"><a class="header" href="#when-an-answer-changes">When an answer changes</a></h2>
 <p>The counts for each file and the known differences are stored in the repository. If one changes, the tests
 fail, even when the new answer is better, so every change in behaviour is reviewed.</p>
-<p>The <a href="../benchmarks/latest/">parser benchmark</a> uses the same suite, and runs for each release of
+<p>The <a href="../benchmarks/latest/">parser benchmark</a> times 43,122 statements from the same scripts, and runs for each release of
 pgtk-sql.</p>
 
                     </main>

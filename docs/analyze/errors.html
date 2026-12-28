@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-038e82ed.js";
+            window.path_to_searchindex_js = "../searchindex-68b22655.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -188,14 +188,14 @@
 <tr><th>Error</th><th>Meaning</th></tr>
 </thead>
 <tbody>
-<tr><td><code>Rejected</code></td><td>PostgreSQL's parser rejects the text.</td></tr>
+<tr><td><code>Rejected</code></td><td>pgtk-sql can't parse the text. PostgreSQL's parser rejects it too, apart from <a href="../limitations.html#the-parser">a few known gaps</a>.</td></tr>
 <tr><td><code>Diagnostic</code></td><td>The query parses, but a name, a type or a rule is wrong.</td></tr>
 <tr><td><code>Unsupported</code></td><td>pgtk-analyze can't check this query.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Don't treat <code>Unsupported</code> as a failure of the query. A CI check should report it separately and carry on.
-None of the statements in PostgreSQL's regression suite cause it at the moment.</p>
+None of the statements in the regression suites of PostgreSQL 14 to 19 cause it at the moment.</p>
 <h2 id="explain-it-to-the-user"><a class="header" href="#explain-it-to-the-user">Explain it to the user</a></h2>
 <p>A <code>Diagnostic</code> has PostgreSQL's code, message, detail, hint and position, and an explanation that pgtk-analyze
 adds:</p>
@@ -224,7 +224,7 @@ the signatures are `upper(text)`, `upper(anyrange)` and `upper(anymultirange)`
 example shows how.</p>
 <h2 id="check-the-values"><a class="header" href="#check-the-values">Check the values</a></h2>
 <p>PostgreSQL rejects <code>'abc'::int</code> while it analyses the query. pgtk-analyze accepts it, unless you give it a
-literal validator. <code>BuiltinLiterals</code> has the rules of the most common types:</p>
+literal validator. <code>BuiltinLiterals</code> has the rules of most built-in types:</p>
 <pre><code class="language-rust ignore">use pgtk_analyze::BuiltinLiterals;
 
 let analyzer = Analyzer::new(&amp;catalog, settings).with_literal_validator(&amp;BuiltinLiterals);

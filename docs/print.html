@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-038e82ed.js";
+            window.path_to_searchindex_js = "searchindex-68b22655.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -326,7 +326,7 @@ checks a folder of SQL files against the result.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="compare-sql-parsers"><a class="header" href="#compare-sql-parsers">Compare SQL parsers</a></h1>
 <p>pg_query.rs and sqlparser-rs are the other two common ways to parse PostgreSQL's SQL in Rust. This
-page compares pgtk-sql 0.6 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
+page compares pgtk-sql 0.7 with <a href="https://github.com/pganalyze/pg_query.rs">pg_query.rs</a> 18.1 and
 <a href="https://github.com/apache/datafusion-sqlparser-rs">sqlparser-rs</a> 0.64.</p>
 <div class="table-wrapper">
 <table>
@@ -335,6 +335,7 @@ page compares pgtk-sql 0.6 with <a href="https://github.com/pganalyze/pg_query.r
 </thead>
 <tbody>
 <tr><td>How it parses</td><td>Rust, generated from its syntax tree types</td><td>PostgreSQL's own C parser</td><td>Rust, written by hand</td></tr>
+<tr><td>Accepts what PostgreSQL accepts</td><td>All of the regression suite, with <a href="#the-parser-1">some gaps</a> outside it</td><td>Yes, it's the same parser</td><td>91.8% of the regression suite</td></tr>
 <tr><td>PostgreSQL versions</td><td>14 to 19, one for each build</td><td>One for each release of the crate, now 18</td><td>No specific version</td></tr>
 <tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
 <tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>
@@ -356,29 +357,30 @@ which helps if you already know that structure.</p>
 README says that it checks only syntax, and that it accepts some queries that a specific database
 would reject. The README also describes its source locations as a work in progress.</p>
 <h2 id="when-pgtk-sql-is-the-better-choice"><a class="header" href="#when-pgtk-sql-is-the-better-choice">When pgtk-sql is the better choice</a></h2>
-<p>Choose it if you need PostgreSQL's exact answer without C, or for a version other than the newest.
+<p>Choose it if you want PostgreSQL's grammar without C, or for a version other than the newest. It rejects
+<a href="#the-parser-1">some statements that PostgreSQL accepts</a>, so check that list first.
 Because each part of the grammar has its own type, a <code>match</code> on the tree covers every form that
-PostgreSQL accepts. If you also need to know whether tables and columns exist, pgtk-analyze uses the
+pgtk-sql accepts. If you also need to know whether tables and columns exist, pgtk-analyze uses the
 same tree.</p>
 <h2 id="speed-and-coverage"><a class="header" href="#speed-and-coverage">Speed and coverage</a></h2>
 <p>These figures come from the
-<a href="../benchmarks/pgtk-sql-v0.5.0">benchmark report for pgtk-sql 0.5.0</a>, which parses the 43,122
-statements of PostgreSQL's regression suite that PostgreSQL 18 accepts:</p>
+<a href="../benchmarks/pgtk-sql-v0.7.0">benchmark report for pgtk-sql 0.7.0</a>, which parses the 43,122
+statements of its corpus, from PostgreSQL 17's regression suite, that PostgreSQL 18 accepts:</p>
 <div class="table-wrapper">
 <table>
 <thead>
 <tr><th>Parser</th><th style="text-align: right">Statements accepted</th><th style="text-align: right">Time</th></tr>
 </thead>
 <tbody>
-<tr><td>PostgreSQL's parser, called from Rust</td><td style="text-align: right">100%</td><td style="text-align: right">72 ms</td></tr>
-<tr><td>pg_query.rs, without building a Rust tree</td><td style="text-align: right">100%</td><td style="text-align: right">57 ms</td></tr>
-<tr><td>pg_query.rs</td><td style="text-align: right">100%</td><td style="text-align: right">332 ms</td></tr>
-<tr><td>pgtk-sql</td><td style="text-align: right">100%</td><td style="text-align: right">109 ms</td></tr>
-<tr><td>sqlparser-rs</td><td style="text-align: right">91.8%</td><td style="text-align: right">224 ms for the statements it accepts</td></tr>
+<tr><td>PostgreSQL's parser, called from Rust</td><td style="text-align: right">100%</td><td style="text-align: right">64 ms</td></tr>
+<tr><td>pg_query.rs, without building a Rust tree</td><td style="text-align: right">100%</td><td style="text-align: right">61 ms</td></tr>
+<tr><td>pg_query.rs</td><td style="text-align: right">100%</td><td style="text-align: right">335 ms</td></tr>
+<tr><td>pgtk-sql</td><td style="text-align: right">100%</td><td style="text-align: right">102 ms</td></tr>
+<tr><td>sqlparser-rs</td><td style="text-align: right">91.8%</td><td style="text-align: right">214 ms for the statements it accepts</td></tr>
 </tbody>
 </table>
 </div>
-<p>On the statements that all of them accept, pgtk-sql took 99 ms and sqlparser-rs took 224 ms. The
+<p>On the statements that all of them accept, pgtk-sql took 92 ms and sqlparser-rs took 214 ms. The
 regression suite tests unusual syntax on purpose, so everyday SQL is likely to be accepted more often
 than these percentages suggest.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -798,7 +800,7 @@ The key is public, though, so someone can search for a collision on purpose. Don
 decide what a user may run.</p>
 <p>The values don't match those of <code>pg_stat_statements</code> or pg_query.rs, which hash other trees with other rules.</p>
 <h2 id="how-it-is-tested"><a class="header" href="#how-it-is-tested">How it is tested</a></h2>
-<p>A test groups 43,910 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
+<p>A test groups 43,942 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
 PostgreSQL's own parser prints for them. No two different trees share a fingerprint, on PostgreSQL 16 to 19.
 Older versions can't print the whole tree, so the comparison doesn't run there.</p>
 <p>In the other direction, 102 fingerprints separate statements that have one tree on PostgreSQL 19. Some do so
@@ -993,14 +995,14 @@ parse the statement with pgtk-sql and call <code>analyze</code> to use them. The
 <tr><th>Error</th><th>Meaning</th></tr>
 </thead>
 <tbody>
-<tr><td><code>Rejected</code></td><td>PostgreSQL's parser rejects the text.</td></tr>
+<tr><td><code>Rejected</code></td><td>pgtk-sql can't parse the text. PostgreSQL's parser rejects it too, apart from <a href="#the-parser-1">a few known gaps</a>.</td></tr>
 <tr><td><code>Diagnostic</code></td><td>The query parses, but a name, a type or a rule is wrong.</td></tr>
 <tr><td><code>Unsupported</code></td><td>pgtk-analyze can't check this query.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Don't treat <code>Unsupported</code> as a failure of the query. A CI check should report it separately and carry on.
-None of the statements in PostgreSQL's regression suite cause it at the moment.</p>
+None of the statements in the regression suites of PostgreSQL 14 to 19 cause it at the moment.</p>
 <h2 id="explain-it-to-the-user"><a class="header" href="#explain-it-to-the-user">Explain it to the user</a></h2>
 <p>A <code>Diagnostic</code> has PostgreSQL's code, message, detail, hint and position, and an explanation that pgtk-analyze
 adds:</p>
@@ -1029,7 +1031,7 @@ the signatures are `upper(text)`, `upper(anyrange)` and `upper(anymultirange)`
 example shows how.</p>
 <h2 id="check-the-values"><a class="header" href="#check-the-values">Check the values</a></h2>
 <p>PostgreSQL rejects <code>'abc'::int</code> while it analyses the query. pgtk-analyze accepts it, unless you give it a
-literal validator. <code>BuiltinLiterals</code> has the rules of the most common types:</p>
+literal validator. <code>BuiltinLiterals</code> has the rules of most built-in types:</p>
 <pre><code class="language-rust ignore">use pgtk_analyze::BuiltinLiterals;
 
 let analyzer = Analyzer::new(&amp;catalog, settings).with_literal_validator(&amp;BuiltinLiterals);
@@ -1150,7 +1152,7 @@ you won't notice a function that the new version removed.</p>
 select the version of the build, and <a href="#postgresql-versions">they work as they do in pgtk-sql</a>.</p>
 <p>The syntax is only checked against the target by <code>analyze_sql</code>. If you parse a statement yourself and call
 <code>analyze</code>, check its <a href="#find-the-oldest-version-that-runs-a-statement">minimum version</a> first.</p>
-<p>pgtk's tests compare types and errors with a PostgreSQL 17 server, so other versions are less certain.</p>
+<p>pgtk's tests <a href="#types-and-errors">compare types and errors</a> with a server of each version from 14 to 19.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="render-a-psql-script"><a class="header" href="#render-a-psql-script">Render a psql script</a></h1>
 <p>psql changes a script before it sends anything to the server. It fills in variables, runs commands such as
@@ -1703,7 +1705,7 @@ for seed in 0..100_u8 {
 <a href="https://github.com/rust-fuzz/cargo-fuzz">cargo-fuzz</a>, use the bytes that the fuzzer supplies.</p>
 <p>Statements can be deeply nested. Run the code on a thread with a large stack, such as 64 MiB, or it may
 overflow.</p>
-<p>PostgreSQL's parser rejects fewer than 1 in 1,000 of the statements. Those break a rule that the types can't
+<p>PostgreSQL's parser rejects about 2 in 1,000 of the statements. Those break a rule that the types can't
 express, and pgtk-sql rejects them with the same error. If your test needs valid syntax every time, parse
 each statement first and skip those that are rejected. The names of tables and columns are made up, so most
 statements won't run on a real database.</p>
@@ -1803,14 +1805,22 @@ You can check queries in a browser, in a CI job or on a laptop without a network
 them. That is why the tree matches the grammar so closely, and also why the first build takes a while.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="how-pgtk-is-tested"><a class="header" href="#how-pgtk-is-tested">How pgtk is tested</a></h1>
-<p>PostgreSQL has a regression suite of about 44,000 SQL statements, which covers its unusual syntax as
-well as the common cases. pgtk runs the same statements through its own code and through PostgreSQL,
-and compares the answers.</p>
+<p>PostgreSQL has a regression suite of SQL scripts, which covers its unusual syntax as well as the common
+cases. pgtk runs the same statements through its own code and through PostgreSQL, and compares the
+answers. The suite tests PostgreSQL's behaviour and doesn't use every form of its grammar, so a perfect
+score isn't proof for all SQL.</p>
 <h2 id="the-parser"><a class="header" href="#the-parser">The parser</a></h2>
 <p>The tests link PostgreSQL's own parser, built from its source code. Both parsers read each statement,
-and both must accept it or both must reject it. This is repeated for PostgreSQL 14, 15, 16, 17, 18
-and 19, with the parser from that version.</p>
-<p>All 44,164 statements get the same answer on every version.</p>
+and both must accept it or both must reject it. When they accept it, pgtk-sql also prints its tree as
+SQL, and PostgreSQL has to make the same tree from that text as from the original. This is repeated for
+PostgreSQL 14, 15, 16, 17, 18 and 19, with the parser from that version.</p>
+<p>The statements come from 222 of the 226 scripts of PostgreSQL 17.9, and are the same for every version.
+psql sends 44,428 queries from them. The tests leave out 264: 238 need a variable that is only known when
+the script runs, 23 are empty, and 3 hold text that reads as an unknown psql command. The
+other 44,164 get the same answer on every version.</p>
+<p>Other statements can still differ. In December 2026 we compared about 390 more, written to reach parts of the
+grammar that the suite leaves out. pgtk-sql accepted none that PostgreSQL rejects, but it rejected about
+60 that PostgreSQL accepts. The <a href="#the-parser-1">limitations</a> list what they have in common.</p>
 <h2 id="types-and-errors"><a class="header" href="#types-and-errors">Types and errors</a></h2>
 <p>For pgtk-analyze, the tests start a real PostgreSQL server and ask it to describe each statement.
 The server returns the parameter types and result columns, or an error. pgtk-analyze has to return
@@ -1832,26 +1842,30 @@ so the later versions have more statements.</p>
 </table>
 </div>
 <p>Each known difference is recorded with its statement and its cause. In most of them, 733 of the
-736 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. pgtk doesn't read
-values, so it accepts the query.</p>
+736 on PostgreSQL 17, the server rejects the text of a value, as in <code>'abc'::int</code>. By default pgtk doesn't
+check values, so it accepts the query.</p>
 <p>On each version, one to five statements name a table in <code>pg_toast</code>, the internal schema that pgtk-catalog leaves out.</p>
 <p>Many scripts depend on what the server answers, because psql can put the result of a query into a variable.
 The tests run each script as psql does, so they compare these statements too. Up to 12 aren't
 compared. Ten need the number of a file that psql uploads itself, with its <code>\lo_import</code> command. The other two,
 up to PostgreSQL 18, have backslashes in strings, and the tests take these for psql commands.</p>
 <h2 id="psql-scripts"><a class="header" href="#psql-scripts">psql scripts</a></h2>
-<p>pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source.</p>
+<p>pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source. Both
+read 225 of the 226 scripts of PostgreSQL 17.9 and about 150 short ones written for the purpose. The last script
+isn't UTF-8. All but 7 agree on PostgreSQL 17 to 19, 8 differ on 15 and 16, and 32 on 14. Each of these has
+a command that this version of psql doesn't know. psql drops the rest of its line, and pgtk-psql keeps the
+text so that you get an error.</p>
 <h2 id="when-an-answer-changes"><a class="header" href="#when-an-answer-changes">When an answer changes</a></h2>
 <p>The counts for each file and the known differences are stored in the repository. If one changes, the tests
 fail, even when the new answer is better, so every change in behaviour is reviewed.</p>
-<p>The <a href="../benchmarks/latest">parser benchmark</a> uses the same suite, and runs for each release of
+<p>The <a href="../benchmarks/latest">parser benchmark</a> times 43,122 statements from the same scripts, and runs for each release of
 pgtk-sql.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="limitations"><a class="header" href="#limitations">Limitations</a></h1>
 <p>pgtk checks queries and never runs them. It can't find an error that depends on your data, such as a
 duplicate key or a division by zero. By default it doesn't check the values in a query either, so
 <code>'abc'::int</code> passes although PostgreSQL would reject it. You can
-<a href="#check-the-values">turn that check on</a> for the most common types. Permissions aren't checked.</p>
+<a href="#check-the-values">turn that check on</a> for most built-in types. Permissions aren't checked.</p>
 <p>All of the crates are before version 1.0, so their APIs can change between minor versions.</p>
 <h2 id="schema-changes-1"><a class="header" href="#schema-changes-1">Schema changes</a></h2>
 <p>A catalog describes a database at one moment, and nothing updates it. If a file creates a table and
@@ -1868,6 +1882,28 @@ choose.</p>
 <p>A build for PostgreSQL 19 can still tell you what an older server would say, with pgtk-analyze or with
 the minimum version of a statement. It can't do the reverse.</p>
 <h2 id="the-parser-1"><a class="header" href="#the-parser-1">The parser</a></h2>
+<p>pgtk-sql gives PostgreSQL's answer for <a href="#the-parser">the whole regression suite</a>, but it rejects some
+statements outside the suite that PostgreSQL accepts. These are the ones we know of:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td><code>EXPLAIN</code> options without parentheses</td><td><code>EXPLAIN ANALYZE SELECT 1</code>. <code>EXPLAIN (ANALYZE) SELECT 1</code> works</td></tr>
+<tr><td><code>LIMIT ALL</code></td><td><code>SELECT 1 LIMIT ALL</code></td></tr>
+<tr><td>A type modifier that isn't a number</td><td><code>geometry(Point,4326)</code></td></tr>
+<tr><td>Actions of <code>ALTER TABLE</code> on a sequence, index or view</td><td><code>ALTER SEQUENCE s OWNER TO r</code></td></tr>
+<tr><td><code>LOCAL</code> or <code>GLOBAL</code> before <code>TEMP</code></td><td><code>CREATE LOCAL TEMP TABLE t (a int)</code></td></tr>
+<tr><td>Transaction modes without a comma, and <code>AND NO CHAIN</code> after <code>END</code></td><td><code>BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY</code></td></tr>
+<tr><td>A parent table with a schema name</td><td><code>CREATE TABLE t () INHERITS (s.p)</code></td></tr>
+<tr><td><code>CURRENT_USER</code> or <code>CURRENT_ROLE</code> as the owner of a tablespace</td><td><code>CREATE TABLESPACE t OWNER CURRENT_USER LOCATION '/x'</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The README of pgtk-sql has <a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps">the full list</a>,
+including the rarer forms. pgtk-analyze reports these statements as <code>Rejected</code>. If you find another one, please
+<a href="https://github.com/freshtonic/pgtk/issues">open an issue</a>.</p>
 <p>The first build has to generate the grammar, which takes about a minute unless you
 <a href="#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
 <a href="#speed-and-coverage">faster</a>.</p>
@@ -1883,7 +1919,7 @@ it leaves the platform side of Kerberos and SSPI to you.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="design-decisions"><a class="header" href="#design-decisions">Design decisions</a></h1>
 <h2 id="do-what-postgresql-does-even-when-its-odd"><a class="header" href="#do-what-postgresql-does-even-when-its-odd">Do what PostgreSQL does, even when it's odd</a></h2>
-<p>If PostgreSQL accepts a strange statement, pgtk accepts it, and if an error message is unhelpful, pgtk
+<p>If PostgreSQL accepts a strange statement, pgtk should accept it, and if an error message is unhelpful, pgtk
 returns the same message. A tool that is stricter or more lenient than the server gives wrong answers.
 Extra help goes in a separate explanation, so you can always tell the two apart.</p>
 <h2 id="one-postgresql-version-for-each-build-of-the-parser"><a class="header" href="#one-postgresql-version-for-each-build-of-the-parser">One PostgreSQL version for each build of the parser</a></h2>
@@ -1897,7 +1933,7 @@ same for every type, pgtk would need the input rules of types from extensions to
 settings such as <code>DateStyle</code>. So pgtk-analyze
 <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/docs/adr/0002-literal-text-is-never-validated-by-the-crate.md">checks no value by default</a>,
 which causes most of its known differences. It has an
-<a href="#check-the-values">optional check</a> for the most common types.</p>
+<a href="#check-the-values">optional check</a> for most built-in types.</p>
 <h2 id="the-catalog-leaves-out-storage"><a class="header" href="#the-catalog-leaves-out-storage">The catalog leaves out storage</a></h2>
 <p>pgtk-catalog keeps what decides the meaning of a query. It drops details such as the byte size of a type,
 which PostgreSQL needs to store data. New PostgreSQL versions often change those details, and the API

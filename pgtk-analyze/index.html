@@ -71,13 +71,14 @@ the signatures are `upper(text)`, `upper(anyrange)` and `upper(anymultirange)`</
 }</code></pre>
 <pre class="out"><code>Pg15: subquery in FROM must have an alias
 Pg16: valid</code></pre></div></div></div></section>
-<section class="band plate" id="features"><div class="in"><h2>Key features</h2><div class="cols"><div><h3>Same answers as the server</h3><p>About 98 of every 100 statements in PostgreSQL's regression suite get the same types, columns or error as the server, on each version from 14 to 19.</p></div>
+<section class="band plate" id="features"><div class="in"><h2>Key features</h2><div class="cols"><div><h3>Same answers as the server</h3><p>About 98 of every 100 statements get the same types, columns or error as the server, on each version from 14 to 19 with the regression suite of that release.</p></div>
 <div><h3>The server's errors</h3><p>You get the same code, message and position that PostgreSQL gives.</p></div>
 <div><h3>Explanations</h3><p>Errors also say what is wrong in more detail, and suggest the nearest column or table name.</p></div>
 <div><h3>Overload rules</h3><p>Functions and operators are chosen as PostgreSQL chooses them, with its implicit casts and polymorphic types.</p></div>
 <div><h3>Every kind of query</h3><p>Joins, recursive queries, window functions, grouping sets, <code>MERGE</code>, <code>ON CONFLICT</code> and <code>JSON_TABLE</code> are all covered.</p></div>
 <div><h3>Terminal reports</h3><p>With the <code>miette</code> feature, errors print with the query and an arrow to the problem.</p></div></div></div></section>
-<section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>pgtk-analyze stops where PostgreSQL's own analysis stops, before a query is planned or run.</p></div><ul class="rules"><li>Values aren't checked by default, so <code>'abc'::int</code> passes. You can turn on a check for the most common types, such as integers, <code>uuid</code> and <code>jsonb</code>.</li>
+<section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>pgtk-analyze stops where PostgreSQL's own analysis stops, before a query is planned or run.</p></div><ul class="rules"><li>Values aren't checked by default, so <code>'abc'::int</code> passes. You can turn on a check for most built-in types, such as integers, dates, arrays and <code>jsonb</code>.</li>
+<li>A statement that pgtk-sql can't parse is rejected here too, and that includes <a href="../docs/limitations.html#the-parser">some that PostgreSQL accepts</a>.</li>
 <li><code>CREATE TABLE</code> and other schema changes don't update the catalog. Load it again after a migration.</li>
 <li>The query inside <code>CREATE VIEW</code> or <code>PREPARE</code> isn't analysed, because PostgreSQL doesn't analyse it at this stage either.</li>
 <li>It needs a catalog of your database. With the built-in catalog, only PostgreSQL's own tables exist.</li>
