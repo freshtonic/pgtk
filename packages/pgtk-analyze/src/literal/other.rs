@@ -164,9 +164,15 @@ pub(super) fn transaction(text: &str, ty: &str, version: TargetVersion) -> Check
     if version < TargetVersion::Pg16 {
         return Ok(());
     }
-    if ty != "xid8" {
-        return uint32_prefix(text, ty, Radix::Any, true).map(drop);
+    if ty == "xid8" {
+        unsigned_64_bits(text, ty)
+    } else {
+        uint32_prefix(text, ty, Radix::Any, true).map(drop)
     }
+}
+
+/// `uint64in_subr`.
+pub(super) fn unsigned_64_bits(text: &str, ty: &str) -> Checked {
     match unsigned_prefix(text.as_bytes(), Radix::Any)? {
         Some((None, _)) => Err(out_of_range(ty, text)),
         Some((_, rest)) if skip_space(rest).is_empty() => Ok(()),

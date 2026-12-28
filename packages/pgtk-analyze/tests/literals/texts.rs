@@ -1644,6 +1644,7 @@ pub const TYPES: &[(&str, &[&str], &str)] = &[
     ("xid", TRANSACTIONS, "0123489 x-+f"),
     ("cid", TRANSACTIONS, "0123489 x-+f"),
     ("xid8", TRANSACTIONS, "0123489 x-+f"),
+    ("oid8", TRANSACTIONS, "0123489 x-+f"),
     ("pg_snapshot", SNAPSHOTS, "0123456789:, -"),
     ("txid_snapshot", SNAPSHOTS, "0123456789:, -"),
     ("int2vector", VECTORS, "0123 -x9,"),

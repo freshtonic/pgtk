@@ -173,6 +173,9 @@ fn compare(version: TargetVersion) {
         .catalog;
     let mut differences = String::new();
     for (ty, seeds, alphabet) in TYPES {
+        if *ty == "oid8" && version < TargetVersion::Pg19 {
+            continue;
+        }
         let texts = texts(seeds, alphabet);
         let has_date = ty.starts_with("date") || ty.starts_with('t') && !ty.starts_with("text");
         let sessions = if has_date || ty.starts_with("interval") || ty.ends_with("item") {

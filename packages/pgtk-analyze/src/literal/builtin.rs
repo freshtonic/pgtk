@@ -19,13 +19,13 @@ use super::{
 use crate::types::{TypeRef, Types, Typmod};
 
 /// A Literal Validator for these built-in types, and for every enum:
-/// `smallint`, `integer`, `bigint`, `oid`, `numeric`, `real`,
-/// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `jsonpath`, `date`, `time`,
-/// `timestamp` (each with and without a time zone) and `interval`. It also
-/// checks the geometric types, the network types, the bit strings, `bytea`,
-/// `pg_lsn`, `pg_snapshot`, `tid`, `xid`, `pg_ndistinct` and `pg_dependencies`, and arrays, composite types, ranges
-/// and multiranges with the values in them. The character types accept every
-/// text.
+/// `smallint`, `integer`, `bigint`, `oid`, `oid8`, `numeric`, `real`,
+/// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `jsonpath`, `date`,
+/// `time`, `timestamp` (each with and without a time zone) and `interval`. It
+/// also checks the geometric types, the network types, the bit strings,
+/// `bytea`, `pg_lsn`, `pg_snapshot`, `tid`, `xid`, `pg_ndistinct` and
+/// `pg_dependencies`, and arrays, composite types, ranges and multiranges with
+/// the values in them. The character types accept every text.
 ///
 /// It follows the Target Version: PostgreSQL 16 and later accept `'0x10'` and
 /// `'1_000'` as an `integer`, and earlier versions reject them. It answers
@@ -131,10 +131,12 @@ impl Context<'_> {
                 )
                 .into())
             }
-            _ if ty == catalog.builtin(Builtin::Int2vector) => {
+            _ if catalog.as_builtin(ty) == Some(Builtin::Int2vector) => {
                 other::int2vector(text, self.version)
             }
-            _ if ty == catalog.builtin(Builtin::Oidvector) => other::oidvector(text, self.version),
+            _ if catalog.as_builtin(ty) == Some(Builtin::Oidvector) => {
+                other::oidvector(text, self.version)
+            }
             TypeKind::Array { element } => {
                 let element = container::Element {
                     ty: *element,
@@ -173,7 +175,7 @@ impl Context<'_> {
 
         let element = Types::new(self.catalog).base_type(element);
         let ty = &self.catalog[element];
-        if element == self.catalog.builtin(Builtin::Box) {
+        if self.catalog.as_builtin(element) == Some(Builtin::Box) {
             Ok(b';')
         } else if matches!(ty.kind, TypeKind::Base) && ty.oid.0 >= FIRST_USER_OID {
             // The Catalog does not have it.
@@ -185,7 +187,8 @@ impl Context<'_> {
 
     fn base(&self, ty: TypeRef, typmod: Typmod, text: &str) -> Checked {
         let version = self.version;
-        let is = |builtin| ty == self.catalog.builtin(builtin);
+        let found = self.catalog.as_builtin(ty);
+        let is = |builtin| found == Some(builtin);
         if let Some((_, ty)) = DATE_TIME_TYPES.iter().find(|(ty, _)| is(*ty)) {
             // Its typmod only rounds the value.
             return datetime::date_time(text, *ty, self.date_order(), version).map(drop);
@@ -253,6 +256,8 @@ impl Context<'_> {
             other::transaction(text, "cid", version)?;
         } else if is(Builtin::Xid8) {
             other::transaction(text, "xid8", version)?;
+        } else if is(Builtin::Oid8) {
+            other::unsigned_64_bits(text, "oid8")?;
         } else if is(Builtin::PgSnapshot) || is(Builtin::TxidSnapshot) {
             other::snapshot(text)?;
         } else if !TEXT_TYPES.into_iter().any(is) {

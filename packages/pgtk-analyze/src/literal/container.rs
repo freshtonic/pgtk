@@ -934,7 +934,8 @@ pub(super) fn range(context: &Context<'_>, ty: TypeRef, subtype: TypeRef, text: 
         return error("Junk after right parenthesis or bracket.");
     }
 
-    let is = |builtin| ty == context.catalog.builtin(builtin);
+    let found = context.catalog.as_builtin(ty);
+    let is = |builtin| found == Some(builtin);
     let Some((_, kind)) = RANGES.iter().find(|(range, _)| is(*range)) else {
         for bound in [lower, upper].into_iter().flatten() {
             context.check(subtype, -1, Some(&bound))?;
