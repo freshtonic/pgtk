@@ -246,6 +246,24 @@ fn pg_settings_is_a_view_with_two_update_rules() {
 }
 
 #[test]
+fn the_superuser_owns_the_stock_relations_and_no_table_has_a_policy() {
+    let catalog = pg17();
+    let postgres = catalog.role_named("postgres").expect("postgres is a role");
+    assert_eq!(catalog[postgres].oid, Oid(10));
+    assert!(catalog[postgres].superuser);
+    for (_, relation) in catalog.relations() {
+        assert_eq!(relation.owner, Some(postgres), "{}", relation.name);
+        assert!(!relation.row_security && !relation.force_row_security);
+        assert_eq!(relation.policies, Vec::new(), "{}", relation.name);
+    }
+
+    // `pg_monitor` inherits the three roles that read statistics.
+    let role = |name: &str| catalog.role_named(name).expect("the role is there");
+    assert!(catalog.has_privileges_of(role("pg_monitor"), role("pg_read_all_stats")));
+    assert!(!catalog.has_privileges_of(role("pg_read_all_stats"), role("pg_monitor")));
+}
+
+#[test]
 fn only_a_view_has_view_text() {
     let catalog = pg17();
     for (_, relation) in catalog.relations() {
@@ -504,6 +522,7 @@ fn assert_same_catalog(left: &Catalog, right: &Catalog) {
     same_arena!(functions);
     same_arena!(operators);
     same_arena!(casts);
+    same_arena!(roles);
 }
 
 #[test]
@@ -581,6 +600,11 @@ fn the_builder_adds_a_table_to_the_fixture() {
         view_definition: None,
         rules: Vec::new(),
         triggers: Vec::new(),
+        owner: None,
+        security_invoker: false,
+        row_security: false,
+        force_row_security: false,
+        policies: Vec::new(),
         extension: None,
     });
 

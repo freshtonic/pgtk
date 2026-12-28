@@ -7,7 +7,7 @@ rest so that they are not re-decided.
 ## Scope
 
 - Entities: Schema, Type, Relation, Column, Function (with optional Aggregate
-  detail), Operator, Cast, Extension.
+  detail), Operator, Cast, Role, Extension.
 - Parameters: the names and value kinds of `pg_settings`, for `SHOW` and
   `SET`. `Catalog::parameter(name)` ignores ASCII case and gives the canonical
   spelling, which is the name of the result column of `SHOW name`. No value,
@@ -93,6 +93,15 @@ rest so that they are not re-decided.
   INSTEAD OF trigger still makes a view updatable. The `_RETURN` rule and the
   internal triggers are not loaded. Both lists are in name order, which is
   the order that PostgreSQL applies them in.
+- Row-level security. The rewriter also adds the policies of a table at Parse
+  time, and raises an error for a policy that reads its own table. So a
+  Relation has `owner`, `row_security`, `force_row_security`, `policies`, and
+  `security_invoker`, and the Catalog has the Roles. A policy expression is
+  text (`pg_get_expr(.., true)`), as the query of a view is. A Role has the
+  roles that it *inherits*, not each membership: `has_privs_of_role` decides
+  who is the owner and which policies apply, and it does not see a membership
+  that needs `SET ROLE`. The current role and the setting `row_security` are
+  the state of a session, so the consumer supplies them.
 - Column: name, position, Type, Type Modifier, NOT NULL, has-default,
   generated, `identity: Option<Identity { Always, ByDefault }>`. The kind is
   necessary because the rewriter rejects a non-DEFAULT value only for a

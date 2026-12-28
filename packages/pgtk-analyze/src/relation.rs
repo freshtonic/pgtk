@@ -5,7 +5,8 @@ use std::cell::RefCell;
 
 use pgtk_catalog::{Builtin, Handle, Relation, RelationKind, SearchPath};
 
-use crate::diagnostic::{Diagnostic, Explanation, Result};
+use crate::diagnostic::{Diagnostic, Explanation, NO_LOCATION, Result};
+use crate::row_security::QueryStack;
 use crate::types::{TypeRef, Types, Typmod};
 
 /// `RangeTblEntry`, for the kinds this slice knows.
@@ -267,10 +268,12 @@ pub(crate) struct Relations<'c> {
     pub nonsystem_views: RefCell<Vec<Handle<Relation>>>,
     /// Every relation that a range table got, in order.
     pub tables: RefCell<Vec<Handle<Relation>>>,
+    /// What the rewriter's row-level security needs to know of each query.
+    pub queries: QueryStack,
 }
 
 /// `FirstNormalObjectId`: the first OID that `initdb` does not assign.
-const FIRST_NORMAL_OID: u32 = 16384;
+pub(crate) const FIRST_NORMAL_OID: u32 = 16384;
 
 impl<'c> Relations<'c> {
     fn catalog(&self) -> &'c pgtk_catalog::Catalog {
@@ -359,6 +362,8 @@ impl<'c> Relations<'c> {
             location,
             composite_only: false,
         });
+        self.queries
+            .relation(scope.rtable.len(), relation, location);
         Ok(scope.rtable.len())
     }
 
@@ -545,6 +550,7 @@ impl<'c> Relations<'c> {
         let Some(attnum) = self.scan_rte_for_column(rte, colname, location, ncols)? else {
             return Ok(None);
         };
+        self.queries.reads(levelsup, item.rt_index);
         Ok(Some(self.make_var(item.rt_index, rte, attnum, levelsup)))
     }
 
@@ -649,6 +655,11 @@ impl<'c> Relations<'c> {
                 }
             }
             if let Some(item) = result {
+                // Each reference by the name of the table reads the table. A
+                // lookup with no location only asks if the name is taken.
+                if location != NO_LOCATION {
+                    self.queries.reads(levelsup, item.rt_index);
+                }
                 return Ok(Some((levelsup, item.clone())));
             }
         }

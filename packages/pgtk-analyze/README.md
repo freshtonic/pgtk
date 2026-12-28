@@ -52,6 +52,8 @@ Rust.
   and reproduces the part of the rewriter that runs before a Describe: a
   data-modifying Statement on a view, generated and identity columns, and
   rules with RETURNING.
+- Reports the errors of row-level security policies, such as a policy that
+  leads back to its own table, when `Settings::role` names the current role.
 - Analyses the SQL/JSON functions, JSON_TABLE, XMLTABLE, the XML expressions,
   CALL, SHOW and the utility statements PostgreSQL transforms, such as
   EXPLAIN, DECLARE and CREATE TABLE AS.

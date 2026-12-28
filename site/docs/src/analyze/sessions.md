@@ -23,6 +23,20 @@ These start at PostgreSQL's defaults, so set one only when your connections chan
 | `transform_null_equals` | `false` | `transform_null_equals` |
 | `standard_conforming_strings` | `true` | `standard_conforming_strings`. PostgreSQL 19 can't turn it off. |
 | `restrict_nonsystem_views` | `false` | `restrict_nonsystem_relation_kind`, when it contains `view` |
+| `role` | none | The current role. See [row-level security](#row-level-security). |
+| `row_security` | `true` | `row_security` |
+
+## Row-level security
+
+A row-level security policy can make PostgreSQL reject a query. For example, a policy that reads its
+own table fails with `infinite recursion detected in policy for relation "t"`. Policies depend on the
+role that runs the query, so pgtk-analyze reports these errors only when you name that role:
+
+```rust,ignore
+settings.role = catalog.role_named("app_user");
+```
+
+Without a role, pgtk-analyze accepts the query. The analysis never adds a policy's condition to your query.
 
 ## Prepared statements and cursors
 

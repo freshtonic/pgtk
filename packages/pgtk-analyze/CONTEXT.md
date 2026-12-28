@@ -22,7 +22,7 @@ A pass beside Analysis that looks up the object names of a Utility Statement in 
 _Avoid_: Utility analysis, DDL analysis, validation, lint
 
 **Rewrite**:
-The part of PostgreSQL's rewriter that runs before a Describe answers, which Analysis reproduces: a data-modifying Statement on a view is checked as the rewriter checks it and its target becomes the base relation, a rule refuses RETURNING or ON CONFLICT as the rewriter does, and generated and identity columns refuse the values the rewriter refuses. Analysis does not reproduce a rule's actions.
+The part of PostgreSQL's rewriter that runs before a Describe answers, which Analysis reproduces: a data-modifying Statement on a view is checked as the rewriter checks it and its target becomes the base relation, a rule refuses RETURNING or ON CONFLICT as the rewriter does, generated and identity columns refuse the values the rewriter refuses, and the row-level security policies of the tables a Statement reads are followed when the Settings name the current role. Analysis reports only the errors of these policies; it adds no policy to a Statement. Analysis does not reproduce a rule's actions.
 _Avoid_: Query rewriting (the whole of PostgreSQL's rewriter), view expansion
 
 **Catalog**:
@@ -32,7 +32,7 @@ The immutable snapshot of one database's system catalog, as defined by `pgtk-cat
 The ordered list of schemas used to resolve an unqualified name, as defined by `pgtk-catalog`.
 
 **Settings**:
-The configuration that changes what a Statement means, supplied by the caller for every Analysis. The Search Path is the one mandatory member, given as already-resolved schema names; substituting `$user` and temporary schemas is the caller's job.
+The configuration that changes what a Statement means, supplied by the caller for every Analysis. The Search Path is the one mandatory member, given as already-resolved schema names; substituting `$user` and temporary schemas is the caller's job. The current role is optional; without one, Analysis reports no error of a row-level security policy.
 _Avoid_: GUCs, config, options, session state
 
 **Session**:

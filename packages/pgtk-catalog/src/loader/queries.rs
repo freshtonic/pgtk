@@ -38,8 +38,10 @@
 //! resolves each column name before it runs the query. Each text of one
 //! query gives the same columns, so the parser does not change by version:
 //! the text for the older servers gives the value that those servers imply.
-//! [`QueryId::Constraints`] is the only query with two texts. Its text for
-//! PostgreSQL 18 and later reads `conenforced` and `conperiod`.
+//! Two queries have two texts. The text of [`QueryId::Constraints`] for
+//! PostgreSQL 18 and later reads `conenforced` and `conperiod`. The text of
+//! [`QueryId::RoleMemberships`] for PostgreSQL 16 and later reads
+//! `inherit_option`.
 //!
 //! # Extraction markers
 //!
@@ -114,6 +116,12 @@ pub enum QueryId {
     Constraints,
     /// Every operator class in a loaded schema.
     OperatorClasses,
+    /// Every role of the server.
+    Roles,
+    /// One row per membership whose privileges the member inherits.
+    RoleMemberships,
+    /// Every row-level security policy of a relation.
+    Policies,
 }
 
 impl QueryId {
@@ -143,6 +151,9 @@ impl QueryId {
         QueryId::Collations,
         QueryId::Constraints,
         QueryId::OperatorClasses,
+        QueryId::Roles,
+        QueryId::RoleMemberships,
+        QueryId::Policies,
     ];
 }
 
@@ -179,6 +190,10 @@ pub fn sql(id: QueryId, major: u16) -> &'static str {
         QueryId::Constraints if major >= 18 => CONSTRAINTS_18,
         QueryId::Constraints => CONSTRAINTS_14,
         QueryId::OperatorClasses => OPERATOR_CLASSES,
+        QueryId::Roles => ROLES,
+        QueryId::RoleMemberships if major >= 16 => ROLE_MEMBERSHIPS_16,
+        QueryId::RoleMemberships => ROLE_MEMBERSHIPS_14,
+        QueryId::Policies => POLICIES,
     }
 }
 
@@ -394,6 +409,11 @@ ORDER BY e.enumtypid, e.enumsortorder
 //   5  reloftype     OID of the composite type of a typed table, else 0
 //   6  viewdef       SQL text of the query of a view or of a materialized
 //                    view, NULL for each other kind
+//   7  relowner      OID of the role that owns the relation
+//   8  relrowsecurity       `t` when the table enables row-level security
+//   9  relforcerowsecurity  `t` when row-level security applies to the owner
+//  10  security_invoker     `t` for a view with that option, which
+//                    PostgreSQL 14 does not have
 //@sql Relations
 const RELATIONS: &str = r#"
 SELECT
@@ -405,7 +425,16 @@ SELECT
     c.reloftype::text,
     (CASE WHEN c.relkind IN ('v', 'm')
         THEN pg_catalog.pg_get_viewdef(c.oid, true)
-    END)::text AS viewdef
+    END)::text AS viewdef,
+    c.relowner::text,
+    (CASE WHEN c.relrowsecurity THEN 't' ELSE 'f' END)::text AS relrowsecurity,
+    (CASE WHEN c.relforcerowsecurity THEN 't' ELSE 'f' END)::text AS relforcerowsecurity,
+    (CASE WHEN EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_options_to_table(c.reloptions) o
+        WHERE CASE WHEN o.option_name = 'security_invoker'
+                   THEN o.option_value::boolean END
+    ) THEN 't' ELSE 'f' END)::text AS security_invoker
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r', 'v', 'm', 'f', 'p', 'S')
@@ -955,4 +984,113 @@ WHERE n.nspname NOT LIKE 'pg\_toast%'
   AND (n.nspname NOT LIKE 'pg\_temp%'
        OR n.oid = pg_catalog.pg_my_temp_schema())
 ORDER BY c.oid
+"#;
+
+// One row per role of the server.
+//
+// `pg_roles` hides the password. Each role can read it.
+//
+// Columns:
+//   0  oid           role OID
+//   1  rolname       role name
+//   2  rolsuper      `t` for a superuser
+//   3  rolbypassrls  `t` when the role has the attribute BYPASSRLS
+//@sql Roles
+const ROLES: &str = r#"
+SELECT
+    r.oid::text,
+    r.rolname::text,
+    (CASE WHEN r.rolsuper THEN 't' ELSE 'f' END)::text AS rolsuper,
+    (CASE WHEN r.rolbypassrls THEN 't' ELSE 'f' END)::text AS rolbypassrls
+FROM pg_catalog.pg_roles r
+ORDER BY r.oid
+"#;
+
+// One row per membership whose privileges the member inherits, that is,
+// which the member uses without SET ROLE.
+//
+// The owner of the database is a member of `pg_database_owner`. The server
+// computes that membership and stores no row for it, so the query adds one.
+//
+// Columns:
+//   0  member  OID of the member
+//   1  roleid  OID of the role that it is a member of
+//
+// Before PostgreSQL 16, the attribute INHERIT of the member decides for each
+// of its memberships, the computed one included.
+//@sql RoleMemberships 14-15
+const ROLE_MEMBERSHIPS_14: &str = r#"
+SELECT
+    m.member::text,
+    m.roleid::text
+FROM (
+    SELECT a.member, a.roleid
+    FROM pg_catalog.pg_auth_members a
+    UNION
+    SELECT d.datdba, o.oid
+    FROM pg_catalog.pg_database d
+    CROSS JOIN pg_catalog.pg_roles o
+    WHERE d.datname = pg_catalog.current_database()
+      AND o.rolname = 'pg_database_owner'
+) m
+JOIN pg_catalog.pg_roles r ON r.oid = m.member
+WHERE r.rolinherit
+ORDER BY m.member, m.roleid
+"#;
+
+// The text of the RoleMemberships query for PostgreSQL 16 and later. Each
+// membership has an INHERIT option of its own there, and one membership can
+// have a row for each grantor. The columns are those of the text for 14 and
+// 15.
+//@sql RoleMemberships 16-
+const ROLE_MEMBERSHIPS_16: &str = r#"
+SELECT
+    m.member::text,
+    m.roleid::text
+FROM (
+    SELECT a.member, a.roleid
+    FROM pg_catalog.pg_auth_members a
+    WHERE a.inherit_option
+    UNION
+    SELECT d.datdba, o.oid
+    FROM pg_catalog.pg_database d
+    CROSS JOIN pg_catalog.pg_roles o
+    WHERE d.datname = pg_catalog.current_database()
+      AND o.rolname = 'pg_database_owner'
+) m
+ORDER BY m.member, m.roleid
+"#;
+
+// One row per row-level security policy of a relation, in name order.
+//
+// The schema filter applies to the schema of the relation.
+//
+// Columns:
+//   0  oid            policy OID
+//   1  polrelid       OID of the relation
+//   2  polname        policy name
+//   3  polcmd         command letter: r a w d, and * for ALL
+//   4  polpermissive  `t` for a PERMISSIVE policy
+//   5  polroles       OIDs of the roles, with a comma between two; 0 is PUBLIC
+//   6  using          SQL text of the USING expression, or NULL
+//   7  with_check     SQL text of the WITH CHECK expression, or NULL
+//@sql Policies
+const POLICIES: &str = r#"
+SELECT
+    p.oid::text,
+    p.polrelid::text,
+    p.polname::text,
+    p.polcmd::text,
+    (CASE WHEN p.polpermissive THEN 't' ELSE 'f' END)::text AS polpermissive,
+    pg_catalog.array_to_string(p.polroles, ',')::text AS polroles,
+    pg_catalog.pg_get_expr(p.polqual, p.polrelid, true)::text AS using,
+    pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid, true)::text AS with_check
+FROM pg_catalog.pg_policy p
+JOIN pg_catalog.pg_class c ON c.oid = p.polrelid
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'v', 'm', 'f', 'p', 'S')
+  AND n.nspname NOT LIKE 'pg\_toast%'
+  AND (n.nspname NOT LIKE 'pg\_temp%'
+       OR n.oid = pg_catalog.pg_my_temp_schema())
+ORDER BY p.polrelid, p.polname
 "#;

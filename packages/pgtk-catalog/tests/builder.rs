@@ -5,8 +5,9 @@ use pgtk_catalog::{
     CatalogBuilder, Collation, CollationProvider, Column, CompositeDetail, Constraint,
     ConstraintKind, DomainDetail, Encoding, Extension, Field, FiresWhen, Function, FunctionKind,
     Handle, Identity, Metadata, Name, Oid, Operator, OperatorClass, OperatorKind, Parameter,
-    ParameterKind, PrimaryKey, QualifiedName, Relation, RelationKind, Rule, RuleEvent, Schema,
-    SearchPath, Trigger, TriggerTiming, Type, TypeCategory, TypeKind, Typmod, Volatility,
+    ParameterKind, Policy, PolicyCommand, PrimaryKey, QualifiedName, Relation, RelationKind, Role,
+    Rule, RuleEvent, Schema, SearchPath, Trigger, TriggerTiming, Type, TypeCategory, TypeKind,
+    Typmod, Volatility,
 };
 
 // These checks run when the test compiles, not when it runs.
@@ -213,6 +214,11 @@ fn small_catalog() -> (Catalog, Handles) {
         view_definition: None,
         rules: Vec::new(),
         triggers: Vec::new(),
+        owner: None,
+        security_invoker: false,
+        row_security: false,
+        force_row_security: false,
+        policies: Vec::new(),
         extension: Some(widgets),
     });
     assert_eq!(pushed_relation, widget);
@@ -495,6 +501,11 @@ fn temporary_catalog() -> (Catalog, TemporaryHandles) {
             view_definition: None,
             rules: Vec::new(),
             triggers: Vec::new(),
+            owner: None,
+            security_invoker: false,
+            row_security: false,
+            force_row_security: false,
+            policies: Vec::new(),
             extension: None,
         })
     };
@@ -765,6 +776,11 @@ fn a_sequence_is_a_relation_with_three_columns_and_no_row_type() {
         view_definition: None,
         rules: Vec::new(),
         triggers: Vec::new(),
+        owner: None,
+        security_invoker: false,
+        row_security: false,
+        force_row_security: false,
+        policies: Vec::new(),
         extension: None,
     });
     let catalog = builder.finish().expect("the catalog builds");
@@ -1116,6 +1132,92 @@ fn a_catalog_keeps_its_parameters_through_a_builder() {
     builder.permit_missing_builtins();
     let catalog = builder.finish().expect("the catalog builds");
     assert_eq!(catalog.parameters().len(), 1);
+}
+
+/// A role with no attribute.
+fn role(oid: u32, name: &str, inherits: Vec<Handle<Role>>) -> Role {
+    Role {
+        oid: Oid(oid),
+        name: Name::new(name),
+        superuser: false,
+        bypass_rls: false,
+        inherits,
+    }
+}
+
+#[test]
+fn a_role_has_the_privileges_of_each_role_that_it_inherits() {
+    let (catalog, _) = small_catalog();
+    let mut builder = CatalogBuilder::from_catalog(catalog);
+    builder.permit_missing_builtins();
+    let staff = builder.push_role(role(100, "staff", vec![]));
+    let editor = builder.push_role(role(101, "editor", vec![staff]));
+    let alice = builder.push_role(role(102, "alice", vec![editor]));
+    let auditor = builder.push_role(Role {
+        bypass_rls: true,
+        ..role(103, "auditor", vec![])
+    });
+    let root = builder.push_role(Role {
+        superuser: true,
+        ..role(104, "root", vec![])
+    });
+    // PostgreSQL refuses a cycle of memberships. The walk ends all the same.
+    builder.role_mut(staff).inherits.push(alice);
+    let catalog = builder.finish().expect("the catalog builds");
+
+    assert_eq!(catalog.role_named("alice"), Some(alice));
+    assert_eq!(catalog.role_named("Alice"), None);
+    assert_eq!(catalog.role_by_oid(Oid(103)), Some(auditor));
+    assert_eq!(catalog.roles().len(), 5);
+
+    assert!(catalog.has_privileges_of(alice, alice));
+    assert!(catalog.has_privileges_of(alice, editor));
+    assert!(catalog.has_privileges_of(alice, staff));
+    assert!(!catalog.has_privileges_of(alice, auditor));
+    assert!(!catalog.has_privileges_of(auditor, alice));
+    assert!(catalog.has_privileges_of(root, alice));
+
+    assert!(catalog[auditor].bypasses_row_security());
+    assert!(catalog[root].bypasses_row_security());
+    assert!(!catalog[alice].bypasses_row_security());
+}
+
+#[test]
+fn an_unknown_role_and_a_second_role_with_one_oid_are_rejected() {
+    // A handle of a role that the second catalog does not hold.
+    let unknown = {
+        let (catalog, _) = small_catalog();
+        let mut builder = CatalogBuilder::from_catalog(catalog);
+        builder.push_role(role(100, "staff", vec![]));
+        builder.push_role(role(101, "editor", vec![]))
+    };
+    let policy = Policy {
+        name: Name::new("p"),
+        command: PolicyCommand::All,
+        permissive: true,
+        roles: Some(vec![unknown]),
+        using: Some("true".to_owned()),
+        with_check: None,
+    };
+    type Change = Box<dyn Fn(&mut CatalogBuilder, Handle<Relation>)>;
+    let changes: Vec<Change> = vec![
+        Box::new(move |b, _| {
+            b.push_role(role(100, "alice", vec![unknown]));
+        }),
+        Box::new(move |b, relation| b.relation_mut(relation).owner = Some(unknown)),
+        Box::new(move |b, relation| b.relation_mut(relation).policies = vec![policy.clone()]),
+        Box::new(|b, _| {
+            b.push_role(role(100, "alice", vec![]));
+            b.push_role(role(100, "bob", vec![]));
+        }),
+    ];
+    for change in changes {
+        let (catalog, h) = small_catalog();
+        let mut builder = CatalogBuilder::from_catalog(catalog);
+        builder.permit_missing_builtins();
+        change(&mut builder, h.widget);
+        assert!(builder.finish().is_err());
+    }
 }
 
 /// The handles of the collations that [`collation_catalog`] builds.
