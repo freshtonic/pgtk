@@ -86,8 +86,16 @@ recursa::ast_node! {
     /// Variant ordering: `IfNotExists` leads with `IF`, which is also a
     /// `ColId`; the token after `IF` parts the two forms, as in gram.y.
     #[derive(Debug)]
+    #[reject(
+        variant(IfNotExistsElements),
+        code = "0A000",
+        message = "CREATE SCHEMA IF NOT EXISTS cannot include schema elements",
+        cite = "REL_14_24 gram.y 1418 and 1433; REL_17_11 gram.y 1559 and 1575, CreateSchemaStmt",
+    )]
     pub enum CreateSchemaForm {
         IfNotExists(CreateSchemaIfNotExists),
+        /// `IF NOT EXISTS head schema_element ...`, which the actions refuse.
+        IfNotExistsElements(CreateSchemaIfNotExistsElements),
         Plain(CreateSchemaPlain),
     }
 }
@@ -98,6 +106,16 @@ recursa::ast_node! {
     pub struct CreateSchemaIfNotExists {
         #[tok(IF, NOT, EXISTS, this)]
         pub head: SchemaNameClause,
+    }
+}
+
+recursa::ast_node! {
+    /// `IF NOT EXISTS head` and a schema element at least. PostgreSQL refuses
+    /// it, so no parsed statement has it.
+    #[derive(Debug)]
+    pub struct CreateSchemaIfNotExistsElements {
+        pub form: CreateSchemaIfNotExists,
+        pub elements: one_or_many!(SchemaElement),
     }
 }
 
@@ -118,13 +136,14 @@ recursa::ast_node! {
 impl<'input> CreateSchemaStmt<'input> {
     /// Whether the statement has `IF NOT EXISTS`.
     pub fn if_not_exists(&self) -> bool {
-        matches!(self.form, CreateSchemaForm::IfNotExists(_))
+        !matches!(self.form, CreateSchemaForm::Plain(_))
     }
 
     /// The schema name and/or `AUTHORIZATION` clause.
     pub fn head(&self) -> &SchemaNameClause<'input> {
         match &self.form {
             CreateSchemaForm::IfNotExists(form) => &form.head,
+            CreateSchemaForm::IfNotExistsElements(refused) => &refused.form.head,
             CreateSchemaForm::Plain(form) => &form.head,
         }
     }
@@ -133,6 +152,7 @@ impl<'input> CreateSchemaStmt<'input> {
     pub fn elements(&self) -> &[SchemaElement<'input>] {
         match &self.form {
             CreateSchemaForm::IfNotExists(_) => &[],
+            CreateSchemaForm::IfNotExistsElements(refused) => &refused.elements,
             CreateSchemaForm::Plain(form) => &form.elements,
         }
     }

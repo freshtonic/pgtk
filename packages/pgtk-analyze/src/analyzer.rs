@@ -80,7 +80,9 @@ use pgtk_sql::ast::ddl::procedure::CallStmt;
 use pgtk_sql::ast::ddl::rule::{RuleActionStmt, RuleActions, RuleWithBody};
 use pgtk_sql::ast::ddl::table::CtasSource;
 use pgtk_sql::ast::dml::delete::{DeleteStmt, DeleteTableAlias};
-use pgtk_sql::ast::dml::insert::{ConflictAction, ConflictTarget, OnConflictClause};
+use pgtk_sql::ast::dml::insert::{
+    ConflictAction, ConflictTarget, ConflictTargetItem, OnConflictClause,
+};
 use pgtk_sql::ast::dml::insert::{InsertRest, InsertStmt, OverridingKind};
 #[cfg(feature = "since-pg15")]
 use pgtk_sql::ast::dml::merge::{
@@ -598,7 +600,12 @@ impl<'c> Analyzer<'c> {
                 format!("needs PostgreSQL {needs}"),
             ));
         }
-        let mut d = d.at(at).explained(explanation);
+        // processCASbits reports a list that has no location before 18.
+        let mut d = if d.message.contains(" constraints cannot be marked ") {
+            d.explained(explanation)
+        } else {
+            d.at(at).explained(explanation)
+        };
         d.resolve(sql);
         Some(d)
     }
@@ -5872,6 +5879,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     self.expr_kind = ExprKind::IndexExpression;
                     for item in items {
                         let it = self.get(item);
+                        self.plain_inference_element(item, infer_location)?;
                         // resolve_unique_index_expr: the element, then its
                         // collation, then its btree operator class.
                         let expr_location = match self.get(&it.target) {
@@ -5928,8 +5936,10 @@ impl<'a, 'c> Walker<'a, 'c> {
                             self.lookup_collation(&self.get(cl).name, at)?;
                         }
                         if let Some(oc) = &it.opclass {
-                            let (opcname, _) = self.col_id(oc)?;
-                            self.lookup_operator_class_parts(None, opcname, "btree")?;
+                            let name = &self.get(oc).name;
+                            let (schema, name) =
+                                self.schema_and_name(name, self.span(name).start)?;
+                            self.lookup_operator_class_parts(schema, name, "btree")?;
                         }
                     }
                     self.expr_kind = saved;
@@ -6343,6 +6353,38 @@ impl<'a, 'c> Walker<'a, 'c> {
             .at(at)
             .into()
         })
+    }
+
+    /// The first checks of `resolve_unique_index_expr`: the raw grammar has the
+    /// index element of CREATE INDEX in ON CONFLICT, and an element with an
+    /// order is refused. From 19 opclass options are refused too, and the
+    /// position is that of the element.
+    fn plain_inference_element(
+        &self,
+        handle: &'a ConflictTargetItem<'a>,
+        infer_location: usize,
+    ) -> Result<()> {
+        let element = self.get(handle);
+        let from_19 = self.settings.target_version() >= TargetVersion::Pg19;
+        let options = element
+            .opclass
+            .as_ref()
+            .is_some_and(|opclass| self.get(opclass).options.is_some());
+        let message = if element.dir.is_some() {
+            "ASC/DESC is not allowed in ON CONFLICT clause"
+        } else if element.nulls.is_some() {
+            "NULLS FIRST/LAST is not allowed in ON CONFLICT clause"
+        } else if from_19 && options {
+            "operator class options are not allowed in ON CONFLICT clause"
+        } else {
+            return Ok(());
+        };
+        let at = if from_19 {
+            self.span(handle).start
+        } else {
+            infer_location
+        };
+        Err(Diagnostic::new("42P10", message).at(at).into())
     }
 
     /// `get_opclass_oid` for an access method, without a position.

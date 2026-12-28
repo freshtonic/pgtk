@@ -56,6 +56,30 @@ recursa::ast_node! {
     ///
     /// Variant ordering: multi-keyword forms first.
     #[derive(Debug)]
+    #[reject(
+        variant(Deferrable),
+        code = "0A000",
+        message = "CHECK constraints cannot be marked DEFERRABLE",
+        cite = "REL_17_11 gram.y 4286, DomainConstraintElem and 19280, processCASbits",
+    )]
+    #[reject(
+        variant(InitiallyDeferred),
+        code = "0A000",
+        message = "CHECK constraints cannot be marked DEFERRABLE",
+        cite = "REL_17_11 gram.y 4286, DomainConstraintElem and 19280, processCASbits",
+    )]
+    #[config_attr(since = pg18, reject(
+        variant(NotEnforced),
+        code = "0A000",
+        message = "CHECK constraints cannot be marked NOT ENFORCED",
+        cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
+    ))]
+    #[config_attr(since = pg18, reject(
+        variant(Enforced),
+        code = "0A000",
+        message = "CHECK constraints cannot be marked ENFORCED",
+        cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
+    ))]
     pub enum DomainCheckAttr {
         #[tok(NOT, DEFERRABLE)]
         NotDeferrable,
@@ -65,6 +89,20 @@ recursa::ast_node! {
         NoInherit,
         #[tok(INITIALLY, IMMEDIATE)]
         InitiallyImmediate,
+        /// Refused: see the declared rejections of this enum.
+        #[tok(DEFERRABLE)]
+        Deferrable,
+        /// Refused, as `DEFERRABLE`.
+        #[tok(INITIALLY, DEFERRED)]
+        InitiallyDeferred,
+        /// Refused. The word is a keyword only from 18.
+        #[cfg(feature = "since-pg18")]
+        #[tok(NOT, ENFORCED)]
+        NotEnforced,
+        /// Refused. The word is a keyword only from 18.
+        #[cfg(feature = "since-pg18")]
+        #[tok(ENFORCED)]
+        Enforced,
     }
 }
 
@@ -78,16 +116,69 @@ recursa::ast_node! {
     ///
     /// Variant ordering: multi-keyword forms first.
     #[derive(Debug)]
+    #[reject(
+        variant(Deferrable),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked DEFERRABLE",
+        cite = "REL_17_11 gram.y 4300, DomainConstraintElem and 19280, processCASbits",
+    )]
+    #[reject(
+        variant(InitiallyDeferred),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked DEFERRABLE",
+        cite = "REL_17_11 gram.y 4300, DomainConstraintElem and 19280, processCASbits",
+    )]
+    #[reject(
+        variant(NotValid),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked NOT VALID",
+        cite = "REL_17_11 gram.y 4300, DomainConstraintElem and 19280, processCASbits",
+    )]
+    #[config_attr(since = pg18, reject(
+        variant(NoInherit),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked NO INHERIT",
+        cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
+    ))]
+    #[config_attr(since = pg18, reject(
+        variant(NotEnforced),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked NOT ENFORCED",
+        cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
+    ))]
+    #[config_attr(since = pg18, reject(
+        variant(Enforced),
+        code = "0A000",
+        message = "NOT NULL constraints cannot be marked ENFORCED",
+        cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
+    ))]
     pub enum DomainNotNullAttr {
         #[tok(NOT, DEFERRABLE)]
         NotDeferrable,
         /// Removed in 18: REL_18_6 gram.y `DomainConstraintElem` passes no
-        /// `no_inherit` pointer for `NOT NULL` (commit 14e87ffa5).
-        #[config(before = pg18)]
+        /// `no_inherit` pointer for `NOT NULL` (commit 14e87ffa5), so it is
+        /// refused there.
         #[tok(NO, INHERIT)]
         NoInherit,
         #[tok(INITIALLY, IMMEDIATE)]
         InitiallyImmediate,
+        /// Refused: see the declared rejections of this enum.
+        #[tok(DEFERRABLE)]
+        Deferrable,
+        /// Refused, as `DEFERRABLE`.
+        #[tok(INITIALLY, DEFERRED)]
+        InitiallyDeferred,
+        /// Refused.
+        #[tok(NOT, VALID)]
+        NotValid,
+        /// Refused. The word is a keyword only from 18.
+        #[cfg(feature = "since-pg18")]
+        #[tok(NOT, ENFORCED)]
+        NotEnforced,
+        /// Refused. The word is a keyword only from 18.
+        #[cfg(feature = "since-pg18")]
+        #[tok(ENFORCED)]
+        Enforced,
     }
 }
 

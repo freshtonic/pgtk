@@ -23,14 +23,14 @@ so the later versions have more statements.
 
 | PostgreSQL | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Same answer | 38,412 | 40,949 | 42,621 | 45,002 | 48,629 | 53,448 |
-| Known difference | 483 | 607 | 714 | 764 | 772 | 898 |
+| Same answer | 38,419 | 40,963 | 42,635 | 45,016 | 48,646 | 53,473 |
+| Known difference | 476 | 593 | 700 | 750 | 755 | 873 |
 | Not supported yet | 0 | 0 | 0 | 0 | 0 | 0 |
 | Any other difference | 0 | 0 | 0 | 0 | 0 | 0 |
 | Not compared | 68 | 214 | 242 | 246 | 264 | 297 |
 
 Each known difference is recorded with its statement and its cause. In most of them, 734 of the
-764 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
+750 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
 values, so it accepts the query.
 
 One statement on each version names a table in `pg_toast`, the internal schema that pgtk-catalog leaves out.

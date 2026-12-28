@@ -309,6 +309,54 @@ fn older_targets_read_the_text_as_the_older_grammar_does() {
     }
 }
 
+/// The errors of constraint attributes have another text and no position in an
+/// older version.
+#[cfg(feature = "since-pg18")]
+#[test]
+fn older_targets_report_a_constraint_attribute_as_the_older_grammar_does() {
+    let catalog = catalog();
+    let messages = [
+        (
+            "ALTER TABLE t ALTER CONSTRAINT c NOT VALID",
+            "FOREIGN KEY constraints cannot be marked NOT VALID",
+        ),
+        (
+            "ALTER TABLE t ALTER CONSTRAINT c NO INHERIT",
+            "FOREIGN KEY constraints cannot be marked NO INHERIT",
+        ),
+        (
+            "CREATE CONSTRAINT TRIGGER g AFTER INSERT ON t NOT VALID FOR EACH ROW EXECUTE FUNCTION f()",
+            "TRIGGER constraints cannot be marked NOT VALID",
+        ),
+    ];
+    for (sql, message) in messages {
+        assert_eq!(
+            describe_for(&catalog, TargetVersion::Pg17, sql),
+            format!("ERROR 0A000 {message} @None")
+        );
+    }
+}
+
+/// ON CONFLICT parses the index element of CREATE INDEX, and
+/// `resolve_unique_index_expr` refuses its order.
+#[test]
+fn on_conflict_refuses_the_order_of_an_index_element() {
+    let catalog = catalog();
+    for (element, message) in [
+        ("lanname ASC", "ASC/DESC"),
+        ("lanname NULLS LAST", "NULLS FIRST/LAST"),
+    ] {
+        let sql = format!(
+            "INSERT INTO information_schema.sql_parts SELECT ON CONFLICT ({element}) DO NOTHING"
+        );
+        let found = describe_for(&catalog, TargetVersion::Pg14, &sql);
+        assert!(
+            found.contains(&format!("{message} is not allowed in ON CONFLICT clause")),
+            "{found}"
+        );
+    }
+}
+
 /// MERGE arrived in 15, so a Target Version of 14 gives the syntax error
 /// that server gives, before any name is resolved.
 #[cfg(feature = "since-pg15")]

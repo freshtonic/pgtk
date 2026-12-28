@@ -148,10 +148,56 @@ recursa::ast_node! {
     /// Variant ordering: `Table` starts with `TABLE`, `TablesInSchema` with
     /// `TABLES IN SCHEMA`.
     #[derive(Debug)]
+    #[reject(
+        variant(WithoutKind),
+        code = "42601",
+        message = "invalid publication object list",
+        cite = "REL_15_19 gram.y 18816; REL_17_11 gram.y 19372; REL_19_0 gram.y 19925, preprocess_pubobj_list",
+    )]
     pub enum PublicationObjGroup {
         Table(boxed!(PublicationTableGroup)),
         #[config(since = pg15)]
         TablesInSchema(boxed!(PublicationSchemaGroup)),
+        /// A list that starts with no `TABLE` and no `TABLES IN SCHEMA`, which
+        /// PostgreSQL refuses.
+        WithoutKind(boxed!(PublicationListWithoutKind)),
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// A list that starts with a bare object. PostgreSQL refuses it, so no
+    /// parsed statement has it.
+    #[derive(Debug)]
+    pub struct PublicationListWithoutKind {
+        pub first: PublicationStandaloneObj,
+        pub more: zero_or_many!(PublicationAnyObj),
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// The arms of gram.y `PublicationObjSpec` with no leading keyword.
+    #[derive(Debug)]
+    pub enum PublicationStandaloneObj {
+        #[tok(CURRENT_SCHEMA)]
+        CurrentSchema,
+        Only(PublicationObjOnly),
+        Bare(PublicationObjBare),
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// `, object`, for each arm of gram.y `PublicationObjSpec`.
+    #[derive(Debug)]
+    pub enum PublicationAnyObj {
+        Table(#[tok(COMMA, this)] PublicationObjTable),
+        TablesInSchema(#[tok(COMMA, this)] PublicationObjTablesInSchema),
+        Standalone(#[tok(COMMA, this)] PublicationStandaloneObj),
     }
 }
 
@@ -189,12 +235,15 @@ recursa::ast_node! {
     /// The object after a table object: a new group, or a table that
     /// continues the group.
     ///
-    /// Variant ordering: `Group` starts with `TABLE` or `TABLES IN SCHEMA`;
-    /// `TABLES` is also a `ColId`, and the token after it decides.
+    /// Variant ordering: `TableGroup` starts with `TABLE`, `SchemaGroup` with
+    /// `TABLES IN SCHEMA`; `TABLES` is also a `ColId`, and the token after it
+    /// decides.
     #[derive(Debug)]
     pub enum PublicationTableNext {
         #[config(since = pg15)]
-        Group(PublicationObjGroup),
+        TableGroup(boxed!(PublicationTableGroup)),
+        #[config(since = pg15)]
+        SchemaGroup(boxed!(PublicationSchemaGroup)),
         Table(boxed!(PublicationTableContinuation)),
     }
 }
@@ -219,12 +268,20 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A continuation table: gram.y `PublicationObjSpec: ColId
     /// opt_column_list OptWhereClause | ColId indirection ... |
-    /// extended_relation_expr ...`. The `CURRENT_SCHEMA` arm is no table
-    /// ("invalid table name"), so it has no variant here.
+    /// extended_relation_expr ... | CURRENT_SCHEMA`.
     ///
     /// Variant ordering: `Only` starts with `ONLY`; `Bare` with a name.
     #[derive(Debug)]
+    #[reject(
+        variant(CurrentSchema),
+        code = "42601",
+        message = "invalid table name",
+        cite = "REL_15_19 gram.y 18816; REL_17_11 gram.y 19372; REL_19_0 gram.y 19925, preprocess_pubobj_list",
+    )]
     pub enum PublicationTableName {
+        /// `CURRENT_SCHEMA`, which is no table, so PostgreSQL refuses it.
+        #[tok(CURRENT_SCHEMA)]
+        CurrentSchema,
         Only(PublicationObjOnly),
         Bare(PublicationObjBare),
     }
@@ -267,7 +324,8 @@ recursa::ast_node! {
     /// Variant ordering: as in [`PublicationTableNext`].
     #[derive(Debug)]
     pub enum PublicationSchemaNext {
-        Group(PublicationObjGroup),
+        TableGroup(boxed!(PublicationTableGroup)),
+        SchemaGroup(boxed!(PublicationSchemaGroup)),
         Schema(boxed!(PublicationSchemaContinuation)),
     }
 }
@@ -282,8 +340,115 @@ recursa::ast_node! {
     /// OptWhereClause | CURRENT_SCHEMA` (REL_17_11 gram.y 10590 and 10637).
     #[derive(Debug)]
     pub struct PublicationSchemaContinuation {
-        pub schema: PublicationSchemaName,
+        pub schema: PublicationSchemaObj,
         pub rest: Option<PublicationSchemaRest>,
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// An object after a schema object. gram.y parses the arms of a table here
+    /// too, and `preprocess_pubobj_list` refuses each one that is no schema.
+    #[derive(Debug)]
+    #[reject(
+        variant(Where),
+        code = "42601",
+        message = "WHERE clause not allowed for schema",
+        cite = "REL_15_19 gram.y 18816; REL_17_11 gram.y 19372; REL_19_0 gram.y 19925, preprocess_pubobj_list",
+    )]
+    #[reject(
+        variant(Columns),
+        code = "42601",
+        message = "column specification not allowed for schema",
+        cite = "REL_15_19 gram.y 18816; REL_17_11 gram.y 19372; REL_19_0 gram.y 19925, preprocess_pubobj_list",
+    )]
+    #[reject(
+        variant(Relation),
+        code = "42601",
+        message = "invalid schema name",
+        cite = "REL_15_19 gram.y 18816; REL_17_11 gram.y 19372; REL_19_0 gram.y 19925, preprocess_pubobj_list",
+    )]
+    pub enum PublicationSchemaObj {
+        Schema(PublicationSchemaName),
+        /// `name.name`, `name *` or `ONLY name`, which PostgreSQL refuses.
+        Relation(PublicationNoSchema),
+        /// `name (columns)`, which PostgreSQL refuses.
+        Columns(PublicationNoSchemaColumns),
+        /// `name [(columns)] WHERE (expr)`, which PostgreSQL refuses.
+        Where(PublicationNoSchemaWhere),
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// A relation that cannot be read as a schema.
+    #[derive(Debug)]
+    pub enum PublicationNoSchema {
+        Only(crate::ast::shared::names::OnlyRelation),
+        Qualified(PublicationDottedName),
+        Star(#[tok(this, STAR)] crate::tokens::ColId),
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// `name.name...` with an optional `*`.
+    #[derive(Debug)]
+    pub struct PublicationDottedName {
+        pub head: crate::tokens::ColId,
+        #[tok(DOT, this)]
+        pub name: crate::tokens::ColLabel,
+        pub more: zero_or_many!(PublicationDottedMore),
+        #[presence(STAR)]
+        pub star: bool,
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// `.name` after the second name.
+    #[derive(Debug)]
+    pub struct PublicationDottedMore {
+        #[tok(DOT, this)]
+        pub name: crate::tokens::ColLabel,
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// The object before a column list or a `WHERE` clause.
+    #[derive(Debug)]
+    pub enum PublicationNoSchemaName {
+        Relation(PublicationNoSchema),
+        Name(crate::tokens::ColId),
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// `name (columns)` after a schema object.
+    #[derive(Debug)]
+    pub struct PublicationNoSchemaColumns {
+        pub name: PublicationNoSchemaName,
+        pub columns: PublicationColumnList,
+    }
+}
+
+// Added in 15: see `PublicationObjGroup`.
+#[cfg(feature = "since-pg15")]
+recursa::ast_node! {
+    /// `name [(columns)] WHERE (expr)` after a schema object.
+    #[derive(Debug)]
+    pub struct PublicationNoSchemaWhere {
+        pub name: PublicationNoSchemaName,
+        pub columns: Option<PublicationColumnList>,
+        pub r#where: PublicationWhereClause,
     }
 }
 
@@ -444,7 +609,25 @@ recursa::ast_node! {
     /// (`preprocess_pub_all_objtype_list`), so the list has one or two
     /// elements, one of each kind, in either order.
     #[derive(Debug)]
+    #[reject(
+        variant(TablesRepeated),
+        code = "42601",
+        message = "invalid publication object list",
+        cite = "REL_19_0 gram.y 19882, preprocess_pub_all_objtype_list",
+    )]
+    #[reject(
+        variant(SequencesRepeated),
+        code = "42601",
+        message = "invalid publication object list",
+        cite = "REL_19_0 gram.y 19882, preprocess_pub_all_objtype_list",
+    )]
     pub enum PublicationAllObjects {
+        /// A list that starts with `ALL TABLES` and names a kind twice, which
+        /// PostgreSQL refuses.
+        TablesRepeated(PublicationAllTablesRepeated),
+        /// A list that starts with `ALL SEQUENCES` and names a kind twice,
+        /// which PostgreSQL refuses.
+        SequencesRepeated(PublicationAllSequencesRepeated),
         Tables(PublicationAllTablesFirst),
         /// Added in 19: `ALL SEQUENCES` first (gram.y b73d13c:10923).
         #[config(since = pg19)]
@@ -640,5 +823,70 @@ recursa::ast_node! {
         #[tok(ALTER, PUBLICATION, this)]
         pub name: crate::tokens::ColId,
         pub action: AlterPublicationAction,
+    }
+}
+
+#[cfg(feature = "since-pg19")]
+recursa::ast_node! {
+    /// `ALL TABLES` and a list that repeats a kind.
+    #[derive(Debug)]
+    pub struct PublicationAllTablesRepeated {
+        pub tables: PublicationAllTables,
+        pub repeat: PublicationAllTablesRepeat,
+        pub more: zero_or_many!(PublicationAllMore),
+    }
+}
+
+#[cfg(feature = "since-pg19")]
+recursa::ast_node! {
+    /// The part up to the kind that `ALL TABLES` or `ALL SEQUENCES` repeats.
+    #[derive(Debug)]
+    pub enum PublicationAllTablesRepeat {
+        Tables(#[tok(COMMA, this)] PublicationAllTables),
+        AfterSequences(#[tok(COMMA, ALL, SEQUENCES, this)] PublicationAllMore),
+    }
+}
+
+#[cfg(feature = "since-pg19")]
+recursa::ast_node! {
+    /// `ALL SEQUENCES` and a list that repeats a kind.
+    #[derive(Debug)]
+    #[tok(ALL, SEQUENCES, this)]
+    pub struct PublicationAllSequencesRepeated {
+        pub repeat: PublicationAllSequencesRepeat,
+        pub more: zero_or_many!(PublicationAllMore),
+    }
+}
+
+#[cfg(feature = "since-pg19")]
+recursa::ast_node! {
+    /// The part up to the kind that is repeated.
+    #[derive(Debug)]
+    pub enum PublicationAllSequencesRepeat {
+        #[tok(COMMA, ALL, SEQUENCES)]
+        Sequences,
+        AfterTables(PublicationAllAfterTables),
+    }
+}
+
+#[cfg(feature = "since-pg19")]
+recursa::ast_node! {
+    /// `, ALL TABLES` and one more kind.
+    #[derive(Debug)]
+    pub struct PublicationAllAfterTables {
+        #[tok(COMMA, this)]
+        pub tables: PublicationAllTables,
+        pub next: PublicationAllMore,
+    }
+}
+
+#[cfg(feature = "since-pg19")]
+recursa::ast_node! {
+    /// `, ALL TABLES [EXCEPT (...)]` or `, ALL SEQUENCES`.
+    #[derive(Debug)]
+    pub enum PublicationAllMore {
+        Tables(#[tok(COMMA, this)] PublicationAllTables),
+        #[tok(COMMA, ALL, SEQUENCES)]
+        Sequences,
     }
 }

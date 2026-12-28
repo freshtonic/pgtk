@@ -487,6 +487,7 @@ embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_default_values_returning
 embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_multiple_columns	false	14-
 embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_on_conflict_do_nothing	false	14-
 embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_on_conflict_do_update	false	14-
+embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_on_conflict_index_element	false	14-
 embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_on_conflict_on_constraint_do_nothing	false	14-
 embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_on_conflict_on_constraint_do_update	false	14-
 embedded-tests/src/ast/dml/insert.tests.rs	parse_insert_qualified_table	false	14-

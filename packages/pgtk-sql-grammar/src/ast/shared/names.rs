@@ -823,11 +823,20 @@ recursa::ast_node! {
     /// Variant ordering: the forms part on the token after `(`, where only
     /// `Prefix` takes `NONE`.
     #[derive(Debug)]
+    #[reject(
+        variant(Single),
+        code = "42601",
+        message = "missing argument",
+        hint = "Use NONE to denote the missing argument of a unary operator.",
+        cite = "REL_14_24 gram.y 8230; REL_17_11 gram.y 8988; REL_19_0 gram.y 9235, oper_argtypes",
+    )]
     pub enum OperatorArgtypes {
         /// `(NONE, right)`.
         Prefix(#[tok(LPAREN, NONE, COMMA, this, RPAREN)] CastType),
         /// `(left, right)` or `(left, NONE)`.
         Pair(OperatorArgPair),
+        /// `(type)`, an arm of gram.y whose action always refuses it.
+        Single(#[tok(LPAREN, this, RPAREN)] CastType),
     }
 }
 
@@ -849,6 +858,7 @@ impl<'input> OperatorArgtypes<'input> {
         match self {
             Self::Prefix(_) => None,
             Self::Pair(pair) => Some(&pair.left_type),
+            Self::Single(left) => Some(left),
         }
     }
 
@@ -858,6 +868,7 @@ impl<'input> OperatorArgtypes<'input> {
         match self {
             Self::Prefix(right) => Some(right),
             Self::Pair(pair) => pair.right_type.type_name(),
+            Self::Single(_) => None,
         }
     }
 }
