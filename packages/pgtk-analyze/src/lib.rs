@@ -18,6 +18,7 @@ mod func;
 mod literal;
 mod oper;
 mod relation;
+mod row_security;
 mod session;
 mod settings;
 mod typename;

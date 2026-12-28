@@ -38,7 +38,9 @@ use crate::oid::Oid;
 use crate::operator::{BtreeStrategy, Operator, OperatorKind};
 use crate::operator_class::OperatorClass;
 use crate::parameter::{Parameter, ParameterKind};
+use crate::policy::{Policy, PolicyCommand};
 use crate::relation::{Column, Generated, Identity, PrimaryKey, Relation, RelationKind};
+use crate::role::Role;
 use crate::rule::{FiresWhen, Rule, RuleEvent};
 use crate::schema::Schema;
 use crate::trigger::Trigger;
@@ -214,6 +216,14 @@ struct RelationRow {
     reloftype: Oid,
     /// The SQL text of the query of a view.
     viewdef: Option<String>,
+    /// The OID of the owner.
+    owner: Oid,
+    /// True when the table enables row-level security.
+    row_security: bool,
+    /// True when row-level security applies to the owner too.
+    force_row_security: bool,
+    /// True for a view with the option `security_invoker`.
+    security_invoker: bool,
 }
 
 /// One row of [`QueryId::Functions`].
@@ -420,6 +430,10 @@ fn relation_rows(rows: &Rows) -> Result<Vec<RelationRow>, LoadError> {
             reltype: row.oid(4)?,
             reloftype: row.oid(5)?,
             viewdef: row.opt_text(6)?.map(str::to_owned),
+            owner: row.oid(7)?,
+            row_security: row.bool(8)?,
+            force_row_security: row.bool(9)?,
+            security_invoker: row.bool(10)?,
         })
     })
 }
@@ -665,6 +679,81 @@ fn trigger_rows(rows: &Rows) -> Result<Vec<TriggerRow>, LoadError> {
             tgtype: row.i16(3)?,
             enabled: row.char(4)?,
         })
+    })
+}
+
+/// One row of [`QueryId::Policies`].
+#[derive(Debug, Clone)]
+struct PolicyRow {
+    /// The OID of the policy.
+    oid: Oid,
+    /// The OID of the relation.
+    relid: Oid,
+    /// The name of the policy.
+    name: Name,
+    /// The `polcmd` letter.
+    command: char,
+    /// True for a `PERMISSIVE` policy.
+    permissive: bool,
+    /// The OIDs of the roles. The OID 0 is `PUBLIC`.
+    roles: Vec<Oid>,
+    /// The SQL text of the `USING` expression.
+    using: Option<String>,
+    /// The SQL text of the `WITH CHECK` expression.
+    with_check: Option<String>,
+}
+
+/// Read [`QueryId::Policies`].
+fn policy_rows(rows: &Rows) -> Result<Vec<PolicyRow>, LoadError> {
+    read(rows, QueryId::Policies, |row| {
+        Ok(PolicyRow {
+            oid: row.oid(0)?,
+            relid: row.oid(1)?,
+            name: row.name(2)?,
+            command: row.char(3)?,
+            permissive: row.bool(4)?,
+            roles: {
+                let list = row.text(5)?;
+                list.split(',')
+                    .map(|oid| oid.parse().map(Oid))
+                    .collect::<Result<_, _>>()
+                    .map_err(|_| row.fail(5, list))?
+            },
+            using: row.opt_text(6)?.map(str::to_owned),
+            with_check: row.opt_text(7)?.map(str::to_owned),
+        })
+    })
+}
+
+/// One row of [`QueryId::Roles`].
+#[derive(Debug, Clone)]
+struct RoleRow {
+    /// The OID of the role.
+    oid: Oid,
+    /// The name of the role.
+    name: Name,
+    /// True for a superuser.
+    superuser: bool,
+    /// True when the role has the attribute `BYPASSRLS`.
+    bypass_rls: bool,
+}
+
+/// Read [`QueryId::Roles`].
+fn role_rows(rows: &Rows) -> Result<Vec<RoleRow>, LoadError> {
+    read(rows, QueryId::Roles, |row| {
+        Ok(RoleRow {
+            oid: row.oid(0)?,
+            name: row.name(1)?,
+            superuser: row.bool(2)?,
+            bypass_rls: row.bool(3)?,
+        })
+    })
+}
+
+/// Read [`QueryId::RoleMemberships`]: the member, then the role.
+fn membership_rows(rows: &Rows) -> Result<Vec<(Oid, Oid)>, LoadError> {
+    read(rows, QueryId::RoleMemberships, |row| {
+        Ok((row.oid(0)?, row.oid(1)?))
     })
 }
 
@@ -943,6 +1032,104 @@ fn triggers_by_relation(
     triggers
 }
 
+/// The policies of each relation, in name order.
+///
+/// A policy goes, with a note, when the loader cannot read its command. A
+/// role that the catalog does not hold goes, with a note, and the policy
+/// stays for its other roles.
+fn policies_by_relation(
+    rows: &[PolicyRow],
+    roles: &HashMap<Oid, Handle<Role>>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> HashMap<Oid, Vec<Policy>> {
+    let mut policies: HashMap<Oid, Vec<Policy>> = HashMap::new();
+    for row in rows {
+        let command = match row.command {
+            '*' => PolicyCommand::All,
+            'r' => PolicyCommand::Select,
+            'a' => PolicyCommand::Insert,
+            'w' => PolicyCommand::Update,
+            'd' => PolicyCommand::Delete,
+            other => {
+                diagnostics.push(unparsable(EntityKind::Policy, row.oid, "polcmd", other));
+                continue;
+            }
+        };
+        let applies_to = if row.roles.contains(&Oid(0)) {
+            None
+        } else {
+            let mut known = Vec::new();
+            for oid in &row.roles {
+                match roles.get(oid) {
+                    Some(handle) => known.push(*handle),
+                    None => diagnostics.push(missing(
+                        EntityKind::Policy,
+                        row.oid,
+                        &row.name,
+                        EntityKind::Role,
+                        *oid,
+                    )),
+                }
+            }
+            Some(known)
+        };
+        policies.entry(row.relid).or_default().push(Policy {
+            name: row.name.clone(),
+            command,
+            permissive: row.permissive,
+            roles: applies_to,
+            using: row.using.clone(),
+            with_check: row.with_check.clone(),
+        });
+    }
+    for group in policies.values_mut() {
+        group.sort_by(|a, b| a.name.as_str().as_bytes().cmp(b.name.as_str().as_bytes()));
+    }
+    policies
+}
+
+/// The roles, each with the roles whose privileges it inherits.
+///
+/// The rows are in OID order, so a handle is a position. A membership of a
+/// role that the catalog does not hold goes, with a note.
+fn build_roles(
+    rows: &[RoleRow],
+    memberships: &[(Oid, Oid)],
+    handles: &HashMap<Oid, Handle<Role>>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Vec<Role> {
+    let mut inherits: HashMap<Oid, Vec<Handle<Role>>> = HashMap::new();
+    for (member, role) in memberships {
+        match handles.get(role) {
+            Some(handle) => inherits.entry(*member).or_default().push(*handle),
+            None => {
+                if let Some(row) = rows.iter().find(|row| row.oid == *member) {
+                    diagnostics.push(missing(
+                        EntityKind::Role,
+                        row.oid,
+                        &row.name,
+                        EntityKind::Role,
+                        *role,
+                    ));
+                }
+            }
+        }
+    }
+    rows.iter()
+        .map(|row| {
+            let mut inherits = inherits.remove(&row.oid).unwrap_or_default();
+            inherits.sort();
+            Role {
+                oid: row.oid,
+                name: row.name.clone(),
+                superuser: row.superuser,
+                bypass_rls: row.bypass_rls,
+                inherits,
+            }
+        })
+        .collect()
+}
+
 /// Read [`QueryId::Inherits`] into the parents of each relation.
 ///
 /// The parents of one relation are in `inhseqno` order after the sort.
@@ -1012,6 +1199,12 @@ struct Input {
     constraints: Vec<ConstraintRow>,
     /// Every operator class.
     classes: Vec<ClassRow>,
+    /// Every role.
+    roles: Vec<RoleRow>,
+    /// The member and the role of each membership that the member inherits.
+    memberships: Vec<(Oid, Oid)>,
+    /// Every row-level security policy.
+    policies: Vec<PolicyRow>,
 }
 
 impl Input {
@@ -1044,6 +1237,9 @@ impl Input {
             parameters: parameter_rows(rows_of(rows, QueryId::Parameters)?)?,
             constraints: constraint_rows(rows_of(rows, QueryId::Constraints)?)?,
             classes: class_rows(rows_of(rows, QueryId::OperatorClasses)?)?,
+            roles: role_rows(rows_of(rows, QueryId::Roles)?)?,
+            memberships: membership_rows(rows_of(rows, QueryId::RoleMemberships)?)?,
+            policies: policy_rows(rows_of(rows, QueryId::Policies)?)?,
         };
         // A handle is the position in the arena, and an arena is in OID
         // order. Every query already sorts by OID; the sort here makes the
@@ -1058,6 +1254,7 @@ impl Input {
         input.functions.sort_by_key(|row| row.oid);
         input.operators.sort_by_key(|row| row.oid);
         input.casts.sort_by_key(|row| row.oid);
+        input.roles.sort_by_key(|row| row.oid);
         Ok(input)
     }
 }
@@ -1564,7 +1761,22 @@ pub(crate) fn assemble(
         });
     }
 
+    // Every role stays.
+    let role_handles: HashMap<Oid, Handle<Role>> = input
+        .roles
+        .iter()
+        .enumerate()
+        .map(|(index, row)| (row.oid, Handle::new(index as u32)))
+        .collect();
+    let roles = build_roles(
+        &input.roles,
+        &input.memberships,
+        &role_handles,
+        &mut diagnostics,
+    );
+
     let mut rules = rules_by_relation(&input.rules, &mut diagnostics);
+    let mut policies = policies_by_relation(&input.policies, &role_handles, &mut diagnostics);
     let mut triggers = triggers_by_relation(&input.triggers, &mut diagnostics);
     let mut constraints = constraints_by_relation(&input.constraints, &mut diagnostics);
     let mut relations: Vec<Relation> = Vec::new();
@@ -1620,6 +1832,16 @@ pub(crate) fn assemble(
                 )),
             }
         }
+        let relation_owner = role_handles.get(&row.owner).copied();
+        if relation_owner.is_none() {
+            diagnostics.push(missing(
+                EntityKind::Relation,
+                row.oid,
+                &row.name,
+                EntityKind::Role,
+                row.owner,
+            ));
+        }
         relations.push(Relation {
             oid: row.oid,
             name: row.name.clone(),
@@ -1634,6 +1856,11 @@ pub(crate) fn assemble(
             view_definition: row.viewdef.clone(),
             rules: rules.remove(&row.oid).unwrap_or_default(),
             triggers: triggers.remove(&row.oid).unwrap_or_default(),
+            owner: relation_owner,
+            security_invoker: row.security_invoker,
+            row_security: row.row_security,
+            force_row_security: row.force_row_security,
+            policies: policies.remove(&row.oid).unwrap_or_default(),
             extension: owner(MemberClass::Class, row.oid),
         });
     }
@@ -1702,6 +1929,9 @@ pub(crate) fn assemble(
     }
     for relation in relations {
         builder.push_relation(relation);
+    }
+    for role in roles {
+        builder.push_role(role);
     }
     for function in functions {
         builder.push_function(function);
@@ -2449,6 +2679,7 @@ mod tests {
     use crate::name::{Name, QualifiedName};
     use crate::oid::Oid;
     use crate::operator::BtreeStrategy;
+    use crate::policy::{Policy, PolicyCommand};
     use crate::relation::{Generated, Identity, PrimaryKey, RelationKind};
     use crate::rule::{FiresWhen, Rule, RuleEvent};
     use crate::trigger::TriggerTiming;
@@ -2519,6 +2750,7 @@ mod tests {
             QueryId::Extensions,
             vec![row(&["100", "myext", "1.0", "2200"])],
         );
+        rows.insert(QueryId::Roles, vec![row(&["10", "postgres", "t", "t"])]);
         rows.insert(
             QueryId::ExtensionMembers,
             vec![row(&["proc", "40000", "100"])],
@@ -2550,7 +2782,9 @@ mod tests {
         );
         rows.insert(
             QueryId::Relations,
-            vec![row(&["16384", "t1", "2200", "r", "16385", "0", NULL])],
+            vec![row(&[
+                "16384", "t1", "2200", "r", "16385", "0", NULL, "10", "f", "f", "f",
+            ])],
         );
         rows.insert(
             QueryId::Attributes,
@@ -2779,7 +3013,9 @@ mod tests {
         );
         rows.insert(
             QueryId::Relations,
-            vec![row(&["16384", "t1", "2200", "r", "16385", "0", NULL])],
+            vec![row(&[
+                "16384", "t1", "2200", "r", "16385", "0", NULL, "10", "f", "f", "f",
+            ])],
         );
         rows.insert(
             QueryId::Attributes,
@@ -2862,6 +3098,7 @@ mod tests {
     fn a_sequence_is_a_relation_with_three_columns_and_no_row_type() {
         let mut rows = empty_rows();
         rows.insert(QueryId::Schemas, vec![row(&["2200", "public", "f"])]);
+        rows.insert(QueryId::Roles, vec![row(&["10", "postgres", "t", "t"])]);
         rows.insert(
             QueryId::Types,
             vec![
@@ -2878,7 +3115,9 @@ mod tests {
         // The server gives a sequence a `reltype` of 0.
         rows.insert(
             QueryId::Relations,
-            vec![row(&["16409", "s1", "2200", "S", "0", "0", NULL])],
+            vec![row(&[
+                "16409", "s1", "2200", "S", "0", "0", NULL, "10", "f", "f", "f",
+            ])],
         );
         rows.insert(
             QueryId::Attributes,
@@ -3232,8 +3471,12 @@ mod tests {
             ]),
         ]);
         rows.get_mut(&QueryId::Relations).unwrap().extend([
-            row(&["16500", "p1", "2200", "r", "16501", "0", NULL]),
-            row(&["16502", "p2", "2200", "r", "16503", "0", NULL]),
+            row(&[
+                "16500", "p1", "2200", "r", "16501", "0", NULL, "10", "f", "f", "f",
+            ]),
+            row(&[
+                "16502", "p2", "2200", "r", "16503", "0", NULL, "10", "f", "f", "f",
+            ]),
         ]);
         // The rows are out of order, to show that the loader sorts them. One
         // parent is not in the catalog.
@@ -3317,7 +3560,9 @@ mod tests {
         // the only kind that a server permits, but the loader does not care.
         rows.insert(
             QueryId::Relations,
-            vec![row(&["16384", "t1", "2200", "r", "16385", "16", NULL])],
+            vec![row(&[
+                "16384", "t1", "2200", "r", "16385", "16", NULL, "10", "f", "f", "f",
+            ])],
         );
         let loaded = load(rows);
         let catalog = &loaded.catalog;
@@ -3331,7 +3576,9 @@ mod tests {
         let mut rows = sample_rows();
         rows.insert(
             QueryId::Relations,
-            vec![row(&["16384", "t1", "2200", "r", "16385", "99999", NULL])],
+            vec![row(&[
+                "16384", "t1", "2200", "r", "16385", "99999", NULL, "10", "f", "f", "f",
+            ])],
         );
         let loaded = load(rows);
         let relation = loaded.catalog.relation_by_oid(Oid(16384)).unwrap();
@@ -3358,6 +3605,10 @@ mod tests {
                 "16385",
                 "0",
                 " SELECT 1 AS flag;",
+                "10",
+                "f",
+                "f",
+                "f",
             ])],
         );
         // The rows are out of name order, to show that the loader sorts them.
@@ -3446,6 +3697,101 @@ mod tests {
         assert!(relation.triggers[0].is_instead_of_row());
         assert_eq!(relation.triggers[0].fires, FiresWhen::Always);
         assert_eq!(relation.triggers[1].timing, TriggerTiming::Before);
+    }
+
+    #[test]
+    fn a_relation_takes_its_owner_and_its_policies() {
+        let mut rows = sample_rows();
+        // The rows are out of order, to show that the loader sorts them.
+        rows.insert(
+            QueryId::Roles,
+            vec![
+                row(&["80001", "alice", "f", "f"]),
+                row(&["80000", "staff", "f", "f"]),
+                row(&["80002", "auditor", "f", "t"]),
+            ],
+        );
+        rows.insert(
+            QueryId::RoleMemberships,
+            vec![row(&["80001", "80000"]), row(&["80001", "99999"])],
+        );
+        rows.insert(
+            QueryId::Relations,
+            vec![row(&[
+                "16384", "t1", "2200", "r", "16385", "0", NULL, "80001", "t", "t", "f",
+            ])],
+        );
+        rows.insert(
+            QueryId::Policies,
+            vec![
+                row(&[
+                    "72001",
+                    "16384",
+                    "p_b",
+                    "a",
+                    "f",
+                    "80000,99998",
+                    NULL,
+                    "flag",
+                ]),
+                row(&["72000", "16384", "p_a", "*", "t", "0", "NOT flag", NULL]),
+                row(&["72002", "16384", "p_odd", "q", "t", "0", "flag", NULL]),
+            ],
+        );
+        let loaded = load(rows);
+        let catalog = &loaded.catalog;
+        let role = |name: &str| catalog.role_named(name).expect("the role is there");
+        let relation = &catalog[catalog.relation_by_oid(Oid(16384)).unwrap()];
+
+        assert_eq!(relation.owner, Some(role("alice")));
+        assert!(relation.row_security && relation.force_row_security);
+        assert!(!relation.security_invoker);
+        assert_eq!(
+            relation.policies,
+            vec![
+                Policy {
+                    name: Name::new("p_a"),
+                    command: PolicyCommand::All,
+                    permissive: true,
+                    roles: None,
+                    using: Some("NOT flag".to_owned()),
+                    with_check: None,
+                },
+                Policy {
+                    name: Name::new("p_b"),
+                    command: PolicyCommand::Insert,
+                    permissive: false,
+                    roles: Some(vec![role("staff")]),
+                    using: None,
+                    with_check: Some("flag".to_owned()),
+                },
+            ]
+        );
+        assert_eq!(catalog.role_by_oid(Oid(80001)), Some(role("alice")));
+        assert_eq!(catalog[role("alice")].inherits, vec![role("staff")]);
+        assert!(catalog.has_privileges_of(role("alice"), role("staff")));
+        assert!(!catalog.has_privileges_of(role("staff"), role("alice")));
+        assert!(catalog[role("auditor")].bypasses_row_security());
+        assert!(!catalog[role("alice")].bypasses_row_security());
+
+        assert!(loaded.diagnostics.contains(&Diagnostic::UnparsableValue {
+            entity: EntityKind::Policy,
+            oid: Oid(72002),
+            column: "polcmd",
+            value: "q".to_owned(),
+        }));
+        for (entity, oid, name, referenced_oid) in [
+            (EntityKind::Role, 80001, "alice", 99999),
+            (EntityKind::Policy, 72001, "p_b", 99998),
+        ] {
+            assert!(loaded.diagnostics.contains(&Diagnostic::MissingReference {
+                entity,
+                oid: Oid(oid),
+                name: Name::new(name),
+                referenced: EntityKind::Role,
+                referenced_oid: Oid(referenced_oid),
+            }));
+        }
     }
 
     #[test]

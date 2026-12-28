@@ -16,6 +16,7 @@ use crate::operator::Operator;
 use crate::operator_class::OperatorClass;
 use crate::parameter::{self, Parameter};
 use crate::relation::Relation;
+use crate::role::Role;
 use crate::schema::Schema;
 use crate::search_path::SearchPath;
 use crate::types::{BtreeOperators, Type};
@@ -106,6 +107,7 @@ pub struct Catalog {
     casts: Vec<Cast>,
     operator_classes: Vec<OperatorClass>,
     parameters: Vec<Parameter>,
+    roles: Vec<Role>,
     builtins: Vec<Option<Handle<Type>>>,
     schema_by_oid: HashMap<Oid, Handle<Schema>>,
     extension_by_oid: HashMap<Oid, Handle<Extension>>,
@@ -127,6 +129,8 @@ pub struct Catalog {
     collations_by_name: HashMap<(Handle<Schema>, Name), Vec<Handle<Collation>>>,
     operator_class_by_oid: HashMap<Oid, Handle<OperatorClass>>,
     operator_class_by_name: HashMap<(Handle<Schema>, Name, Name), Handle<OperatorClass>>,
+    role_by_oid: HashMap<Oid, Handle<Role>>,
+    role_by_name: HashMap<Name, Handle<Role>>,
 }
 
 /// Make handles for an arena, then pair each handle with its entity.
@@ -141,7 +145,7 @@ impl Catalog {
     /// The format version of a serialized catalog.
     ///
     /// A fixture with another version is not readable.
-    pub const FORMAT_VERSION: u32 = 12;
+    pub const FORMAT_VERSION: u32 = 13;
 
     /// Make a catalog and build its indexes.
     ///
@@ -159,6 +163,7 @@ impl Catalog {
         casts: Vec<Cast>,
         operator_classes: Vec<OperatorClass>,
         mut parameters: Vec<Parameter>,
+        roles: Vec<Role>,
     ) -> Self {
         // One name in one schema can have a collation for each encoding.
         let mut collations_by_name: HashMap<(Handle<Schema>, Name), Vec<Handle<Collation>>> =
@@ -275,9 +280,16 @@ impl Catalog {
                     (key, handle)
                 })
                 .collect(),
+            role_by_oid: with_handles(&roles)
+                .map(|(handle, entity)| (entity.oid, handle))
+                .collect(),
+            role_by_name: with_handles(&roles)
+                .map(|(handle, entity)| (entity.name.clone(), handle))
+                .collect(),
             operator_classes,
             collations,
             parameters,
+            roles,
             builtins,
             metadata,
             schemas,
@@ -307,6 +319,7 @@ impl Catalog {
         Vec<Cast>,
         Vec<OperatorClass>,
         Vec<Parameter>,
+        Vec<Role>,
     ) {
         (
             self.metadata,
@@ -320,6 +333,7 @@ impl Catalog {
             self.casts,
             self.operator_classes,
             self.parameters,
+            self.roles,
         )
     }
 
@@ -476,6 +490,48 @@ impl Catalog {
         self.parameter_by_name
             .get(&parameter::lookup_key(name))
             .map(|index| &self.parameters[*index])
+    }
+
+    /// Every role of the server, in OID order.
+    pub fn roles(&self) -> impl ExactSizeIterator<Item = (Handle<Role>, &Role)> {
+        with_handles(&self.roles)
+    }
+
+    /// The role with this OID.
+    pub fn role_by_oid(&self, oid: Oid) -> Option<Handle<Role>> {
+        self.role_by_oid.get(&oid).copied()
+    }
+
+    /// The role with this name.
+    pub fn role_named(&self, name: &str) -> Option<Handle<Role>> {
+        self.role_by_name.get(name).copied()
+    }
+
+    /// True when `role` has the privileges of `of` without `SET ROLE`.
+    ///
+    /// A role has its own privileges, and those of each role that it
+    /// [`inherits`](Role::inherits) from, directly or not. A superuser has
+    /// the privileges of each role. This is `has_privs_of_role` of
+    /// PostgreSQL. The owner of a relation passes this test for itself, and
+    /// so does each member of the owner.
+    pub fn has_privileges_of(&self, role: Handle<Role>, of: Handle<Role>) -> bool {
+        if role == of || self[role].superuser {
+            return true;
+        }
+        let mut found = vec![role];
+        let mut next = 0;
+        while let Some(member) = found.get(next).copied() {
+            next += 1;
+            for inherited in &self[member].inherits {
+                if *inherited == of {
+                    return true;
+                }
+                if !found.contains(inherited) {
+                    found.push(*inherited);
+                }
+            }
+        }
+        false
     }
 
     /// The schema with this OID.
@@ -796,6 +852,7 @@ impl_index!(Function, functions);
 impl_index!(Operator, operators);
 impl_index!(Cast, casts);
 impl_index!(OperatorClass, operator_classes);
+impl_index!(Role, roles);
 
 /// The serialized form of a [`Catalog`].
 ///
@@ -818,6 +875,8 @@ struct CatalogData {
     operator_classes: Vec<OperatorClass>,
     #[serde(default)]
     parameters: Vec<Parameter>,
+    #[serde(default)]
+    roles: Vec<Role>,
 }
 
 /// The borrowed twin of `CatalogData`, so that serialization copies nothing.
@@ -836,6 +895,7 @@ struct CatalogDataRef<'a> {
     casts: &'a [Cast],
     operator_classes: &'a [OperatorClass],
     parameters: &'a [Parameter],
+    roles: &'a [Role],
 }
 
 #[cfg(feature = "serde")]
@@ -853,6 +913,7 @@ impl serde::Serialize for Catalog {
             casts: &self.casts,
             operator_classes: &self.operator_classes,
             parameters: &self.parameters,
+            roles: &self.roles,
         }
         .serialize(serializer)
     }
@@ -902,6 +963,9 @@ impl<'de> serde::Deserialize<'de> for Catalog {
         }
         for entity in data.parameters {
             builder.push_parameter(entity);
+        }
+        for entity in data.roles {
+            builder.push_role(entity);
         }
         builder.finish().map_err(D::Error::custom)
     }

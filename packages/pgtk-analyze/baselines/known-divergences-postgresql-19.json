@@ -4,7 +4,6 @@
   "causes": {
     "harness-session": "The harness's Session does not hold a cursor that the server holds, because the table that its columns come from was dropped.",
     "literal-text": "PostgreSQL reads the text of an untyped literal with the input function of its type, and rejects it. Analysis never checks literal text (ADR 0002).",
-    "row-level-security": "The rewriter rejects the statement when it adds the row-level security policies, which the Catalog does not hold.",
     "toast-schema": "The statement names a table of the pg_toast schema, which pgtk-catalog does not load."
   },
   "files": {
@@ -7141,125 +7140,6 @@
         "oracle": {
           "sqlstate": "42602",
           "message": "invalid name syntax"
-        }
-      }
-    ],
-    "rowsecurity.sql": [
-      {
-        "item": 282,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM part_document ORDER by did;",
-        "oracle": {
-          "sqlstate": "42501",
-          "message": "query would be affected by row-level security policy for table \"part_document\""
-        }
-      },
-      {
-        "item": 283,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM part_document_satire ORDER by did;",
-        "oracle": {
-          "sqlstate": "42501",
-          "message": "query would be affected by row-level security policy for table \"part_document_satire\""
-        }
-      },
-      {
-        "item": 302,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM rec1;",
-        "oracle": {
-          "sqlstate": "42P17",
-          "message": "infinite recursion detected in policy for relation \"rec1\""
-        }
-      },
-      {
-        "item": 309,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM rec1;",
-        "oracle": {
-          "sqlstate": "42P17",
-          "message": "infinite recursion detected in policy for relation \"rec1\""
-        }
-      },
-      {
-        "item": 317,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM rec1;",
-        "oracle": {
-          "sqlstate": "42P17",
-          "message": "infinite recursion detected in policy for relation \"rec1\""
-        }
-      },
-      {
-        "item": 326,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM rec1;",
-        "oracle": {
-          "sqlstate": "42P17",
-          "message": "infinite recursion detected in policy for relation \"rec1\""
-        }
-      },
-      {
-        "item": 340,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM s1 WHERE f_leak(b);",
-        "oracle": {
-          "sqlstate": "42P17",
-          "message": "infinite recursion detected in policy for relation \"s1\""
-        }
-      },
-      {
-        "item": 341,
-        "cause": "row-level-security",
-        "sql": "INSERT INTO s1 VALUES (1, 'foo');",
-        "oracle": {
-          "sqlstate": "42P17",
-          "message": "infinite recursion detected in policy for relation \"s1\""
-        }
-      },
-      {
-        "item": 358,
-        "cause": "row-level-security",
-        "sql": "SELECT * FROM s1 WHERE f_leak(b);",
-        "oracle": {
-          "sqlstate": "42P17",
-          "message": "infinite recursion detected in policy for relation \"s1\""
-        }
-      },
-      {
-        "item": 1008,
-        "cause": "row-level-security",
-        "sql": "TABLE r1;",
-        "oracle": {
-          "sqlstate": "42501",
-          "message": "query would be affected by row-level security policy for table \"r1\""
-        }
-      },
-      {
-        "item": 1009,
-        "cause": "row-level-security",
-        "sql": "UPDATE r1 SET a = 1;",
-        "oracle": {
-          "sqlstate": "42501",
-          "message": "query would be affected by row-level security policy for table \"r1\""
-        }
-      },
-      {
-        "item": 1010,
-        "cause": "row-level-security",
-        "sql": "DELETE FROM r1;",
-        "oracle": {
-          "sqlstate": "42501",
-          "message": "query would be affected by row-level security policy for table \"r1\""
-        }
-      },
-      {
-        "item": 1067,
-        "cause": "row-level-security",
-        "sql": "TABLE r1;",
-        "oracle": {
-          "sqlstate": "42501",
-          "message": "query would be affected by row-level security policy for table \"r1\""
         }
       }
     ],

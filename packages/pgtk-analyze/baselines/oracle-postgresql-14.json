@@ -8,8 +8,8 @@
     "skipped_no_answer": 0,
     "skipped_catalog_unavailable": 0,
     "unsupported": 0,
-    "agree": 38476,
-    "known_divergence": 475,
+    "agree": 38489,
+    "known_divergence": 462,
     "disagree": 0
   },
   "files": {
@@ -1769,8 +1769,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 1050,
-      "known_divergence": 13,
+      "agree": 1063,
+      "known_divergence": 0,
       "disagree": 0
     },
     "rowtypes.sql": {

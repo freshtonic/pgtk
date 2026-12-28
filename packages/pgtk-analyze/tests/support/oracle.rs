@@ -58,6 +58,9 @@ pub struct SessionSettings {
     pub search_path: Vec<String>,
     pub standard_conforming_strings: bool,
     pub restrict_nonsystem_views: bool,
+    /// `current_user`, which `SET ROLE` changes.
+    pub role: String,
+    pub row_security: bool,
     pub date_order: Option<DateOrder>,
 }
 
@@ -67,6 +70,8 @@ impl Default for SessionSettings {
             search_path: Vec::new(),
             standard_conforming_strings: true,
             restrict_nonsystem_views: false,
+            role: USER.to_owned(),
+            row_security: true,
             date_order: None,
         }
     }
@@ -250,6 +255,8 @@ impl Oracle {
                     current_setting('standard_conforming_strings')::bool,
                     coalesce(current_setting('restrict_nonsystem_relation_kind', true), '')
                         LIKE '%view%',
+                    current_user::text,
+                    current_setting('row_security')::bool,
                     current_setting('DateStyle')",
             &[],
         )?;
@@ -257,8 +264,10 @@ impl Oracle {
             search_path: row.get(0),
             standard_conforming_strings: row.get(1),
             restrict_nonsystem_views: row.get(2),
+            role: row.get(3),
+            row_security: row.get(4),
             // `Postgres, MDY`.
-            date_order: match row.get::<_, &str>(3).rsplit(' ').next() {
+            date_order: match row.get::<_, &str>(5).rsplit(' ').next() {
                 Some("MDY") => Some(DateOrder::Mdy),
                 Some("DMY") => Some(DateOrder::Dmy),
                 Some("YMD") => Some(DateOrder::Ymd),
@@ -342,7 +351,8 @@ impl Oracle {
                  || '/' || (SELECT count(*) || ':' || coalesce(max(oid), 0) FROM pg_catalog.pg_proc)
                  || '/' || (SELECT count(*) || ':' || coalesce(max(oid), 0) FROM pg_catalog.pg_operator)
                  || '/' || (SELECT count(*) || ':' || coalesce(sum(atttypid::bigint), 0) FROM pg_catalog.pg_attribute)
-                 || '/' || (SELECT count(*) || ':' || coalesce(max(oid), 0) FROM pg_catalog.pg_namespace)",
+                 || '/' || (SELECT count(*) || ':' || coalesce(max(oid), 0) FROM pg_catalog.pg_namespace)
+                 || '/' || (SELECT count(*) || ':' || coalesce(sum(roleid::bigint * member::bigint), 0) FROM pg_catalog.pg_auth_members)",
             &[],
         )?;
         Ok(row.get::<_, String>(0))

@@ -1,6 +1,6 @@
 //! The session state that changes what a Statement means.
 
-use pgtk_catalog::{Catalog, SearchPath};
+use pgtk_catalog::{Catalog, Handle, Role, SearchPath};
 use pgtk_sql::{TARGET_VERSION, TargetVersion};
 
 /// A Target Version newer than the Grammar Version of this build.
@@ -57,6 +57,28 @@ pub struct Settings {
     /// which refuses each view that is not PostgreSQL's own. It is empty by
     /// default. `pg_dump` sets it.
     pub restrict_nonsystem_views: bool,
+    /// The role that runs the Statement: `current_user`, which `SET ROLE`
+    /// changes. [`Catalog::role_named`] finds it.
+    ///
+    /// It decides which row-level security policies apply to a table, and so
+    /// which errors the rewriter raises for them. By default there is no
+    /// role, and Analysis then raises none of these errors.
+    ///
+    /// ```
+    /// use pgtk_analyze::{GRAMMAR_VERSION, Settings};
+    ///
+    /// let catalog = pgtk_catalog::fixture::pg17();
+    /// let mut settings = Settings::new(&catalog, GRAMMAR_VERSION, ["public"]).unwrap();
+    /// settings.role = catalog.role_named("postgres");
+    /// assert!(settings.role.is_some());
+    /// ```
+    pub role: Option<Handle<Role>>,
+    /// PostgreSQL's `row_security`, which is on by default. When it is off,
+    /// PostgreSQL refuses a Statement that a row-level security policy would
+    /// affect. `pg_dump` sets it off.
+    ///
+    /// It has no effect without a [`role`](Self::role).
+    pub row_security: bool,
     /// The order of the fields of a date, from PostgreSQL's `DateStyle`. Only a
     /// Literal Validator reads it.
     ///
@@ -109,6 +131,8 @@ impl Settings {
             transform_null_equals: false,
             standard_conforming_strings: true,
             restrict_nonsystem_views: false,
+            role: None,
+            row_security: true,
             date_order: None,
         })
     }

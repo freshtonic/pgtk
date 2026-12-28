@@ -185,8 +185,31 @@ pub struct Relation {
     pub rules: Vec<Rule>,                  // #[serde(default)]
     /// pg_trigger without internal triggers, in name order.
     pub triggers: Vec<Trigger>,            // #[serde(default)]
+    pub owner: Option<Handle<Role>>,       // relowner; None only without a server
+    pub security_invoker: bool,            // reloptions of a view, from 15
+    pub row_security: bool,                // relrowsecurity
+    pub force_row_security: bool,          // relforcerowsecurity
+    /// pg_policy, in name order. All five have #[serde(default)].
+    pub policies: Vec<Policy>,
     pub extension: Option<Handle<Extension>>,
 }
+
+/// pg_policy. The two expressions are pg_get_expr(.., polrelid, true); not parsed.
+pub struct Policy {
+    pub name: Name, pub command: PolicyCommand, pub permissive: bool,
+    pub roles: Option<Vec<Handle<Role>>>,   // None: PUBLIC
+    pub using: Option<String>, pub with_check: Option<String>,
+}
+pub enum PolicyCommand { All, Select, Insert, Update, Delete }   // polcmd * r a w d
+
+/// pg_roles. No password, no login attribute, no privilege on an object.
+pub struct Role {
+    pub oid: Oid, pub name: Name,
+    pub superuser: bool, pub bypass_rls: bool,
+    /// Direct memberships that the role inherits, in OID order.
+    pub inherits: Vec<Handle<Role>>,
+}
+impl Role { pub fn bypasses_row_security(&self) -> bool; }   // has_bypassrls_privilege
 
 /// pg_collation. No locale data: parse analysis never sorts text.
 pub struct Collation {
@@ -431,7 +454,7 @@ impl Metadata { pub fn placeholder() -> Self; }  // version 0.0, database "place
 
 pub struct Catalog { /* private: arenas, metadata, builtins, indexes */ }
 impl Catalog {
-    pub const FORMAT_VERSION: u32 = 3;   // 2: Type gained btree and hash_equality
+    pub const FORMAT_VERSION: u32 = 13;  // 2: Type gained btree and hash_equality
                                          // 3: Relation gained primary_key
                                          // 4: Column.identity became Option<Identity>
                                          // 5: Relation gained parents, Function gained default_types
@@ -441,6 +464,7 @@ impl Catalog {
                                          // 9: collations; Type.collation, Column.collation, Metadata.encoding
                                          // 10: Relation.constraints, operator classes, Rule.definition
                                          // 12: Operator.btree_strategies
+                                         // 13: roles; Relation gained owner, security_invoker, row_security, force_row_security, policies
     pub fn metadata(&self) -> &Metadata;
 
     // Built-ins
@@ -496,6 +520,11 @@ impl Catalog {
     // qualified_name_of_operator_class. The key is (schema, name, method).
     pub fn operator_class_named(&self, name: &QualifiedName, method: &str) -> Option<Handle<OperatorClass>>;
     pub fn operator_class_visible(&self, path: &SearchPath, name: &str, method: &str) -> Option<Handle<OperatorClass>>;
+
+    // Roles. An arena like the others: roles(), role_by_oid, Index<Handle<Role>>.
+    pub fn role_named(&self, name: &str) -> Option<Handle<Role>>;
+    /// has_privs_of_role: role == of, a superuser, or a chain of `inherits`.
+    pub fn has_privileges_of(&self, role: Handle<Role>, of: Handle<Role>) -> bool;
 
     // Collations. An arena like the others: collations(), collation_by_oid,
     // Index<Handle<Collation>>, qualified_name_of_collation.
@@ -576,6 +605,7 @@ impl CatalogBuilder {
     pub fn push_parameter(&mut self, p: Parameter);   // no handle
     pub fn push_collation(&mut self, c: Collation) -> Handle<Collation>;
     pub fn push_operator_class(&mut self, c: OperatorClass) -> Handle<OperatorClass>;
+    pub fn push_role(&mut self, r: Role) -> Handle<Role>;
     /// The handle the next push_type will return (for forward references in cycles).
     pub fn next_type_handle(&self) -> Handle<Type>;
     pub fn next_relation_handle(&self) -> Handle<Relation>;
@@ -584,6 +614,7 @@ impl CatalogBuilder {
     pub fn type_mut(&mut self, h: Handle<Type>) -> &mut Type;
     pub fn relation_mut(&mut self, h: Handle<Relation>) -> &mut Relation;
     pub fn operator_mut(&mut self, h: Handle<Operator>) -> &mut Operator;
+    pub fn role_mut(&mut self, h: Handle<Role>) -> &mut Role;
 
     pub fn finish(self) -> Result<Catalog, BuildError>;
 }
@@ -623,7 +654,7 @@ pub enum Diagnostic {
     /// Skipped for a stated reason (e.g. shell operator with no function).
     Skipped { entity: EntityKind, oid: Oid, name: Name, reason: SkipReason },
 }
-pub enum EntityKind { Schema, Extension, Type, Relation, Column, Function, Operator, Cast, OperatorClass, Rule, Trigger, Parameter, Collation, Constraint }
+pub enum EntityKind { Schema, Extension, Type, Relation, Column, Function, Operator, Cast, OperatorClass, Rule, Trigger, Parameter, Collation, Constraint, Role, Policy }
 #[non_exhaustive]
 pub enum SkipReason { ShellOperator, DependsOnSkipped, UnsupportedRelationKind(char), IncompleteOperatorClass }
 impl Display for Diagnostic;
@@ -661,7 +692,7 @@ pub struct Loaded { pub catalog: Catalog, pub diagnostics: Vec<Diagnostic> }
 pub enum QueryId { Version, Database, SearchPath, Schemas, Extensions, ExtensionMembers,
     Types, EnumLabels, Relations, Attributes, Functions, FunctionArguments, Aggregates,
     Operators, Casts, DefaultOperatorClasses, PrimaryKeys, Inherits, Rules, Triggers,
-    Parameters, Collations, Constraints, OperatorClasses }
+    Parameters, Collations, Constraints, OperatorClasses, Roles, RoleMemberships, Policies }
 impl QueryId { pub const ALL: &'static [QueryId]; }
 
 pub struct Loader { ... }
@@ -792,6 +823,18 @@ other sessions. `pg_my_temp_schema()` is 0 when the session has none.
   opcdefault` from `pg_opclass c JOIN pg_am am ON am.oid = c.opcmethod` with
   the filter on `opcnamespace`, each access method, `ORDER BY oid`.
   ExtensionMembers also knows `pg_opclass` as `opclass`.
+- **Roles**: `oid, rolname, rolsuper, rolbypassrls` from `pg_roles`
+  `ORDER BY oid`. The Relations query also gives `relowner`,
+  `relrowsecurity`, `relforcerowsecurity`, and the option `security_invoker`.
+- **RoleMemberships**: `member, roleid` from `pg_auth_members`, and one row for
+  the owner of the database in `pg_database_owner`. Two texts: from PostgreSQL
+  16 the rows with `inherit_option`, and before the rows of a member with
+  `rolinherit`. `ORDER BY member, roleid`.
+- **Policies**: `oid, polrelid, polname, polcmd, polpermissive,
+  array_to_string(polroles, ','), pg_get_expr(polqual, polrelid, true),
+  pg_get_expr(polwithcheck, polrelid, true)` from `pg_policy p JOIN pg_class c
+  ON c.oid = p.polrelid` with the filter on `relnamespace` and the relation
+  relkinds, `ORDER BY polrelid, polname`.
 
 Every query is a `&'static str` in `loader/queries.rs` with a comment
 listing its column indexes. `loader/queries.rs` owns the `QueryId` enum and
@@ -885,6 +928,12 @@ listing its column indexes. `loader/queries.rs` owns the `QueryId` enum and
     takes its constraints in step 7, sorted by the bytes of the name.
 10h. Operator classes: keep when the schema and `opcintype` are kept, else
     `MissingReference` (entity `OperatorClass`). Handles are in OID order.
+10i. Roles and policies: every role stays, in OID order. The owner of a
+    relation, a membership, and a role of a policy that name an unknown role
+    give `MissingReference`, and only that reference goes. A `polcmd` other
+    than `* r a w d` gives `UnparsableValue` (entity `Policy`) and the policy
+    goes. The role OID 0 is `PUBLIC`. A relation takes its policies in step 7,
+    sorted by the bytes of the name.
 11a. Parameters: `vartype` maps to `ParameterKind { Bool, Integer, Real,
     String, Enum }`. Another `vartype` gives `UnparsableValue` (entity
     `Parameter`, OID 0, the value names the parameter) and the parameter goes.

@@ -142,7 +142,6 @@ These details follow:
   | Cause | 14 | 15 | 16 | 17 | 18 | 19 | Reason |
   |---|--:|--:|--:|--:|--:|--:|---|
   | `literal-text` | 461 | 577 | 684 | 733 | 738 | 850 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
-  | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
   | `toast-schema` | 1 | 1 | 1 | 2 | 2 | 5 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
 - **Literals.** The Subject analyses each statement twice. The second time it
@@ -155,7 +154,8 @@ These details follow:
   `BuiltinLiterals` about each of these literals. When it answers, its answer
   must be the server's.
 - **Search path.** `current_schemas(false)` is read before every comparison,
-  so `SET search_path` and `SET ROLE` need no tracking.
+  so `SET search_path` and `SET ROLE` need no tracking. `current_user` and
+  `row_security` are read there too, for the row-level security policies.
 - **The Session.** EXECUTE, FETCH and SHOW of a custom parameter are
   answered from session state, so the harness keeps a `Session` for each
   file it replays. After a statement the server accepted, it folds in the
@@ -205,8 +205,8 @@ newer (ADR 0005).
 
 | | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Agree | 38,476 | 41,166 | 42,866 | 45,251 | 48,900 | 53,759 |
-| Known divergence | 475 | 592 | 699 | 749 | 754 | 875 |
+| Agree | 38,489 | 41,179 | 42,879 | 45,264 | 48,913 | 53,772 |
+| Known divergence | 462 | 579 | 686 | 736 | 741 | 862 |
 | Unsupported | 0 | 0 | 0 | 0 | 0 | 0 |
 | Skipped | 12 | 12 | 12 | 12 | 12 | 10 |
 

@@ -59,7 +59,7 @@ identity.
 
 **Entity**:
 Any catalog object the Catalog represents: a Schema, Type, Relation, Column,
-Function, Operator, Cast, or Extension. Every Entity has an OID
+Function, Operator, Cast, Role, or Extension. Every Entity has an OID
 and, when it belongs to one, an owning Extension.
 
 **Name**:
@@ -139,6 +139,14 @@ definition as SQL text, which the Catalog does not parse: a consumer reads the
 A `pg_trigger` row of a Relation that is not internal: its name, its timing,
 its statement kinds, if it is for each row, and when it fires. A view with an
 `INSTEAD OF` row Trigger for a statement kind is updatable for that kind.
+
+**Policy**:
+A `pg_policy` row of a Relation: a row-level security policy. It has a name, a
+command, a flag that says if it is permissive or restrictive, the Roles that it
+applies to (or `PUBLIC`), and the SQL text of its `USING` and `WITH CHECK`
+expressions, which the Catalog does not parse. A Policy has no effect until the
+Relation enables row-level security, and none on the owner of the Relation
+until the Relation forces it.
 
 **Typed Table**:
 A Relation made with `CREATE TABLE ... OF` a composite Type. It holds that
@@ -220,6 +228,14 @@ one Schema in a Catalog is temporary: the `pg_temp_N` Schema of the session
 that the Loader used.
 _Avoid_: Namespace (in prose)
 
+**Role**:
+A `pg_roles` row: its name, if it is a superuser, if it has the attribute
+`BYPASSRLS`, and the Roles whose privileges it inherits. A Role belongs to the
+whole server and not to one database. A Relation has one Role as its owner.
+The model holds a Role only to decide if a Policy applies. It holds no
+privilege on an object.
+_Avoid_: User, group
+
 **Extension**:
 A `pg_extension` row. An installed package that owns Entities; ownership comes
 from `pg_depend`.
@@ -264,13 +280,14 @@ These are deliberate exclusions, not omissions:
   its encoding (`datcollate`, `datlocprovider`). Parse analysis compares the
   identity of two Collations and never sorts text.
 - The Collation of a Field of a composite Type and of a range subtype.
-- Indexes, policies, roles, and privileges. The expression of a `CHECK`
+- Indexes and privileges. The password, the login attributes, and the settings
+  of a Role, and a membership that needs `SET ROLE`. The expression of a `CHECK`
   Constraint, the target of a foreign key, and the index of a Constraint. The
   Constraints of a Domain, other than their count.
 - A parsed form of the action and the condition of a Rule; the Catalog holds
   only the text of the Rule. The function, the column list, and
   the `WHEN` condition of a Trigger. The internal Triggers of constraints. A
-  parsed form of a View Definition.
+  parsed form of a View Definition and of the expressions of a Policy.
 - Default and constraint expression text. The Type of the default expression
   of a Function argument is in scope; the expression is not.
 - The temporary Schemas of other sessions, and the Entities in them. The

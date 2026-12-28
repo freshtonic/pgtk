@@ -94,6 +94,10 @@ pub enum EntityKind {
     Collation,
     /// A constraint of a relation.
     Constraint,
+    /// A role.
+    Role,
+    /// A row-level security policy.
+    Policy,
 }
 
 impl EntityKind {
@@ -114,6 +118,8 @@ impl EntityKind {
             EntityKind::Parameter => "parameter",
             EntityKind::Collation => "collation",
             EntityKind::Constraint => "constraint",
+            EntityKind::Role => "role",
+            EntityKind::Policy => "policy",
         }
     }
 }

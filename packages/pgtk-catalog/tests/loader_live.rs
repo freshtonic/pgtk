@@ -42,8 +42,8 @@ mod sync_tests {
     use super::databases;
     use pgtk_catalog::{
         ArgMode, BtreeStrategy, Builtin, CastMethod, Catalog, ConstraintKind, FiresWhen,
-        FunctionKind, Generated, Identity, Loaded, Name, ParameterKind, PrimaryKey, QualifiedName,
-        RelationKind, RuleEvent, SearchPath, TriggerTiming, TypeKind,
+        FunctionKind, Generated, Identity, Loaded, Name, ParameterKind, PolicyCommand, PrimaryKey,
+        QualifiedName, RelationKind, RuleEvent, SearchPath, TriggerTiming, TypeKind,
     };
     use postgres::{Client, NoTls};
     use std::panic::AssertUnwindSafe;
@@ -442,6 +442,135 @@ mod sync_tests {
                     catalog.relation_visible(&path, "catalog_live_temp"),
                     Some(handle)
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn it_loads_the_roles_the_owners_and_the_policies() {
+        for url in databases("it_loads_the_roles_the_owners_and_the_policies") {
+            let mut client =
+                Client::connect(&url, NoTls).expect("the server accepts the connection");
+            let version: i32 = client
+                .query_one("SELECT current_setting('server_version_num')::int", &[])
+                .expect("the server has a version")
+                .get(0);
+            let major = version / 10_000;
+
+            // A role belongs to the server, and no other test makes these.
+            client
+                .batch_execute(
+                    "CREATE ROLE rls_staff;
+                     CREATE ROLE rls_alice IN ROLE rls_staff;
+                     CREATE ROLE rls_bob NOINHERIT IN ROLE rls_staff;
+                     CREATE ROLE rls_auditor BYPASSRLS;
+                     DO $$ BEGIN
+                         EXECUTE format('ALTER DATABASE %I OWNER TO rls_alice', current_database());
+                     END $$;
+                     CREATE TABLE notes (id int4, author name);
+                     ALTER TABLE notes OWNER TO rls_alice;
+                     ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
+                     CREATE POLICY own ON notes USING (author = CURRENT_USER)
+                         WITH CHECK (id > 0);
+                     CREATE POLICY audit ON notes AS RESTRICTIVE FOR SELECT
+                         TO rls_bob, rls_auditor
+                         USING (id IN (SELECT n.id FROM notes n));
+                     CREATE POLICY add_note ON notes FOR INSERT WITH CHECK (true);
+                     CREATE POLICY edit ON notes FOR UPDATE USING (true);
+                     CREATE POLICY remove ON notes FOR DELETE USING (true);
+                     CREATE TABLE plain (id int4);
+                     ALTER TABLE plain FORCE ROW LEVEL SECURITY;
+                     CREATE VIEW owner_view AS SELECT * FROM notes;",
+                )
+                .expect("the setup runs");
+            if major >= 15 {
+                client
+                    .batch_execute(
+                        "CREATE VIEW invoker_view WITH (security_invoker) AS SELECT * FROM notes;
+                         CREATE VIEW definer_view WITH (security_invoker = off) AS
+                             SELECT * FROM notes;",
+                    )
+                    .expect("the views are made");
+            }
+            if major >= 16 {
+                client
+                    .batch_execute(
+                        "CREATE ROLE rls_carol;
+                         GRANT rls_staff TO rls_carol WITH INHERIT FALSE;
+                         GRANT rls_staff TO rls_bob WITH INHERIT TRUE;",
+                    )
+                    .expect("the grants run");
+            }
+
+            let loaded = load(&mut client);
+            assert_eq!(loaded.diagnostics, Vec::new(), "the load has no diagnostic");
+            let catalog = &loaded.catalog;
+            let role = |name: &str| catalog.role_named(name).expect("the role is there");
+            let relation = |name: &str| {
+                let handle = catalog
+                    .relation_named(&QualifiedName::new("public", name))
+                    .expect("the relation is there");
+                &catalog[handle]
+            };
+
+            let (alice, bob, staff) = (role("rls_alice"), role("rls_bob"), role("rls_staff"));
+            assert!(catalog.has_privileges_of(alice, staff));
+            // The option of the grant decides from 16, and the attribute of
+            // the role before.
+            assert_eq!(catalog.has_privileges_of(bob, staff), major >= 16);
+            if major >= 16 {
+                assert!(!catalog.has_privileges_of(role("rls_carol"), staff));
+            }
+            // The owner of the database is a member of this role.
+            let database_owner = role("pg_database_owner");
+            assert!(catalog.has_privileges_of(alice, database_owner));
+            assert!(!catalog.has_privileges_of(bob, database_owner));
+            assert!(catalog[role("rls_auditor")].bypasses_row_security());
+            assert!(!catalog[alice].bypasses_row_security());
+            let superuser: String = client
+                .query_one("SELECT current_user::text", &[])
+                .expect("the server answers")
+                .get(0);
+            assert!(catalog[role(&superuser)].superuser);
+
+            let notes = relation("notes");
+            assert_eq!(notes.owner, Some(alice));
+            assert!(notes.row_security && !notes.force_row_security);
+            let policies: Vec<_> = notes
+                .policies
+                .iter()
+                .map(|p| (p.name.as_str(), p.command, p.permissive))
+                .collect();
+            assert_eq!(
+                policies,
+                [
+                    ("add_note", PolicyCommand::Insert, true),
+                    ("audit", PolicyCommand::Select, false),
+                    ("edit", PolicyCommand::Update, true),
+                    ("own", PolicyCommand::All, true),
+                    ("remove", PolicyCommand::Delete, true),
+                ]
+            );
+            let audit = &notes.policies[1];
+            let mut roles = audit.roles.clone().expect("the policy names its roles");
+            roles.sort_by_key(|role| role.index());
+            let mut expected = vec![bob, role("rls_auditor")];
+            expected.sort_by_key(|role| role.index());
+            assert_eq!(roles, expected);
+            assert!(audit.using.as_deref().unwrap().contains("SELECT"));
+            assert_eq!(audit.with_check, None);
+            let own = &notes.policies[3];
+            assert_eq!(own.roles, None, "the policy is for PUBLIC");
+            assert!(own.using.as_deref().unwrap().contains("author"));
+            assert!(own.with_check.as_deref().unwrap().contains("id > 0"));
+
+            let plain = relation("plain");
+            assert!(!plain.row_security && plain.force_row_security);
+            assert_eq!(plain.policies, Vec::new());
+            assert!(!relation("owner_view").security_invoker);
+            if major >= 15 {
+                assert!(relation("invoker_view").security_invoker);
+                assert!(!relation("definer_view").security_invoker);
             }
         }
     }

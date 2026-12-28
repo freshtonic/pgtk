@@ -61,8 +61,9 @@ use crate::diagnostic::{AnalyzeError, Diagnostic, NO_LOCATION, Result, unsupport
 use crate::func::{Decoration, FuncResolver, ObjectName, Projection, ResolvedFunc};
 use crate::literal::LiteralValidator;
 use crate::relation::{
-    CteColumn, CteEntry, JoinType, NamespaceItem, Relations, RteKind, Scope, Var,
+    CteColumn, CteEntry, FIRST_NORMAL_OID, JoinType, NamespaceItem, Relations, RteKind, Scope, Var,
 };
+use crate::row_security::{Conflict, DmlEvent, QueryNode, QueryStack, SublinkPlace};
 use crate::session::{Cursor, Placeholder, PreparedStatement, Session, SessionEffect};
 use crate::settings::Settings;
 use crate::typename::{TypeName, TypeNames, TypmodArg};
@@ -296,6 +297,7 @@ impl<'c> Analyzer<'c> {
         match walker
             .statement()
             .and_then(|()| walker.nonsystem_view_check())
+            .and_then(|()| walker.row_security_check())
         {
             Ok(()) => Ok(walker.analysis),
             Err(AnalyzeError::Diagnostic(mut d)) => {
@@ -317,6 +319,32 @@ impl<'c> Analyzer<'c> {
         walker.resolver.coercer.literals = None;
         walker.statement()?;
         walker.view_shape()
+    }
+
+    /// The query of a view or of a policy as the rewriter's walk sees it,
+    /// from the text that PostgreSQL prints for it. `None` when it cannot be
+    /// analysed.
+    pub(crate) fn definition_query(&self, sql: &str) -> Option<QueryNode> {
+        let analyzer = self.for_definitions();
+        let statement = parse_definition(sql)?;
+        let mut walker = analyzer.walker(sql, &statement, &crate::session::EMPTY_SESSION);
+        walker.statement().ok()?;
+        Some(walker.relations.queries.root())
+    }
+
+    /// An Analyzer for the text of a definition in the Catalog, which
+    /// PostgreSQL prints for the search path the Catalog was loaded under.
+    fn for_definitions(&self) -> Self {
+        let mut settings = self.settings.clone();
+        settings.search_path = pgtk_catalog::SearchPath::new(
+            self.catalog,
+            self.catalog
+                .metadata()
+                .search_path
+                .iter()
+                .map(|n| n.as_str()),
+        );
+        Self::new(self.catalog, settings)
     }
 
     /// A Walker over one parsed statement.
@@ -347,6 +375,7 @@ impl<'c> Analyzer<'c> {
                 search_path: &self.settings.search_path,
                 nonsystem_views: std::cell::RefCell::default(),
                 tables: std::cell::RefCell::default(),
+                queries: QueryStack::default(),
             },
             typenames: TypeNames {
                 types: Types::new(self.catalog),
@@ -1111,16 +1140,6 @@ impl ViewInfo {
     }
 }
 
-/// The command the rewriter sees.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum DmlEvent {
-    Insert,
-    Update,
-    Delete,
-    #[cfg_attr(not(feature = "since-pg15"), allow(dead_code))]
-    Merge,
-}
-
 /// The command of one MERGE action.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MergeKind {
@@ -1529,6 +1548,39 @@ impl ExprKind {
             Self::IndexPredicate => "index predicate",
             Self::CallArgument => "CALL",
             Self::CycleMark => "CYCLE",
+        }
+    }
+
+    /// The part of the analysed query that a sublink in this expression is
+    /// in.
+    fn sublink_place(self, target: TargetVersion) -> SublinkPlace {
+        match self {
+            // PostgreSQL 18 put the grouping expressions into the range
+            // table.
+            Self::GroupBy if target >= TargetVersion::Pg18 => SublinkPlace::RangeTable,
+            Self::SelectTarget
+            | Self::GroupBy
+            | Self::OrderBy
+            | Self::DistinctOn
+            | Self::Filter
+            | Self::UpdateSource
+            | Self::ValuesSingle
+            | Self::WindowPartition
+            | Self::WindowOrder
+            | Self::CallArgument
+            | Self::CycleMark => SublinkPlace::Targets,
+            Self::IndexExpression | Self::IndexPredicate => SublinkPlace::OnConflict,
+            Self::MergeWhen => SublinkPlace::MergeAction,
+            Self::Returning | Self::MergeReturning => SublinkPlace::Returning,
+            Self::JoinOn | Self::JoinUsing => SublinkPlace::Join,
+            Self::Where => SublinkPlace::Where,
+            Self::Having => SublinkPlace::Having,
+            Self::Offset => SublinkPlace::Offset,
+            Self::Limit => SublinkPlace::Limit,
+            Self::WindowFrameRows | Self::WindowFrameRange | Self::WindowFrameGroups => {
+                SublinkPlace::WindowFrame
+            }
+            Self::FromFunction | Self::FromSubselect | Self::Values => SublinkPlace::RangeTable,
         }
     }
 
@@ -2290,6 +2342,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         self.allow_into = false;
         self.set_op_member = false;
         self.has_window_funcs = false;
+        self.relations.queries.enter();
         let result = f(self);
         self.outer.pop();
         self.outer_kinds.pop();
@@ -2314,6 +2367,8 @@ impl<'a, 'c> Walker<'a, 'c> {
             self.has_aggs = true;
         }
         self.outer_agg_levels.retain(|&l| l < here);
+        let place = self.expr_kind.sublink_place(self.settings.target_version());
+        self.relations.queries.leave(place, result.is_ok());
         result
     }
 
@@ -2765,6 +2820,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
         })?;
+        // No locking clause gets to a member of a set operation.
+        self.relations.queries.sublink_is_entry(0);
         Ok(entries
             .into_iter()
             .filter(|t| !t.junk)
@@ -3686,6 +3743,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         self.recursion_context = saved_context;
         let target_list = result?;
+        self.relations.queries.sublink_is_cte();
         self.has_modifying_cte |= entry.modifying;
         if entry.modifying && self.level() > 0 {
             return Err(Diagnostic::new(
@@ -4748,6 +4806,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     return Err(refused(what).into());
                 }
             }
+            self.relations.queries.lock(None);
             return Ok(());
         };
         for n in self.list(&self.get(of).names) {
@@ -4786,11 +4845,15 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
                 found = true;
                 let applied_to = match &rte.kind {
-                    RteKind::Relation { .. } => break,
+                    RteKind::Relation { .. } => {
+                        self.relations.queries.lock(Some(i + 1));
+                        break;
+                    }
                     RteKind::Subquery { lock_refusal, .. } => {
                         if let Some(what) = lock_refusal {
                             return Err(refused(what).into());
                         }
+                        self.relations.queries.lock(Some(i + 1));
                         break;
                     }
                     RteKind::Join { .. } => "a join",
@@ -5083,6 +5146,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         alias: Option<String>,
         inh: bool,
         also_source: bool,
+        event: DmlEvent,
     ) -> Result<usize> {
         let location = self.span(table).start;
         let (schema, name) = self.qualified_name(table, location)?;
@@ -5095,6 +5159,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             inh,
             location,
         )?;
+        self.relations.queries.relation_is_target(event);
         if also_source {
             scope.namespace.push(NamespaceItem::plain(rt_index));
         }
@@ -5412,7 +5477,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         /// `addNSItemForReturning`: the name takes a relation name and gives
         /// no unqualified column. The entry is one more of the target
         /// relation, where PostgreSQL has one entry with two namespace items.
-        fn add(scope: &mut Scope, target: usize, name: String) {
+        fn add(relations: &Relations<'_>, scope: &mut Scope, target: usize, name: String) {
             let mut entry = scope.rtable[target - 1].clone();
             entry.alias = Some(name.clone());
             entry.eref_name = name;
@@ -5421,6 +5486,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 cols_visible: false,
                 ..NamespaceItem::plain(scope.rtable.len())
             });
+            relations.queries.target_alias(scope.rtable.len());
         }
         let taken = |scope: &Scope, name: &str| -> Result<bool> {
             Ok(self
@@ -5459,14 +5525,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .at(at)
                     .into());
                 }
-                add(&mut scope, target, name);
+                add(&self.relations, &mut scope, target, name);
             }
         }
         #[cfg(not(feature = "since-pg18"))]
         let _ = clause;
         for (named, name) in [(old_named, "old"), (new_named, "new")] {
             if !named && !taken(&scope, name)? {
-                add(&mut scope, target, name.to_owned());
+                add(&self.relations, &mut scope, target, name.to_owned());
             }
         }
         Ok(scope)
@@ -5483,6 +5549,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let Some(r) = clause else {
             return Ok(Vec::new());
         };
+        self.relations.queries.has_returning();
         let with_old_and_new;
         let scope = if self.settings.target_version() >= TargetVersion::Pg18 {
             with_old_and_new = self.returning_scope(scope, target, self.get(r))?;
@@ -5526,7 +5593,14 @@ impl<'a, 'c> Walker<'a, 'c> {
             Some(a) => Some(self.col_id(&self.get(a).name)?.0),
             None => None,
         };
-        let rt_index = self.dml_target(&mut scope, &stmt.table_name, alias, false, false)?;
+        let rt_index = self.dml_target(
+            &mut scope,
+            &stmt.table_name,
+            alias,
+            false,
+            false,
+            DmlEvent::Insert,
+        )?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
@@ -5659,6 +5733,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         // INSERT ... SELECT: the query keeps its unknown
                         // literals, which are coerced to the columns.
                         let target_list = self.subquery_with(&scope, sub_handle, false, false)?;
+                        self.relations.queries.sublink_is_entry(0);
                         let exprs = std::mem::take(&mut self.last_target_exprs);
                         let mut vals = Vec::new();
                         for (i, t) in target_list.iter().enumerate() {
@@ -5789,6 +5864,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let (what, assignments, where_clause) = match self.get(&clause.action) {
             ConflictAction::DoUpdate(u) => {
                 let u = self.get(u);
+                self.relations.queries.on_conflict(Conflict::Update);
                 (
                     Some("UPDATE"),
                     self.refs(&u.assignments),
@@ -5806,6 +5882,9 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .at(location)
                     .into());
                 }
+                self.relations.queries.on_conflict(Conflict::Select {
+                    locks: self.get(d).strength.is_some(),
+                });
                 (
                     Some("SELECT"),
                     Vec::new(),
@@ -5834,6 +5913,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             // The pseudo-relation has the relkind of a composite type: no
             // system columns.
             scope.rtable[i - 1].composite_only = true;
+            self.relations.queries.relation_is_excluded();
         }
         // transformOnConflictArbiter
         if let (Some(what), None) = (what, &clause.target) {
@@ -5868,6 +5948,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         )
                         .into());
                     }
+                    self.relations.queries.reads_target();
                 }
                 ConflictTarget::Index(index) => {
                     let index = self.get(index);
@@ -5980,7 +6061,8 @@ impl<'a, 'c> Walker<'a, 'c> {
             Some(UpdateTableAlias::Bare(b)) => Some(self.relation_alias_name(b)?),
         };
         let (table_name, inh) = self.relation_expr(&stmt.relation);
-        let rt_index = self.dml_target(&mut scope, table_name, alias, inh, true)?;
+        let rt_index =
+            self.dml_target(&mut scope, table_name, alias, inh, true, DmlEvent::Update)?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
@@ -6035,6 +6117,36 @@ impl<'a, 'c> Walker<'a, 'c> {
             )
             .into()),
         }
+    }
+
+    /// The rewriter's errors for the row-level security policies of each
+    /// table that the Statement reads or writes. PostgreSQL rewrites only a
+    /// query at this time. The query inside a Utility Statement, such as
+    /// EXPLAIN, is rewritten when the Statement runs.
+    fn row_security_check(&self) -> Result<()> {
+        let rewritten = match self.get(self.ast) {
+            Statement::Query(_) | Statement::With(_) => !self.into_consumed,
+            Statement::Insert(_) | Statement::Update(_) | Statement::Delete(_) => true,
+            #[cfg(feature = "since-pg15")]
+            Statement::Merge(_) => true,
+            _ => false,
+        };
+        if !rewritten {
+            return Ok(());
+        }
+        // Only PostgreSQL's own relations never have a policy.
+        let catalog = self.catalog();
+        if !self
+            .relations
+            .tables
+            .borrow()
+            .iter()
+            .any(|table| catalog[*table].oid.0 >= FIRST_NORMAL_OID)
+        {
+            return Ok(());
+        }
+        let analyzer = Analyzer::new(catalog, self.settings.clone());
+        crate::row_security::check(&analyzer, &self.relations.queries.root())
     }
 
     /// `RewriteQuery` for the target relation of a data-modifying
@@ -6257,6 +6369,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     })
                     .collect();
                 relation = info.base.expect("an updatable view has a base");
+                self.relations.queries.target_is_view_of(relation);
                 updatable_view = true;
             } else if (instead || qual_instead) && has_returning {
                 // The rewriter keeps the Statement's own RETURNING list, with
@@ -6296,6 +6409,9 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .into());
             }
             if !updatable_view {
+                if instead {
+                    self.relations.queries.is_replaced();
+                }
                 // A data-modifying statement below the top level is the query
                 // of a WITH item.
                 if self.level() > 0 {
@@ -6546,12 +6662,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let Some(text) = catalog[relation].view_definition.as_deref() else {
             return Err(unsupported("a view without a definition", None));
         };
-        let mut settings = self.settings.clone();
-        settings.search_path = pgtk_catalog::SearchPath::new(
-            catalog,
-            catalog.metadata().search_path.iter().map(|n| n.as_str()),
-        );
-        let analyzer = Analyzer::new(catalog, settings);
+        let analyzer = Analyzer::new(catalog, self.settings.clone()).for_definitions();
         analyzer.view_info(text).map_err(|e| match e {
             AnalyzeError::Diagnostic(d) => {
                 unsupported(format!("view definition: {}", d.message), None)
@@ -6967,7 +7078,14 @@ impl<'a, 'c> Walker<'a, 'c> {
             Some(MergeTableAlias::Bare(b)) => Some(self.relation_alias_name(b)?),
         };
         let (target_name, inh) = self.relation_expr(&target.relation);
-        let rt_index = self.dml_target(&mut scope, target_name, alias_name, inh, false)?;
+        let rt_index = self.dml_target(
+            &mut scope,
+            target_name,
+            alias_name,
+            inh,
+            false,
+            DmlEvent::Merge,
+        )?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
@@ -7029,7 +7147,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         let mut sets: Vec<AssignedSet<'a>> = Vec::new();
         let mut kinds: Vec<MergeKind> = Vec::new();
         for w in whens {
-            kinds.push(match self.get(w) {
+            let kind = match self.get(w) {
                 WhenClause::Matched(m) => match self.get(&self.get(m).action) {
                     MatchedAction::Update(_) => MergeKind::Update,
                     MatchedAction::Delete => MergeKind::Delete,
@@ -7039,7 +7157,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                     NotMatchedAction::Insert(_) => MergeKind::Insert,
                     NotMatchedAction::DoNothing => MergeKind::Nothing,
                 },
-            });
+            };
+            if kind == MergeKind::Nothing {
+                self.relations.queries.reads_target();
+            }
+            kinds.push(kind);
             let (target_visible, source_visible, condition, action) = match self.get(w) {
                 WhenClause::Matched(m) => {
                     let m = self.get(m);
@@ -7235,7 +7357,8 @@ impl<'a, 'c> Walker<'a, 'c> {
             Some(DeleteTableAlias::Bare(b)) => Some(self.relation_alias_name(b)?),
         };
         let (table_name, inh) = self.relation_expr(&stmt.relation);
-        let rt_index = self.dml_target(&mut scope, table_name, alias, inh, true)?;
+        let rt_index =
+            self.dml_target(&mut scope, table_name, alias, inh, true, DmlEvent::Delete)?;
         let relation = scope.rtable[rt_index - 1]
             .relation()
             .expect("the target is a relation");
@@ -10383,6 +10506,9 @@ impl<'a, 'c> Walker<'a, 'c> {
         let target_list = self.subquery(scope, sub, lateral);
         self.expr_kind = saved_kind;
         let target_list = target_list?;
+        self.relations
+            .queries
+            .sublink_is_entry(scope.rtable.len() + 1);
         let lock_refusal = self.lock_refusal.take();
         let columns: Vec<TargetEntry> = target_list.into_iter().filter(|t| !t.junk).collect();
         let eref_name = alias_name
@@ -13139,6 +13265,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         item: &NamespaceItem,
         levelsup: usize,
     ) -> Vec<TargetEntry> {
+        self.relations.queries.reads(levelsup, item.rt_index);
         let rte = &scope.rtable[item.rt_index - 1];
         let mut out = Vec::new();
         let mut ncols = item

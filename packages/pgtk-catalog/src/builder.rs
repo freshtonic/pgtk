@@ -14,6 +14,7 @@ use crate::operator::Operator;
 use crate::operator_class::OperatorClass;
 use crate::parameter::{self, Parameter};
 use crate::relation::Relation;
+use crate::role::Role;
 use crate::schema::Schema;
 use crate::types::{Type, TypeKind};
 
@@ -35,6 +36,7 @@ pub struct CatalogBuilder {
     casts: Vec<Cast>,
     operator_classes: Vec<OperatorClass>,
     parameters: Vec<Parameter>,
+    roles: Vec<Role>,
     permit_missing_builtins: bool,
 }
 
@@ -147,6 +149,7 @@ impl CatalogBuilder {
             casts: Vec::new(),
             operator_classes: Vec::new(),
             parameters: Vec::new(),
+            roles: Vec::new(),
             permit_missing_builtins: false,
         }
     }
@@ -168,6 +171,7 @@ impl CatalogBuilder {
             casts,
             operator_classes,
             parameters,
+            roles,
         ) = catalog.into_parts();
         CatalogBuilder {
             metadata,
@@ -181,6 +185,7 @@ impl CatalogBuilder {
             casts,
             operator_classes,
             parameters,
+            roles,
             permit_missing_builtins: false,
         }
     }
@@ -259,6 +264,13 @@ impl CatalogBuilder {
         self.parameters.push(p);
     }
 
+    /// Add a role and give back its handle.
+    pub fn push_role(&mut self, r: Role) -> Handle<Role> {
+        let handle = Handle::new(self.roles.len() as u32);
+        self.roles.push(r);
+        handle
+    }
+
     /// Add a cast and give back its handle.
     pub fn push_cast(&mut self, c: Cast) -> Handle<Cast> {
         let handle = Handle::new(self.casts.len() as u32);
@@ -314,6 +326,15 @@ impl CatalogBuilder {
         &mut self.operators[h.index() as usize]
     }
 
+    /// Change a role that the builder holds, to add a membership.
+    ///
+    /// # Panics
+    ///
+    /// This panics when the handle points outside the arena.
+    pub fn role_mut(&mut self, h: Handle<Role>) -> &mut Role {
+        &mut self.roles[h.index() as usize]
+    }
+
     /// Check every handle of every entity.
     fn check_handles(&self) -> Result<(), BuildError> {
         let schemas = self.schemas.len();
@@ -323,7 +344,13 @@ impl CatalogBuilder {
         let relations = self.relations.len();
         let functions = self.functions.len();
         let operators = self.operators.len();
+        let roles = self.roles.len();
 
+        for entity in &self.roles {
+            for role in &entity.inherits {
+                check(*role, roles, "role")?;
+            }
+        }
         for entity in &self.schemas {
             check_opt(entity.extension, extensions, "extension")?;
         }
@@ -371,6 +398,12 @@ impl CatalogBuilder {
                 check_opt(column.collation, collations, "collation")?;
             }
             check_opt(entity.of_type, types, "type")?;
+            check_opt(entity.owner, roles, "role")?;
+            for policy in &entity.policies {
+                for role in policy.roles.iter().flatten() {
+                    check(*role, roles, "role")?;
+                }
+            }
             for parent in &entity.parents {
                 check(*parent, relations, "relation")?;
             }
@@ -444,6 +477,7 @@ impl CatalogBuilder {
             self.operator_classes.iter().map(|e| e.oid),
             "operator class",
         )?;
+        check_oids(self.roles.iter().map(|e| e.oid), "role")?;
         let mut names = HashSet::new();
         for entity in &self.parameters {
             if !names.insert(parameter::lookup_key(&entity.name)) {
@@ -509,6 +543,7 @@ impl CatalogBuilder {
             self.casts,
             self.operator_classes,
             self.parameters,
+            self.roles,
         ))
     }
 }

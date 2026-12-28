@@ -6,6 +6,8 @@ use crate::extension::Extension;
 use crate::handle::Handle;
 use crate::name::Name;
 use crate::oid::Oid;
+use crate::policy::Policy;
+use crate::role::Role;
 use crate::rule::Rule;
 use crate::schema::Schema;
 use crate::trigger::Trigger;
@@ -86,6 +88,33 @@ pub struct Relation {
     /// triggers of constraints.
     #[cfg_attr(feature = "serde", serde(default))]
     pub triggers: Vec<Trigger>,
+    /// The role that owns the relation.
+    ///
+    /// It is `None` only in a catalog that no server produced. PostgreSQL
+    /// reads the tables of a view with the rights of the owner of the view,
+    /// unless the view is a [`security_invoker`](Relation::security_invoker)
+    /// view.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub owner: Option<Handle<Role>>,
+    /// True for a view with the option `security_invoker`, from PostgreSQL
+    /// 15. The rights of the role that runs the statement then apply to the
+    /// tables of the view.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub security_invoker: bool,
+    /// True when the table enables row-level security. This is
+    /// `relrowsecurity`.
+    ///
+    /// When it is false, the [`policies`](Relation::policies) have no effect.
+    /// When it is true and no policy applies, no row is visible.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub row_security: bool,
+    /// True when row-level security applies to the owner of the table too.
+    /// This is `relforcerowsecurity`.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub force_row_security: bool,
+    /// The row-level security policies of the table, in name order.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub policies: Vec<Policy>,
     /// The extension that owns this relation, when one does.
     pub extension: Option<Handle<Extension>>,
 }
