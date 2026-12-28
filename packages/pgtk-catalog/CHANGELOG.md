@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.2.0...pgtk-catalog-v0.3.0) - 2026-12-28
+
+### Added
+
+- *(pgtk-analyze)* [**breaking**] report the errors of row-level security policies ([#250](https://github.com/freshtonic/pgtk/pull/250))
+
+### Other
+
+- name the new versions of the crates ([#243](https://github.com/freshtonic/pgtk/pull/243))
+
 ## [0.2.0](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.5...pgtk-catalog-v0.2.0) - 2026-12-28
 
 ### Added
