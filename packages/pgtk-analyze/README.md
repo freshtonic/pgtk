@@ -30,11 +30,13 @@ Rust.
   Analysis is a function call.
 - **Bug-for-bug fidelity.** The goal is not "close to PostgreSQL". The goal is the same answer
   as PostgreSQL, for each statement, including the strange cases.
-- **Proven on PostgreSQL's own tests.** The Oracle harness replays the regression suite of each
+- **Tested on PostgreSQL's own tests.** The Oracle harness replays the regression suite of each
   release from PostgreSQL 14 to 19 against a live server and against this crate. About **98 of
   every 100** statements get the same answer on each version. The others are known divergences,
   each pinned with its cause. In most of them a literal is not valid input for its type, as in
-  `'abc'::int`, which this crate does not check.
+  `'abc'::int`, which this crate checks only when you ask for it. A statement that `pgtk-sql`
+  [wrongly rejects](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps) is
+  `Rejected` here too.
 - **Errors that users understand.** A typo in a column name gives the same `42703 column
   "relnmae" does not exist` as the server, at the same position.
 - **Version aware.** Analyse for the server that the SQL will run on, from PostgreSQL 14.
@@ -60,7 +62,7 @@ Rust.
 - Assigns collations as `parse_collate.c` does and reports collation
   mismatches at the points where PostgreSQL reports them.
 - Checks the text of literals such as `'abc'::int` when you ask for it: `BuiltinLiterals` has
-  the rules of the most common types, dates and times included, and `LiteralValidator` lets you add your own.
+  the rules of most built-in types, dates and times included, and `LiteralValidator` lets you add your own.
 - Answers EXECUTE, FETCH and SHOW of a custom parameter from the Session the
   caller supplies, and reports what a Statement would add to that Session or
   remove from it.
@@ -107,7 +109,8 @@ the Result Descriptor and the Session Effect. An error is `Rejected` when
 PostgreSQL's parser would reject the text (`pgtk-sql`'s Rejection: the
 SQLSTATE, message and cursor position, and an Explanation), a `Diagnostic`
 when PostgreSQL would reject the Statement, or an `Unsupported` when this
-crate cannot analyse it yet; an Unsupported is never a wrong answer.
+crate cannot analyse it yet; an Unsupported is never a wrong answer. No statement of the
+regression suites gives one.
 
 A Rejection and a Diagnostic each have a PostgreSQL part, which agrees with
 PostgreSQL exactly, and an Explanation, which adds what PostgreSQL does not

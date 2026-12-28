@@ -1,6 +1,6 @@
 # pgtk-sql-bench
 
-The parser benchmark of pgtk-sql (issue #69). It times four parsers on the **whole** PostgreSQL
+The parser benchmark of pgtk-sql (issue #69). It times four parsers on the PostgreSQL 17.9
 regression corpus, one statement per call:
 
 | Engine | What it times | Corpus |
@@ -37,8 +37,9 @@ bindgen.
 ## What it does
 
 1. **Probe.** Each engine parses each statement of the frozen corpus (`FrozenStatements::pinned()`,
-   the statement list of pgtk-sql's differential suite) and each stress fixture once.
-2. **Parity check.** The **full corpus** is the statements that PostgreSQL accepts. pgtk-sql and
+   the 43,474 legacy statement ranges, which leave out some statements that hold a colon; the
+   differential suite of pgtk-sql checks the 44,164 submissions of psql instead) and each stress fixture once.
+2. **Parity check.** The **full corpus** is the 43,122 of these statements that PostgreSQL accepts. pgtk-sql and
    pg_query must accept exactly that set, or the bench stops with a list. The two
    exceptions are pinned in `known-differences.tsv` with their reasons, and the report lists them:
    statements that pg_query accepts and PostgreSQL rejects, so they are outside every timed set.

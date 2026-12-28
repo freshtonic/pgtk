@@ -1,6 +1,6 @@
 # pgtk-sql
 
-**A PostgreSQL parser that agrees with PostgreSQL.**
+**A PostgreSQL parser that is tested against PostgreSQL's own.**
 
 [![crates.io](https://img.shields.io/crates/v/pgtk-sql.svg)](https://crates.io/crates/pgtk-sql)
 [![docs.rs](https://img.shields.io/docsrs/pgtk-sql)](https://docs.rs/pgtk-sql)
@@ -9,8 +9,9 @@
 [Website and guides](https://freshtonic.github.io/pgtk/pgtk-sql/)
 
 Most SQL parsers speak "approximately PostgreSQL". pgtk-sql speaks the PostgreSQL of one exact
-release. It accepts each statement that PostgreSQL's `gram.y` accepts, and it rejects each
-statement that `gram.y` rejects. You select the release with a Cargo feature: PostgreSQL 14, 15,
+release. Its goal is to accept each statement that PostgreSQL's `gram.y` accepts, and to reject each
+statement that `gram.y` rejects. On PostgreSQL's regression suite it does, and
+[Known gaps](#known-gaps) lists what is missing outside the suite. You select the release with a Cargo feature: PostgreSQL 14, 15,
 16, 17, 18 or 19.
 
 pgtk-sql is part of [pgtk](https://github.com/freshtonic/pgtk), the PostgreSQL toolkit for Rust.
@@ -62,7 +63,7 @@ The design gives three results:
   that PostgreSQL accepts, and the compiler tells you when you forget one.
 - **Generated SQL is almost always valid.** With the `arbitrary` feature, each AST type
   derives `arbitrary::Arbitrary`, so a fuzz test or a property test gets typed statements, not
-  random bytes. PostgreSQL's raw parser accepts more than 99.9% of the random statements. The
+  random bytes. PostgreSQL's raw parser accepts about 99.8% of the random statements. The
   others break a rule that PostgreSQL checks in the code of a grammar action, which a type cannot
   express. pgtk-sql refuses them too, with the same error. A test checks this against PostgreSQL
   on each run. Some forms pass the parser and fail in a later PostgreSQL step,
@@ -73,12 +74,12 @@ The design gives three results:
 
 ## Why pgtk-sql?
 
-- **Proven parity.** On PostgreSQL's own regression suite, pgtk-sql and the raw parser of
+- **Tested parity.** On the regression suite of PostgreSQL 17, pgtk-sql and the raw parser of
   PostgreSQL agree on all **44,164** statements, for each of the six versions. The test suite
-  links the real PostgreSQL parser and compares again on each run.
+  links the real PostgreSQL parser of the version that it builds and compares again on each run.
 - **Pure Rust.** No C library to build or link, unlike the bindings to PostgreSQL's parser.
 - **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
-  the whole regression corpus. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
+  43,122 statements of the regression suite. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
 - **Spans.** With the `spans` feature, each node knows its location in the source text.
 - **Version answers.** pgtk-sql tells you the oldest PostgreSQL version that accepts a
   statement, and which clause needs it.
@@ -257,8 +258,8 @@ or for two or more. Cargo feature unification is the usual cause of two. A
 crate between your crate and pgtk-sql must use `default-features = false` on
 pgtk-sql and forward the version features, as `pgtk-psql` does.
 `pgtk_sql::TARGET_VERSION` reports the selection. The grammar of each
-version is complete: the differential baseline of each version has no
-expected gap. See ADR 0009 and `docs/plans/2026-09-22-target-versions.md`.
+version agrees with PostgreSQL on the whole differential corpus: the baseline of
+each version has no expected gap. See ADR 0009 and `docs/plans/2026-09-22-target-versions.md`.
 
 `cargo loop` is the edit loop: it tests pgtk-sql in the merge gate's
 configuration, so `cargo loop --test embedded` and the gate share one build.
@@ -294,6 +295,36 @@ records, so no list can drift from them. `docs/minimum-version.md` describes
 the classes of gate, the lexical scan that goes with the parsed value, and
 what the answer does not cover. See ADR 0010.
 
+## Known gaps
+
+pgtk-sql rejects some statements that PostgreSQL accepts. The regression suite has none of them, so
+the tests did not find them. A comparison of about 390 other statements with the parsers of
+PostgreSQL 14 and 19 found these forms, and there can be more:
+
+- `EXPLAIN ANALYZE` and `EXPLAIN VERBOSE` without parentheses, as in `EXPLAIN ANALYZE SELECT 1`
+  (`EXPLAIN (ANALYZE) SELECT 1` parses),
+- `LIMIT ALL`,
+- a type modifier that is not a number, such as `geometry(Point,4326)`,
+- `ALTER SEQUENCE`, `ALTER INDEX`, `ALTER VIEW` and `ALTER MATERIALIZED VIEW` with some of the
+  actions of `ALTER TABLE`, such as `ALTER SEQUENCE s OWNER TO r`,
+- `CREATE LOCAL TEMP` and `CREATE GLOBAL TEMP`, and the same words after `INTO`,
+- transaction modes with no comma between them, as in
+  `BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY`, and `AND NO CHAIN` after `END`,
+- a schema-qualified parent in `INHERITS (a.b)`,
+- `CREATE TABLESPACE` with an owner such as `CURRENT_USER`,
+- `ALTER ROLE` and `ALTER USER` with no option,
+- an empty command in the list of a `CREATE RULE`,
+- `XMLPARSE` with `PRESERVE WHITESPACE` or `STRIP WHITESPACE`,
+- `OVERLAY` and `SUBSTRING` as ordinary calls, and `SUBSTRING(a FOR 1 FROM 2)`,
+- `CAST(a AS SETOF t)`,
+- a reserved word, `OPERATOR(...)` or `%TYPE` as the value of a definition, as in
+  `CREATE TYPE t (a = table)`,
+- `ONLY` and `*` in the table list of `IMPORT FOREIGN SCHEMA`, and
+- `JSON_OBJECTAGG` as a table in `FROM`.
+
+The comparison found no statement that pgtk-sql accepts and PostgreSQL rejects. If you find a
+difference, [open an issue](https://github.com/freshtonic/pgtk/issues).
+
 ## Fingerprints
 
 A fingerprint is one 64-bit value for all the statements that differ only in their constants and
@@ -311,7 +342,8 @@ It ignores constants, parameters, the length of a list of constants in `IN`, `AR
 `VALUES`, the names of savepoints, cursors and prepared statements, and everything that
 PostgreSQL's raw parser drops, such as comments and redundant parentheses. It keeps the names of
 tables, columns and aliases. A test compares the groups with the groups that PostgreSQL's raw
-parse trees give on the regression corpus: no two different trees share a fingerprint.
+parse trees give on the regression corpus, for PostgreSQL 16 to 19: no two different trees share a
+fingerprint.
 
 `fingerprint_parsed` takes a statement that is already parsed. The values are the same in every
 process and on every platform, and `FINGERPRINT_VERSION` increases when they change. They are not
@@ -342,7 +374,8 @@ pgtk-sql needs Rust 1.88 or later (`rust-version`). In the pgtk workspace,
 ## Benchmarks
 
 [The latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/) compares pgtk-sql with
-PostgreSQL's raw parser, `pg_query` and `sqlparser` on the whole regression corpus. It comes from
+PostgreSQL's raw parser, `pg_query` and `sqlparser` on the 43,122 statements of the PostgreSQL 17.9
+regression corpus that PostgreSQL 18 accepts. It comes from
 the `pgtk-sql-bench` crate of the repository, which runs on each release.
 
 The `parse` bench measures pgtk-sql parser throughput and compares it against

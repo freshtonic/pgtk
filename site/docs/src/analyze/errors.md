@@ -4,12 +4,12 @@
 
 | Error | Meaning |
 |---|---|
-| `Rejected` | PostgreSQL's parser rejects the text. |
+| `Rejected` | pgtk-sql can't parse the text. PostgreSQL's parser rejects it too, apart from [a few known gaps](../limitations.md#the-parser). |
 | `Diagnostic` | The query parses, but a name, a type or a rule is wrong. |
 | `Unsupported` | pgtk-analyze can't check this query. |
 
 Don't treat `Unsupported` as a failure of the query. A CI check should report it separately and carry on.
-None of the statements in PostgreSQL's regression suite cause it at the moment.
+None of the statements in the regression suites of PostgreSQL 14 to 19 cause it at the moment.
 
 ## Explain it to the user
 
@@ -34,7 +34,7 @@ example shows how.
 ## Check the values
 
 PostgreSQL rejects `'abc'::int` while it analyses the query. pgtk-analyze accepts it, unless you give it a
-literal validator. `BuiltinLiterals` has the rules of the most common types:
+literal validator. `BuiltinLiterals` has the rules of most built-in types:
 
 ```rust,ignore
 {{#include ../../../../packages/pgtk-site/src/bin/analyze_values.rs:sample}}

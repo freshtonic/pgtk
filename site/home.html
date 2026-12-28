@@ -26,7 +26,7 @@ cargo add pgtk-catalog --features fixture</code></pre>
 <p>Use the parser alone, or add a catalog and get the full analysis.</p>
 <svg class="flow" viewBox="0 0 1000 230" role="img" aria-label="SQL goes through pgtk-sql, and a database goes through pgtk-catalog. Both feed pgtk-analyze, which gives types, columns and errors."><path d="M80 50H170M350 50H440Q480 50 480 85T520 120H545M150 190H170M350 190H440Q480 190 480 155T520 120M725 120H800"/><path class="tip" d="M170 50l-14 -9v18zM170 190l-14 -9v18zM545 120l-14 -9v18zM808 120l-14 -9v18z"/><rect x="172" y="24" width="180" height="52"/><rect x="172" y="164" width="180" height="52"/><rect x="547" y="94" width="180" height="52"/><text x="262" y="56">pgtk-sql</text><text x="262" y="196">pgtk-catalog</text><text x="637" y="126">pgtk-analyze</text><text class="n" x="45" y="56">SQL</text><text class="n" x="75" y="196">Your database</text><text class="n" x="900" y="115">Types, columns</text><text class="n" x="900" y="137">and errors</text></svg>
 <div class="list">
-<a href="pgtk-sql/index.html"><h3>pgtk-sql</h3><p>Parses SQL exactly as PostgreSQL 14 to 19 do.</p><code>MERGE INTO … → MergeStmt</code></a>
+<a href="pgtk-sql/index.html"><h3>pgtk-sql</h3><p>Parses the SQL of PostgreSQL 14 to 19.</p><code>MERGE INTO … → MergeStmt</code></a>
 <a href="pgtk-catalog/index.html"><h3>pgtk-catalog</h3><p>Holds the schemas, tables, types and functions of a database, with no connection after the first load.</p><code>"int4" → Type</code></a>
 <a href="pgtk-analyze/index.html"><h3>pgtk-analyze</h3><p>Finds the type of every expression, or the error PostgreSQL would raise.</p><code>relpages * 8192 → int4</code></a>
 <a href="pgtk-psql/index.html"><h3>pgtk-psql</h3><p>Reads psql scripts, fills in their variables and gives you SQL for the server.</p><code>:'name' → 'Ada'</code></a>
@@ -34,9 +34,9 @@ cargo add pgtk-catalog --features fixture</code></pre>
 </div></div></section>
 <section class="band field" id="parity"><div class="in">
 <h2>Tested against PostgreSQL itself</h2>
-<p>The tests run PostgreSQL's own regression suite through pgtk and compare the answers with the real thing. They fail if a single answer changes.</p>
-<div class="figs"><div><b>44,164</b><p>statements get the same accept or reject answer as PostgreSQL's parser, on each version from 14 to 19. There are no differences.</p></div>
-<div><b>98 of 100</b><p>statements get the same types, columns or error as a PostgreSQL server, on each version from 14 to 19. Most of the others have a value that is not valid for its type, which pgtk doesn't check.</p></div></div>
+<p>The tests run PostgreSQL's own regression suite through pgtk-sql and pgtk-analyze, and compare the answers with the real thing. They fail if a single answer changes.</p>
+<div class="figs"><div><b>44,164</b><p>statements from PostgreSQL 17's suite get the same accept or reject answer as PostgreSQL's parser, on each version from 14 to 19. There are no differences.</p></div>
+<div><b>98 of 100</b><p>statements get the same types, columns or error as a PostgreSQL server, on each version from 14 to 19. Most of the others have a value that is not valid for its type, which pgtk checks only if you ask.</p></div></div>
 <p style="margin-top:28px">Read <a href="docs/testing.html">how the comparison works</a>, or see the <a href="benchmarks/latest/index.html">latest parser benchmark</a>.</p>
 </div></section>
 <section class="band"><div class="in two"><div><h2>What you can build</h2><ul class="rules" style="margin-top:20px">
@@ -46,6 +46,7 @@ cargo add pgtk-catalog --features fixture</code></pre>
 <li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/examples/sql_logging_proxy">A proxy</a> that reads or rewrites the queries passing through it</li></ul></div>
 <div><h2>Before you choose it</h2><ul class="rules" style="margin-top:20px">
 <li>pgtk checks queries. It doesn't run them, so it can't find an error that depends on your data.</li>
+<li>The regression suite doesn't cover all of PostgreSQL's grammar. pgtk still <a href="docs/limitations.html#the-parser">rejects some statements</a> that PostgreSQL accepts, such as <code>EXPLAIN ANALYZE SELECT 1</code>.</li>
 <li>Analysis doesn't apply <code>CREATE TABLE</code> to the catalog. After a schema change, load the catalog again.</li>
 <li>The crates are before version 1.0, so the API can change. The <a href="docs/limitations.html">limitations</a> cover each crate.</li>
 <li>pg_query.rs is a better choice if you need to replace the constants in a query. <a href="docs/compare.html">Compare SQL parsers</a> covers this and sqlparser-rs.</li></ul></div></div></section>

@@ -1,10 +1,12 @@
 # pgtk
 
-> pgtk is a set of Rust crates that do what PostgreSQL does with SQL, with no server. pgtk-sql parses SQL exactly as the raw parser of one PostgreSQL version (14 to 19) does. pgtk-catalog models the system catalog of one database. pgtk-analyze does PostgreSQL parse analysis: it gives the types, the result columns and the error of a statement. pgtk-psql reads psql scripts. All crates are pure Rust, MIT licence, version 0.1, before 1.0.
+> pgtk is a set of Rust crates that do what PostgreSQL does with SQL, with no server. pgtk-sql parses the SQL of one PostgreSQL version (14 to 19), and agrees with the raw parser of that version on PostgreSQL's regression suite. pgtk-catalog models the system catalog of one database. pgtk-analyze does PostgreSQL parse analysis: it gives the types, the result columns and the error of a statement. pgtk-psql reads psql scripts. pgtk-proto speaks the PostgreSQL wire protocol. All crates are pure Rust, MIT licence, before version 1.0.
 
 Important information for the use of these crates:
 
-- The four crates are configured for crates.io (`publish = true`, version 0.1.0). pgtk-psql is not on crates.io yet (issue #42). The docs.rs pages are available only after the first release.
+- All five crates are on crates.io and docs.rs.
+- pgtk-sql gives the same accept or reject answer as PostgreSQL's raw parser for all 44,164 statements that it checks from PostgreSQL 17's regression suite, on each version from 14 to 19. Outside the suite it still rejects some forms that PostgreSQL accepts, such as `EXPLAIN ANALYZE SELECT 1`, `LIMIT ALL` and `geometry(Point,4326)`. "Known gaps" in its README lists them. So a `Rejected` from pgtk-sql or pgtk-analyze is not always an error in the SQL.
+- pgtk-analyze gives the same types, columns or error as a live server for about 98 of every 100 statements of the regression suite of each version from 14 to 19. Most of the others hold a literal that is not valid for its type, which it checks only with a literal validator such as `BuiltinLiterals`.
 - A Cargo feature selects the PostgreSQL grammar version of pgtk-sql, pgtk-analyze and pgtk-psql: `pg14`, `pg15`, `pg16`, `pg17`, `pg18` or `pg19` (the default; `pg19-beta` is an alias of `pg19`). Use exactly one. The build stops with zero or with two or more. A crate between your crate and pgtk-sql must use `default-features = false` and forward the version feature.
 - The `spans` feature of pgtk-sql keeps the source span of each node, and adds the `pgtk_sql::document` module (`parse_sql`, `SqlDocument`). pgtk-analyze always turns on `spans`.
 - pgtk-catalog has one build for all server versions, PostgreSQL 14 to 19. Its features are `postgres`, `tokio-postgres`, `async`, `serde` and `fixture` (a built-in catalog of each version, for tests and offline tools). Its enums are `#[non_exhaustive]`, so a `match` needs a `_` arm.
@@ -25,7 +27,7 @@ Main entry points:
 - [pgtk-sql README](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/README.md): the parser. The AST design, the features, the target versions, the minimum version of a statement, the flat AST and the build time.
 - [pgtk-catalog README](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-catalog/README.md): the catalog. How to load it, the built-in catalog, name lookup and other drivers.
 - [pgtk-analyze README](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-analyze/README.md): parse analysis. The `Analyzer`, the `Session`, what the crate analyses and the Oracle harness.
-- [pgtk-psql README](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-psql/README.md): the psql client language. Variable interpolation, meta-commands such as `\set`, `\d` and `\copy`, send commands such as `\g` and `\gset`, `\if` blocks and the source map. To be published (issue #42).
+- [pgtk-psql README](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-psql/README.md): the psql client language. Variable interpolation, meta-commands such as `\set`, `\d` and `\copy`, send commands such as `\g` and `\gset`, `\if` blocks and the source map.
 
 ## Examples
 
@@ -76,7 +78,7 @@ Each example has its run command in its first lines. The examples that connect t
 - [Differential baseline](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-sql/docs/differential-baseline.md): how pgtk-sql is compared with the raw parser of PostgreSQL.
 - [pgtk-catalog specification](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-catalog/docs/spec.md): the specification that the implementation follows.
 - [pgtk-catalog design](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-catalog/docs/design.md)
-- [Oracle harness](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-analyze/docs/oracle-harness.md): how pgtk-analyze is compared with a live PostgreSQL 17 server.
+- [Oracle harness](https://raw.githubusercontent.com/freshtonic/pgtk/main/packages/pgtk-analyze/docs/oracle-harness.md): how pgtk-analyze is compared with live servers of PostgreSQL 14 to 19.
 
 ## Optional
 

@@ -10,9 +10,9 @@
 [Website](https://freshtonic.github.io/pgtk/) · [Getting started](https://freshtonic.github.io/pgtk/docs/getting-started.html) ·
 [Playground](https://freshtonic.github.io/pgtk-playground/)
 
-pgtk parses SQL the way PostgreSQL parses it. It knows the database the way the system catalog
-knows it. It finds the type of each expression, the columns of each result and the error of each
-bad statement, the way the server finds them. And it does all of this in your process, with no
+pgtk parses SQL by the rules of PostgreSQL's own grammar. It knows the database the way the system
+catalog knows it. It finds the type of each expression, the columns of each result and the error of
+each bad statement, the way the server finds them. And it does all of this in your process, with no
 server and no network round trip.
 
 ```text
@@ -46,11 +46,11 @@ pgtk gives a fifth way: **the answer of the server, without the server.**
 
 | | pgtk | pg_query.rs | sqlparser-rs |
 |---|---|---|---|
-| Accepts exactly what PostgreSQL accepts | ✅ for each version, 14 to 19 | ✅ for one version | ❌ |
+| Accepts every statement of PostgreSQL's regression suite that PostgreSQL accepts | ✅ for each version, 14 to 19 | ✅ for one version | ❌ 91.8% |
 | Pure Rust | ✅ | ❌ links C | ✅ |
 | AST types that match the PostgreSQL grammar | ✅ | ❌ one node enum | ❌ shared by all dialects |
 | Visitor | ✅ | ❌ a flat list of nodes | ✅ |
-| `Arbitrary` values that are typed statements | ✅ more than 99.9% parse | ❌ | ❌ |
+| `Arbitrary` values that are typed statements | ✅ about 99.8% parse | ❌ | ❌ |
 | Minimum PostgreSQL version of a statement | ✅ | ❌ | ❌ |
 | Types, result columns and errors (parse analysis) | ✅ | ❌ | ❌ |
 | Query fingerprints | ✅ | ✅ | ❌ |
@@ -58,25 +58,28 @@ pgtk gives a fifth way: **the answer of the server, without the server.**
 
 ## The proof is in the numbers
 
-pgtk does not make guesses about PostgreSQL. It tests against PostgreSQL. Each crate compares its
-results with PostgreSQL itself, on PostgreSQL's own regression suite:
+pgtk does not make guesses about PostgreSQL. It tests against PostgreSQL. The parser and the analyzer
+compare their results with PostgreSQL itself, on PostgreSQL's own regression suite:
 
 | | Result |
 |---|---|
-| **Parser parity** | **44,164** regression-suite statements, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19** |
-| **Analysis parity** | About **98 of every 100** regression-suite statements get the same types, columns or error as a live PostgreSQL server, on each of PostgreSQL **14, 15, 16, 17, 18 and 19**. On PostgreSQL 17 that is **45,264** statements. Each other statement that is compared is a known divergence, pinned with its cause. In most of them a literal is not valid input for its type, as in `'abc'::int`, which pgtk-analyze does not check. |
-| **Speed** | Timed on each release against PostgreSQL's own parser, `pg_query` and `sqlparser`, on the whole regression corpus: [the latest report](https://freshtonic.github.io/pgtk/benchmarks/latest/) |
+| **Parser parity** | **44,164** statements from the regression suite of PostgreSQL 17, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19** |
+| **Analysis parity** | About **98 of every 100** statements get the same types, columns or error as a live PostgreSQL server, on each of PostgreSQL **14, 15, 16, 17, 18 and 19**, each with the regression suite of its own release. On PostgreSQL 17 that is **45,264** statements. Each other statement that is compared is a known divergence, pinned with its cause. In most of them a literal is not valid input for its type, as in `'abc'::int`, which pgtk-analyze checks only when you ask for it. |
+| **Speed** | Timed on each release against PostgreSQL's own parser, `pg_query` and `sqlparser`, on the 43,122 statements of PostgreSQL 17's regression suite that PostgreSQL 18 accepts: [the latest report](https://freshtonic.github.io/pgtk/benchmarks/latest/) |
 
-The parser and analysis numbers come from pinned baselines that `cargo test` checks. The test
-fails if a single answer changes. The speed report comes from
+The parser and analysis numbers come from pinned baselines. The tests fail if a single answer
+changes. The regression suite does not use every form of PostgreSQL's grammar, so 0 differences on
+the suite is not a proof for all SQL: pgtk-sql still rejects
+[some forms](packages/pgtk-sql/README.md#known-gaps) that PostgreSQL accepts, `EXPLAIN ANALYZE`
+without parentheses among them. The speed report comes from
 [`pgtk-sql-bench`](packages/pgtk-sql-bench), which runs on each release of pgtk-sql.
 
 ## The crates
 
 ### 🧩 [`pgtk-sql`](packages/pgtk-sql): the parser
 
-A PostgreSQL SQL parser that agrees with PostgreSQL on each statement. It accepts what
-`gram.y` accepts, and it rejects what `gram.y` rejects. A Cargo feature selects the PostgreSQL
+A PostgreSQL SQL parser that agrees with PostgreSQL on each statement of its regression suite. The
+goal is to accept what `gram.y` accepts, and to reject what `gram.y` rejects. A Cargo feature selects the PostgreSQL
 version, from 14 to 19.
 
 - **The AST is the grammar.** A struct is a sequence of grammar parts, an enum is a choice
@@ -169,7 +172,9 @@ approximately 8 times faster.
 
 ## How pgtk stays correct
 
-The parity numbers are not a one-time result. Each test run checks them again.
+The parity numbers are not a one-time result. CI compares the parser with PostgreSQL 19 and the
+analyzer with PostgreSQL 17 and 19 on each pull request. It compares the analyzer with all six
+versions on `main`. The release gate compares both with all six versions.
 
 - **Oracles.** `pgtk-oracle` links the real raw parser of PostgreSQL, and `pgtk-psql-oracle`
   links the real psql lexer. Both come from the PostgreSQL source in `vendor/postgres`, at a
@@ -191,8 +196,9 @@ PostgreSQL grammar is Rust code that you can read.
 
 ## Status
 
-pgtk is before version 1.0. The parser and the analyzer are complete for the regression suite of
-each supported version. The public API can change between minor versions.
+pgtk is before version 1.0. The parser has no difference from PostgreSQL on the regression suite, and
+the analyzer supports every statement of the suite of each version, with the known divergences
+above. The parser still has [known gaps](packages/pgtk-sql/README.md#known-gaps) outside the suite. The public API can change between minor versions.
 
 ## Contributing
 

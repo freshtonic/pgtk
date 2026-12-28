@@ -53,17 +53,21 @@ cargo build --workspace
 cargo test --workspace
 ```
 
-`cargo test --workspace` runs every test of the repository for the default Target Version
-(pg19):
+`cargo test --workspace` runs the tests of the repository for the default Target Version
+(pg19), except the ignored ones:
 
 - The tests against the oracles (`differential`, `accepted_legacy_gaps`, `arbitrary_roundtrip`,
   `psql_oracle`).
 - The pgtk-catalog tests of all features, and the live loader tests against PostgreSQL 14, 15,
   16, 17, 18 and 19.
 
-The tests of the PostgreSQL 17.9 regression corpus artefacts (`pgtk-psql/tests/submissions.rs`
-and the pgtk-analyze oracle harness, which replays the corpus against PostgreSQL 17) need the
-`pg17` feature. They run in the `pg17` build of the release gate, not in the default build.
+Two sets of tests do not run in this build:
+
+- The test of the frozen PostgreSQL 17.9 submissions (`pgtk-psql/tests/submissions.rs`) needs the
+  `pg17` feature. It runs in the `pg17` build of the release gate.
+- The pgtk-analyze oracle harness replays the regression suite of each PostgreSQL version against a
+  server of that version. It is an ignored test. CI runs it for 17 and 19 on each pull request, and
+  for all six versions on `main`. The release gate runs all six too.
 
 The `pgtk-test-features` member turns on the features that these tests need. Cargo unifies the
 features of a package across the packages of one build, so only a workspace build gets them.
@@ -73,12 +77,10 @@ The first run on a machine is slow:
 - The pgtk-sql-grammar and pgtk-psql build scripts generate the grammar with recursa-codegen.
   pgtk-sql itself has no build script, so an edit to its hand-written modules does not
   regenerate or recompile the grammar (pgtk-sql ADR 0014).
-- The tests build PostgreSQL 14, 15, 16 and 17 (about one minute each). See
+- The tests build PostgreSQL 14 to 19 (about one minute each). See
   [The PostgreSQL builds](#the-postgresql-builds).
-- The oracle harness builds its snapshots (about one minute).
 
-Later runs are incremental. The oracle harness takes about 5 minutes in a debug build. The other
-tests take less than a minute.
+Later runs are incremental.
 
 ### One crate
 

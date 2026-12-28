@@ -20,7 +20,10 @@
 
 The parity figures come from `packages/pgtk-sql/baselines/target-versions` and
 `packages/pgtk-analyze/baselines`. When a baseline changes, update the home page, the pages of pgtk-sql
-and pgtk-analyze, `site/docs/src/testing.md` and the READMEs. The comparison page names the versions of
+and pgtk-analyze, `site/docs/src/testing.md`, `llms.txt` and the READMEs. Say which regression suite a figure
+comes from, and don't claim that pgtk-sql accepts exactly what PostgreSQL accepts: the suite doesn't cover the
+whole grammar. When pgtk-sql closes a gap, remove it from "Known gaps" in its README and from
+`site/docs/src/limitations.md`. The comparison page names the versions of
 the other parsers that it describes. Check it against their documentation when you update it.
 
 On main, `.github/workflows/site.yml` publishes the site to the `gh-pages` branch. It never changes

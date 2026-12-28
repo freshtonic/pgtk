@@ -116,12 +116,9 @@ same holds for `ALTER PUBLICATION ... {ADD|SET|DROP}`. The gates sit on the
 four shapes that 15 adds: `TABLES IN SCHEMA`, a second `TABLE` in the list, the
 column list and the `WHERE` clause.
 
-`ALTER TYPE t SET (name)` shares `operator_def_list` with `ALTER OPERATOR`, and
-pgtk-sql routes it through the shared `DefList` instead. A build before 17
-therefore accepts it, which is an over-acceptance gap rather than a version
-report, and the frozen corpus has no such statement. Giving it the same
-`OperatorDefList` is the fix, and it waits on splitting `SetDefinitionClause`,
-which `ALTER SUBSCRIPTION` and `ALTER PUBLICATION` share with it.
+`ALTER TYPE t SET (name)` shares `operator_def_list` with `ALTER OPERATOR`. A build
+before 17 rejects it, as the raw parser of that version does. The frozen corpus
+has no such statement.
 
 ## The verification
 
