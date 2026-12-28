@@ -50,7 +50,6 @@ pub mod ast {
         }
         pub mod aggregate {
             pub use pgtk_sql::ast::ddl::aggregate::*;
-            pub use pgtk_sql::ast::shared::names::AggregateArgs;
             include!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
                 "/embedded-tests/src/ast/ddl/aggregate.tests.rs"

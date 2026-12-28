@@ -3,7 +3,7 @@
 //! destination map, SECURITY LABEL is placed here rather than in a
 //! dedicated file because its grammar mirrors COMMENT.
 
-use crate::ast::shared::names::AggregateArgs;
+use crate::ast::ddl::aggregate::CreateAggregateArgs;
 
 // --- COMMENT / SECURITY LABEL shared object grammar ---
 
@@ -485,12 +485,12 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// `AGGREGATE name(args)` — Postgres' `aggregate_with_argtypes`, whose
-    /// name is `func_name`.
+    /// name is `func_name` and whose signature is `aggr_args`.
     #[derive(Debug)]
     pub struct CommentAggregateObject {
         #[tok(AGGREGATE, this)]
         pub name: crate::ast::shared::expr::FuncCallName,
-        pub args: AggregateArgs,
+        pub args: CreateAggregateArgs,
     }
 }
 

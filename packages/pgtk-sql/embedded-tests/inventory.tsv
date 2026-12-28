@@ -15,6 +15,7 @@ embedded-tests/src/ast/ddl/aggregate.tests.rs	alter_aggregate_rename	false	14-
 embedded-tests/src/ast/ddl/aggregate.tests.rs	alter_aggregate_set_schema	false	14-
 embedded-tests/src/ast/ddl/aggregate.tests.rs	alter_aggregate_star_args	false	14-
 embedded-tests/src/ast/ddl/aggregate.tests.rs	alter_aggregate_variadic_order_by	false	14-
+embedded-tests/src/ast/ddl/aggregate.tests.rs	drop_and_comment_take_every_aggregate_signature	false	14-
 embedded-tests/src/ast/ddl/aggregate.tests.rs	parse_create_aggregate_funcname_def_arg	false	14-
 embedded-tests/src/ast/ddl/aggregate.tests.rs	parse_create_aggregate_modern	false	14-
 embedded-tests/src/ast/ddl/aggregate.tests.rs	parse_create_aggregate_modern_args_unchanged	false	14-
