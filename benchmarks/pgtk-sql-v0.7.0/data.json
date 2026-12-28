@@ -1,0 +1,4840 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-28T04:36:27Z",
+  "commit": "65a498c725a2136b83fdae87b240fd82655509c5",
+  "release": "pgtk-sql-v0.7.0",
+  "rounds": 31,
+  "machine": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cores": 4,
+    "os": "Ubuntu 26.04.1 LTS",
+    "runner": "GitHub Actions runner GitHub Actions 1000013776 (Linux/X64, image ubuntu26 20261214.36.1)",
+    "run_url": "https://github.com/freshtonic/pgtk/actions/runs/52224622714",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)"
+  },
+  "versions": {
+    "pgtk_sql": "0.7.0",
+    "postgres": "18.6",
+    "pg_query": "18.1.0",
+    "pg_query_postgres": "18.6",
+    "sqlparser": "0.64.0"
+  },
+  "counts": {
+    "frozen_items": 43474,
+    "postgres_rejected": 352,
+    "full": 43122,
+    "full_bytes": 3735831,
+    "shared": 39587,
+    "shared_bytes": 3391676,
+    "sqlparser_accepted": 39587,
+    "sqlparser_rejected": 3535,
+    "sqlparser_panicked": 0,
+    "sqlparser_over_accepted": 30
+  },
+  "full_corpus": [
+    {
+      "engine": "pgtk-sql",
+      "label": "pgtk-sql",
+      "statements": 43122,
+      "corpus_statements": 43122,
+      "bytes": 3735831,
+      "partial": false,
+      "time_ns": {
+        "median": 101499082.0,
+        "p25": 101250874.0,
+        "p75": 102117967.0,
+        "min": 100583464.0,
+        "max": 104019247.0
+      },
+      "throughput_mib_s": 35.101461066754055,
+      "relative_to_pgtk_sql": 1.0,
+      "rounds_ns": [
+        101323713,
+        101446891,
+        101432105,
+        103443937,
+        101178035,
+        101901910,
+        101165843,
+        102310280,
+        101474091,
+        100583464,
+        101468327,
+        102206978,
+        104019247,
+        102247051,
+        100948658,
+        102426965,
+        101703923,
+        101583151,
+        100865345,
+        100725247,
+        102157618,
+        101122177,
+        101127888,
+        101396911,
+        103658121,
+        101663340,
+        101829617,
+        102078316,
+        101541685,
+        101405614,
+        101499082
+      ]
+    },
+    {
+      "engine": "postgres",
+      "label": "PostgreSQL 18.6",
+      "statements": 43122,
+      "corpus_statements": 43122,
+      "bytes": 3735831,
+      "partial": false,
+      "time_ns": {
+        "median": 64364261.0,
+        "p25": 64269960.0,
+        "p75": 64517862.5,
+        "min": 64073578.0,
+        "max": 67290256.0
+      },
+      "throughput_mib_s": 55.35317301528991,
+      "relative_to_pgtk_sql": 0.6341363855881967,
+      "rounds_ns": [
+        64279730,
+        64710873,
+        64364261,
+        64898284,
+        64295888,
+        64235465,
+        64959542,
+        67290256,
+        64458191,
+        64543356,
+        64444313,
+        64236216,
+        64234207,
+        64262105,
+        64081799,
+        64783864,
+        64477069,
+        64254883,
+        64378498,
+        64264520,
+        64275400,
+        64312349,
+        64339075,
+        64437888,
+        64595265,
+        64617297,
+        64298517,
+        64073578,
+        64279698,
+        64408092,
+        64492369
+      ]
+    },
+    {
+      "engine": "pg_query-parse",
+      "label": "pg_query.rs",
+      "statements": 43122,
+      "corpus_statements": 43122,
+      "bytes": 3735831,
+      "partial": false,
+      "time_ns": {
+        "median": 335468901.0,
+        "p25": 334938117.5,
+        "p75": 336362800.0,
+        "min": 334145235.0,
+        "max": 339165267.0
+      },
+      "throughput_mib_s": 10.620257390518228,
+      "relative_to_pgtk_sql": 3.305142217936513,
+      "rounds_ns": [
+        334631613,
+        335533345,
+        334848766,
+        335473338,
+        335427950,
+        337658836,
+        339165267,
+        337781463,
+        336042083,
+        336595112,
+        337474266,
+        335661757,
+        334145235,
+        334824025,
+        336421379,
+        334976240,
+        336650952,
+        334414483,
+        335249768,
+        335468901,
+        334613531,
+        334662447,
+        336304221,
+        335479722,
+        335262604,
+        335201788,
+        336836789,
+        335480624,
+        335349866,
+        334967594,
+        334908641
+      ]
+    },
+    {
+      "engine": "pg_query-raw",
+      "label": "pg_query.rs (raw parse)",
+      "statements": 43122,
+      "corpus_statements": 43122,
+      "bytes": 3735831,
+      "partial": false,
+      "time_ns": {
+        "median": 60502085.0,
+        "p25": 60412947.5,
+        "p75": 60702655.0,
+        "min": 60210457.0,
+        "max": 61898078.0
+      },
+      "throughput_mib_s": 58.886666056785934,
+      "relative_to_pgtk_sql": 0.596085046365247,
+      "rounds_ns": [
+        60471739,
+        60567542,
+        60576928,
+        60622427,
+        60407093,
+        60668991,
+        60497749,
+        60501326,
+        60318526,
+        60429045,
+        60325422,
+        60815104,
+        60496648,
+        60345382,
+        60391133,
+        60675186,
+        60454828,
+        60939953,
+        60210457,
+        61473113,
+        60533080,
+        60502085,
+        60408418,
+        61394204,
+        60730124,
+        60872404,
+        60376270,
+        60900578,
+        60643135,
+        60417477,
+        61898078
+      ]
+    },
+    {
+      "engine": "sqlparser",
+      "label": "sqlparser-rs",
+      "statements": 39587,
+      "corpus_statements": 43122,
+      "bytes": 3391676,
+      "partial": true,
+      "time_ns": {
+        "median": 214011250.0,
+        "p25": 213264596.0,
+        "p75": 214545817.5,
+        "min": 212225191.0,
+        "max": 216015284.0
+      },
+      "throughput_mib_s": 15.113945134994,
+      "relative_to_pgtk_sql": null,
+      "rounds_ns": [
+        214741744,
+        214314736,
+        214558160,
+        214011250,
+        213242885,
+        214118153,
+        213643706,
+        214465531,
+        216015284,
+        213852514,
+        215695014,
+        212693580,
+        213061003,
+        212815349,
+        213174148,
+        215361360,
+        212884936,
+        213174345,
+        214215379,
+        212225191,
+        213864588,
+        213557571,
+        213286307,
+        213984060,
+        214796875,
+        214673415,
+        214775232,
+        213742809,
+        214257667,
+        214329418,
+        214533475
+      ]
+    }
+  ],
+  "head_to_head": [
+    {
+      "engine": "pgtk-sql",
+      "label": "pgtk-sql",
+      "statements": 39587,
+      "corpus_statements": 43122,
+      "bytes": 3391676,
+      "partial": false,
+      "time_ns": {
+        "median": 91887020.0,
+        "p25": 91609629.5,
+        "p75": 92343088.0,
+        "min": 91217311.0,
+        "max": 93405073.0
+      },
+      "throughput_mib_s": 35.20142769644161,
+      "relative_to_pgtk_sql": 1.0,
+      "rounds_ns": [
+        92368197,
+        91691871,
+        92683456,
+        91217311,
+        92078440,
+        92132997,
+        91575725,
+        91942521,
+        91378146,
+        91837874,
+        92947181,
+        91485085,
+        91919729,
+        91869722,
+        91567519,
+        91906405,
+        92342588,
+        92343588,
+        91598561,
+        91441446,
+        91620698,
+        92747806,
+        91908249,
+        91594741,
+        92487059,
+        93405073,
+        91820761,
+        91659066,
+        92671433,
+        91887020,
+        91769938
+      ]
+    },
+    {
+      "engine": "postgres",
+      "label": "PostgreSQL 18.6",
+      "statements": 39587,
+      "corpus_statements": 43122,
+      "bytes": 3391676,
+      "partial": false,
+      "time_ns": {
+        "median": 58703880.0,
+        "p25": 58607765.0,
+        "p75": 58884766.5,
+        "min": 58515630.0,
+        "max": 59914350.0
+      },
+      "throughput_mib_s": 55.09949752506111,
+      "relative_to_pgtk_sql": 0.6388702125719171,
+      "rounds_ns": [
+        59914350,
+        58830449,
+        59180815,
+        59007821,
+        58530803,
+        59216096,
+        58648324,
+        58568103,
+        58900377,
+        58607982,
+        58595002,
+        58574681,
+        58515630,
+        58607548,
+        58517660,
+        58698472,
+        58646026,
+        58703880,
+        59341618,
+        58811045,
+        58800269,
+        58676676,
+        58625894,
+        58843179,
+        59041212,
+        58593057,
+        58869156,
+        59347854,
+        58634988,
+        58715706,
+        58803695
+      ]
+    },
+    {
+      "engine": "pg_query-parse",
+      "label": "pg_query.rs",
+      "statements": 39587,
+      "corpus_statements": 43122,
+      "bytes": 3391676,
+      "partial": false,
+      "time_ns": {
+        "median": 310812063.0,
+        "p25": 310384268.0,
+        "p75": 311412543.0,
+        "min": 308953995.0,
+        "max": 313395724.0
+      },
+      "throughput_mib_s": 10.406784921895017,
+      "relative_to_pgtk_sql": 3.382545902565999,
+      "rounds_ns": [
+        308953995,
+        309400213,
+        310148707,
+        309810066,
+        310457916,
+        312470911,
+        310687300,
+        310546012,
+        312961060,
+        312332326,
+        311014546,
+        311272696,
+        311366408,
+        310615148,
+        311312502,
+        309624641,
+        311285797,
+        309842452,
+        310310620,
+        310079269,
+        312875004,
+        310540159,
+        310812063,
+        310645142,
+        313395724,
+        311461519,
+        310772683,
+        310910197,
+        311458678,
+        311705958,
+        311219128
+      ]
+    },
+    {
+      "engine": "pg_query-raw",
+      "label": "pg_query.rs (raw parse)",
+      "statements": 39587,
+      "corpus_statements": 43122,
+      "bytes": 3391676,
+      "partial": false,
+      "time_ns": {
+        "median": 55242906.0,
+        "p25": 55110667.0,
+        "p75": 55399175.0,
+        "min": 54956266.0,
+        "max": 56252780.0
+      },
+      "throughput_mib_s": 58.55148696868851,
+      "relative_to_pgtk_sql": 0.601204675045507,
+      "rounds_ns": [
+        55231067,
+        55250442,
+        55053688,
+        55068955,
+        55083439,
+        55396643,
+        54960879,
+        55174096,
+        55441249,
+        55291600,
+        55175768,
+        55132436,
+        56252780,
+        56227193,
+        55134987,
+        55107580,
+        55113754,
+        55238330,
+        55242906,
+        55284634,
+        55252909,
+        55413049,
+        54956266,
+        55821449,
+        55497306,
+        55305400,
+        55087536,
+        55321484,
+        54984346,
+        55618596,
+        55401707
+      ]
+    },
+    {
+      "engine": "sqlparser",
+      "label": "sqlparser-rs",
+      "statements": 39587,
+      "corpus_statements": 43122,
+      "bytes": 3391676,
+      "partial": false,
+      "time_ns": {
+        "median": 214011250.0,
+        "p25": 213264596.0,
+        "p75": 214545817.5,
+        "min": 212225191.0,
+        "max": 216015284.0
+      },
+      "throughput_mib_s": 15.113945134994,
+      "relative_to_pgtk_sql": 2.3290694376637746,
+      "rounds_ns": [
+        214741744,
+        214314736,
+        214558160,
+        214011250,
+        213242885,
+        214118153,
+        213643706,
+        214465531,
+        216015284,
+        213852514,
+        215695014,
+        212693580,
+        213061003,
+        212815349,
+        213174148,
+        215361360,
+        212884936,
+        213174345,
+        214215379,
+        212225191,
+        213864588,
+        213557571,
+        213286307,
+        213984060,
+        214796875,
+        214673415,
+        214775232,
+        213742809,
+        214257667,
+        214329418,
+        214533475
+      ]
+    }
+  ],
+  "workloads": [
+    {
+      "name": "corpus/advisory_lock",
+      "stress": false,
+      "items": 23,
+      "full": 22,
+      "full_bytes": 2287,
+      "shared": 22,
+      "shared_bytes": 2287,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 302516.0,
+        "pg_query-raw": 50302.0,
+        "pgtk-sql": 109169.0,
+        "postgres": 73267.0,
+        "sqlparser": 262623.0
+      }
+    },
+    {
+      "name": "corpus/aggregates",
+      "stress": false,
+      "items": 513,
+      "full": 512,
+      "full_bytes": 49284,
+      "shared": 507,
+      "shared_bytes": 48711,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 6371397.0,
+        "pg_query-raw": 1090811.0,
+        "pgtk-sql": 2169108.0,
+        "postgres": 1162612.0,
+        "sqlparser": 4704816.0
+      }
+    },
+    {
+      "name": "corpus/alter_generic",
+      "stress": false,
+      "items": 331,
+      "full": 331,
+      "full_bytes": 27527,
+      "shared": 271,
+      "shared_bytes": 23041,
+      "sqlparser_rejected": 60,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1865633.0,
+        "pg_query-raw": 386725.0,
+        "pgtk-sql": 682188.0,
+        "postgres": 418338.0,
+        "sqlparser": 931345.0
+      }
+    },
+    {
+      "name": "corpus/alter_operator",
+      "stress": false,
+      "items": 65,
+      "full": 65,
+      "full_bytes": 7572,
+      "shared": 26,
+      "shared_bytes": 4076,
+      "sqlparser_rejected": 39,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 791290.0,
+        "pg_query-raw": 122154.0,
+        "pgtk-sql": 214527.0,
+        "postgres": 128222.0,
+        "sqlparser": 260323.0
+      }
+    },
+    {
+      "name": "corpus/alter_table",
+      "stress": false,
+      "items": 1653,
+      "full": 1651,
+      "full_bytes": 112991,
+      "shared": 1542,
+      "shared_bytes": 106287,
+      "sqlparser_rejected": 109,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 9102786.0,
+        "pg_query-raw": 1960850.0,
+        "pgtk-sql": 3352096.0,
+        "postgres": 2130423.0,
+        "sqlparser": 5800810.0
+      }
+    },
+    {
+      "name": "corpus/amutils",
+      "stress": false,
+      "items": 10,
+      "full": 10,
+      "full_bytes": 4190,
+      "shared": 10,
+      "shared_bytes": 4190,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 396579.0,
+        "pg_query-raw": 64271.0,
+        "pgtk-sql": 118549.0,
+        "postgres": 64997.0,
+        "sqlparser": 313355.0
+      }
+    },
+    {
+      "name": "corpus/arrays",
+      "stress": false,
+      "items": 483,
+      "full": 483,
+      "full_bytes": 30150,
+      "shared": 435,
+      "shared_bytes": 25926,
+      "sqlparser_rejected": 48,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 4318880.0,
+        "pg_query-raw": 695553.0,
+        "pgtk-sql": 1290274.0,
+        "postgres": 738244.0,
+        "sqlparser": 2715802.0
+      }
+    },
+    {
+      "name": "corpus/async",
+      "stress": false,
+      "items": 11,
+      "full": 11,
+      "full_bytes": 679,
+      "shared": 11,
+      "shared_bytes": 679,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 44788.0,
+        "pg_query-raw": 11110.0,
+        "pgtk-sql": 15531.0,
+        "postgres": 11965.0,
+        "sqlparser": 38044.0
+      }
+    },
+    {
+      "name": "corpus/bit",
+      "stress": false,
+      "items": 132,
+      "full": 132,
+      "full_bytes": 8178,
+      "shared": 131,
+      "shared_bytes": 8107,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1004521.0,
+        "pg_query-raw": 163548.0,
+        "pgtk-sql": 263446.0,
+        "postgres": 174492.0,
+        "sqlparser": 656115.0
+      }
+    },
+    {
+      "name": "corpus/bitmapops",
+      "stress": false,
+      "items": 10,
+      "full": 10,
+      "full_bytes": 780,
+      "shared": 10,
+      "shared_bytes": 780,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 78221.0,
+        "pg_query-raw": 16155.0,
+        "pgtk-sql": 25731.0,
+        "postgres": 16937.0,
+        "sqlparser": 54610.0
+      }
+    },
+    {
+      "name": "corpus/boolean",
+      "stress": false,
+      "items": 98,
+      "full": 98,
+      "full_bytes": 5397,
+      "shared": 98,
+      "shared_bytes": 5397,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 663952.0,
+        "pg_query-raw": 114039.0,
+        "pgtk-sql": 176020.0,
+        "postgres": 122327.0,
+        "sqlparser": 406137.0
+      }
+    },
+    {
+      "name": "corpus/box",
+      "stress": false,
+      "items": 101,
+      "full": 101,
+      "full_bytes": 7920,
+      "shared": 101,
+      "shared_bytes": 7920,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 969431.0,
+        "pg_query-raw": 148523.0,
+        "pgtk-sql": 255658.0,
+        "postgres": 156647.0,
+        "sqlparser": 627400.0
+      }
+    },
+    {
+      "name": "corpus/brin",
+      "stress": false,
+      "items": 66,
+      "full": 66,
+      "full_bytes": 11169,
+      "shared": 62,
+      "shared_bytes": 8454,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1034791.0,
+        "pg_query-raw": 180279.0,
+        "pgtk-sql": 293677.0,
+        "postgres": 188273.0,
+        "sqlparser": 708497.0
+      }
+    },
+    {
+      "name": "corpus/brin_bloom",
+      "stress": false,
+      "items": 38,
+      "full": 38,
+      "full_bytes": 9156,
+      "shared": 32,
+      "shared_bytes": 6030,
+      "sqlparser_rejected": 6,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 749944.0,
+        "pg_query-raw": 119332.0,
+        "pgtk-sql": 181853.0,
+        "postgres": 122388.0,
+        "sqlparser": 467312.0
+      }
+    },
+    {
+      "name": "corpus/brin_multi",
+      "stress": false,
+      "items": 170,
+      "full": 170,
+      "full_bytes": 20004,
+      "shared": 165,
+      "shared_bytes": 16891,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1803339.0,
+        "pg_query-raw": 291044.0,
+        "pgtk-sql": 457483.0,
+        "postgres": 303381.0,
+        "sqlparser": 1162690.0
+      }
+    },
+    {
+      "name": "corpus/btree_index",
+      "stress": false,
+      "items": 92,
+      "full": 92,
+      "full_bytes": 9115,
+      "shared": 87,
+      "shared_bytes": 8268,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 726210.0,
+        "pg_query-raw": 137347.0,
+        "pgtk-sql": 227444.0,
+        "postgres": 145797.0,
+        "sqlparser": 480601.0
+      }
+    },
+    {
+      "name": "corpus/case",
+      "stress": false,
+      "items": 64,
+      "full": 64,
+      "full_bytes": 6237,
+      "shared": 64,
+      "shared_bytes": 6237,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 642463.0,
+        "pg_query-raw": 113783.0,
+        "pgtk-sql": 210311.0,
+        "postgres": 119410.0,
+        "sqlparser": 457284.0
+      }
+    },
+    {
+      "name": "corpus/char",
+      "stress": false,
+      "items": 32,
+      "full": 32,
+      "full_bytes": 1770,
+      "shared": 32,
+      "shared_bytes": 1770,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 194942.0,
+        "pg_query-raw": 35647.0,
+        "pgtk-sql": 56136.0,
+        "postgres": 38233.0,
+        "sqlparser": 119714.0
+      }
+    },
+    {
+      "name": "corpus/circle",
+      "stress": false,
+      "items": 22,
+      "full": 22,
+      "full_bytes": 1203,
+      "shared": 22,
+      "shared_bytes": 1203,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 143505.0,
+        "pg_query-raw": 26968.0,
+        "pgtk-sql": 45101.0,
+        "postgres": 28874.0,
+        "sqlparser": 105260.0
+      }
+    },
+    {
+      "name": "corpus/cluster",
+      "stress": false,
+      "items": 204,
+      "full": 204,
+      "full_bytes": 12370,
+      "shared": 180,
+      "shared_bytes": 11343,
+      "sqlparser_rejected": 24,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1349467.0,
+        "pg_query-raw": 250249.0,
+        "pgtk-sql": 429512.0,
+        "postgres": 268299.0,
+        "sqlparser": 869849.0
+      }
+    },
+    {
+      "name": "corpus/collate",
+      "stress": false,
+      "items": 144,
+      "full": 143,
+      "full_bytes": 10847,
+      "shared": 139,
+      "shared_bytes": 10532,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1313607.0,
+        "pg_query-raw": 223114.0,
+        "pgtk-sql": 395906.0,
+        "postgres": 236845.0,
+        "sqlparser": 862491.0
+      }
+    },
+    {
+      "name": "corpus/combocid",
+      "stress": false,
+      "items": 62,
+      "full": 62,
+      "full_bytes": 2671,
+      "shared": 62,
+      "shared_bytes": 2671,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 297432.0,
+        "pg_query-raw": 58243.0,
+        "pgtk-sql": 88740.0,
+        "postgres": 63515.0,
+        "sqlparser": 199192.0
+      }
+    },
+    {
+      "name": "corpus/comments",
+      "stress": false,
+      "items": 6,
+      "full": 6,
+      "full_bytes": 1014,
+      "shared": 6,
+      "shared_bytes": 1014,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 24267.0,
+        "pg_query-raw": 9447.0,
+        "pgtk-sql": 12322.0,
+        "postgres": 9774.0,
+        "sqlparser": 23883.0
+      }
+    },
+    {
+      "name": "corpus/compression",
+      "stress": false,
+      "items": 87,
+      "full": 87,
+      "full_bytes": 5032,
+      "shared": 67,
+      "shared_bytes": 3741,
+      "sqlparser_rejected": 20,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 488155.0,
+        "pg_query-raw": 105115.0,
+        "pgtk-sql": 175205.0,
+        "postgres": 112303.0,
+        "sqlparser": 300748.0
+      }
+    },
+    {
+      "name": "corpus/constraints",
+      "stress": false,
+      "items": 317,
+      "full": 315,
+      "full_bytes": 18403,
+      "shared": 293,
+      "shared_bytes": 16844,
+      "sqlparser_rejected": 22,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1692033.0,
+        "pg_query-raw": 357000.0,
+        "pgtk-sql": 592934.0,
+        "postgres": 379421.0,
+        "sqlparser": 1126633.0
+      }
+    },
+    {
+      "name": "corpus/conversion",
+      "stress": false,
+      "items": 63,
+      "full": 63,
+      "full_bytes": 12926,
+      "shared": 24,
+      "shared_bytes": 7601,
+      "sqlparser_rejected": 39,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 910544.0,
+        "pg_query-raw": 163647.0,
+        "pgtk-sql": 264313.0,
+        "postgres": 168665.0,
+        "sqlparser": 408485.0
+      }
+    },
+    {
+      "name": "corpus/copy",
+      "stress": false,
+      "items": 77,
+      "full": 77,
+      "full_bytes": 6851,
+      "shared": 63,
+      "shared_bytes": 6053,
+      "sqlparser_rejected": 14,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 488364.0,
+        "pg_query-raw": 112578.0,
+        "pgtk-sql": 189485.0,
+        "postgres": 119156.0,
+        "sqlparser": 286580.0
+      }
+    },
+    {
+      "name": "corpus/copy2",
+      "stress": false,
+      "items": 199,
+      "full": 198,
+      "full_bytes": 8904,
+      "shared": 171,
+      "shared_bytes": 7467,
+      "sqlparser_rejected": 27,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 798499.0,
+        "pg_query-raw": 182420.0,
+        "pgtk-sql": 285772.0,
+        "postgres": 194840.0,
+        "sqlparser": 405832.0
+      }
+    },
+    {
+      "name": "corpus/copydml",
+      "stress": false,
+      "items": 59,
+      "full": 59,
+      "full_bytes": 3719,
+      "shared": 59,
+      "shared_bytes": 3719,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 255556.0,
+        "pg_query-raw": 61213.0,
+        "pgtk-sql": 106923.0,
+        "postgres": 65560.0,
+        "sqlparser": 211460.0
+      }
+    },
+    {
+      "name": "corpus/copyselect",
+      "stress": false,
+      "items": 40,
+      "full": 31,
+      "full_bytes": 1590,
+      "shared": 31,
+      "shared_bytes": 1590,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 187961.0,
+        "pg_query-raw": 34990.0,
+        "pgtk-sql": 62798.0,
+        "postgres": 37464.0,
+        "sqlparser": 127827.0
+      }
+    },
+    {
+      "name": "corpus/create_aggregate",
+      "stress": false,
+      "items": 59,
+      "full": 59,
+      "full_bytes": 8146,
+      "shared": 42,
+      "shared_bytes": 6169,
+      "sqlparser_rejected": 17,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 707462.0,
+        "pg_query-raw": 127107.0,
+        "pgtk-sql": 249835.0,
+        "postgres": 132798.0,
+        "sqlparser": 245079.0
+      }
+    },
+    {
+      "name": "corpus/create_am",
+      "stress": false,
+      "items": 142,
+      "full": 138,
+      "full_bytes": 14024,
+      "shared": 97,
+      "shared_bytes": 10371,
+      "sqlparser_rejected": 41,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1214572.0,
+        "pg_query-raw": 233223.0,
+        "pgtk-sql": 414077.0,
+        "postgres": 245220.0,
+        "sqlparser": 683220.0
+      }
+    },
+    {
+      "name": "corpus/create_cast",
+      "stress": false,
+      "items": 24,
+      "full": 24,
+      "full_bytes": 2267,
+      "shared": 17,
+      "shared_bytes": 1795,
+      "sqlparser_rejected": 7,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 210188.0,
+        "pg_query-raw": 40689.0,
+        "pgtk-sql": 68625.0,
+        "postgres": 42823.0,
+        "sqlparser": 101884.0
+      }
+    },
+    {
+      "name": "corpus/create_function_c",
+      "stress": false,
+      "items": 2,
+      "full": 2,
+      "full_bytes": 283,
+      "shared": 2,
+      "shared_bytes": 283,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 20244.0,
+        "pg_query-raw": 3987.0,
+        "pgtk-sql": 5942.0,
+        "postgres": 4132.0,
+        "sqlparser": 9131.0
+      }
+    },
+    {
+      "name": "corpus/create_function_sql",
+      "stress": false,
+      "items": 154,
+      "full": 148,
+      "full_bytes": 12342,
+      "shared": 142,
+      "shared_bytes": 11793,
+      "sqlparser_rejected": 6,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1248914.0,
+        "pg_query-raw": 214761.0,
+        "pgtk-sql": 353901.0,
+        "postgres": 225941.0,
+        "sqlparser": 687587.0
+      }
+    },
+    {
+      "name": "corpus/create_index",
+      "stress": false,
+      "items": 608,
+      "full": 606,
+      "full_bytes": 47363,
+      "shared": 521,
+      "shared_bytes": 42238,
+      "sqlparser_rejected": 85,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 4354847.0,
+        "pg_query-raw": 809231.0,
+        "pgtk-sql": 1321715.0,
+        "postgres": 862162.0,
+        "sqlparser": 2799841.0
+      }
+    },
+    {
+      "name": "corpus/create_index_spgist",
+      "stress": false,
+      "items": 202,
+      "full": 202,
+      "full_bytes": 16688,
+      "shared": 202,
+      "shared_bytes": 16688,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1838418.0,
+        "pg_query-raw": 276631.0,
+        "pgtk-sql": 453165.0,
+        "postgres": 293251.0,
+        "sqlparser": 1270108.0
+      }
+    },
+    {
+      "name": "corpus/create_misc",
+      "stress": false,
+      "items": 88,
+      "full": 88,
+      "full_bytes": 5703,
+      "shared": 79,
+      "shared_bytes": 5066,
+      "sqlparser_rejected": 9,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 646132.0,
+        "pg_query-raw": 115100.0,
+        "pgtk-sql": 214320.0,
+        "postgres": 122452.0,
+        "sqlparser": 403891.0
+      }
+    },
+    {
+      "name": "corpus/create_operator",
+      "stress": false,
+      "items": 90,
+      "full": 88,
+      "full_bytes": 6522,
+      "shared": 63,
+      "shared_bytes": 3776,
+      "sqlparser_rejected": 25,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 499791.0,
+        "pg_query-raw": 106103.0,
+        "pgtk-sql": 177086.0,
+        "postgres": 113761.0,
+        "sqlparser": 164674.0
+      }
+    },
+    {
+      "name": "corpus/create_procedure",
+      "stress": false,
+      "items": 109,
+      "full": 107,
+      "full_bytes": 5413,
+      "shared": 79,
+      "shared_bytes": 3023,
+      "sqlparser_rejected": 28,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 626254.0,
+        "pg_query-raw": 121015.0,
+        "pgtk-sql": 201863.0,
+        "postgres": 128447.0,
+        "sqlparser": 224115.0
+      }
+    },
+    {
+      "name": "corpus/create_role",
+      "stress": false,
+      "items": 137,
+      "full": 137,
+      "full_bytes": 8657,
+      "shared": 134,
+      "shared_bytes": 8383,
+      "sqlparser_rejected": 3,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 432150.0,
+        "pg_query-raw": 129617.0,
+        "pgtk-sql": 167634.0,
+        "postgres": 138734.0,
+        "sqlparser": 252180.0
+      }
+    },
+    {
+      "name": "corpus/create_schema",
+      "stress": false,
+      "items": 27,
+      "full": 27,
+      "full_bytes": 2819,
+      "shared": 9,
+      "shared_bytes": 731,
+      "sqlparser_rejected": 18,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 114439.0,
+        "pg_query-raw": 36396.0,
+        "pgtk-sql": 58463.0,
+        "postgres": 38918.0,
+        "sqlparser": 13335.0
+      }
+    },
+    {
+      "name": "corpus/create_table",
+      "stress": false,
+      "items": 327,
+      "full": 323,
+      "full_bytes": 28300,
+      "shared": 310,
+      "shared_bytes": 27327,
+      "sqlparser_rejected": 13,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1941589.0,
+        "pg_query-raw": 449628.0,
+        "pgtk-sql": 762549.0,
+        "postgres": 479299.0,
+        "sqlparser": 1576046.0
+      }
+    },
+    {
+      "name": "corpus/create_table_like",
+      "stress": false,
+      "items": 144,
+      "full": 144,
+      "full_bytes": 8678,
+      "shared": 108,
+      "shared_bytes": 6134,
+      "sqlparser_rejected": 36,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 848112.0,
+        "pg_query-raw": 176242.0,
+        "pgtk-sql": 307363.0,
+        "postgres": 188194.0,
+        "sqlparser": 423074.0
+      }
+    },
+    {
+      "name": "corpus/create_type",
+      "stress": false,
+      "items": 80,
+      "full": 80,
+      "full_bytes": 7466,
+      "shared": 72,
+      "shared_bytes": 6443,
+      "sqlparser_rejected": 8,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 628895.0,
+        "pg_query-raw": 124717.0,
+        "pgtk-sql": 205733.0,
+        "postgres": 132118.0,
+        "sqlparser": 316943.0
+      }
+    },
+    {
+      "name": "corpus/create_view",
+      "stress": false,
+      "items": 305,
+      "full": 305,
+      "full_bytes": 25064,
+      "shared": 297,
+      "shared_bytes": 22032,
+      "sqlparser_rejected": 8,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3056432.0,
+        "pg_query-raw": 521646.0,
+        "pgtk-sql": 949652.0,
+        "postgres": 552782.0,
+        "sqlparser": 1841723.0
+      }
+    },
+    {
+      "name": "corpus/database",
+      "stress": false,
+      "items": 16,
+      "full": 16,
+      "full_bytes": 906,
+      "shared": 8,
+      "shared_bytes": 351,
+      "sqlparser_rejected": 8,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 69387.0,
+        "pg_query-raw": 19635.0,
+        "pgtk-sql": 34507.0,
+        "postgres": 21389.0,
+        "sqlparser": 26559.0
+      }
+    },
+    {
+      "name": "corpus/date",
+      "stress": false,
+      "items": 270,
+      "full": 270,
+      "full_bytes": 11530,
+      "shared": 270,
+      "shared_bytes": 11530,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1409701.0,
+        "pg_query-raw": 232563.0,
+        "pgtk-sql": 299441.0,
+        "postgres": 252814.0,
+        "sqlparser": 828126.0
+      }
+    },
+    {
+      "name": "corpus/dbsize",
+      "stress": false,
+      "items": 25,
+      "full": 25,
+      "full_bytes": 3113,
+      "shared": 25,
+      "shared_bytes": 3113,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 354928.0,
+        "pg_query-raw": 51257.0,
+        "pgtk-sql": 82471.0,
+        "postgres": 53701.0,
+        "sqlparser": 221526.0
+      }
+    },
+    {
+      "name": "corpus/delete",
+      "stress": false,
+      "items": 10,
+      "full": 10,
+      "full_bytes": 657,
+      "shared": 10,
+      "shared_bytes": 657,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 80249.0,
+        "pg_query-raw": 15855.0,
+        "pgtk-sql": 28980.0,
+        "postgres": 16715.0,
+        "sqlparser": 58367.0
+      }
+    },
+    {
+      "name": "corpus/dependency",
+      "stress": false,
+      "items": 62,
+      "full": 62,
+      "full_bytes": 3357,
+      "shared": 51,
+      "shared_bytes": 2681,
+      "sqlparser_rejected": 11,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 251429.0,
+        "pg_query-raw": 65017.0,
+        "pgtk-sql": 109943.0,
+        "postgres": 70143.0,
+        "sqlparser": 135704.0
+      }
+    },
+    {
+      "name": "corpus/domain",
+      "stress": false,
+      "items": 462,
+      "full": 461,
+      "full_bytes": 25218,
+      "shared": 354,
+      "shared_bytes": 19318,
+      "sqlparser_rejected": 107,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2651475.0,
+        "pg_query-raw": 524898.0,
+        "pgtk-sql": 894990.0,
+        "postgres": 557298.0,
+        "sqlparser": 1314394.0
+      }
+    },
+    {
+      "name": "corpus/drop_if_exists",
+      "stress": false,
+      "items": 161,
+      "full": 161,
+      "full_bytes": 8643,
+      "shared": 109,
+      "shared_bytes": 5822,
+      "sqlparser_rejected": 52,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 638980.0,
+        "pg_query-raw": 152512.0,
+        "pgtk-sql": 235739.0,
+        "postgres": 162098.0,
+        "sqlparser": 225755.0
+      }
+    },
+    {
+      "name": "corpus/drop_operator",
+      "stress": false,
+      "items": 12,
+      "full": 12,
+      "full_bytes": 1344,
+      "shared": 6,
+      "shared_bytes": 810,
+      "sqlparser_rejected": 6,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 164678.0,
+        "pg_query-raw": 24642.0,
+        "pgtk-sql": 47456.0,
+        "postgres": 25880.0,
+        "sqlparser": 66685.0
+      }
+    },
+    {
+      "name": "corpus/encoding",
+      "stress": false,
+      "items": 60,
+      "full": 59,
+      "full_bytes": 7985,
+      "shared": 58,
+      "shared_bytes": 7863,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 584403.0,
+        "pg_query-raw": 110235.0,
+        "pgtk-sql": 164775.0,
+        "postgres": 115343.0,
+        "sqlparser": 483149.0
+      }
+    },
+    {
+      "name": "corpus/enum",
+      "stress": false,
+      "items": 170,
+      "full": 170,
+      "full_bytes": 9434,
+      "shared": 170,
+      "shared_bytes": 9434,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 856462.0,
+        "pg_query-raw": 174379.0,
+        "pgtk-sql": 284226.0,
+        "postgres": 187213.0,
+        "sqlparser": 567102.0
+      }
+    },
+    {
+      "name": "corpus/equivclass",
+      "stress": false,
+      "items": 79,
+      "full": 79,
+      "full_bytes": 8164,
+      "shared": 75,
+      "shared_bytes": 7964,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 953628.0,
+        "pg_query-raw": 147502.0,
+        "pgtk-sql": 271185.0,
+        "postgres": 155129.0,
+        "sqlparser": 586627.0
+      }
+    },
+    {
+      "name": "corpus/errors",
+      "stress": false,
+      "items": 85,
+      "full": 44,
+      "full_bytes": 2794,
+      "shared": 40,
+      "shared_bytes": 2549,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 224389.0,
+        "pg_query-raw": 49856.0,
+        "pgtk-sql": 79455.0,
+        "postgres": 53474.0,
+        "sqlparser": 128584.0
+      }
+    },
+    {
+      "name": "corpus/euc_kr",
+      "stress": false,
+      "items": 2,
+      "full": 1,
+      "full_bytes": 129,
+      "shared": 1,
+      "shared_bytes": 129,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 13847.0,
+        "pg_query-raw": 3032.0,
+        "pgtk-sql": 5170.0,
+        "postgres": 3152.0,
+        "sqlparser": 13417.0
+      }
+    },
+    {
+      "name": "corpus/event_trigger",
+      "stress": false,
+      "items": 230,
+      "full": 229,
+      "full_bytes": 21571,
+      "shared": 143,
+      "shared_bytes": 13549,
+      "sqlparser_rejected": 86,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1137471.0,
+        "pg_query-raw": 302757.0,
+        "pgtk-sql": 486963.0,
+        "postgres": 319549.0,
+        "sqlparser": 552526.0
+      }
+    },
+    {
+      "name": "corpus/event_trigger_login",
+      "stress": false,
+      "items": 10,
+      "full": 10,
+      "full_bytes": 595,
+      "shared": 7,
+      "shared_bytes": 427,
+      "sqlparser_rejected": 3,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 43676.0,
+        "pg_query-raw": 10634.0,
+        "pgtk-sql": 18086.0,
+        "postgres": 11649.0,
+        "sqlparser": 24116.0
+      }
+    },
+    {
+      "name": "corpus/explain",
+      "stress": false,
+      "items": 50,
+      "full": 50,
+      "full_bytes": 5332,
+      "shared": 50,
+      "shared_bytes": 5332,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 251188.0,
+        "pg_query-raw": 65615.0,
+        "pgtk-sql": 80478.0,
+        "postgres": 69857.0,
+        "sqlparser": 206594.0
+      }
+    },
+    {
+      "name": "corpus/expressions",
+      "stress": false,
+      "items": 71,
+      "full": 71,
+      "full_bytes": 6272,
+      "shared": 69,
+      "shared_bytes": 6182,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 769151.0,
+        "pg_query-raw": 128160.0,
+        "pgtk-sql": 227415.0,
+        "postgres": 134695.0,
+        "sqlparser": 472672.0
+      }
+    },
+    {
+      "name": "corpus/fast_default",
+      "stress": false,
+      "items": 269,
+      "full": 269,
+      "full_bytes": 17732,
+      "shared": 264,
+      "shared_bytes": 17458,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1875580.0,
+        "pg_query-raw": 357374.0,
+        "pgtk-sql": 635543.0,
+        "postgres": 380881.0,
+        "sqlparser": 1216599.0
+      }
+    },
+    {
+      "name": "corpus/float4",
+      "stress": false,
+      "items": 100,
+      "full": 100,
+      "full_bytes": 11438,
+      "shared": 96,
+      "shared_bytes": 10997,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1020764.0,
+        "pg_query-raw": 157664.0,
+        "pgtk-sql": 262754.0,
+        "postgres": 165711.0,
+        "sqlparser": 679999.0
+      }
+    },
+    {
+      "name": "corpus/float8",
+      "stress": false,
+      "items": 169,
+      "full": 169,
+      "full_bytes": 16332,
+      "shared": 165,
+      "shared_bytes": 15880,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1686492.0,
+        "pg_query-raw": 252741.0,
+        "pgtk-sql": 428211.0,
+        "postgres": 267873.0,
+        "sqlparser": 1112379.0
+      }
+    },
+    {
+      "name": "corpus/foreign_data",
+      "stress": false,
+      "items": 529,
+      "full": 526,
+      "full_bytes": 33015,
+      "shared": 376,
+      "shared_bytes": 23936,
+      "sqlparser_rejected": 150,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2218445.0,
+        "pg_query-raw": 547037.0,
+        "pgtk-sql": 937919.0,
+        "postgres": 581755.0,
+        "sqlparser": 1241436.0
+      }
+    },
+    {
+      "name": "corpus/foreign_key",
+      "stress": false,
+      "items": 1154,
+      "full": 1151,
+      "full_bytes": 81240,
+      "shared": 1115,
+      "shared_bytes": 74421,
+      "sqlparser_rejected": 36,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 6611668.0,
+        "pg_query-raw": 1350241.0,
+        "pgtk-sql": 2294159.0,
+        "postgres": 1446477.0,
+        "sqlparser": 4385155.0
+      }
+    },
+    {
+      "name": "corpus/functional_deps",
+      "stress": false,
+      "items": 40,
+      "full": 40,
+      "full_bytes": 5253,
+      "shared": 40,
+      "shared_bytes": 5253,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 627170.0,
+        "pg_query-raw": 100214.0,
+        "pgtk-sql": 194760.0,
+        "postgres": 104774.0,
+        "sqlparser": 421607.0
+      }
+    },
+    {
+      "name": "corpus/generated",
+      "stress": false,
+      "items": 119,
+      "full": 118,
+      "full_bytes": 7426,
+      "shared": 116,
+      "shared_bytes": 7400,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 888423.0,
+        "pg_query-raw": 157712.0,
+        "pgtk-sql": 294129.0,
+        "postgres": 169230.0,
+        "sqlparser": 585547.0
+      }
+    },
+    {
+      "name": "corpus/geometry",
+      "stress": false,
+      "items": 162,
+      "full": 162,
+      "full_bytes": 14551,
+      "shared": 162,
+      "shared_bytes": 14551,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2120905.0,
+        "pg_query-raw": 304914.0,
+        "pgtk-sql": 571337.0,
+        "postgres": 318197.0,
+        "sqlparser": 1396581.0
+      }
+    },
+    {
+      "name": "corpus/gin",
+      "stress": false,
+      "items": 59,
+      "full": 59,
+      "full_bytes": 5398,
+      "shared": 58,
+      "shared_bytes": 5350,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 563248.0,
+        "pg_query-raw": 103174.0,
+        "pgtk-sql": 177468.0,
+        "postgres": 108366.0,
+        "sqlparser": 377011.0
+      }
+    },
+    {
+      "name": "corpus/gist",
+      "stress": false,
+      "items": 62,
+      "full": 62,
+      "full_bytes": 6296,
+      "shared": 58,
+      "shared_bytes": 6068,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 769111.0,
+        "pg_query-raw": 126021.0,
+        "pgtk-sql": 223694.0,
+        "postgres": 132501.0,
+        "sqlparser": 606025.0
+      }
+    },
+    {
+      "name": "corpus/groupingsets",
+      "stress": false,
+      "items": 171,
+      "full": 171,
+      "full_bytes": 20564,
+      "shared": 160,
+      "shared_bytes": 19131,
+      "sqlparser_rejected": 11,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3236836.0,
+        "pg_query-raw": 461357.0,
+        "pgtk-sql": 943247.0,
+        "postgres": 483170.0,
+        "sqlparser": 2151044.0
+      }
+    },
+    {
+      "name": "corpus/guc",
+      "stress": false,
+      "items": 214,
+      "full": 214,
+      "full_bytes": 9719,
+      "shared": 214,
+      "shared_bytes": 9719,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 770340.0,
+        "pg_query-raw": 188183.0,
+        "pgtk-sql": 254035.0,
+        "postgres": 199951.0,
+        "sqlparser": 542312.0
+      }
+    },
+    {
+      "name": "corpus/hash_func",
+      "stress": false,
+      "items": 41,
+      "full": 41,
+      "full_bytes": 12312,
+      "shared": 41,
+      "shared_bytes": 12312,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1689760.0,
+        "pg_query-raw": 213002.0,
+        "pgtk-sql": 390210.0,
+        "postgres": 220515.0,
+        "sqlparser": 1021052.0
+      }
+    },
+    {
+      "name": "corpus/hash_index",
+      "stress": false,
+      "items": 96,
+      "full": 96,
+      "full_bytes": 7872,
+      "shared": 88,
+      "shared_bytes": 7607,
+      "sqlparser_rejected": 8,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 612956.0,
+        "pg_query-raw": 128026.0,
+        "pgtk-sql": 204676.0,
+        "postgres": 136136.0,
+        "sqlparser": 415280.0
+      }
+    },
+    {
+      "name": "corpus/hash_part",
+      "stress": false,
+      "items": 28,
+      "full": 28,
+      "full_bytes": 2872,
+      "shared": 21,
+      "shared_bytes": 1973,
+      "sqlparser_rejected": 7,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 249911.0,
+        "pg_query-raw": 49086.0,
+        "pgtk-sql": 83212.0,
+        "postgres": 51523.0,
+        "sqlparser": 140323.0
+      }
+    },
+    {
+      "name": "corpus/horology",
+      "stress": false,
+      "items": 330,
+      "full": 330,
+      "full_bytes": 24039,
+      "shared": 324,
+      "shared_bytes": 23585,
+      "sqlparser_rejected": 6,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2240559.0,
+        "pg_query-raw": 387705.0,
+        "pgtk-sql": 547738.0,
+        "postgres": 412660.0,
+        "sqlparser": 1353116.0
+      }
+    },
+    {
+      "name": "corpus/identity",
+      "stress": false,
+      "items": 270,
+      "full": 270,
+      "full_bytes": 19468,
+      "shared": 242,
+      "shared_bytes": 16930,
+      "sqlparser_rejected": 28,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1599385.0,
+        "pg_query-raw": 337338.0,
+        "pgtk-sql": 600974.0,
+        "postgres": 359061.0,
+        "sqlparser": 1026931.0
+      }
+    },
+    {
+      "name": "corpus/incremental_sort",
+      "stress": false,
+      "items": 119,
+      "full": 119,
+      "full_bytes": 12669,
+      "shared": 119,
+      "shared_bytes": 12669,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1266627.0,
+        "pg_query-raw": 203488.0,
+        "pgtk-sql": 352818.0,
+        "postgres": 216214.0,
+        "sqlparser": 852396.0
+      }
+    },
+    {
+      "name": "corpus/index_including",
+      "stress": false,
+      "items": 135,
+      "full": 135,
+      "full_bytes": 10329,
+      "shared": 130,
+      "shared_bytes": 10075,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1347521.0,
+        "pg_query-raw": 210704.0,
+        "pgtk-sql": 391245.0,
+        "postgres": 222545.0,
+        "sqlparser": 836399.0
+      }
+    },
+    {
+      "name": "corpus/index_including_gist",
+      "stress": false,
+      "items": 50,
+      "full": 50,
+      "full_bytes": 3705,
+      "shared": 49,
+      "shared_bytes": 3678,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 619228.0,
+        "pg_query-raw": 83401.0,
+        "pgtk-sql": 157290.0,
+        "postgres": 88765.0,
+        "sqlparser": 384166.0
+      }
+    },
+    {
+      "name": "corpus/indexing",
+      "stress": false,
+      "items": 560,
+      "full": 560,
+      "full_bytes": 44664,
+      "shared": 516,
+      "shared_bytes": 41839,
+      "sqlparser_rejected": 44,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3876792.0,
+        "pg_query-raw": 729542.0,
+        "pgtk-sql": 1282749.0,
+        "postgres": 777586.0,
+        "sqlparser": 2681405.0
+      }
+    },
+    {
+      "name": "corpus/indirect_toast",
+      "stress": false,
+      "items": 27,
+      "full": 27,
+      "full_bytes": 2814,
+      "shared": 25,
+      "shared_bytes": 2760,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 277955.0,
+        "pg_query-raw": 52092.0,
+        "pgtk-sql": 88922.0,
+        "postgres": 54817.0,
+        "sqlparser": 182094.0
+      }
+    },
+    {
+      "name": "corpus/inet",
+      "stress": false,
+      "items": 109,
+      "full": 109,
+      "full_bytes": 6989,
+      "shared": 109,
+      "shared_bytes": 6989,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 942937.0,
+        "pg_query-raw": 142839.0,
+        "pgtk-sql": 234800.0,
+        "postgres": 151840.0,
+        "sqlparser": 589517.0
+      }
+    },
+    {
+      "name": "corpus/infinite_recurse",
+      "stress": false,
+      "items": 3,
+      "full": 2,
+      "full_bytes": 641,
+      "shared": 2,
+      "shared_bytes": 641,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 15755.0,
+        "pg_query-raw": 5034.0,
+        "pgtk-sql": 6686.0,
+        "postgres": 5586.0,
+        "sqlparser": 10666.0
+      }
+    },
+    {
+      "name": "corpus/inherit",
+      "stress": false,
+      "items": 677,
+      "full": 677,
+      "full_bytes": 47398,
+      "shared": 674,
+      "shared_bytes": 47234,
+      "sqlparser_rejected": 3,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5306904.0,
+        "pg_query-raw": 919338.0,
+        "pgtk-sql": 1654567.0,
+        "postgres": 977319.0,
+        "sqlparser": 3608548.0
+      }
+    },
+    {
+      "name": "corpus/init_privs",
+      "stress": false,
+      "items": 4,
+      "full": 4,
+      "full_bytes": 263,
+      "shared": 4,
+      "shared_bytes": 263,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 25230.0,
+        "pg_query-raw": 5626.0,
+        "pgtk-sql": 9933.0,
+        "postgres": 6203.0,
+        "sqlparser": 15744.0
+      }
+    },
+    {
+      "name": "corpus/insert",
+      "stress": false,
+      "items": 387,
+      "full": 387,
+      "full_bytes": 28036,
+      "shared": 354,
+      "shared_bytes": 25264,
+      "sqlparser_rejected": 33,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2487896.0,
+        "pg_query-raw": 493875.0,
+        "pgtk-sql": 892303.0,
+        "postgres": 527077.0,
+        "sqlparser": 1593398.0
+      }
+    },
+    {
+      "name": "corpus/insert_conflict",
+      "stress": false,
+      "items": 257,
+      "full": 257,
+      "full_bytes": 28428,
+      "shared": 230,
+      "shared_bytes": 23938,
+      "sqlparser_rejected": 27,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2048818.0,
+        "pg_query-raw": 413332.0,
+        "pgtk-sql": 728177.0,
+        "postgres": 436691.0,
+        "sqlparser": 1302517.0
+      }
+    },
+    {
+      "name": "corpus/int2",
+      "stress": false,
+      "items": 76,
+      "full": 76,
+      "full_bytes": 3701,
+      "shared": 76,
+      "shared_bytes": 3701,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 604357.0,
+        "pg_query-raw": 90358.0,
+        "pgtk-sql": 148882.0,
+        "postgres": 96490.0,
+        "sqlparser": 336786.0
+      }
+    },
+    {
+      "name": "corpus/int4",
+      "stress": false,
+      "items": 94,
+      "full": 94,
+      "full_bytes": 5330,
+      "shared": 94,
+      "shared_bytes": 5330,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 874344.0,
+        "pg_query-raw": 120621.0,
+        "pgtk-sql": 209177.0,
+        "postgres": 128745.0,
+        "sqlparser": 500714.0
+      }
+    },
+    {
+      "name": "corpus/int8",
+      "stress": false,
+      "items": 167,
+      "full": 167,
+      "full_bytes": 10269,
+      "shared": 167,
+      "shared_bytes": 10269,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1428648.0,
+        "pg_query-raw": 207032.0,
+        "pgtk-sql": 341334.0,
+        "postgres": 221254.0,
+        "sqlparser": 862808.0
+      }
+    },
+    {
+      "name": "corpus/interval",
+      "stress": false,
+      "items": 442,
+      "full": 442,
+      "full_bytes": 30542,
+      "shared": 442,
+      "shared_bytes": 30542,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3021220.0,
+        "pg_query-raw": 504198.0,
+        "pgtk-sql": 666579.0,
+        "postgres": 537193.0,
+        "sqlparser": 1808295.0
+      }
+    },
+    {
+      "name": "corpus/join",
+      "stress": false,
+      "items": 722,
+      "full": 722,
+      "full_bytes": 86292,
+      "shared": 719,
+      "shared_bytes": 86178,
+      "sqlparser_rejected": 3,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 11471470.0,
+        "pg_query-raw": 1673738.0,
+        "pgtk-sql": 3446230.0,
+        "postgres": 1757145.0,
+        "sqlparser": 8128796.0
+      }
+    },
+    {
+      "name": "corpus/join_hash",
+      "stress": false,
+      "items": 279,
+      "full": 279,
+      "full_bytes": 22579,
+      "shared": 279,
+      "shared_bytes": 22579,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1834725.0,
+        "pg_query-raw": 342599.0,
+        "pgtk-sql": 558928.0,
+        "postgres": 360041.0,
+        "sqlparser": 1306276.0
+      }
+    },
+    {
+      "name": "corpus/json",
+      "stress": false,
+      "items": 406,
+      "full": 406,
+      "full_bytes": 29778,
+      "shared": 386,
+      "shared_bytes": 28377,
+      "sqlparser_rejected": 20,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3394740.0,
+        "pg_query-raw": 534642.0,
+        "pgtk-sql": 822099.0,
+        "postgres": 574349.0,
+        "sqlparser": 2130811.0
+      }
+    },
+    {
+      "name": "corpus/json_encoding",
+      "stress": false,
+      "items": 44,
+      "full": 43,
+      "full_bytes": 3283,
+      "shared": 43,
+      "shared_bytes": 3283,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 250467.0,
+        "pg_query-raw": 46783.0,
+        "pgtk-sql": 56872.0,
+        "postgres": 50351.0,
+        "sqlparser": 137717.0
+      }
+    },
+    {
+      "name": "corpus/jsonb",
+      "stress": false,
+      "items": 855,
+      "full": 855,
+      "full_bytes": 55605,
+      "shared": 797,
+      "shared_bytes": 51829,
+      "sqlparser_rejected": 58,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5982901.0,
+        "pg_query-raw": 984977.0,
+        "pgtk-sql": 1495738.0,
+        "postgres": 1052685.0,
+        "sqlparser": 3738069.0
+      }
+    },
+    {
+      "name": "corpus/jsonb_jsonpath",
+      "stress": false,
+      "items": 766,
+      "full": 766,
+      "full_bytes": 59613,
+      "shared": 766,
+      "shared_bytes": 59613,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 4175746.0,
+        "pg_query-raw": 776165.0,
+        "pgtk-sql": 957744.0,
+        "postgres": 840493.0,
+        "sqlparser": 3400458.0
+      }
+    },
+    {
+      "name": "corpus/jsonpath",
+      "stress": false,
+      "items": 224,
+      "full": 224,
+      "full_bytes": 8294,
+      "shared": 224,
+      "shared_bytes": 8294,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 926567.0,
+        "pg_query-raw": 160713.0,
+        "pgtk-sql": 188099.0,
+        "postgres": 180927.0,
+        "sqlparser": 546767.0
+      }
+    },
+    {
+      "name": "corpus/jsonpath_encoding",
+      "stress": false,
+      "items": 32,
+      "full": 31,
+      "full_bytes": 2161,
+      "shared": 31,
+      "shared_bytes": 2161,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 129987.0,
+        "pg_query-raw": 28522.0,
+        "pgtk-sql": 32727.0,
+        "postgres": 31024.0,
+        "sqlparser": 88515.0
+      }
+    },
+    {
+      "name": "corpus/largeobject",
+      "stress": false,
+      "items": 111,
+      "full": 109,
+      "full_bytes": 6850,
+      "shared": 105,
+      "shared_bytes": 6558,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 539887.0,
+        "pg_query-raw": 110348.0,
+        "pgtk-sql": 167565.0,
+        "postgres": 120248.0,
+        "sqlparser": 416091.0
+      }
+    },
+    {
+      "name": "corpus/limit",
+      "stress": false,
+      "items": 80,
+      "full": 78,
+      "full_bytes": 5673,
+      "shared": 76,
+      "shared_bytes": 5396,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 644883.0,
+        "pg_query-raw": 115651.0,
+        "pgtk-sql": 207251.0,
+        "postgres": 122273.0,
+        "sqlparser": 445646.0
+      }
+    },
+    {
+      "name": "corpus/line",
+      "stress": false,
+      "items": 35,
+      "full": 35,
+      "full_bytes": 1834,
+      "shared": 35,
+      "shared_bytes": 1834,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 185783.0,
+        "pg_query-raw": 34621.0,
+        "pgtk-sql": 50818.0,
+        "postgres": 37189.0,
+        "sqlparser": 128653.0
+      }
+    },
+    {
+      "name": "corpus/lock",
+      "stress": false,
+      "items": 130,
+      "full": 130,
+      "full_bytes": 6159,
+      "shared": 130,
+      "shared_bytes": 6159,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 497182.0,
+        "pg_query-raw": 112714.0,
+        "pgtk-sql": 166667.0,
+        "postgres": 121336.0,
+        "sqlparser": 308964.0
+      }
+    },
+    {
+      "name": "corpus/lseg",
+      "stress": false,
+      "items": 16,
+      "full": 16,
+      "full_bytes": 864,
+      "shared": 16,
+      "shared_bytes": 864,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 76807.0,
+        "pg_query-raw": 15679.0,
+        "pgtk-sql": 23607.0,
+        "postgres": 16945.0,
+        "sqlparser": 58834.0
+      }
+    },
+    {
+      "name": "corpus/macaddr",
+      "stress": false,
+      "items": 30,
+      "full": 30,
+      "full_bytes": 1792,
+      "shared": 30,
+      "shared_bytes": 1792,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 183915.0,
+        "pg_query-raw": 32970.0,
+        "pgtk-sql": 50277.0,
+        "postgres": 34946.0,
+        "sqlparser": 125660.0
+      }
+    },
+    {
+      "name": "corpus/macaddr8",
+      "stress": false,
+      "items": 63,
+      "full": 63,
+      "full_bytes": 3899,
+      "shared": 63,
+      "shared_bytes": 3899,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 348202.0,
+        "pg_query-raw": 60466.0,
+        "pgtk-sql": 83460.0,
+        "postgres": 65118.0,
+        "sqlparser": 225171.0
+      }
+    },
+    {
+      "name": "corpus/maintain_every",
+      "stress": false,
+      "items": 16,
+      "full": 16,
+      "full_bytes": 906,
+      "shared": 16,
+      "shared_bytes": 906,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 64928.0,
+        "pg_query-raw": 16953.0,
+        "pgtk-sql": 24625.0,
+        "postgres": 18120.0,
+        "sqlparser": 45687.0
+      }
+    },
+    {
+      "name": "corpus/matview",
+      "stress": false,
+      "items": 179,
+      "full": 179,
+      "full_bytes": 12508,
+      "shared": 160,
+      "shared_bytes": 10580,
+      "sqlparser_rejected": 19,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1068821.0,
+        "pg_query-raw": 225709.0,
+        "pgtk-sql": 378683.0,
+        "postgres": 241461.0,
+        "sqlparser": 618185.0
+      }
+    },
+    {
+      "name": "corpus/md5",
+      "stress": false,
+      "items": 14,
+      "full": 14,
+      "full_bytes": 1289,
+      "shared": 14,
+      "shared_bytes": 1289,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 102459.0,
+        "pg_query-raw": 17581.0,
+        "pgtk-sql": 25198.0,
+        "postgres": 19117.0,
+        "sqlparser": 71387.0
+      }
+    },
+    {
+      "name": "corpus/memoize",
+      "stress": false,
+      "items": 69,
+      "full": 69,
+      "full_bytes": 6824,
+      "shared": 68,
+      "shared_bytes": 6719,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 527003.0,
+        "pg_query-raw": 109198.0,
+        "pgtk-sql": 179795.0,
+        "postgres": 115777.0,
+        "sqlparser": 383280.0
+      }
+    },
+    {
+      "name": "corpus/merge",
+      "stress": false,
+      "items": 572,
+      "full": 563,
+      "full_bytes": 49357,
+      "shared": 545,
+      "shared_bytes": 44853,
+      "sqlparser_rejected": 18,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 4635736.0,
+        "pg_query-raw": 832937.0,
+        "pgtk-sql": 1512598.0,
+        "postgres": 882366.0,
+        "sqlparser": 2995386.0
+      }
+    },
+    {
+      "name": "corpus/misc",
+      "stress": false,
+      "items": 55,
+      "full": 55,
+      "full_bytes": 6023,
+      "shared": 54,
+      "shared_bytes": 5868,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 552296.0,
+        "pg_query-raw": 100563.0,
+        "pgtk-sql": 173756.0,
+        "postgres": 106602.0,
+        "sqlparser": 373739.0
+      }
+    },
+    {
+      "name": "corpus/misc_functions",
+      "stress": false,
+      "items": 115,
+      "full": 112,
+      "full_bytes": 8358,
+      "shared": 100,
+      "shared_bytes": 7474,
+      "sqlparser_rejected": 12,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 872966.0,
+        "pg_query-raw": 156561.0,
+        "pgtk-sql": 254898.0,
+        "postgres": 166634.0,
+        "sqlparser": 559664.0
+      }
+    },
+    {
+      "name": "corpus/misc_sanity",
+      "stress": false,
+      "items": 5,
+      "full": 5,
+      "full_bytes": 1803,
+      "shared": 5,
+      "shared_bytes": 1803,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 158073.0,
+        "pg_query-raw": 24744.0,
+        "pgtk-sql": 42399.0,
+        "postgres": 25269.0,
+        "sqlparser": 97627.0
+      }
+    },
+    {
+      "name": "corpus/money",
+      "stress": false,
+      "items": 109,
+      "full": 109,
+      "full_bytes": 4302,
+      "shared": 109,
+      "shared_bytes": 4302,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 610637.0,
+        "pg_query-raw": 100202.0,
+        "pgtk-sql": 146172.0,
+        "postgres": 108288.0,
+        "sqlparser": 362355.0
+      }
+    },
+    {
+      "name": "corpus/multirangetypes",
+      "stress": false,
+      "items": 605,
+      "full": 605,
+      "full_bytes": 41786,
+      "shared": 599,
+      "shared_bytes": 41416,
+      "sqlparser_rejected": 6,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5272466.0,
+        "pg_query-raw": 820354.0,
+        "pgtk-sql": 1347208.0,
+        "postgres": 872278.0,
+        "sqlparser": 3886728.0
+      }
+    },
+    {
+      "name": "corpus/mvcc",
+      "stress": false,
+      "items": 10,
+      "full": 9,
+      "full_bytes": 1274,
+      "shared": 8,
+      "shared_bytes": 504,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 40670.0,
+        "pg_query-raw": 13365.0,
+        "pgtk-sql": 17769.0,
+        "postgres": 14031.0,
+        "sqlparser": 26394.0
+      }
+    },
+    {
+      "name": "corpus/name",
+      "stress": false,
+      "items": 40,
+      "full": 40,
+      "full_bytes": 3218,
+      "shared": 39,
+      "shared_bytes": 3002,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 273617.0,
+        "pg_query-raw": 52084.0,
+        "pgtk-sql": 78235.0,
+        "postgres": 55915.0,
+        "sqlparser": 190387.0
+      }
+    },
+    {
+      "name": "corpus/namespace",
+      "stress": false,
+      "items": 42,
+      "full": 41,
+      "full_bytes": 2731,
+      "shared": 36,
+      "shared_bytes": 2155,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 223375.0,
+        "pg_query-raw": 52590.0,
+        "pgtk-sql": 90453.0,
+        "postgres": 56485.0,
+        "sqlparser": 121570.0
+      }
+    },
+    {
+      "name": "corpus/numeric",
+      "stress": false,
+      "items": 1018,
+      "full": 1018,
+      "full_bytes": 61271,
+      "shared": 1010,
+      "shared_bytes": 60838,
+      "sqlparser_rejected": 8,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 6677704.0,
+        "pg_query-raw": 1106005.0,
+        "pgtk-sql": 1752040.0,
+        "postgres": 1185930.0,
+        "sqlparser": 4611204.0
+      }
+    },
+    {
+      "name": "corpus/numeric_big",
+      "stress": false,
+      "items": 552,
+      "full": 552,
+      "full_bytes": 304354,
+      "shared": 544,
+      "shared_bytes": 303921,
+      "sqlparser_rejected": 8,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5121172.0,
+        "pg_query-raw": 1455198.0,
+        "pgtk-sql": 1209455.0,
+        "postgres": 1510334.0,
+        "sqlparser": 3928696.0
+      }
+    },
+    {
+      "name": "corpus/numerology",
+      "stress": false,
+      "items": 88,
+      "full": 62,
+      "full_bytes": 3081,
+      "shared": 61,
+      "shared_bytes": 2959,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 366830.0,
+        "pg_query-raw": 72893.0,
+        "pgtk-sql": 108864.0,
+        "postgres": 79472.0,
+        "sqlparser": 265156.0
+      }
+    },
+    {
+      "name": "corpus/object_address",
+      "stress": false,
+      "items": 81,
+      "full": 81,
+      "full_bytes": 13353,
+      "shared": 67,
+      "shared_bytes": 7366,
+      "sqlparser_rejected": 14,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 910561.0,
+        "pg_query-raw": 184195.0,
+        "pgtk-sql": 316011.0,
+        "postgres": 192668.0,
+        "sqlparser": 479204.0
+      }
+    },
+    {
+      "name": "corpus/oid",
+      "stress": false,
+      "items": 37,
+      "full": 37,
+      "full_bytes": 1786,
+      "shared": 37,
+      "shared_bytes": 1786,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 216878.0,
+        "pg_query-raw": 37639.0,
+        "pgtk-sql": 60561.0,
+        "postgres": 41212.0,
+        "sqlparser": 146803.0
+      }
+    },
+    {
+      "name": "corpus/oidjoins",
+      "stress": false,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 1501,
+      "shared": 0,
+      "shared_bytes": 0,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 9828.0,
+        "pg_query-raw": 5971.0,
+        "pgtk-sql": 2817.0,
+        "postgres": 6681.0,
+        "sqlparser": 36.0
+      }
+    },
+    {
+      "name": "corpus/opr_sanity",
+      "stress": false,
+      "items": 130,
+      "full": 130,
+      "full_bytes": 53371,
+      "shared": 130,
+      "shared_bytes": 53371,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5399471.0,
+        "pg_query-raw": 723316.0,
+        "pgtk-sql": 1273339.0,
+        "postgres": 740369.0,
+        "sqlparser": 3462172.0
+      }
+    },
+    {
+      "name": "corpus/partition_aggregate",
+      "stress": false,
+      "items": 135,
+      "full": 135,
+      "full_bytes": 17069,
+      "shared": 135,
+      "shared_bytes": 17069,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2123811.0,
+        "pg_query-raw": 303153.0,
+        "pgtk-sql": 580532.0,
+        "postgres": 320849.0,
+        "sqlparser": 1472010.0
+      }
+    },
+    {
+      "name": "corpus/partition_info",
+      "stress": false,
+      "items": 73,
+      "full": 73,
+      "full_bytes": 5477,
+      "shared": 64,
+      "shared_bytes": 4905,
+      "sqlparser_rejected": 9,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 519801.0,
+        "pg_query-raw": 92660.0,
+        "pgtk-sql": 140932.0,
+        "postgres": 98575.0,
+        "sqlparser": 319450.0
+      }
+    },
+    {
+      "name": "corpus/partition_join",
+      "stress": false,
+      "items": 600,
+      "full": 600,
+      "full_bytes": 65789,
+      "shared": 598,
+      "shared_bytes": 65331,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 10249723.0,
+        "pg_query-raw": 1301649.0,
+        "pgtk-sql": 2643098.0,
+        "postgres": 1367367.0,
+        "sqlparser": 6630175.0
+      }
+    },
+    {
+      "name": "corpus/partition_prune",
+      "stress": false,
+      "items": 697,
+      "full": 697,
+      "full_bytes": 56718,
+      "shared": 686,
+      "shared_bytes": 55660,
+      "sqlparser_rejected": 11,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5953360.0,
+        "pg_query-raw": 1010824.0,
+        "pgtk-sql": 1806613.0,
+        "postgres": 1072398.0,
+        "sqlparser": 4196152.0
+      }
+    },
+    {
+      "name": "corpus/password",
+      "stress": false,
+      "items": 45,
+      "full": 45,
+      "full_bytes": 3589,
+      "shared": 45,
+      "shared_bytes": 3589,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 196914.0,
+        "pg_query-raw": 50476.0,
+        "pgtk-sql": 67031.0,
+        "postgres": 52846.0,
+        "sqlparser": 137712.0
+      }
+    },
+    {
+      "name": "corpus/path",
+      "stress": false,
+      "items": 23,
+      "full": 23,
+      "full_bytes": 1211,
+      "shared": 23,
+      "shared_bytes": 1211,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 116763.0,
+        "pg_query-raw": 23849.0,
+        "pgtk-sql": 34666.0,
+        "postgres": 25723.0,
+        "sqlparser": 84679.0
+      }
+    },
+    {
+      "name": "corpus/pg_lsn",
+      "stress": false,
+      "items": 31,
+      "full": 31,
+      "full_bytes": 1893,
+      "shared": 31,
+      "shared_bytes": 1893,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 277987.0,
+        "pg_query-raw": 42275.0,
+        "pgtk-sql": 67099.0,
+        "postgres": 44959.0,
+        "sqlparser": 153486.0
+      }
+    },
+    {
+      "name": "corpus/plancache",
+      "stress": false,
+      "items": 97,
+      "full": 97,
+      "full_bytes": 5672,
+      "shared": 95,
+      "shared_bytes": 5582,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 466963.0,
+        "pg_query-raw": 104055.0,
+        "pgtk-sql": 164276.0,
+        "postgres": 112429.0,
+        "sqlparser": 321894.0
+      }
+    },
+    {
+      "name": "corpus/plpgsql",
+      "stress": false,
+      "items": 941,
+      "full": 941,
+      "full_bytes": 120738,
+      "shared": 884,
+      "shared_bytes": 112226,
+      "sqlparser_rejected": 57,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5994984.0,
+        "pg_query-raw": 1294117.0,
+        "pgtk-sql": 1844835.0,
+        "postgres": 1370478.0,
+        "sqlparser": 3630858.0
+      }
+    },
+    {
+      "name": "corpus/point",
+      "stress": false,
+      "items": 43,
+      "full": 43,
+      "full_bytes": 3215,
+      "shared": 43,
+      "shared_bytes": 3215,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 398125.0,
+        "pg_query-raw": 66806.0,
+        "pgtk-sql": 117207.0,
+        "postgres": 70129.0,
+        "sqlparser": 256087.0
+      }
+    },
+    {
+      "name": "corpus/polygon",
+      "stress": false,
+      "items": 62,
+      "full": 62,
+      "full_bytes": 5396,
+      "shared": 62,
+      "shared_bytes": 5396,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 562888.0,
+        "pg_query-raw": 90636.0,
+        "pgtk-sql": 146593.0,
+        "postgres": 95479.0,
+        "sqlparser": 362893.0
+      }
+    },
+    {
+      "name": "corpus/polymorphism",
+      "stress": false,
+      "items": 423,
+      "full": 423,
+      "full_bytes": 37722,
+      "shared": 405,
+      "shared_bytes": 36401,
+      "sqlparser_rejected": 18,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 4104614.0,
+        "pg_query-raw": 648735.0,
+        "pgtk-sql": 1139842.0,
+        "postgres": 686895.0,
+        "sqlparser": 2341448.0
+      }
+    },
+    {
+      "name": "corpus/portals",
+      "stress": false,
+      "items": 349,
+      "full": 349,
+      "full_bytes": 13931,
+      "shared": 304,
+      "shared_bytes": 11892,
+      "sqlparser_rejected": 45,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1237199.0,
+        "pg_query-raw": 282656.0,
+        "pgtk-sql": 427430.0,
+        "postgres": 308952.0,
+        "sqlparser": 749367.0
+      }
+    },
+    {
+      "name": "corpus/portals_p2",
+      "stress": false,
+      "items": 41,
+      "full": 41,
+      "full_bytes": 1273,
+      "shared": 41,
+      "shared_bytes": 1273,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 127880.0,
+        "pg_query-raw": 25099.0,
+        "pgtk-sql": 33524.0,
+        "postgres": 27731.0,
+        "sqlparser": 83174.0
+      }
+    },
+    {
+      "name": "corpus/predicate",
+      "stress": false,
+      "items": 42,
+      "full": 42,
+      "full_bytes": 5377,
+      "shared": 42,
+      "shared_bytes": 5377,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 434453.0,
+        "pg_query-raw": 73810.0,
+        "pgtk-sql": 133780.0,
+        "postgres": 78316.0,
+        "sqlparser": 288991.0
+      }
+    },
+    {
+      "name": "corpus/prepare",
+      "stress": false,
+      "items": 33,
+      "full": 33,
+      "full_bytes": 2205,
+      "shared": 31,
+      "shared_bytes": 2053,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 264899.0,
+        "pg_query-raw": 47856.0,
+        "pgtk-sql": 81144.0,
+        "postgres": 51310.0,
+        "sqlparser": 159280.0
+      }
+    },
+    {
+      "name": "corpus/prepared_xacts",
+      "stress": false,
+      "items": 83,
+      "full": 83,
+      "full_bytes": 3932,
+      "shared": 68,
+      "shared_bytes": 3371,
+      "sqlparser_rejected": 15,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 337387.0,
+        "pg_query-raw": 71021.0,
+        "pgtk-sql": 96231.0,
+        "postgres": 76583.0,
+        "sqlparser": 194349.0
+      }
+    },
+    {
+      "name": "corpus/privileges",
+      "stress": false,
+      "items": 1216,
+      "full": 1216,
+      "full_bytes": 71992,
+      "shared": 1123,
+      "shared_bytes": 67228,
+      "sqlparser_rejected": 93,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 6227485.0,
+        "pg_query-raw": 1285965.0,
+        "pgtk-sql": 2081719.0,
+        "postgres": 1372622.0,
+        "sqlparser": 4022917.0
+      }
+    },
+    {
+      "name": "corpus/psql",
+      "stress": false,
+      "items": 177,
+      "full": 164,
+      "full_bytes": 4070,
+      "shared": 158,
+      "shared_bytes": 3673,
+      "sqlparser_rejected": 6,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 420625.0,
+        "pg_query-raw": 105955.0,
+        "pgtk-sql": 148343.0,
+        "postgres": 115578.0,
+        "sqlparser": 261289.0
+      }
+    },
+    {
+      "name": "corpus/psql_crosstab",
+      "stress": false,
+      "items": 29,
+      "full": 8,
+      "full_bytes": 819,
+      "shared": 7,
+      "shared_bytes": 462,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 103485.0,
+        "pg_query-raw": 19573.0,
+        "pgtk-sql": 36042.0,
+        "postgres": 20435.0,
+        "sqlparser": 38985.0
+      }
+    },
+    {
+      "name": "corpus/publication",
+      "stress": false,
+      "items": 655,
+      "full": 646,
+      "full_bytes": 46852,
+      "shared": 367,
+      "shared_bytes": 22117,
+      "sqlparser_rejected": 279,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2572147.0,
+        "pg_query-raw": 684231.0,
+        "pgtk-sql": 1021860.0,
+        "postgres": 725847.0,
+        "sqlparser": 1010892.0
+      }
+    },
+    {
+      "name": "corpus/random",
+      "stress": false,
+      "items": 48,
+      "full": 48,
+      "full_bytes": 9202,
+      "shared": 48,
+      "shared_bytes": 9202,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 700557.0,
+        "pg_query-raw": 117375.0,
+        "pgtk-sql": 199059.0,
+        "postgres": 123627.0,
+        "sqlparser": 518379.0
+      }
+    },
+    {
+      "name": "corpus/rangefuncs",
+      "stress": false,
+      "items": 428,
+      "full": 428,
+      "full_bytes": 33333,
+      "shared": 400,
+      "shared_bytes": 29231,
+      "sqlparser_rejected": 28,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 4106669.0,
+        "pg_query-raw": 642500.0,
+        "pgtk-sql": 1186534.0,
+        "postgres": 680083.0,
+        "sqlparser": 2151522.0
+      }
+    },
+    {
+      "name": "corpus/rangetypes",
+      "stress": false,
+      "items": 407,
+      "full": 407,
+      "full_bytes": 27565,
+      "shared": 406,
+      "shared_bytes": 27514,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3285688.0,
+        "pg_query-raw": 544407.0,
+        "pgtk-sql": 910427.0,
+        "postgres": 579616.0,
+        "sqlparser": 2382064.0
+      }
+    },
+    {
+      "name": "corpus/regex",
+      "stress": false,
+      "items": 105,
+      "full": 105,
+      "full_bytes": 5840,
+      "shared": 105,
+      "shared_bytes": 5840,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 566987.0,
+        "pg_query-raw": 105864.0,
+        "pgtk-sql": 132432.0,
+        "postgres": 114202.0,
+        "sqlparser": 409311.0
+      }
+    },
+    {
+      "name": "corpus/regproc",
+      "stress": false,
+      "items": 105,
+      "full": 105,
+      "full_bytes": 4811,
+      "shared": 105,
+      "shared_bytes": 4811,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 508947.0,
+        "pg_query-raw": 92071.0,
+        "pgtk-sql": 119102.0,
+        "postgres": 101387.0,
+        "sqlparser": 381940.0
+      }
+    },
+    {
+      "name": "corpus/reindex_catalog",
+      "stress": false,
+      "items": 20,
+      "full": 20,
+      "full_bytes": 1443,
+      "shared": 3,
+      "shared_bytes": 52,
+      "sqlparser_rejected": 17,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 38963.0,
+        "pg_query-raw": 16710.0,
+        "pgtk-sql": 16489.0,
+        "postgres": 17819.0,
+        "sqlparser": 5269.0
+      }
+    },
+    {
+      "name": "corpus/reloptions",
+      "stress": false,
+      "items": 63,
+      "full": 62,
+      "full_bytes": 5405,
+      "shared": 57,
+      "shared_bytes": 5068,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 436475.0,
+        "pg_query-raw": 90135.0,
+        "pgtk-sql": 148105.0,
+        "postgres": 94276.0,
+        "sqlparser": 293348.0
+      }
+    },
+    {
+      "name": "corpus/replica_identity",
+      "stress": false,
+      "items": 56,
+      "full": 56,
+      "full_bytes": 5382,
+      "shared": 55,
+      "shared_bytes": 5293,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 311742.0,
+        "pg_query-raw": 72524.0,
+        "pgtk-sql": 111126.0,
+        "postgres": 76599.0,
+        "sqlparser": 225767.0
+      }
+    },
+    {
+      "name": "corpus/returning",
+      "stress": false,
+      "items": 77,
+      "full": 77,
+      "full_bytes": 4609,
+      "shared": 77,
+      "shared_bytes": 4609,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 671195.0,
+        "pg_query-raw": 113537.0,
+        "pgtk-sql": 215174.0,
+        "postgres": 120849.0,
+        "sqlparser": 424214.0
+      }
+    },
+    {
+      "name": "corpus/roleattributes",
+      "stress": false,
+      "items": 80,
+      "full": 80,
+      "full_bytes": 9044,
+      "shared": 79,
+      "shared_bytes": 8992,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 882821.0,
+        "pg_query-raw": 123684.0,
+        "pgtk-sql": 168915.0,
+        "postgres": 129255.0,
+        "sqlparser": 473858.0
+      }
+    },
+    {
+      "name": "corpus/rowsecurity",
+      "stress": false,
+      "items": 774,
+      "full": 773,
+      "full_bytes": 57236,
+      "shared": 766,
+      "shared_bytes": 56788,
+      "sqlparser_rejected": 7,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5059421.0,
+        "pg_query-raw": 945715.0,
+        "pgtk-sql": 1583062.0,
+        "postgres": 1007397.0,
+        "sqlparser": 3483903.0
+      }
+    },
+    {
+      "name": "corpus/rowtypes",
+      "stress": false,
+      "items": 237,
+      "full": 237,
+      "full_bytes": 18185,
+      "shared": 205,
+      "shared_bytes": 16113,
+      "sqlparser_rejected": 32,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2352270.0,
+        "pg_query-raw": 396084.0,
+        "pgtk-sql": 729931.0,
+        "postgres": 419627.0,
+        "sqlparser": 1575545.0
+      }
+    },
+    {
+      "name": "corpus/rules",
+      "stress": false,
+      "items": 620,
+      "full": 618,
+      "full_bytes": 42983,
+      "shared": 604,
+      "shared_bytes": 41324,
+      "sqlparser_rejected": 14,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 4237219.0,
+        "pg_query-raw": 795537.0,
+        "pgtk-sql": 1379877.0,
+        "postgres": 847848.0,
+        "sqlparser": 2897596.0
+      }
+    },
+    {
+      "name": "corpus/sanity_check",
+      "stress": false,
+      "items": 3,
+      "full": 3,
+      "full_bytes": 859,
+      "shared": 3,
+      "shared_bytes": 859,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 96392.0,
+        "pg_query-raw": 15467.0,
+        "pgtk-sql": 26992.0,
+        "postgres": 16172.0,
+        "sqlparser": 68457.0
+      }
+    },
+    {
+      "name": "corpus/security_label",
+      "stress": false,
+      "items": 28,
+      "full": 28,
+      "full_bytes": 1476,
+      "shared": 19,
+      "shared_bytes": 818,
+      "sqlparser_rejected": 9,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 99358.0,
+        "pg_query-raw": 26793.0,
+        "pgtk-sql": 43193.0,
+        "postgres": 28831.0,
+        "sqlparser": 41154.0
+      }
+    },
+    {
+      "name": "corpus/select",
+      "stress": false,
+      "items": 87,
+      "full": 87,
+      "full_bytes": 7930,
+      "shared": 87,
+      "shared_bytes": 7930,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 848360.0,
+        "pg_query-raw": 140964.0,
+        "pgtk-sql": 249279.0,
+        "postgres": 148403.0,
+        "sqlparser": 571755.0
+      }
+    },
+    {
+      "name": "corpus/select_distinct",
+      "stress": false,
+      "items": 76,
+      "full": 76,
+      "full_bytes": 5646,
+      "shared": 76,
+      "shared_bytes": 5646,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 509324.0,
+        "pg_query-raw": 96828.0,
+        "pgtk-sql": 150333.0,
+        "postgres": 102445.0,
+        "sqlparser": 356321.0
+      }
+    },
+    {
+      "name": "corpus/select_distinct_on",
+      "stress": false,
+      "items": 8,
+      "full": 8,
+      "full_bytes": 1346,
+      "shared": 8,
+      "shared_bytes": 1346,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 126633.0,
+        "pg_query-raw": 20014.0,
+        "pgtk-sql": 35153.0,
+        "postgres": 21497.0,
+        "sqlparser": 85993.0
+      }
+    },
+    {
+      "name": "corpus/select_having",
+      "stress": false,
+      "items": 23,
+      "full": 23,
+      "full_bytes": 1679,
+      "shared": 23,
+      "shared_bytes": 1679,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 234470.0,
+        "pg_query-raw": 36787.0,
+        "pgtk-sql": 62711.0,
+        "postgres": 38555.0,
+        "sqlparser": 157677.0
+      }
+    },
+    {
+      "name": "corpus/select_implicit",
+      "stress": false,
+      "items": 44,
+      "full": 44,
+      "full_bytes": 5208,
+      "shared": 44,
+      "shared_bytes": 5208,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 470653.0,
+        "pg_query-raw": 75003.0,
+        "pgtk-sql": 126394.0,
+        "postgres": 79477.0,
+        "sqlparser": 329942.0
+      }
+    },
+    {
+      "name": "corpus/select_into",
+      "stress": false,
+      "items": 67,
+      "full": 67,
+      "full_bytes": 4781,
+      "shared": 50,
+      "shared_bytes": 2902,
+      "sqlparser_rejected": 17,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 417830.0,
+        "pg_query-raw": 88523.0,
+        "pgtk-sql": 153370.0,
+        "postgres": 95213.0,
+        "sqlparser": 199280.0
+      }
+    },
+    {
+      "name": "corpus/select_parallel",
+      "stress": false,
+      "items": 235,
+      "full": 235,
+      "full_bytes": 17421,
+      "shared": 234,
+      "shared_bytes": 17322,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1793750.0,
+        "pg_query-raw": 335682.0,
+        "pgtk-sql": 582907.0,
+        "postgres": 354443.0,
+        "sqlparser": 1232987.0
+      }
+    },
+    {
+      "name": "corpus/select_views",
+      "stress": false,
+      "items": 52,
+      "full": 52,
+      "full_bytes": 5247,
+      "shared": 51,
+      "shared_bytes": 5094,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 441893.0,
+        "pg_query-raw": 80692.0,
+        "pgtk-sql": 138921.0,
+        "postgres": 85312.0,
+        "sqlparser": 304152.0
+      }
+    },
+    {
+      "name": "corpus/sequence",
+      "stress": false,
+      "items": 260,
+      "full": 260,
+      "full_bytes": 11761,
+      "shared": 225,
+      "shared_bytes": 9506,
+      "sqlparser_rejected": 35,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1078613.0,
+        "pg_query-raw": 230086.0,
+        "pgtk-sql": 345015.0,
+        "postgres": 249562.0,
+        "sqlparser": 646779.0
+      }
+    },
+    {
+      "name": "corpus/spgist",
+      "stress": false,
+      "items": 31,
+      "full": 31,
+      "full_bytes": 3498,
+      "shared": 29,
+      "shared_bytes": 3387,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 366221.0,
+        "pg_query-raw": 66879.0,
+        "pgtk-sql": 118668.0,
+        "postgres": 70031.0,
+        "sqlparser": 252862.0
+      }
+    },
+    {
+      "name": "corpus/sqljson",
+      "stress": false,
+      "items": 219,
+      "full": 214,
+      "full_bytes": 18034,
+      "shared": 124,
+      "shared_bytes": 9966,
+      "sqlparser_rejected": 90,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2088670.0,
+        "pg_query-raw": 369165.0,
+        "pgtk-sql": 672728.0,
+        "postgres": 390326.0,
+        "sqlparser": 881234.0
+      }
+    },
+    {
+      "name": "corpus/sqljson_jsontable",
+      "stress": false,
+      "items": 117,
+      "full": 113,
+      "full_bytes": 17600,
+      "shared": 52,
+      "shared_bytes": 4875,
+      "sqlparser_rejected": 61,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1637517.0,
+        "pg_query-raw": 295870.0,
+        "pgtk-sql": 544205.0,
+        "postgres": 305397.0,
+        "sqlparser": 270922.0
+      }
+    },
+    {
+      "name": "corpus/sqljson_queryfuncs",
+      "stress": false,
+      "items": 299,
+      "full": 299,
+      "full_bytes": 25323,
+      "shared": 117,
+      "shared_bytes": 7533,
+      "sqlparser_rejected": 182,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2414908.0,
+        "pg_query-raw": 444988.0,
+        "pgtk-sql": 719853.0,
+        "postgres": 475418.0,
+        "sqlparser": 578895.0
+      }
+    },
+    {
+      "name": "corpus/stats",
+      "stress": false,
+      "items": 364,
+      "full": 318,
+      "full_bytes": 19607,
+      "shared": 309,
+      "shared_bytes": 19041,
+      "sqlparser_rejected": 9,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1469176.0,
+        "pg_query-raw": 327255.0,
+        "pgtk-sql": 468009.0,
+        "postgres": 349391.0,
+        "sqlparser": 998109.0
+      }
+    },
+    {
+      "name": "corpus/stats_ext",
+      "stress": false,
+      "items": 816,
+      "full": 811,
+      "full_bytes": 78640,
+      "shared": 667,
+      "shared_bytes": 68858,
+      "sqlparser_rejected": 144,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 6118859.0,
+        "pg_query-raw": 1046723.0,
+        "pgtk-sql": 1565561.0,
+        "postgres": 1110626.0,
+        "sqlparser": 3013242.0
+      }
+    },
+    {
+      "name": "corpus/strings",
+      "stress": false,
+      "items": 460,
+      "full": 437,
+      "full_bytes": 28820,
+      "shared": 413,
+      "shared_bytes": 26853,
+      "sqlparser_rejected": 24,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2942912.0,
+        "pg_query-raw": 525424.0,
+        "pgtk-sql": 823637.0,
+        "postgres": 566929.0,
+        "sqlparser": 2171166.0
+      }
+    },
+    {
+      "name": "corpus/subscription",
+      "stress": false,
+      "items": 158,
+      "full": 155,
+      "full_bytes": 12830,
+      "shared": 52,
+      "shared_bytes": 2622,
+      "sqlparser_rejected": 103,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 543796.0,
+        "pg_query-raw": 156377.0,
+        "pgtk-sql": 230881.0,
+        "postgres": 166642.0,
+        "sqlparser": 111863.0
+      }
+    },
+    {
+      "name": "corpus/subselect",
+      "stress": false,
+      "items": 269,
+      "full": 269,
+      "full_bytes": 30951,
+      "shared": 265,
+      "shared_bytes": 30755,
+      "sqlparser_rejected": 4,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3723524.0,
+        "pg_query-raw": 596234.0,
+        "pgtk-sql": 1175767.0,
+        "postgres": 629315.0,
+        "sqlparser": 2681735.0
+      }
+    },
+    {
+      "name": "corpus/sysviews",
+      "stress": false,
+      "items": 27,
+      "full": 27,
+      "full_bytes": 3495,
+      "shared": 27,
+      "shared_bytes": 3495,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 253423.0,
+        "pg_query-raw": 50148.0,
+        "pgtk-sql": 79056.0,
+        "postgres": 53925.0,
+        "sqlparser": 186600.0
+      }
+    },
+    {
+      "name": "corpus/tablesample",
+      "stress": false,
+      "items": 56,
+      "full": 55,
+      "full_bytes": 3961,
+      "shared": 53,
+      "shared_bytes": 3807,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 398725.0,
+        "pg_query-raw": 75421.0,
+        "pgtk-sql": 137217.0,
+        "postgres": 80619.0,
+        "sqlparser": 287238.0
+      }
+    },
+    {
+      "name": "corpus/tablespace",
+      "stress": false,
+      "items": 202,
+      "full": 200,
+      "full_bytes": 17397,
+      "shared": 128,
+      "shared_bytes": 10944,
+      "sqlparser_rejected": 72,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1127941.0,
+        "pg_query-raw": 268703.0,
+        "pgtk-sql": 449120.0,
+        "postgres": 287124.0,
+        "sqlparser": 651471.0
+      }
+    },
+    {
+      "name": "corpus/temp",
+      "stress": false,
+      "items": 161,
+      "full": 161,
+      "full_bytes": 7968,
+      "shared": 147,
+      "shared_bytes": 7025,
+      "sqlparser_rejected": 14,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 601366.0,
+        "pg_query-raw": 143467.0,
+        "pgtk-sql": 209148.0,
+        "postgres": 155872.0,
+        "sqlparser": 396997.0
+      }
+    },
+    {
+      "name": "corpus/test_setup",
+      "stress": false,
+      "items": 60,
+      "full": 60,
+      "full_bytes": 5144,
+      "shared": 46,
+      "shared_bytes": 4124,
+      "sqlparser_rejected": 14,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 442209.0,
+        "pg_query-raw": 94244.0,
+        "pgtk-sql": 164643.0,
+        "postgres": 100476.0,
+        "sqlparser": 235408.0
+      }
+    },
+    {
+      "name": "corpus/text",
+      "stress": false,
+      "items": 73,
+      "full": 73,
+      "full_bytes": 4044,
+      "shared": 59,
+      "shared_bytes": 3056,
+      "sqlparser_rejected": 14,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 499215.0,
+        "pg_query-raw": 90814.0,
+        "pgtk-sql": 146006.0,
+        "postgres": 98081.0,
+        "sqlparser": 332848.0
+      }
+    },
+    {
+      "name": "corpus/tid",
+      "stress": false,
+      "items": 41,
+      "full": 41,
+      "full_bytes": 2177,
+      "shared": 41,
+      "shared_bytes": 2177,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 233865.0,
+        "pg_query-raw": 47329.0,
+        "pgtk-sql": 72704.0,
+        "postgres": 50230.0,
+        "sqlparser": 159386.0
+      }
+    },
+    {
+      "name": "corpus/tidrangescan",
+      "stress": false,
+      "items": 45,
+      "full": 45,
+      "full_bytes": 3162,
+      "shared": 40,
+      "shared_bytes": 3095,
+      "sqlparser_rejected": 5,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 402365.0,
+        "pg_query-raw": 64478.0,
+        "pgtk-sql": 109916.0,
+        "postgres": 67523.0,
+        "sqlparser": 253224.0
+      }
+    },
+    {
+      "name": "corpus/tidscan",
+      "stress": false,
+      "items": 49,
+      "full": 49,
+      "full_bytes": 3553,
+      "shared": 46,
+      "shared_bytes": 3214,
+      "sqlparser_rejected": 3,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 476208.0,
+        "pg_query-raw": 72821.0,
+        "pgtk-sql": 134642.0,
+        "postgres": 76916.0,
+        "sqlparser": 264120.0
+      }
+    },
+    {
+      "name": "corpus/time",
+      "stress": false,
+      "items": 44,
+      "full": 44,
+      "full_bytes": 2956,
+      "shared": 44,
+      "shared_bytes": 2956,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 265016.0,
+        "pg_query-raw": 47917.0,
+        "pgtk-sql": 65093.0,
+        "postgres": 51413.0,
+        "sqlparser": 170112.0
+      }
+    },
+    {
+      "name": "corpus/timestamp",
+      "stress": false,
+      "items": 169,
+      "full": 169,
+      "full_bytes": 15792,
+      "shared": 169,
+      "shared_bytes": 15792,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1327351.0,
+        "pg_query-raw": 231529.0,
+        "pgtk-sql": 332773.0,
+        "postgres": 244619.0,
+        "sqlparser": 901102.0
+      }
+    },
+    {
+      "name": "corpus/timestamptz",
+      "stress": false,
+      "items": 361,
+      "full": 361,
+      "full_bytes": 27510,
+      "shared": 355,
+      "shared_bytes": 26850,
+      "sqlparser_rejected": 6,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2266636.0,
+        "pg_query-raw": 399617.0,
+        "pgtk-sql": 558178.0,
+        "postgres": 429428.0,
+        "sqlparser": 1506904.0
+      }
+    },
+    {
+      "name": "corpus/timetz",
+      "stress": false,
+      "items": 57,
+      "full": 57,
+      "full_bytes": 4384,
+      "shared": 55,
+      "shared_bytes": 4087,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 356856.0,
+        "pg_query-raw": 65842.0,
+        "pgtk-sql": 91209.0,
+        "postgres": 70088.0,
+        "sqlparser": 223522.0
+      }
+    },
+    {
+      "name": "corpus/transactions",
+      "stress": false,
+      "items": 490,
+      "full": 433,
+      "full_bytes": 15950,
+      "shared": 416,
+      "shared_bytes": 15282,
+      "sqlparser_rejected": 17,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1274984.0,
+        "pg_query-raw": 307017.0,
+        "pgtk-sql": 397409.0,
+        "postgres": 331659.0,
+        "sqlparser": 772338.0
+      }
+    },
+    {
+      "name": "corpus/triggers",
+      "stress": false,
+      "items": 1046,
+      "full": 1043,
+      "full_bytes": 97215,
+      "shared": 982,
+      "shared_bytes": 88210,
+      "sqlparser_rejected": 61,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 6128197.0,
+        "pg_query-raw": 1376060.0,
+        "pgtk-sql": 2298527.0,
+        "postgres": 1461710.0,
+        "sqlparser": 4196495.0
+      }
+    },
+    {
+      "name": "corpus/truncate",
+      "stress": false,
+      "items": 193,
+      "full": 193,
+      "full_bytes": 9558,
+      "shared": 190,
+      "shared_bytes": 9241,
+      "sqlparser_rejected": 3,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 839978.0,
+        "pg_query-raw": 181142.0,
+        "pgtk-sql": 284902.0,
+        "postgres": 194936.0,
+        "sqlparser": 537442.0
+      }
+    },
+    {
+      "name": "corpus/tsdicts",
+      "stress": false,
+      "items": 126,
+      "full": 126,
+      "full_bytes": 9847,
+      "shared": 111,
+      "shared_bytes": 7901,
+      "sqlparser_rejected": 15,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 689116.0,
+        "pg_query-raw": 142105.0,
+        "pgtk-sql": 208241.0,
+        "postgres": 153437.0,
+        "sqlparser": 497871.0
+      }
+    },
+    {
+      "name": "corpus/tsearch",
+      "stress": false,
+      "items": 408,
+      "full": 408,
+      "full_bytes": 34712,
+      "shared": 394,
+      "shared_bytes": 33625,
+      "sqlparser_rejected": 14,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2925008.0,
+        "pg_query-raw": 507966.0,
+        "pgtk-sql": 734183.0,
+        "postgres": 538174.0,
+        "sqlparser": 2115957.0
+      }
+    },
+    {
+      "name": "corpus/tsrf",
+      "stress": false,
+      "items": 74,
+      "full": 74,
+      "full_bytes": 7770,
+      "shared": 73,
+      "shared_bytes": 7698,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 988900.0,
+        "pg_query-raw": 162150.0,
+        "pgtk-sql": 306540.0,
+        "postgres": 170989.0,
+        "sqlparser": 749289.0
+      }
+    },
+    {
+      "name": "corpus/tstypes",
+      "stress": false,
+      "items": 223,
+      "full": 223,
+      "full_bytes": 13148,
+      "shared": 223,
+      "shared_bytes": 13148,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1382193.0,
+        "pg_query-raw": 233069.0,
+        "pgtk-sql": 339013.0,
+        "postgres": 251229.0,
+        "sqlparser": 933489.0
+      }
+    },
+    {
+      "name": "corpus/tuplesort",
+      "stress": false,
+      "items": 104,
+      "full": 103,
+      "full_bytes": 10016,
+      "shared": 87,
+      "shared_bytes": 9416,
+      "sqlparser_rejected": 16,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 806035.0,
+        "pg_query-raw": 154061.0,
+        "pgtk-sql": 239417.0,
+        "postgres": 163181.0,
+        "sqlparser": 588091.0
+      }
+    },
+    {
+      "name": "corpus/txid",
+      "stress": false,
+      "items": 38,
+      "full": 34,
+      "full_bytes": 2328,
+      "shared": 34,
+      "shared_bytes": 2328,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 190700.0,
+        "pg_query-raw": 40125.0,
+        "pgtk-sql": 56148.0,
+        "postgres": 42127.0,
+        "sqlparser": 131248.0
+      }
+    },
+    {
+      "name": "corpus/type_sanity",
+      "stress": false,
+      "items": 60,
+      "full": 60,
+      "full_bytes": 17532,
+      "shared": 60,
+      "shared_bytes": 17532,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2081673.0,
+        "pg_query-raw": 273846.0,
+        "pgtk-sql": 509335.0,
+        "postgres": 279324.0,
+        "sqlparser": 1324881.0
+      }
+    },
+    {
+      "name": "corpus/typed_table",
+      "stress": false,
+      "items": 28,
+      "full": 28,
+      "full_bytes": 1653,
+      "shared": 17,
+      "shared_bytes": 836,
+      "sqlparser_rejected": 11,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 173473.0,
+        "pg_query-raw": 41440.0,
+        "pgtk-sql": 79561.0,
+        "postgres": 44313.0,
+        "sqlparser": 65571.0
+      }
+    },
+    {
+      "name": "corpus/unicode",
+      "stress": false,
+      "items": 17,
+      "full": 16,
+      "full_bytes": 1253,
+      "shared": 16,
+      "shared_bytes": 1253,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 154364.0,
+        "pg_query-raw": 28251.0,
+        "pgtk-sql": 49239.0,
+        "postgres": 29567.0,
+        "sqlparser": 107395.0
+      }
+    },
+    {
+      "name": "corpus/union",
+      "stress": false,
+      "items": 191,
+      "full": 191,
+      "full_bytes": 18022,
+      "shared": 189,
+      "shared_bytes": 17808,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2270078.0,
+        "pg_query-raw": 362940.0,
+        "pgtk-sql": 695647.0,
+        "postgres": 386103.0,
+        "sqlparser": 1791159.0
+      }
+    },
+    {
+      "name": "corpus/updatable_views",
+      "stress": false,
+      "items": 1100,
+      "full": 1100,
+      "full_bytes": 76286,
+      "shared": 1077,
+      "shared_bytes": 74037,
+      "sqlparser_rejected": 23,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 8328055.0,
+        "pg_query-raw": 1427029.0,
+        "pgtk-sql": 2649393.0,
+        "postgres": 1511093.0,
+        "sqlparser": 5526832.0
+      }
+    },
+    {
+      "name": "corpus/update",
+      "stress": false,
+      "items": 257,
+      "full": 257,
+      "full_bytes": 24767,
+      "shared": 255,
+      "shared_bytes": 24561,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 2300654.0,
+        "pg_query-raw": 399107.0,
+        "pgtk-sql": 701942.0,
+        "postgres": 423349.0,
+        "sqlparser": 1390055.0
+      }
+    },
+    {
+      "name": "corpus/uuid",
+      "stress": false,
+      "items": 44,
+      "full": 44,
+      "full_bytes": 3750,
+      "shared": 44,
+      "shared_bytes": 3750,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 288585.0,
+        "pg_query-raw": 59564.0,
+        "pgtk-sql": 91556.0,
+        "postgres": 63808.0,
+        "sqlparser": 212184.0
+      }
+    },
+    {
+      "name": "corpus/vacuum",
+      "stress": false,
+      "items": 294,
+      "full": 291,
+      "full_bytes": 14399,
+      "shared": 204,
+      "shared_bytes": 9644,
+      "sqlparser_rejected": 87,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1284460.0,
+        "pg_query-raw": 286852.0,
+        "pgtk-sql": 443959.0,
+        "postgres": 309257.0,
+        "sqlparser": 608002.0
+      }
+    },
+    {
+      "name": "corpus/vacuum_parallel",
+      "stress": false,
+      "items": 14,
+      "full": 14,
+      "full_bytes": 2169,
+      "shared": 13,
+      "shared_bytes": 1972,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 116693.0,
+        "pg_query-raw": 27372.0,
+        "pgtk-sql": 39495.0,
+        "postgres": 28560.0,
+        "sqlparser": 82430.0
+      }
+    },
+    {
+      "name": "corpus/varchar",
+      "stress": false,
+      "items": 22,
+      "full": 22,
+      "full_bytes": 1304,
+      "shared": 22,
+      "shared_bytes": 1304,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 136997.0,
+        "pg_query-raw": 25435.0,
+        "pgtk-sql": 39631.0,
+        "postgres": 26848.0,
+        "sqlparser": 88711.0
+      }
+    },
+    {
+      "name": "corpus/window",
+      "stress": false,
+      "items": 382,
+      "full": 378,
+      "full_bytes": 70118,
+      "shared": 298,
+      "shared_bytes": 54575,
+      "sqlparser_rejected": 80,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 7071959.0,
+        "pg_query-raw": 1079335.0,
+        "pgtk-sql": 2066139.0,
+        "postgres": 1127522.0,
+        "sqlparser": 4151477.0
+      }
+    },
+    {
+      "name": "corpus/with",
+      "stress": false,
+      "items": 306,
+      "full": 304,
+      "full_bytes": 44379,
+      "shared": 262,
+      "shared_bytes": 34587,
+      "sqlparser_rejected": 42,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 5292240.0,
+        "pg_query-raw": 827549.0,
+        "pgtk-sql": 1616553.0,
+        "postgres": 868709.0,
+        "sqlparser": 3118000.0
+      }
+    },
+    {
+      "name": "corpus/write_parallel",
+      "stress": false,
+      "items": 22,
+      "full": 22,
+      "full_bytes": 1389,
+      "shared": 20,
+      "shared_bytes": 1271,
+      "sqlparser_rejected": 2,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 129085.0,
+        "pg_query-raw": 27964.0,
+        "pgtk-sql": 49200.0,
+        "postgres": 30550.0,
+        "sqlparser": 99718.0
+      }
+    },
+    {
+      "name": "corpus/xid",
+      "stress": false,
+      "items": 72,
+      "full": 68,
+      "full_bytes": 4451,
+      "shared": 68,
+      "shared_bytes": 4451,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 504046.0,
+        "pg_query-raw": 89073.0,
+        "pgtk-sql": 133932.0,
+        "postgres": 94214.0,
+        "sqlparser": 306130.0
+      }
+    },
+    {
+      "name": "corpus/xml",
+      "stress": false,
+      "items": 251,
+      "full": 250,
+      "full_bytes": 28906,
+      "shared": 137,
+      "shared_bytes": 10265,
+      "sqlparser_rejected": 113,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1993340.0,
+        "pg_query-raw": 405992.0,
+        "pgtk-sql": 639102.0,
+        "postgres": 427737.0,
+        "sqlparser": 607181.0
+      }
+    },
+    {
+      "name": "corpus/xmlmap",
+      "stress": false,
+      "items": 40,
+      "full": 40,
+      "full_bytes": 2939,
+      "shared": 39,
+      "shared_bytes": 2915,
+      "sqlparser_rejected": 1,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 317233.0,
+        "pg_query-raw": 60673.0,
+        "pgtk-sql": 105617.0,
+        "postgres": 64936.0,
+        "sqlparser": 265861.0
+      }
+    },
+    {
+      "name": "stress/insert_values_100",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 2704,
+      "shared": 1,
+      "shared_bytes": 2704,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 305989.0,
+        "pg_query-raw": 33490.0,
+        "pgtk-sql": 69463.0,
+        "postgres": 33877.0,
+        "sqlparser": 291540.0
+      }
+    },
+    {
+      "name": "stress/insert_values_1000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 29704,
+      "shared": 1,
+      "shared_bytes": 29704,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 3087494.0,
+        "pg_query-raw": 300672.0,
+        "pgtk-sql": 653796.0,
+        "postgres": 308874.0,
+        "sqlparser": 2836187.0
+      }
+    },
+    {
+      "name": "stress/insert_values_10000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 326704,
+      "shared": 1,
+      "shared_bytes": 326704,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 39784010.0,
+        "pg_query-raw": 3062650.0,
+        "pgtk-sql": 6918018.0,
+        "postgres": 3121250.0,
+        "sqlparser": 28543125.0
+      }
+    },
+    {
+      "name": "stress/bool_chain_10",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 72,
+      "shared": 1,
+      "shared_bytes": 72,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 38801.0,
+        "pg_query-raw": 4465.0,
+        "pgtk-sql": 15228.0,
+        "postgres": 7949.0,
+        "sqlparser": 36994.0
+      }
+    },
+    {
+      "name": "stress/bool_chain_100",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 612,
+      "shared": 1,
+      "shared_bytes": 612,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1507136.0,
+        "pg_query-raw": 12806.0,
+        "pgtk-sql": 22786.0,
+        "postgres": 13763.0,
+        "sqlparser": 98541.0
+      }
+    },
+    {
+      "name": "stress/bool_chain_1000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 6012,
+      "shared": 1,
+      "shared_bytes": 6012,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1964357.0,
+        "pg_query-raw": 109284.0,
+        "pgtk-sql": 185190.0,
+        "postgres": 112575.0,
+        "sqlparser": 802677.0
+      }
+    },
+    {
+      "name": "stress/select_list_100",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 504,
+      "shared": 1,
+      "shared_bytes": 504,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 190323.0,
+        "pg_query-raw": 15213.0,
+        "pgtk-sql": 26313.0,
+        "postgres": 17011.0,
+        "sqlparser": 86264.0
+      }
+    },
+    {
+      "name": "stress/select_list_1000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 5904,
+      "shared": 1,
+      "shared_bytes": 5904,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1859283.0,
+        "pg_query-raw": 124783.0,
+        "pgtk-sql": 192473.0,
+        "postgres": 123068.0,
+        "sqlparser": 760190.0
+      }
+    },
+    {
+      "name": "stress/select_list_10000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 68904,
+      "shared": 1,
+      "shared_bytes": 68904,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 28054490.0,
+        "pg_query-raw": 1270816.0,
+        "pgtk-sql": 1997411.0,
+        "postgres": 1242387.0,
+        "sqlparser": 7285446.0
+      }
+    },
+    {
+      "name": "stress/nested_subquery_5",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 112,
+      "shared": 1,
+      "shared_bytes": 112,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 42999.0,
+        "pg_query-raw": 3897.0,
+        "pgtk-sql": 15026.0,
+        "postgres": 5465.0,
+        "sqlparser": 40597.0
+      }
+    },
+    {
+      "name": "stress/nested_subquery_10",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 207,
+      "shared": 1,
+      "shared_bytes": 207,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 44739.0,
+        "pg_query-raw": 4446.0,
+        "pgtk-sql": 10450.0,
+        "postgres": 4930.0,
+        "sqlparser": 43696.0
+      }
+    },
+    {
+      "name": "stress/nested_subquery_15",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 307,
+      "shared": 1,
+      "shared_bytes": 307,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1308480.0,
+        "pg_query-raw": 8251.0,
+        "pgtk-sql": 13951.0,
+        "postgres": 6299.0,
+        "sqlparser": 51399.0
+      }
+    },
+    {
+      "name": "stress/in_list_100",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 419,
+      "shared": 1,
+      "shared_bytes": 419,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 83819.0,
+        "pg_query-raw": 9924.0,
+        "pgtk-sql": 22168.0,
+        "postgres": 10432.0,
+        "sqlparser": 67217.0
+      }
+    },
+    {
+      "name": "stress/in_list_1000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 4919,
+      "shared": 1,
+      "shared_bytes": 4919,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 704039.0,
+        "pg_query-raw": 63687.0,
+        "pgtk-sql": 134131.0,
+        "postgres": 63124.0,
+        "sqlparser": 519194.0
+      }
+    },
+    {
+      "name": "stress/in_list_10000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 58919,
+      "shared": 1,
+      "shared_bytes": 58919,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 7597755.0,
+        "pg_query-raw": 622011.0,
+        "pgtk-sql": 1365764.0,
+        "postgres": 627743.0,
+        "sqlparser": 5265790.0
+      }
+    },
+    {
+      "name": "stress/lexical_mix_1000",
+      "stress": true,
+      "items": 1,
+      "full": 1,
+      "full_bytes": 50596,
+      "shared": 1,
+      "shared_bytes": 50596,
+      "sqlparser_rejected": 0,
+      "sqlparser_panicked": 0,
+      "median_ns": {
+        "pg_query-parse": 1963699.0,
+        "pg_query-raw": 240363.0,
+        "pgtk-sql": 459399.0,
+        "postgres": 244434.0,
+        "sqlparser": 1419381.0
+      }
+    }
+  ],
+  "known_differences": [
+    {
+      "workload": "corpus/numerology",
+      "index": 35,
+      "engines": "pg_query::parse,pg_query::split_with_parser",
+      "reason": "libpg_query's scanner has no param_junk rule, so it accepts trailing junk after a parameter, which PostgreSQL rejects",
+      "source": "PREPARE p1 AS SELECT $1a;"
+    },
+    {
+      "workload": "corpus/numerology",
+      "index": 63,
+      "engines": "pg_query::parse,pg_query::split_with_parser",
+      "reason": "libpg_query's scanner has no param_junk rule, so it accepts trailing junk after a parameter, which PostgreSQL rejects",
+      "source": "PREPARE p1 AS SELECT $0_1;\n\n--\n-- Test implicit type conversions\n-- This fails for Postgres v6.1 (and earlier?)\n--  so let's try explicit conversions for now - tgl 97/05/07\n--"
+    }
+  ]
+}
