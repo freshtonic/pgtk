@@ -4,17 +4,21 @@
 //! alone. The reference is the source of PostgreSQL 17, and a comment names
 //! each version that differs.
 
-use pgtk_catalog::{Builtin, TypeKind};
+use std::cell::Cell;
+
+use pgtk_catalog::{Builtin, Catalog, PseudoType, TypeKind};
 use pgtk_sql::TargetVersion;
 
 use super::datetime::{self, DateTimeType};
-use super::{Literal, LiteralError, LiteralValidator, LiteralVerdict, json};
-use crate::types::Types;
+use super::{DateOrder, Literal, LiteralError, LiteralValidator, LiteralVerdict, container, json};
+use crate::types::{TypeRef, Types, Typmod};
 
 /// A Literal Validator for these built-in types, and for every enum:
 /// `smallint`, `integer`, `bigint`, `oid`, `numeric`, `real`,
 /// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `date`, `time`,
-/// `timestamp` (each with and without a time zone) and `interval`.
+/// `timestamp` (each with and without a time zone) and `interval`. It also
+/// checks arrays, composite types, ranges and multiranges, with the values in
+/// them. The character types accept every text.
 ///
 /// It follows the Target Version: PostgreSQL 16 and later accept `'0x10'` and
 /// `'1_000'` as an `integer`, and earlier versions reject them. It answers
@@ -49,57 +53,194 @@ pub struct BuiltinLiterals;
 
 impl LiteralValidator for BuiltinLiterals {
     fn check(&self, literal: &Literal<'_>) -> LiteralVerdict {
-        let catalog = literal.catalog;
-        let text = literal.text;
-        let version = literal.target_version;
-        if let TypeKind::Enum { labels } = &catalog[literal.ty].kind {
-            if labels.iter().any(|label| label.as_str() == text) {
-                return LiteralVerdict::Accepted;
-            }
-            return LiteralVerdict::Rejected(LiteralError::new(
-                INVALID_TEXT,
-                format!(
-                    "invalid input value for enum {}: \"{text}\"",
-                    Types::new(catalog).format(literal.ty)
-                ),
-            ));
-        }
-        let is = |builtin| literal.ty == catalog.builtin(builtin);
-        let result = if is(Builtin::Int4) {
-            integer(text, "integer", 31, version)
-        } else if is(Builtin::Int8) {
-            integer(text, "bigint", 63, version)
-        } else if is(Builtin::Int2) {
-            integer(text, "smallint", 15, version)
-        } else if is(Builtin::Oid) {
-            oid(text, version)
-        } else if is(Builtin::Numeric) {
-            numeric(text, version)
-        } else if is(Builtin::Float8) {
-            float(text, FloatKind::Double, version)
-        } else if is(Builtin::Float4) {
-            float(text, FloatKind::Real, version)
-        } else if is(Builtin::Bool) {
-            boolean(text)
-        } else if is(Builtin::Uuid) {
-            uuid(text)
-        } else if is(Builtin::Json) {
-            json::check(text, false, catalog, version)
-        } else if is(Builtin::Jsonb) {
-            json::check(text, true, catalog, version)
-        } else if let Some((_, ty)) = DATE_TIME_TYPES.iter().find(|(ty, _)| is(*ty)) {
-            datetime::date_time(text, *ty, literal.date_order, version)
-        } else if is(Builtin::Interval) {
-            datetime::interval(text, literal.typmod, version)
-        } else {
-            Err(Refusal::NotSure)
+        let check = |date_order| {
+            let context = Context {
+                catalog: literal.catalog,
+                version: literal.target_version,
+                date_order,
+                read_date_order: Cell::new(false),
+            };
+            let verdict = match context.check(literal.ty, literal.typmod, Some(literal.text)) {
+                Ok(()) => LiteralVerdict::Accepted,
+                Err(Refusal::NotSure) => LiteralVerdict::NotChecked,
+                Err(Refusal::Error(error)) => LiteralVerdict::Rejected(error),
+            };
+            (verdict, context.read_date_order.get())
         };
-        match result {
-            Ok(()) => LiteralVerdict::Accepted,
-            Err(Refusal::NotSure) => LiteralVerdict::NotChecked,
-            Err(Refusal::Error(error)) => LiteralVerdict::Rejected(error),
+        if let Some(date_order) = literal.date_order {
+            return check(date_order).0;
+        }
+        // The answer has to be the same for each order that it can be.
+        let (verdict, read_date_order) = check(DateOrder::Mdy);
+        let others = [DateOrder::Dmy, DateOrder::Ymd];
+        if !read_date_order || others.into_iter().all(|order| check(order).0 == verdict) {
+            verdict
+        } else {
+            LiteralVerdict::NotChecked
         }
     }
+}
+
+/// What the input functions read, apart from the text and its type.
+pub(super) struct Context<'c> {
+    pub catalog: &'c Catalog,
+    pub version: TargetVersion,
+    date_order: DateOrder,
+    read_date_order: Cell<bool>,
+}
+
+impl Context<'_> {
+    pub(super) fn date_order(&self) -> DateOrder {
+        self.read_date_order.set(true);
+        self.date_order
+    }
+
+    /// The input function of a type, over a text or a null.
+    pub(super) fn check(&self, ty: TypeRef, typmod: Typmod, text: Option<&str>) -> Checked {
+        let catalog = self.catalog;
+        if let TypeKind::Domain(domain) = &catalog[ty].kind {
+            self.check(domain.base, domain.typmod.0, text)?;
+            return if domain.not_null || domain.check_constraints > 0 {
+                Err(Refusal::NotSure)
+            } else {
+                Ok(())
+            };
+        }
+        // The other input functions don't get a null.
+        let Some(text) = text else {
+            return Ok(());
+        };
+        match &catalog[ty].kind {
+            TypeKind::Enum { labels } => {
+                if labels.iter().any(|label| label.as_str() == text) {
+                    return Ok(());
+                }
+                Err(LiteralError::new(
+                    INVALID_TEXT,
+                    format!(
+                        "invalid input value for enum {}: \"{text}\"",
+                        Types::new(catalog).format(ty)
+                    ),
+                )
+                .into())
+            }
+            TypeKind::Array { element } if !self.is_vector(ty) => {
+                let element = container::Element {
+                    ty: *element,
+                    typmod,
+                    delimiter: self.delimiter(*element)?,
+                };
+                container::array(self, element, text)
+            }
+            TypeKind::Composite(composite) => container::record(self, composite, text),
+            TypeKind::Range(range) => container::range(self, ty, range.subtype, text),
+            TypeKind::Multirange { range } => match &catalog[*range].kind {
+                TypeKind::Range(detail) => {
+                    container::multirange(self, *range, detail.subtype, text)
+                }
+                _ => Err(Refusal::NotSure),
+            },
+            TypeKind::Pseudo(PseudoType::Cstring | PseudoType::Unknown) => Ok(()),
+            TypeKind::Pseudo(PseudoType::Record) => Err(LiteralError::new(
+                "0A000",
+                "input of anonymous composite types is not implemented",
+            )
+            .into()),
+            TypeKind::Base => self.base(ty, typmod, text),
+            _ => Err(Refusal::NotSure),
+        }
+    }
+
+    /// `int2vector` and `oidvector` are arrays with an input function of their
+    /// own.
+    fn is_vector(&self, ty: TypeRef) -> bool {
+        [Builtin::Int2vector, Builtin::Oidvector]
+            .into_iter()
+            .any(|vector| ty == self.catalog.builtin(vector))
+    }
+
+    /// `typdelim`: the character between the elements of an array.
+    fn delimiter(&self, element: TypeRef) -> Checked<u8> {
+        /// `FirstNormalObjectId`.
+        const FIRST_USER_OID: u32 = 16384;
+
+        let element = Types::new(self.catalog).base_type(element);
+        let ty = &self.catalog[element];
+        if element == self.catalog.builtin(Builtin::Box) {
+            Ok(b';')
+        } else if matches!(ty.kind, TypeKind::Base) && ty.oid.0 >= FIRST_USER_OID {
+            // The Catalog does not have it.
+            Err(Refusal::NotSure)
+        } else {
+            Ok(b',')
+        }
+    }
+
+    fn base(&self, ty: TypeRef, typmod: Typmod, text: &str) -> Checked {
+        let version = self.version;
+        let is = |builtin| ty == self.catalog.builtin(builtin);
+        if let Some((_, ty)) = DATE_TIME_TYPES.iter().find(|(ty, _)| is(*ty)) {
+            // Its typmod only rounds the value.
+            return datetime::date_time(text, *ty, self.date_order(), version).map(drop);
+        }
+        if is(Builtin::Interval) {
+            return datetime::interval(text, typmod, version);
+        }
+        if is(Builtin::Varchar) {
+            return characters(text, "character varying", typmod);
+        }
+        if is(Builtin::Bpchar) {
+            return characters(text, "character", typmod);
+        }
+        if is(Builtin::Int4) {
+            integer(text, "integer", 31, version)?;
+        } else if is(Builtin::Int8) {
+            integer(text, "bigint", 63, version)?;
+        } else if is(Builtin::Int2) {
+            integer(text, "smallint", 15, version)?;
+        } else if is(Builtin::Oid) {
+            oid(text, version)?;
+        } else if is(Builtin::Numeric) {
+            numeric(text, version)?;
+        } else if is(Builtin::Float8) {
+            float(text, FloatKind::Double, version)?;
+        } else if is(Builtin::Float4) {
+            float(text, FloatKind::Real, version)?;
+        } else if is(Builtin::Bool) {
+            boolean(text)?;
+        } else if is(Builtin::Uuid) {
+            uuid(text)?;
+        } else if is(Builtin::Json) {
+            json::check(text, false, self.catalog, version)?;
+        } else if is(Builtin::Jsonb) {
+            json::check(text, true, self.catalog, version)?;
+        } else if !TEXT_TYPES.into_iter().any(is) {
+            return Err(Refusal::NotSure);
+        }
+        // The precision of a `numeric` can refuse the value.
+        if typmod == -1 {
+            Ok(())
+        } else {
+            Err(Refusal::NotSure)
+        }
+    }
+}
+
+/// These accept every text. `name` and `"char"` keep the start of it.
+const TEXT_TYPES: [Builtin; 3] = [Builtin::Text, Builtin::Name, Builtin::Char];
+
+/// `varcharin` and `bpcharin`: only spaces can be cut off.
+fn characters(text: &str, ty: &str, typmod: Typmod) -> Checked {
+    /// `VARHDRSZ`.
+    const HEADER: Typmod = 4;
+
+    let Ok(limit) = usize::try_from(typmod - HEADER) else {
+        return Ok(());
+    };
+    if text.chars().skip(limit).all(|c| c == ' ') {
+        return Ok(());
+    }
+    Err(LiteralError::new("22001", format!("value too long for type {ty}({limit})")).into())
 }
 
 const DATE_TIME_TYPES: [(Builtin, DateTimeType); 5] = [
@@ -113,7 +254,7 @@ const DATE_TIME_TYPES: [(Builtin, DateTimeType); 5] = [
 /// `invalid_text_representation`.
 pub(super) const INVALID_TEXT: &str = "22P02";
 /// `numeric_value_out_of_range`.
-const OUT_OF_RANGE: &str = "22003";
+pub(super) const OUT_OF_RANGE: &str = "22003";
 
 /// Why a text is not accepted.
 pub(super) enum Refusal {
@@ -192,7 +333,7 @@ fn radix(bytes: &[u8]) -> Option<(u32, &[u8])> {
 /// `pg_strtoint16`, `pg_strtoint32` and `pg_strtoint64`: a signed integer
 /// with `bits` bits without the sign. From 16 it can have a radix prefix and
 /// `_` between its digits.
-fn integer(text: &str, ty: &str, bits: u32, version: TargetVersion) -> Checked {
+pub(super) fn integer(text: &str, ty: &str, bits: u32, version: TargetVersion) -> Checked<i128> {
     // The limit is the largest negative value. The positive one is one less.
     let limit = 1_u128 << bits;
     let modern = version >= TargetVersion::Pg16;
@@ -231,7 +372,8 @@ fn integer(text: &str, ty: &str, bits: u32, version: TargetVersion) -> Checked {
     if value > limit || (value == limit && !negative) {
         return Err(out_of_range(ty, text));
     }
-    Ok(())
+    let value = value.cast_signed();
+    Ok(if negative { -value } else { value })
 }
 
 /// `oidin`: C's `strtoul`, and a range check that also admits a value that

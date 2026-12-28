@@ -112,6 +112,11 @@ fn ask(client: &mut Client, ty: &str, texts: &[String]) -> Vec<String> {
 const SETUP: &str = r"
 CREATE SCHEMA pgtk_literals;
 CREATE TYPE pgtk_literals.mood AS ENUM ('sad', 'ok', 'happy day', 'it''s');
+CREATE DOMAIN pgtk_literals.code AS varchar(3);
+CREATE DOMAIN pgtk_literals.positive AS integer CHECK (VALUE > 0);
+CREATE TYPE pgtk_literals.item AS (id integer, name varchar(5), tags text[], day date);
+CREATE TYPE pgtk_literals.pair AS (item pgtk_literals.item, code pgtk_literals.code);
+CREATE TYPE pgtk_literals.floatrange AS RANGE (subtype = float8);
 CREATE FUNCTION pgtk_literals.read(input text, type text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE
     state text;
@@ -166,8 +171,8 @@ fn compare(version: TargetVersion) {
     let mut differences = String::new();
     for (ty, seeds, alphabet) in TYPES {
         let texts = texts(seeds, alphabet);
-        let has_date = ty.starts_with("date") || ty.starts_with("time");
-        let sessions = if has_date || ty.starts_with("interval") {
+        let has_date = ty.starts_with("date") || ty.starts_with('t') && !ty.starts_with("text");
+        let sessions = if has_date || ty.starts_with("interval") || ty.ends_with("item") {
             SESSIONS
         } else {
             &SESSIONS[..1]
@@ -201,9 +206,13 @@ fn compare(version: TargetVersion) {
                 }
             }
             let not_checked = not_checked.0.into_inner();
-            // The names of time zones and, without an order, many dates.
+            // The names of time zones, bounds near each other and, without an
+            // order, many dates.
             let part = match (has_date, date_order) {
-                (false, _) => 12,
+                // The checks don't know the CHECK of the domain or the
+                // operator class of the range.
+                _ if ["pgtk_literals.positive[]", "pgtk_literals.floatrange"].contains(ty) => 1,
+                (false, _) => 10,
                 (true, Some(_)) => 5,
                 (true, None) => 3,
             };

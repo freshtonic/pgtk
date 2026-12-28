@@ -20,7 +20,11 @@ A built-in check answers "not checked" for a text that it isn't sure about, so i
 - `IntervalStyle` and the time zone only change the answer for a value at the limit of its type. Such a value is not checked, so `Settings` has no field for them.
 - The names of time zones come from the files of the server and from `timezone_abbreviations`. The crate has lists of the names that every server knows, and of the names that some servers know. A word on neither list is certainly wrong, unless the server has a set of abbreviations of its own. Any name with punctuation or digits can be a file or a POSIX time zone, so an unknown one is not checked.
 
-Arrays, ranges and composite types stay out for now.
+## Amendment, 2026-12-28: arrays, composite types and ranges
+
+`BuiltinLiterals` also covers the types that hold values of other types. It finds the same error first as PostgreSQL does, so a value that it isn't sure about makes the whole literal "not checked". That happens for a value of a type that it doesn't know, for a domain with a constraint, and for the elements of a user-defined base type, because the Catalog does not have the character that separates them.
+
+It compares the bounds of PostgreSQL's own range types. A user-defined range can have an operator class with another order, so only its syntax and its bounds are checked.
 
 ## Considered options
 

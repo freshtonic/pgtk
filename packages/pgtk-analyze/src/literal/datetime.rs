@@ -4,8 +4,7 @@
 //! its names in their comments. A comment names each version that differs.
 //!
 //! Three things of a session change what a text means, and Analysis does not
-//! always know them. The order of the fields comes from the caller, and with no
-//! order each one is tried. The time zone and `IntervalStyle` only matter for
+//! always know them. The order of the fields comes from the caller. The time zone and `IntervalStyle` only matter for
 //! a value at the limit of its type, so such a value is not checked.
 
 use pgtk_sql::TargetVersion;
@@ -53,33 +52,51 @@ impl DateTimeType {
     }
 }
 
+/// The first and the last value that a date or a time can be. They are days, or
+/// microseconds. The unknown part is the time zone or the current time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Span {
+    pub first: i128,
+    pub last: i128,
+}
+
+impl From<i128> for Span {
+    fn from(value: i128) -> Self {
+        Self {
+            first: value,
+            last: value,
+        }
+    }
+}
+
+impl Span {
+    /// Any value that is not infinite.
+    const UNKNOWN: Self = Self {
+        first: i128::MIN + 1,
+        last: i128::MAX - 1,
+    };
+
+    fn infinity(is_negative: bool) -> Self {
+        if is_negative { i128::MIN } else { i128::MAX }.into()
+    }
+}
+
+/// The last date that is not infinite, as a Julian day.
+pub(super) const LAST_DATE: i128 = 2_147_483_493;
+
 /// `date_in`, `time_in`, `timetz_in`, `timestamp_in` and `timestamptz_in`.
 pub(super) fn date_time(
     text: &str,
     ty: DateTimeType,
-    order: Option<DateOrder>,
+    order: DateOrder,
     version: TargetVersion,
-) -> Checked {
-    let check = |order| {
-        let decoder = Decoder::new(order, version);
-        match ty {
-            DateTimeType::Date => decoder.date(text),
-            DateTimeType::Time | DateTimeType::TimeTz => decoder.time(text),
-            DateTimeType::Timestamp => decoder.timestamp(text, false),
-            DateTimeType::TimestampTz => decoder.timestamp(text, true),
-        }
-    };
-    let result = match order {
-        Some(order) => check(order),
-        None => {
-            let answer = check(DateOrder::Mdy);
-            let others = [DateOrder::Dmy, DateOrder::Ymd];
-            if others.into_iter().all(|order| check(order) == answer) {
-                answer
-            } else {
-                Err(Fault::NotSure)
-            }
-        }
+) -> Checked<Span> {
+    let decoder = Decoder::new(order, version);
+    let result = match ty {
+        DateTimeType::Date => decoder.date(text),
+        DateTimeType::Time | DateTimeType::TimeTz => decoder.time(text).map(|()| Span::UNKNOWN),
+        DateTimeType::Timestamp => decoder.timestamp(text, false),
+        DateTimeType::TimestampTz => decoder.timestamp(text, true),
     };
     result.map_err(|fault| match fault {
         Fault::ValueOverflow => {
@@ -171,6 +188,10 @@ const ALL_SECONDS: u32 = SECOND | MILLISECOND | MICROSECOND;
 const DATE: u32 = YEAR | MONTH | DAY;
 const TIME: u32 = HOUR | MINUTE | ALL_SECONDS;
 
+/// 1970-01-01, as a Julian day.
+const EPOCH: i32 = 2_440_588;
+/// 2000-01-01, as a Julian day.
+const J2000: i32 = 2_451_545;
 const SECONDS_PER_DAY: i64 = 86_400;
 const MICROS_PER_SECOND: i64 = 1_000_000;
 const MICROS_PER_MINUTE: i64 = 60 * MICROS_PER_SECOND;
@@ -327,7 +348,10 @@ fn split(text: &str, size: usize) -> Decoded<Vec<Field>> {
 enum Reserved {
     AllBalls,
     Epoch,
-    Infinity,
+    /// `infinity`.
+    Late,
+    /// `-infinity`.
+    Early,
     Now,
     /// `yesterday`, `today` and `tomorrow`.
     SomeDay,
@@ -373,7 +397,8 @@ fn date_word(word: &str, version: TargetVersion) -> Option<DateWord> {
     use DateWord as W;
     Some(match word {
         "+infinity" if version < TargetVersion::Pg16 => return None,
-        "infinity" | "-infinity" | "+infinity" => W::Reserved(Reserved::Infinity),
+        "infinity" | "+infinity" => W::Reserved(Reserved::Late),
+        "-infinity" => W::Reserved(Reserved::Early),
         "allballs" => W::Reserved(Reserved::AllBalls),
         "epoch" => W::Reserved(Reserved::Epoch),
         "now" => W::Reserved(Reserved::Now),
@@ -600,7 +625,8 @@ enum Zone {
 enum Value {
     Fields,
     Epoch,
-    Infinity,
+    Late,
+    Early,
 }
 
 /// The state of `DecodeDateTime` and `DecodeTimeOnly`.
@@ -667,34 +693,43 @@ impl Decoder {
     }
 
     /// `date_in`.
-    fn date(mut self, text: &str) -> Decoded {
+    fn date(mut self, text: &str) -> Decoded<Span> {
         self.date_time(&split(text, 129)?)?;
-        if self.value != Value::Fields || self.current {
-            return Ok(());
+        match self.value {
+            Value::Epoch => return Ok(i128::from(EPOCH).into()),
+            Value::Late | Value::Early => return Ok(Span::infinity(self.value == Value::Early)),
+            Value::Fields if self.current => return Ok(Span::UNKNOWN),
+            Value::Fields => {}
         }
         if !self.is_valid_julian() {
             return Err(Fault::ValueOverflow);
         }
-        if (0..2_147_483_494).contains(&julian_day(self.year, self.month, self.day)) {
-            Ok(())
+        let day = i128::from(julian_day(self.year, self.month, self.day));
+        if (0..=LAST_DATE).contains(&day) {
+            Ok(day.into())
         } else {
             Err(Fault::ValueOverflow)
         }
     }
 
     /// `timestamp_in` and `timestamptz_in`, with `tm2timestamp`.
-    fn timestamp(mut self, text: &str, with_zone: bool) -> Decoded {
+    fn timestamp(mut self, text: &str, with_zone: bool) -> Decoded<Span> {
         const MIN: i128 = -211_813_488_000_000_000;
         const END: i128 = 9_223_371_331_200_000_000;
 
         self.date_time(&split(text, 153)?)?;
-        if self.value != Value::Fields || self.current {
-            return Ok(());
+        match self.value {
+            Value::Epoch => {
+                return Ok((i128::from(EPOCH - J2000) * i128::from(MICROS_PER_DAY)).into());
+            }
+            Value::Late | Value::Early => return Ok(Span::infinity(self.value == Value::Early)),
+            Value::Fields if self.current => return Ok(Span::UNKNOWN),
+            Value::Fields => {}
         }
         if !self.is_valid_julian() {
             return Err(Fault::ValueOverflow);
         }
-        let day = i128::from(julian_day(self.year, self.month, self.day)) - 2_451_545;
+        let day = i128::from(julian_day(self.year, self.month, self.day) - J2000);
         let time = time_of_day(self.hour, self.minute, self.second, self.micros);
         if !(0..=MICROS_PER_DAY).contains(&time) {
             // Before 16 `h` takes any number, and the answer then depends on how
@@ -703,25 +738,24 @@ impl Decoder {
         }
         let local = day * i128::from(MICROS_PER_DAY) + i128::from(time);
         let valid = |value: i128| (MIN..END).contains(&value);
-        let result = match self.zone {
-            _ if !with_zone => valid(local),
+        let value = match self.zone {
+            _ if !with_zone => local.into(),
             Zone::Offset(offset) => {
-                valid(local - i128::from(offset) * i128::from(MICROS_PER_SECOND))
+                (local - i128::from(offset) * i128::from(MICROS_PER_SECOND)).into()
             }
             // Each offset is below a week, also in a POSIX time zone.
             _ => {
                 let margin = 7 * i128::from(MICROS_PER_DAY);
-                let answer = valid(local - margin);
-                if valid(local + margin) != answer {
-                    return Err(Fault::NotSure);
+                Span {
+                    first: local - margin,
+                    last: local + margin,
                 }
-                answer
             }
         };
-        if result {
-            Ok(())
-        } else {
-            Err(Fault::ValueOverflow)
+        match (valid(value.first), valid(value.last)) {
+            (true, true) => Ok(value),
+            (false, false) => Err(Fault::ValueOverflow),
+            _ => Err(Fault::NotSure),
         }
     }
 
@@ -975,12 +1009,12 @@ impl Decoder {
                 TIME | ZONE
             }
             WordMeaning::Date(DateWord::Reserved(
-                reserved @ (Reserved::Epoch | Reserved::Infinity),
+                reserved @ (Reserved::Epoch | Reserved::Late | Reserved::Early),
             )) => {
-                self.value = if reserved == Reserved::Epoch {
-                    Value::Epoch
-                } else {
-                    Value::Infinity
+                self.value = match reserved {
+                    Reserved::Epoch => Value::Epoch,
+                    Reserved::Early => Value::Early,
+                    _ => Value::Late,
                 };
                 if self.has_labels() {
                     RESERVED
@@ -1873,7 +1907,7 @@ fn decode_interval(
                             waiting = true;
                             0
                         }
-                        Some(DateWord::Reserved(Reserved::Infinity)) if is_last => {
+                        Some(DateWord::Reserved(Reserved::Late | Reserved::Early)) if is_last => {
                             infinite = true;
                             // The type of the word, which is no unit.
                             unit = Some(Unit::Other);

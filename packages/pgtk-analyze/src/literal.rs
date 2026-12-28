@@ -2,6 +2,7 @@
 //! supplies.
 
 mod builtin;
+mod container;
 mod datetime;
 mod json;
 mod zones;
