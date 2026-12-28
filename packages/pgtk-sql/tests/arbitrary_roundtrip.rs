@@ -49,8 +49,8 @@ const ENTROPY_PER_ATTEMPT: usize = 256;
 const SEED: u64 = 0x5047_544b_5f53_514c;
 
 /// The lowest yield, in statements checked for each 1,000 attempts. The
-/// measured yield is 893 (pg17, 1,000,000 attempts).
-const MIN_YIELD_PER_MILLE: usize = 880;
+/// measured yield is 871 (pg19, 100,000 attempts).
+const MIN_YIELD_PER_MILLE: usize = 860;
 
 /// The stack of the thread that samples and parses. `recursa-explorer`
 /// samples on a 64 MiB stack for the same grammar.

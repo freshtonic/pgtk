@@ -2,7 +2,8 @@
 ///
 /// `CREATE [OR REPLACE] [TEMP|TEMPORARY] [RECURSIVE] VIEW name [(cols)] AS query`
 /// `DROP VIEW [IF EXISTS] name`
-use crate::ast::ddl::table::TempKw;
+use crate::ast::ddl::sequence::CreatePersistence;
+use crate::ast::ddl::table::AlterTableCmds;
 use crate::ast::dml::values::Subquery;
 use crate::ast::shared::flags::DropBehavior;
 use crate::ast::shared::names::QualifiedName;
@@ -11,7 +12,6 @@ use crate::ast::shared::names::QualifiedName;
 // of the DDL physical-extraction migration. Glob imports keep cross-batch
 // type references resolvable regardless of migration order; a polish pass
 // will tighten these once the migration completes.
-use crate::ast::ddl::index::{ResetReloptions, SetReloptions};
 #[allow(unused_imports)]
 use crate::ast::shared::expr::*;
 #[allow(unused_imports)]
@@ -39,7 +39,9 @@ recursa::ast_node! {
     pub struct CreateViewStmt {
         #[presence(OR, REPLACE)]
         pub or_replace: bool,
-        pub temp: Option<TempKw>,
+        /// gram.y `OptTemp`. PostgreSQL refuses `UNLOGGED` when it executes the
+        /// statement, not when it parses it.
+        pub persistence: Option<CreatePersistence>,
         pub body: CreateViewBody,
     }
 }
@@ -173,41 +175,6 @@ recursa::ast_node! {
 // =========================================================================
 
 recursa::ast_node! {
-    /// `ALTER [COLUMN] name SET DEFAULT expr` — Postgres' alter_table_cmd
-    /// branch for setting a column default. Used by ALTER VIEW (the only
-    /// alter-table-cmd subset exercised by the corpus for views).
-    #[derive(Debug)]
-    pub struct AlterColumnSetDefault {
-        #[tok(ALTER, optional(COLUMN), this)]
-        pub name: crate::tokens::ColId,
-        #[tok(SET, DEFAULT, this)]
-        pub expr: boxed!(Expr),
-    }
-}
-
-recursa::ast_node! {
-    /// `ALTER [COLUMN] name DROP DEFAULT` — Postgres' alter_table_cmd branch
-    /// for dropping a column default. Used by ALTER VIEW (sister of
-    /// `AlterColumnSetDefault`).
-    #[derive(Debug)]
-    pub struct AlterColumnDropDefault {
-        #[tok(ALTER, optional(COLUMN), this, DROP, DEFAULT)]
-        pub name: crate::tokens::ColId,
-    }
-}
-
-recursa::ast_node! {
-    /// One `ALTER COLUMN …` cmd on ALTER VIEW. Both forms start with `ALTER
-    /// [COLUMN] name`; the disambiguation token after the column name is
-    /// `SET`/`DROP`.
-    #[derive(Debug)]
-    pub enum AlterColumnViewCmd {
-        SetDefault(AlterColumnSetDefault),
-        DropDefault(AlterColumnDropDefault),
-    }
-}
-
-recursa::ast_node! {
     /// `RENAME [COLUMN] old TO new` — Postgres' RenameStmt branch for renaming
     /// a view column. Used by ALTER VIEW / ALTER MATERIALIZED VIEW.
     #[derive(Debug)]
@@ -220,27 +187,21 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// One action on `ALTER VIEW [IF EXISTS] name action` — Postgres'
-    /// `alter_table_cmds` (view subset: `OWNER TO`, `SET (...)`, `RESET (...)`,
-    /// `ALTER COLUMN … SET/DROP DEFAULT`), plus the view branches of
-    /// `RenameStmt` / `AlterObjectSchemaStmt`.
+    /// The action of `ALTER VIEW [IF EXISTS] name action`: the
+    /// `alter_table_cmds`, or the view branches of `RenameStmt` and
+    /// `AlterObjectSchemaStmt`.
     ///
-    /// Variant ordering:
-    /// - `RenameColumn` (`RENAME [COLUMN] …`) before `Rename` (`RENAME TO …`)
-    ///   — both start with `RENAME`; `RenameColumn` is the longer match.
-    /// - `SetSchema` (`SET SCHEMA`) and `SetReloptions` (`SET (`) — disjoint
-    ///   second tokens.
-    /// - `AlterColumn` (`ALTER`) keyword-disjoint from `SET`/`RESET`/`RENAME`/
-    ///   `OWNER`.
+    /// gram.y gives `ALTER VIEW` each `alter_table_cmd`. PostgreSQL refuses
+    /// those that a view does not have when it executes the statement.
+    ///
+    /// Variant ordering: `RenameColumn` before `Rename`, because both start
+    /// with `RENAME`. `SET SCHEMA` and the `SET` cmds part on the second token.
     #[derive(Debug)]
     pub enum AlterViewAction {
-        SetSchema(SetSchemaClause),
-        SetReloptions(SetReloptions),
-        ResetReloptions(ResetReloptions),
-        AlterColumn(AlterColumnViewCmd),
         RenameColumn(RenameColumnClause),
         Rename(RenameTo),
-        Owner(OwnerTo),
+        SetSchema(SetSchemaClause),
+        Cmds(AlterTableCmds),
     }
 }
 

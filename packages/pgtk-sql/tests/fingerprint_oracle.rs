@@ -196,7 +196,7 @@ const KNOWN_SPLITS: usize = 102;
 /// The hash of every fingerprint of the corpus. When it changes, stored fingerprints are no
 /// longer valid: increase `FINGERPRINT_VERSION`, unless only the corpus changed.
 #[cfg(feature = "since-pg19")]
-const CORPUS_DIGEST: u64 = 0x1339_373a_8ae6_03eb;
+const CORPUS_DIGEST: u64 = 0x1131_0827_0b67_ecfc;
 
 /// Compares the groups in both directions, and the formatter's text with the source: it changes
 /// the white space and the case, and no meaning.

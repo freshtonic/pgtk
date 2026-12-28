@@ -295,7 +295,8 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// The table reference a `LATERAL` prefixes: a parenthesized subquery, a
-    /// function table, or an `XMLTABLE` / `JSON_TABLE`.
+    /// function table (gram.y `func_table`, which is a call, a special form or
+    /// a `ROWS FROM`), or an `XMLTABLE` / `JSON_TABLE`.
     ///
     /// Variant ordering: `JsonTable` / `XmlTable` (soft keyword) before `Func`,
     /// which would otherwise reclaim them as ordinary function names.
@@ -306,6 +307,8 @@ recursa::ast_node! {
         #[config(since = pg17)]
         JsonTable(boxed!(JsonTableRef)),
         XmlTable(boxed!(XmlTableRef)),
+        RowsFrom(boxed!(RowsFromRef)),
+        SpecialFunc(boxed!(SpecialFuncTableRef)),
         Func(boxed!(FuncTableRef)),
     }
 }
@@ -501,13 +504,26 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
+    /// The function of a [`SpecialFuncTableRef`].
+    #[derive(Debug)]
+    pub enum SpecialTableFunc {
+        /// A `func_expr_common_subexpr`. The field holds an [`Expr`]: the node
+        /// `SELECT coalesce(a, b)` builds for the same text.
+        Special(boxed!(crate::ast::shared::expr::FuncExprCommonSubexpr)),
+        /// A `json_aggregate_func`.
+        // Added in 16: see `JsonAggregateFunc`.
+        #[config(since = pg16)]
+        JsonAggregate(boxed!(crate::ast::shared::expr::JsonAggregateFunc)),
+    }
+}
+
+recursa::ast_node! {
     /// `FROM`-clause special-form function expression with optional alias.
     #[derive(Debug)]
     pub struct SpecialFuncTableRef {
-        /// gram.y `func_table: func_expr_windowless opt_ordinality`, its
-        /// `func_expr_common_subexpr` half. The field holds an [`Expr`]: the
-        /// node `SELECT coalesce(a, b)` builds for the same text.
-        pub func: boxed!(crate::ast::shared::expr::FuncExprCommonSubexpr),
+        /// gram.y `func_table: func_expr_windowless opt_ordinality`, less its
+        /// `func_application`.
+        pub func: SpecialTableFunc,
         #[presence(WITH, ORDINALITY)]
         pub ordinality: bool,
         pub alias: Option<FuncTableAlias>,
@@ -515,32 +531,31 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `current_schema(...)` in FROM: gram.y `func_table` with a
-    /// `func_application` whose `func_name` is the type-function-name keyword
-    /// `CURRENT_SCHEMA` (REL_17_11 gram.y 17482).
-    ///
-    /// A bare `current_schema` is `SQLValueFunction` ([`SpecialFuncTableRef`])
-    /// and never a relation, so [`NamedTableRef`], which reads a relation
-    /// name and a function name through one word, does not take the keyword
-    /// (`TableFunctionName` in `crate::tokens`). The `(` after the keyword
-    /// selects this node.
+    /// A function name in FROM that is one of the two type-function-name
+    /// keywords that `TableFunctionName` (`crate::tokens`) holds back.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum KeywordFuncName {
+        /// A bare `current_schema` is `SQLValueFunction`
+        /// ([`SpecialFuncTableRef`]) and never a relation.
+        #[tok(CURRENT_SCHEMA)]
+        CurrentSchema,
+        /// `COLLATION` also leads `COLLATION FOR (...)`.
+        #[tok(COLLATION)]
+        Collation,
+    }
+}
+
+recursa::ast_node! {
+    /// `current_schema(...)` or `collation(...)` in FROM: gram.y `func_table`
+    /// with a `func_application` whose `func_name` is the keyword (REL_17_11
+    /// gram.y 17482). The `(` after the keyword selects this node.
     #[derive(Debug)]
-    pub struct CurrentSchemaFuncTableRef {
-        #[tok(CURRENT_SCHEMA, this)]
+    pub struct KeywordFuncTableRef {
+        pub name: KeywordFuncName,
         pub tail: NamedFunctionTableTail,
     }
 }
 
-// --- JSON_TABLE table reference ---
-//
-// `JSON_TABLE(...)` is a SQL/JSON table function: it appears in FROM (and
-// JOIN) and projects a jsonpath match into rows/columns. A grammar
-// construct with its own `COLUMNS ( ... )` clause, NESTED paths and
-// per-column behaviors — modeled as a dedicated `SimpleTableRef` variant.
-
-// Added in 17: `JSON_TABLE` (research, PostgreSQL 17, "Queries and expressions";
-// REL_17_11 gram.y 14138-14283, `table_ref` 13519).
-#[cfg(feature = "since-pg17")]
 recursa::ast_node! {
     /// `[AS] ‹name›` — a path-variable name (after the JSON_TABLE path, or on a
     /// `NESTED PATH`).
@@ -1051,6 +1066,10 @@ recursa::ast_node! {
     pub enum RowsFromFunc {
         /// A `func_expr_common_subexpr`, held as an [`Expr`].
         Special(boxed!(crate::ast::shared::expr::FuncExprCommonSubexpr)),
+        /// A `json_aggregate_func`.
+        // Added in 16: see `JsonAggregateFunc`.
+        #[config(since = pg16)]
+        JsonAggregate(boxed!(crate::ast::shared::expr::JsonAggregateFunc)),
         Func(FunctionApplicationExpr),
     }
 }
@@ -1234,6 +1253,26 @@ recursa::ast_node! {
     pub enum ColNameTableName {
         #[tok(VALUES)]
         Values,
+        #[tok(BIGINT)]
+        Bigint,
+        #[tok(CHAR)]
+        Char,
+        #[tok(DEC)]
+        Dec,
+        #[tok(DECIMAL)]
+        Decimal,
+        #[tok(FLOAT)]
+        Float,
+        #[tok(NATIONAL)]
+        National,
+        #[tok(NCHAR)]
+        Nchar,
+        #[tok(REAL)]
+        Real,
+        #[tok(SMALLINT)]
+        Smallint,
+        #[tok(TREAT)]
+        Treat,
         // `json` is `COL_NAME` from 17 (research, PostgreSQL 17, "Keywords"). In 16
         // it is unreserved, so `TableFunctionName` admits it.
         #[config(since = pg17)]
@@ -1405,8 +1444,8 @@ recursa::ast_node! {
         /// special form is keyword-led, giving it distinct LR actions from
         /// `Func` and `Table`.
         SpecialFunc(boxed!(SpecialFuncTableRef)),
-        /// `current_schema(...)`: a function table whose name is the keyword.
-        CurrentSchemaFunc(boxed!(CurrentSchemaFuncTableRef)),
+        /// `current_schema(...)` or `collation(...)`.
+        KeywordFunc(boxed!(KeywordFuncTableRef)),
         Paren(boxed!(ParenTableRef)),
         Only(boxed!(OnlyTableRef)),
         ColName(boxed!(ColNameTableRef)),
@@ -1819,11 +1858,24 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// LIMIT clause: `LIMIT expr`
+    /// LIMIT clause: `LIMIT { expr | ALL }`
     #[derive(Debug)]
     pub struct LimitClause {
         #[tok(LIMIT, this)]
-        pub count: Expr,
+        pub count: LimitCount,
+    }
+}
+
+recursa::ast_node! {
+    /// gram.y `select_limit_value: a_expr | ALL`. `LIMIT ALL` is no limit, as
+    /// `LIMIT NULL` is.
+    // A large variant: a box would cost each `LIMIT` an allocation.
+    #[allow(clippy::large_enum_variant)]
+    #[derive(Debug)]
+    pub enum LimitCount {
+        #[tok(ALL)]
+        All,
+        Value(Expr),
     }
 }
 
@@ -2233,21 +2285,29 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `INTO [TEMP|TEMPORARY|UNLOGGED] [TABLE] target` clause for the
-    /// Postgres `SELECT ... INTO new_table` statement form.
+    /// The persistence keywords of `SELECT ... INTO`: gram.y
+    /// `OptTempTableName`.
     #[derive(Debug)]
     pub enum SelectIntoPersistence {
         #[tok(TEMP)]
         Temp,
         #[tok(TEMPORARY)]
         Temporary,
+        #[tok(LOCAL, TEMPORARY)]
+        LocalTemporary,
+        #[tok(LOCAL, TEMP)]
+        LocalTemp,
+        #[tok(GLOBAL, TEMPORARY)]
+        GlobalTemporary,
+        #[tok(GLOBAL, TEMP)]
+        GlobalTemp,
         #[tok(UNLOGGED)]
         Unlogged,
     }
 }
 
 recursa::ast_node! {
-    /// `INTO [TEMP|TEMPORARY|UNLOGGED] [TABLE] target` clause for the
+    /// `INTO [[LOCAL|GLOBAL] {TEMP|TEMPORARY} | UNLOGGED] [TABLE] target` clause for the
     /// Postgres `SELECT ... INTO new_table` statement form: gram.y
     /// `into_clause: INTO OptTempTableName` (REL_17_11 gram.y 12979-13040).
     /// It has no access method (issue #57).

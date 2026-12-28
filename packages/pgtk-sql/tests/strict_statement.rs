@@ -158,18 +158,6 @@ fn query_statement_owns_every_postgresql_query_prefix() {
 }
 
 #[test]
-fn recursive_immediately_after_with_commits_to_the_clause_modifier() {
-    let lexed = lex("WITH recursive AS (SELECT 1) SELECT 1");
-    assert!(lexed.errors().next().is_none());
-
-    let mut input = lexed.input();
-    assert!(
-        Statement::parse(&mut input).is_err(),
-        "PostgreSQL treats the immediate RECURSIVE as the modifier, not as a CTE name"
-    );
-}
-
-#[test]
 fn parses_explain_without_optional_settings_as_a_guarded_statement() {
     let lexed = lex("EXPLAIN SELECT 1");
     assert!(lexed.errors().next().is_none());
@@ -2936,4 +2924,373 @@ fn a_type_function_name_position_takes_current_schema() {
         "CREATE INDEX ON t (a) INCLUDE (current_schema)",
         "CREATE INDEX ON t (a) INCLUDE (b, current_schema)",
     ]);
+}
+
+/// gram.y `ExplainStmt` has forms with `ANALYZE` and `VERBOSE` outside
+/// parentheses, and `analyze_keyword` is `ANALYZE` or `ANALYSE`.
+#[test]
+fn explain_takes_analyze_and_verbose_without_parentheses() {
+    assert_accepts(&[
+        "EXPLAIN ANALYZE SELECT 1",
+        "EXPLAIN VERBOSE SELECT 1",
+        "EXPLAIN ANALYZE VERBOSE SELECT 1",
+        "EXPLAIN ANALYSE VERBOSE SELECT 1",
+        "EXPLAIN ANALYZE (SELECT 1)",
+        "EXPLAIN VERBOSE (SELECT 1)",
+        "EXPLAIN ANALYZE INSERT INTO t VALUES (1)",
+        "EXPLAIN ANALYZE EXECUTE a",
+        "EXPLAIN ANALYZE VERBOSE CREATE MATERIALIZED VIEW a AS SELECT 1",
+        "EXPLAIN (ANALYSE) SELECT 1",
+        "ANALYSE",
+        "ANALYSE VERBOSE t (a)",
+        "VACUUM ANALYSE t",
+        "VACUUM FULL FREEZE VERBOSE ANALYSE",
+        "VACUUM (ANALYSE, FULL off) t",
+    ]);
+    assert_rejects(
+        &[
+            "EXPLAIN VERBOSE ANALYZE SELECT 1",
+            "EXPLAIN ANALYZE ANALYZE SELECT 1",
+            "EXPLAIN ANALYZE EXPLAIN SELECT 1",
+            "EXPLAIN ANALYZE (VERBOSE) SELECT 1",
+            "SELECT analyse",
+        ],
+        "EXPLAIN takes ANALYZE and then VERBOSE",
+    );
+}
+
+/// gram.y `select_limit_value: a_expr | ALL`.
+#[test]
+fn limit_takes_all() {
+    assert_accepts(&[
+        "SELECT 1 LIMIT ALL",
+        "SELECT 1 LIMIT ALL OFFSET 2",
+        "SELECT 1 OFFSET 2 LIMIT ALL",
+        "SELECT 1 LIMIT ALL FOR UPDATE",
+        "SELECT (SELECT 1 LIMIT ALL) LIMIT ALL",
+    ]);
+    assert_rejects(
+        &[
+            "SELECT 1 LIMIT ALL + 1",
+            "SELECT 1 LIMIT (ALL)",
+            "SELECT 1 OFFSET ALL",
+            "SELECT 1 FETCH FIRST ALL ROWS ONLY",
+        ],
+        "only LIMIT takes ALL",
+    );
+}
+
+/// gram.y `opt_type_modifiers: '(' expr_list ')'`: a type modifier is any
+/// expression to the raw parser.
+#[test]
+fn a_type_modifier_is_an_expression() {
+    assert_accepts(&[
+        "SELECT a::geometry(Point, 4326)",
+        "SELECT a::public.geometry(Point, 4326)",
+        "SELECT 1::foo('x')",
+        "SELECT 1::foo(1 + 2)[3]",
+        "SELECT 1::numeric(1 + 2, a), 1::dec('x'), 1::bit(a, b), 1::bit varying(x)",
+        "CREATE TABLE t (a geometry(Point, 4326)[] NOT NULL, b numeric(+3, -2))",
+        "ALTER TABLE t ADD COLUMN g geography(Point, 4326)",
+        "CREATE FUNCTION f(a foo(b)) RETURNS foo(c, 1) AS 'x' LANGUAGE sql",
+    ]);
+    assert_rejects(
+        &[
+            "SELECT 1::foo()",
+            "SELECT 1::foo(a => 1)",
+            "SELECT 1::foo(DISTINCT a)",
+            "SELECT 1::varchar(a)",
+        ],
+        "a type modifier list is an expr_list",
+    );
+}
+
+/// gram.y `Typename` starts with an optional `SETOF`, and a
+/// `type_function_name` can be the schema of a type.
+#[test]
+fn a_type_name_takes_setof_and_any_schema() {
+    assert_accepts(&[
+        "SELECT CAST(a AS setof int[])",
+        "SELECT a::setof int ARRAY[3]",
+        "CREATE TABLE t (a setof int)",
+        "CREATE FUNCTION f(a setof b.c%TYPE) RETURNS TABLE (a setof b.c%TYPE) AS 'x' LANGUAGE sql",
+        "DROP FUNCTION f(setof int)",
+        "SELECT 1::text.a, 1::bool.a, 1::unknown.b, 1::serial.b[]",
+    ]);
+    assert_rejects(
+        &["SELECT CAST(a AS setof setof int)", "SELECT setof int 'x'"],
+        "SETOF comes once, in a Typename",
+    );
+}
+
+/// The generic actions of `ALTER TABLE` parse on an index, a view, a
+/// materialized view and a sequence (gram.y `AlterTableStmt`).
+#[test]
+fn other_relations_take_the_actions_of_alter_table() {
+    assert_accepts(&[
+        "ALTER INDEX i OWNER TO r, CLUSTER ON x",
+        "ALTER INDEX IF EXISTS i ADD COLUMN a int",
+        "ALTER INDEX i ALTER COLUMN 2 SET STATISTICS 5",
+        "ALTER VIEW v ADD COLUMN a int",
+        "ALTER VIEW v ENABLE RULE r",
+        "ALTER VIEW v ALTER a SET DEFAULT 1, OWNER TO r",
+        "ALTER MATERIALIZED VIEW v ALTER a SET STORAGE plain",
+        "ALTER MATERIALIZED VIEW v ENABLE TRIGGER ALL",
+        "ALTER SEQUENCE s OWNER TO r",
+        "ALTER SEQUENCE IF EXISTS s ADD COLUMN a int, OWNER TO r",
+        "ALTER SEQUENCE s NO MINVALUE NO CYCLE",
+    ]);
+    assert_rejects(
+        &[
+            "ALTER SEQUENCE s NO MINVALUE, OWNER TO r",
+            "ALTER SEQUENCE s SET SCHEMA x, OWNER TO r",
+            "ALTER INDEX ONLY i OWNER TO r",
+            "ALTER VIEW v ATTACH PARTITION p DEFAULT",
+        ],
+        "gram.y has no such action list",
+    );
+}
+
+/// gram.y `OptTemp` and `OptTempTableName`: `LOCAL` and `GLOBAL` before
+/// `TEMP`, and `UNLOGGED` on every relation.
+#[test]
+fn temporary_relations_take_local_and_global() {
+    assert_accepts(&[
+        "CREATE LOCAL TEMPORARY TABLE t (a int)",
+        "CREATE GLOBAL TEMP TABLE t AS SELECT 1",
+        "CREATE GLOBAL TEMP SEQUENCE s",
+        "CREATE OR REPLACE LOCAL TEMP VIEW v AS SELECT 1",
+        "CREATE GLOBAL TEMPORARY RECURSIVE VIEW v (a) AS SELECT 1",
+        "CREATE UNLOGGED VIEW v AS SELECT 1",
+        "SELECT 1 INTO LOCAL TEMP x",
+        "SELECT 1 INTO GLOBAL TEMPORARY TABLE x",
+        "SELECT 1 INTO local FROM t",
+    ]);
+    assert_rejects(
+        &[
+            "CREATE LOCAL TABLE t (a int)",
+            "CREATE LOCAL UNLOGGED TABLE t (a int)",
+            "SELECT 1 INTO LOCAL x",
+        ],
+        "LOCAL and GLOBAL need TEMP",
+    );
+}
+
+/// gram.y `transaction_mode_list` makes the comma optional, and `COMMIT`,
+/// `END`, `ROLLBACK` and `ABORT` share `opt_transaction_chain`.
+#[test]
+fn transaction_modes_need_no_comma() {
+    assert_accepts(&[
+        "BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY",
+        "START TRANSACTION READ ONLY, READ WRITE NOT DEFERRABLE",
+        "SET TRANSACTION READ ONLY DEFERRABLE",
+        "SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY DEFERRABLE",
+        "END AND NO CHAIN",
+        "END WORK AND CHAIN",
+        "ABORT TRANSACTION AND CHAIN",
+    ]);
+    assert_rejects(
+        &[
+            "BEGIN READ ONLY,",
+            "BEGIN , READ ONLY",
+            "BEGIN READ ONLY,, READ WRITE",
+            "SET TRANSACTION",
+        ],
+        "a comma stands between two modes",
+    );
+}
+
+/// gram.y `def_arg: func_type | reserved_keyword | qual_all_Op | NumericOnly
+/// | Sconst | NONE`, in a definition list and in a relation option.
+#[test]
+fn a_definition_value_is_a_def_arg() {
+    assert_accepts(&[
+        "CREATE OPERATOR @@ (commutator = OPERATOR(pg_catalog.=), negator = <>)",
+        "CREATE AGGREGATE a(int) (sfunc = select)",
+        "CREATE TYPE t (a = table, b = null, c = none, d = -1.5, e = foo.bar%TYPE, f = setof int)",
+        "CREATE TABLE t (a int) WITH (x = analyze, y = on, z = OPERATOR(a.+))",
+        "ALTER TABLE t SET (a = null)",
+        "CREATE INDEX i ON t (a foo.ops (b, c.d = 1, e = select) DESC)",
+    ]);
+    assert_rejects(
+        &[
+            "CREATE TYPE t (a = 1 + 2)",
+            "CREATE TYPE t (a = foo%TYPE)",
+            "CREATE TABLE t (a int) WITH (x = (1))",
+        ],
+        "a def_arg is no expression",
+    );
+}
+
+/// gram.y `SUBSTRING '(' func_arg_list_opt ')'`, `OVERLAY '('
+/// func_arg_list_opt ')'`, and the forms of `substr_list` and
+/// `xml_whitespace_option`.
+#[test]
+fn substring_overlay_and_xmlparse_take_every_form() {
+    assert_accepts(&[
+        "SELECT SUBSTRING()",
+        "SELECT SUBSTRING(a => 1, b := 2)",
+        "SELECT SUBSTRING(a FOR 1 FROM 2)",
+        "SELECT SUBSTRING(a FROM 2 FOR 1)",
+        "SELECT OVERLAY()",
+        "SELECT OVERLAY(a, b)",
+        "SELECT XMLPARSE(DOCUMENT a PRESERVE WHITESPACE)",
+        "SELECT XMLPARSE(CONTENT a STRIP WHITESPACE)",
+    ]);
+    assert_rejects(
+        &[
+            "SELECT SUBSTRING(VARIADIC a)",
+            "SELECT SUBSTRING(DISTINCT a)",
+            "SELECT SUBSTRING(a, b ORDER BY c)",
+            "SELECT SUBSTRING(a FOR 1 FROM 2 FOR 3)",
+            "SELECT OVERLAY(a PLACING b)",
+            "SELECT XMLPARSE(CONTENT a STRIP)",
+        ],
+        "gram.y has no such argument list",
+    );
+}
+
+/// gram.y `RuleActionList`: each action of a list can be empty, and a query
+/// in parentheses is one action (`select_with_parens`), so more of the query can
+/// follow it.
+#[test]
+fn rule_actions_can_be_empty_or_in_parentheses() {
+    assert_accepts(&[
+        "CREATE RULE r AS ON UPDATE TO b DO INSTEAD ()",
+        "CREATE RULE r AS ON UPDATE TO b DO INSTEAD (;)",
+        "CREATE RULE r AS ON UPDATE TO b DO INSTEAD (;; SELECT 1; ; NOTIFY x;;)",
+        "CREATE RULE r AS ON UPDATE TO b DO (SELECT 1)",
+        "CREATE RULE r AS ON UPDATE TO b DO (SELECT 1) UNION SELECT 2",
+        "CREATE RULE r AS ON UPDATE TO b DO ((SELECT 1); (TABLE t) UNION SELECT 2)",
+        "CREATE RULE r AS ON UPDATE TO b DO (WITH a AS (SELECT 1) SELECT 1) LIMIT 1",
+        "CREATE RULE r AS ON UPDATE TO b DO (WITH a AS (SELECT 1) INSERT INTO b SELECT 1)",
+        "CREATE RULE r AS ON UPDATE TO b DO WITH a AS (SELECT 1) (SELECT 1)",
+    ]);
+    assert_rejects(
+        &[
+            "CREATE RULE r AS ON UPDATE TO b DO (SELECT 1 NOTIFY x)",
+            "CREATE RULE r AS ON UPDATE TO b DO (NOTHING)",
+            "CREATE RULE r AS ON UPDATE TO b DO (INSERT INTO b SELECT 1) UNION SELECT 1",
+        ],
+        "gram.y has no such rule action",
+    );
+}
+
+/// gram.y `qual_Op a_expr` and `a_expr qual_Op a_expr` take every operator,
+/// also one that PostgreSQL defines in one position only.
+#[test]
+fn every_operator_is_a_prefix_and_an_infix_operator() {
+    assert_accepts(&[
+        "SELECT || a, -> a, ->> a, && a, !~ a, ~~* a, <-> a, *<> a, ? a",
+        "SELECT a |/ b, a ||/ b, a @ b, a @-@ b, a !=- b",
+        "SELECT 1 BETWEEN || 2 AND 3",
+        "SELECT a = || b || c",
+    ]);
+    assert_rejects(
+        &["SELECT = a", "SELECT <= a", "SELECT a ||"],
+        "only an Op token is a prefix operator",
+    );
+}
+
+/// An operator word is a bare column label when no expression can follow it
+/// (gram.y `target_el: a_expr BareColLabel`), and a non-reserved keyword is
+/// a name.
+#[test]
+fn keywords_are_names_where_gram_y_takes_them() {
+    assert_accepts(&[
+        "SELECT 1 and",
+        "SELECT 1 and, 2 or",
+        "SELECT a is FROM t",
+        "SELECT a not WHERE b",
+        "SELECT (SELECT a between)",
+        "SELECT a like, b similar, c at, d collate, e operator",
+        "SELECT * FROM national AS x JOIN char ON a",
+        "SELECT * FROM real, smallint, bigint, float, dec, decimal, nchar, treat",
+        "SELECT * FROM collation(1)",
+        "WITH recursive AS (SELECT 1) SELECT 1",
+        "WITH recursive (a) AS (SELECT 1) SELECT 1",
+        "WITH RECURSIVE recursive AS (SELECT 1) SELECT 1",
+    ]);
+    assert_rejects(
+        &["SELECT 1 overlaps", "WITH RECURSIVE SELECT 1"],
+        "the word starts something else",
+    );
+}
+
+/// gram.y `LATERAL_P func_table`, whose function is a call, a special form or
+/// a `ROWS FROM` list.
+#[test]
+fn lateral_takes_every_function_table() {
+    assert_accepts(&[
+        "SELECT * FROM LATERAL coalesce(a, b) x",
+        "SELECT * FROM LATERAL CAST(a AS int) WITH ORDINALITY",
+        "SELECT * FROM LATERAL ROWS FROM (f(), coalesce(a)) x",
+        "SELECT * FROM LATERAL current_schema()",
+    ]);
+    assert_rejects(
+        &[
+            "SELECT * FROM LATERAL t",
+            "SELECT * FROM LATERAL (a JOIN b ON c)",
+        ],
+        "LATERAL takes a query or a function",
+    );
+}
+
+/// Clauses that took fewer forms than gram.y does.
+#[test]
+fn clauses_take_every_form_of_gram_y() {
+    assert_accepts(&[
+        "CREATE TABLE t (a int) INHERITS (a.b, c)",
+        "CREATE FOREIGN TABLE t (a int) INHERITS (a.b) SERVER s",
+        "CREATE TABLESPACE t OWNER CURRENT_USER LOCATION '/x'",
+        "ALTER TABLESPACE t OWNER TO SESSION_USER",
+        "IMPORT FOREIGN SCHEMA s LIMIT TO (ONLY a, b *) FROM SERVER x INTO y",
+        "ALTER USER r",
+        "ALTER ROLE r WITH",
+        "ALTER EXTENSION a UPDATE TO b TO 'c'",
+        "ALTER POLICY IF EXISTS a ON b RENAME TO c",
+        "ALTER FUNCTION f PARALLEL foo",
+        "CREATE FUNCTION f(IN OUT a int) AS 'x' LANGUAGE sql",
+        "CREATE TRIGGER a BEFORE UPDATE ON b EXECUTE FUNCTION f(, 1, c)",
+        "CREATE SCHEMA a CREATE CONSTRAINT TRIGGER t AFTER INSERT ON b FOR EACH ROW EXECUTE FUNCTION f()",
+        "CREATE STATISTICS s ON f(*), g(VARIADIC a), h(DISTINCT b) FROM t",
+    ]);
+    assert_rejects(
+        &[
+            "ALTER POLICY IF EXISTS a ON b",
+            "CREATE FUNCTION f(IN OUT a int) RETURNS TABLE (b int) AS 'x' LANGUAGE sql",
+            "CREATE TRIGGER a BEFORE UPDATE ON b EXECUTE FUNCTION f(,)",
+            "CREATE TRIGGER a BEFORE UPDATE ON b EXECUTE FUNCTION f(1,, 2)",
+            "CREATE TABLESPACE t OWNER user LOCATION '/x'",
+        ],
+        "gram.y has no such form",
+    );
+}
+
+/// gram.y `func_expr_windowless` includes `json_aggregate_func`. PostgreSQL
+/// refuses the aggregate after the parse.
+#[cfg(feature = "since-pg16")]
+#[test]
+fn json_aggregates_stand_where_a_windowless_function_does() {
+    assert_accepts(&[
+        "SELECT * FROM JSON_OBJECTAGG(a: b)",
+        "SELECT * FROM LATERAL JSON_ARRAYAGG(a ORDER BY b) x",
+        "SELECT * FROM ROWS FROM (JSON_ARRAYAGG(a) AS (x int))",
+        "CREATE INDEX ON t (JSON_ARRAYAGG(a))",
+        "CREATE STATISTICS s ON JSON_ARRAYAGG(a), b FROM t",
+    ]);
+    assert_rejects(
+        &[
+            "SELECT * FROM JSON_ARRAYAGG(a) FILTER (WHERE b)",
+            "SELECT * FROM JSON_ARRAYAGG(a) OVER ()",
+        ],
+        "no FILTER and no OVER can follow",
+    );
+}
+
+/// gram.y `json_argument: json_value_expr AS ColLabel`.
+#[cfg(feature = "since-pg17")]
+#[test]
+fn a_json_passing_argument_takes_a_format() {
+    assert_accepts(&["SELECT JSON_EXISTS(a, 'b' PASSING c FORMAT JSON AS d, e AS f)"]);
 }

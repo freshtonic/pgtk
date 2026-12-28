@@ -25,14 +25,12 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// `LIMIT TO (table[, ...])` — restrict the imported tables to the named
-    /// set. The table list is `relation_expr_list` in gram.y; corpus
-    /// statements use plain qualified names only, so we model the list as
-    /// `Seq1` of `QualifiedName` separated by commas.
+    /// set: gram.y `'(' relation_expr_list ')'`.
     #[derive(Debug)]
     #[tok(LIMIT, TO, LPAREN, this, RPAREN)]
     pub struct ImportLimitTo {
         #[sep(COMMA)]
-        pub names: one_or_many!(QualifiedName),
+        pub names: one_or_many!(crate::ast::shared::names::RelationExpr),
     }
 }
 
@@ -42,7 +40,7 @@ recursa::ast_node! {
     #[tok(EXCEPT, LPAREN, this, RPAREN)]
     pub struct ImportExcept {
         #[sep(COMMA)]
-        pub names: one_or_many!(QualifiedName),
+        pub names: one_or_many!(crate::ast::shared::names::RelationExpr),
     }
 }
 

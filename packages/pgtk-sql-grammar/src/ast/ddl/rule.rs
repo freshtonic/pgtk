@@ -57,11 +57,12 @@ recursa::ast_node! {
     /// `RuleActions::Single` enum stays small. We reuse the existing statement
     /// AST types directly.
     ///
-    /// Query actions deliberately exclude a parenthesized outer query because
-    /// parentheses at this level delimit a multi-action rule list.
+    /// `DO (SELECT 1)` is a query in parentheses, and not a list of one action:
+    /// gram.y shifts the `)` into `select_with_parens`, so that `DO (SELECT 1)
+    /// UNION SELECT 2` is one query. A `;` in the parentheses makes a list.
     #[derive(Debug)]
     pub enum RuleActionStmt {
-        Query(boxed!(RuleQuery)),
+        Query(boxed!(crate::ast::dml::values::QueryBody)),
         With(boxed!(RuleWithAction)),
         Insert(boxed!(crate::ast::dml::insert::InsertStmt)),
         Update(boxed!(crate::ast::dml::update::UpdateStmt)),
@@ -84,58 +85,14 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The statement after a rule action's `WITH` clause.
     ///
-    /// Variant ordering: `Query` leads with `SELECT`, `VALUES` or `TABLE`; the
+    /// Variant ordering: `Query` leads with `SELECT`, `VALUES`, `TABLE` or `(`; the
     /// three DML variants have disjoint leading keywords.
     #[derive(Debug)]
     pub enum RuleWithBody {
-        Query(boxed!(RuleQuery)),
+        Query(boxed!(crate::ast::dml::values::QueryBody)),
         Insert(boxed!(crate::ast::dml::insert::InsertStmt)),
         Update(boxed!(crate::ast::dml::update::UpdateStmt)),
         Delete(boxed!(crate::ast::dml::delete::DeleteStmt)),
-    }
-}
-
-recursa::ast_node! {
-    /// gram.y `select_no_parens` less its `with_clause`: a non-parenthesized
-    /// `select_clause` with its `opt_sort_clause`, `select_limit` and
-    /// `for_locking_clause` tails.
-    #[derive(Debug)]
-    #[validate(
-        crate::ast::validation::rule_query_options)]
-    pub struct RuleQuery {
-        pub clause: RuleSelectClause,
-        #[pretty(break_before = soft)]
-        pub order_by: Option<boxed!(crate::ast::dml::select::OrderByClause)>,
-        /// The LIMIT / OFFSET / FETCH FIRST tail and the locking clause, in either
-        /// of gram.y's two orders.
-        #[pretty(break_before = soft)]
-        pub limit_locking: Option<boxed!(crate::ast::dml::select::LimitLockingClause)>,
-    }
-}
-
-recursa::ast_node! {
-    /// The `select_clause` of a single rule action: a restricted
-    /// [`SelectClause`](crate::ast::dml::values::SelectClause), which builds a
-    /// `SelectClause`, so a consumer sees one tree type and the same
-    /// left-associative nesting with `INTERSECT` above `UNION` and `EXCEPT`.
-    ///
-    /// gram.y's `RuleActionList` is `NOTHING | RuleActionStmt | '('
-    /// RuleActionMulti ')'`. A `(` after `DO [ALSO | INSTEAD]` opens the action
-    /// list, so `Parens` is not admitted and the clause never leads with a
-    /// parenthesized query.
-    ///
-    /// The restriction is `leading`: only the operand that leads a rule is
-    /// restricted, so the rule is `RuleSelectClause UNION SelectClause` and `DO
-    /// ALSO SELECT 1 UNION (SELECT 2)` is an action, as it is in PostgreSQL.
-    /// Restricting the right operand too would reject it.
-    #[restricts(crate::ast::dml::values::SelectClause, leading)]
-    pub enum RuleSelectClause {
-        Union,
-        Except,
-        Intersect,
-        Select,
-        Values,
-        Table,
     }
 }
 
@@ -149,22 +106,42 @@ recursa::ast_node! {
     pub enum RuleActions {
         #[tok(NOTHING)]
         Nothing,
-        /// `'(' stmt; stmt; … ')'` — RuleActionMulti, accepting empty statements
-        /// between semicolons. We use `Seq0` with `Semi` separator and an
-        /// optional trailing separator so `(stmt;)` and `(stmt; stmt;)` both
-        /// round-trip.
+        /// `'(' stmt; stmt; … ')'`.
         Multi(RuleActionList),
         Single(boxed!(RuleActionStmt)),
     }
 }
 
 recursa::ast_node! {
-    /// Parenthesized, semicolon-separated rule action list.
+    /// gram.y `'(' RuleActionMulti ')'`: actions with `;` between them. Each
+    /// one can be empty (`RuleActionStmtOrEmpty`), so `(; SELECT 1;; NOTIFY x;)`
+    /// has two actions ([`RuleActionList::actions`]).
     #[derive(Debug)]
     #[tok(LPAREN, this, RPAREN)]
     pub struct RuleActionList {
-        #[sep(SEMI, trailing)]
-        pub actions: zero_or_many!(RuleActionStmt),
+        /// Each action that a `;` ends.
+        #[pretty(break_after = hard)]
+        pub ended: zero_or_many!(EndedRuleAction),
+        /// The action after the last `;`.
+        pub last: Option<RuleActionStmt>,
+    }
+}
+
+recursa::ast_node! {
+    /// `[action] ;` in a [`RuleActionList`].
+    #[derive(Debug)]
+    #[tok(this, SEMI)]
+    #[pretty(group = none)]
+    pub struct EndedRuleAction {
+        pub action: Option<RuleActionStmt>,
+    }
+}
+
+impl<'input> RuleActionList<'input> {
+    /// The actions, without the empty ones.
+    pub fn actions(&self) -> impl Iterator<Item = &RuleActionStmt<'input>> {
+        let ended = self.ended.iter().filter_map(|ended| ended.action.as_ref());
+        ended.chain(&self.last)
     }
 }
 

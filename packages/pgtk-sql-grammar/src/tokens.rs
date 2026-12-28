@@ -60,6 +60,8 @@ recursa::tokens! {
         OFFSET       => r"OFFSET" in RESERVED,
         LIMIT        => r"LIMIT" in RESERVED,
         ANALYZE      => r"ANALYZE" in RESERVED + bare_label,
+        // gram.y `analyze_keyword: ANALYZE | ANALYSE /* British */`.
+        ANALYSE      => r"ANALYSE" in RESERVED + bare_label,
         SET          => r"SET" in UNRESERVED + bare_label,
         TO           => r"TO" in RESERVED,
         ON           => r"ON" in RESERVED, spacing = around,
@@ -340,6 +342,8 @@ recursa::tokens! {
         ALWAYS          => r"ALWAYS" in UNRESERVED + bare_label,
         IDENTITY        => r"IDENTITY" in UNRESERVED + bare_label,
         LOCAL           => r"LOCAL" in UNRESERVED + bare_label,
+        // gram.y `OptTemp: ... | GLOBAL TEMPORARY | GLOBAL TEMP`.
+        GLOBAL          => r"GLOBAL" in UNRESERVED + bare_label,
         BETWEEN         => r"BETWEEN" in COL_NAME + bare_label,
         UNLOGGED        => r"UNLOGGED" in UNRESERVED + bare_label,
         DATABASE        => r"DATABASE" in UNRESERVED + bare_label,
@@ -494,6 +498,10 @@ recursa::tokens! {
         TREAT           => r"TREAT" in COL_NAME + bare_label,
         XMLCONCAT       => r"XMLCONCAT" in COL_NAME + bare_label,
         PRESERVE        => r"PRESERVE" in UNRESERVED + bare_label,
+        // gram.y `xml_whitespace_option: PRESERVE WHITESPACE_P | STRIP_P
+        // WHITESPACE_P`.
+        STRIP           => r"STRIP" in UNRESERVED + bare_label,
+        WHITESPACE      => r"WHITESPACE" in UNRESERVED + bare_label,
         INCREMENT       => r"INCREMENT" in UNRESERVED + bare_label,
         MINVALUE        => r"MINVALUE" in UNRESERVED + bare_label,
         MAXVALUE        => r"MAXVALUE" in UNRESERVED + bare_label,
@@ -1082,6 +1090,8 @@ recursa::tokens! {
         // principle 9 asks for; the split only lets the gate name the spelling
         // that 16 adds.
         RoleRevokeOptionWord = ColId - { ADMIN },
+        // The words after `PARALLEL` that `ParallelMode` has no variant for.
+        ParallelModeWord = ColId - { SAFE, RESTRICTED, UNSAFE },
         // gram.y `grant_role_opt: ColLabel grant_role_opt_value` (REL_16_15
         // 7827), split the same way against REL_15_19 gram.y 7752
         // `opt_grant_admin_option: WITH ADMIN OPTION`. The two together are
@@ -1091,11 +1101,9 @@ recursa::tokens! {
         // and `x IS JSON value` by precedence (`%nonassoc ESCAPE`, and the
         // `%nonassoc IDENT ... KEYS OBJECT_P SCALAR VALUE_P ...` group), yet
         // `SELECT a value` and `SELECT a escape` stay valid: the keyword is
-        // a bare label whenever no expression can continue. The set stays
-        // the full `bare_label`; the LR parser needs keyword
-        // precedence to settle those states (recursa #120).
-        SelectBareAliasName = bare_label
-            - { AND, OR, NOT, IS, IN, LIKE, ILIKE, COLLATE, SIMILAR, BETWEEN, OPERATOR, AT },
+        // a bare label whenever no expression can continue. So the set is
+        // the full `bare_label`, and the LR parser settles those states.
+        SelectBareAliasName = bare_label,
         UnquotedIdent = NonReservedWord,
         BareAliasName = AllWordKinds,
         // gram.y `createdb_opt_name`: `IDENT` plus these keywords; the
@@ -1103,13 +1111,12 @@ recursa::tokens! {
         // `CreateDbOptName`.
         CreateDbOptWord = { ENCODING, LOCATION, OWNER, TABLESPACE, TEMPLATE },
         // gram.y `utility_option_name`: `NonReservedWord | analyze_keyword |
-        // FORMAT_LA` (`FORMAT` is unreserved, so it is already a member;
-        // `ANALYSE` is not a pgtk-sql keyword and lexes as an identifier). The
+        // FORMAT_LA` (`FORMAT` is unreserved, so it is already a member). The
         // `FORMAT_LA` arm is not here: an admission set stands for a gram.y
         // keyword category, and no category of gram.y holds an `_LA` token.
         // `literal::UtilityOptionName` names that merged kind in its own
         // variant, as gram.y names it in `utility_option_name` itself.
-        UtilityOptionName = NonReservedWord + { ANALYZE },
+        UtilityOptionName = NonReservedWord + { ANALYZE, ANALYSE },
         // gram.y `RoleSpec: NonReservedWord | CURRENT_ROLE | CURRENT_USER |
         // SESSION_USER` (REL_17_11 gram.y 17346), as one word. `RoleId`
         // reads it, because its action rejects the three keywords with their
@@ -1857,6 +1864,36 @@ impl RoleRevokeOptionWord<'_> {
     }
 }
 
+recursa::ast_node! {
+    /// A `ColId` after `PARALLEL` that is not `SAFE`, `RESTRICTED` or `UNSAFE`
+    /// (`crate::ast::ddl::function::ParallelMode`).
+    #[derive(Debug, PartialEq, Eq, Hash)]
+    #[validate(crate::ast::validation::ident_parallel_mode_word)]
+    pub enum ParallelModeWord {
+        Text(
+            #[lex(
+                pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                admits(ParallelModeWord)
+            )]
+            ParallelModeWordText,
+        ),
+        /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
+        /// Sampling never chooses it: few sampled escape strings name a
+        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
+        #[omit(Arbitrary)]
+        Unicode(boxed!(crate::tokens::UnicodeIdent)),
+    }
+}
+
+impl ParallelModeWord<'_> {
+    pub fn text(&self) -> &str {
+        match self {
+            Self::Text(text) => text.text(),
+            Self::Unicode(ident) => ident.name.text(),
+        }
+    }
+}
+
 // Added in 16: the name of one role-grant `WITH` option (REL_16_15 gram.y 7827
 // `grant_role_opt: ColLabel grant_role_opt_value`). REL_15_19 gram.y 7752
 // spells only `WITH ADMIN OPTION`.
@@ -2160,8 +2197,7 @@ pub mod literal {
     recursa::ast_node! {
         /// Name of an `EXPLAIN` / `VACUUM` / `ANALYZE` option: gram.y
         /// `utility_option_name`, which is `NonReservedWord`, `analyze_keyword`
-        /// or `FORMAT` (`ANALYSE` is not a pgtk-sql keyword and lexes as an
-        /// identifier). Reserved words such as `SELECT`, `TABLE` and
+        /// or `FORMAT`. Other reserved words such as `SELECT`, `TABLE` and
         /// `WITH` stay the statement's own syntax, so `EXPLAIN (SELECT 1)` is a
         /// parenthesized statement and not an option list.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -2282,10 +2318,8 @@ pub mod literal {
     recursa::ast_node! {
         /// Bare alias on a SELECT target.
         ///
-        /// `IS` starts several expression continuations. PostgreSQL's generated
-        /// parser shifts those continuations before reducing a bare alias; this
-        /// admission set encodes that precedence while explicit `AS is` and quoted
-        /// `"is"` aliases remain available.
+        /// A word that can also continue the expression, such as `IS` or `AND`,
+        /// is an alias only when the expression cannot continue: `SELECT 1 and`.
         #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
         #[validate(crate::ast::validation::ident_select_bare_alias_name)]
         pub enum SelectBareAliasName {

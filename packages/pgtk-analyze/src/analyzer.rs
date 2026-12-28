@@ -9,7 +9,8 @@ use pgtk_sql::ast::dml::select::{
     SelectItem, SelectStmt, SelectTargets, SimpleTableRef, TableFunctionName, WhereCondition,
 };
 use pgtk_sql::ast::dml::select::{
-    FetchFirstValue, GroupByItem, LimitOffsetClause, LimitingClause, OffsetClause, OrderByClause,
+    FetchFirstValue, GroupByItem, LimitCount, LimitOffsetClause, LimitingClause, OffsetClause,
+    OrderByClause,
 };
 #[cfg(feature = "since-pg17")]
 use pgtk_sql::ast::dml::select::{
@@ -30,21 +31,23 @@ use pgtk_catalog::{BtreeStrategy, Collation};
 use pgtk_sql::ast::shared::expr::DecoratedOperator;
 use pgtk_sql::ast::shared::expr::IsNormalizedTail;
 use pgtk_sql::ast::shared::expr::{
-    ArrayElements, ArrayExpr, CaseBody, ExtractField, InContent, SubstringTail, TrimDir, TrimTail,
-    TrimValuesRest,
+    ArrayElements, ArrayExpr, CaseBody, CastType, ExtractField, FilterClause, FunctionArgumentList,
+    InContent, OverlayInner, SubstringInner, SubstringTail, TrimDir, TrimTail, TrimValuesRest,
 };
 use pgtk_sql::ast::shared::expr::{
     BitType, BoolTestKind, CastTypeHead, CharacterType, CharacterTypeName, DateTimeCastTypeName,
     Expr, FixedTypeCastFuncName, FloatPrecision, FuncArg, FunctionCallTail, GenericTypeName,
     IconstPrecision, IntervalCastTypeModifier, IntervalQualifier, NumericType,
     PrecisionSqlValueFuncName, Sconst, SqlValueFunction, StringLitSeq0, TimeZoneQualifier,
-    TypeCastFunc, TypeModifierSign, UescapeString, UescapeSuffix, UnicodeStringLitWithEscape,
+    TypeCastFunc, TypeNameAttr, TypeNameKeyword, UescapeString, UescapeSuffix,
+    UnicodeStringLitWithEscape,
 };
-#[cfg(feature = "since-pg16")]
-use pgtk_sql::ast::shared::expr::{CastType, JsonEncoding};
 use pgtk_sql::ast::shared::expr::{IntervalLitForm, TypeArray};
+#[cfg(feature = "since-pg16")]
+use pgtk_sql::ast::shared::expr::{
+    JsonAggregateFunc, JsonArrayAggInner, JsonEncoding, JsonObjectAggInner,
+};
 use pgtk_sql::ast::shared::names::QualifiedOperatorName;
-use pgtk_sql::ast::shared::numbers::UnsignedNumberLit;
 use pgtk_sql::ident::{DEFAULT_UESCAPE, string_value};
 use pgtk_sql::tokens::literal::AliasName;
 use pgtk_sql::tokens::{ColId, NonReservedWord};
@@ -99,7 +102,8 @@ use pgtk_sql::ast::dml::select::{
 };
 use pgtk_sql::ast::dml::select::{
     FuncTableAlias, FuncTableAliasAfterAs, FuncTableAliasColumnList, FuncTableAliasColumns,
-    FuncTableColumnDef, RowsFromColDef, RowsFromFunc,
+    FuncTableColumnDef, KeywordFuncName, RowsFromColDef, RowsFromFunc, RowsFromRef,
+    SpecialFuncTableRef, SpecialTableFunc,
 };
 use pgtk_sql::ast::dml::select::{
     JoinCondition, JoinSuffix, JoinType as AstJoinType, JoinedTable, LateralBody, ParenJoinGroup,
@@ -131,8 +135,8 @@ use pgtk_sql::ast::shared::expr::{
 };
 #[cfg(feature = "since-pg16")]
 use pgtk_sql::ast::shared::expr::{
-    JsonArray, JsonArrayAgg, JsonArrayArgs, JsonFormat, JsonKeyValue, JsonObject, JsonObjectAgg,
-    JsonObjectLegacyArg, JsonReturning as JsonReturningClause, NullOrAbsent, WithOrWithout,
+    JsonArray, JsonArrayArgs, JsonFormat, JsonKeyValue, JsonObject, JsonObjectLegacyArg,
+    JsonReturning as JsonReturningClause, NullOrAbsent, WithOrWithout,
 };
 #[cfg(feature = "since-pg17")]
 use pgtk_sql::ast::shared::expr::{
@@ -141,9 +145,7 @@ use pgtk_sql::ast::shared::expr::{
 };
 use pgtk_sql::ast::shared::names::{AnyName, ParameterName, QualifiedName};
 use pgtk_sql::ast::shared::names::{OnlyRelation, RelationExpr};
-use pgtk_sql::ast::shared::with_clause::{
-    CteDefinition, WithBody, WithClause, WithClauseHead, WithStatement,
-};
+use pgtk_sql::ast::shared::with_clause::{CteDefinition, WithBody, WithClause, WithStatement};
 use pgtk_sql::ast::shared::with_clause::{CycleClause, SearchDirection};
 use pgtk_sql::ast::tcl::prepared::PreparableStmt;
 use pgtk_sql::ast::tcl::prepared::{
@@ -1077,6 +1079,17 @@ enum FromFuncCall<'a> {
     /// A special expression, which the ordinary expression walker
     /// analyses.
     Special(&'a Expr<'a>),
+    /// A `json_aggregate_func`.
+    #[cfg(feature = "since-pg16")]
+    JsonAggregate(&'a JsonAggregateFunc<'a>),
+}
+
+/// One column of a column definition list in `FROM`.
+#[derive(Clone)]
+struct FromColumnDef<'a> {
+    name: String,
+    location: usize,
+    type_name: &'a CastType<'a>,
 }
 
 /// One function of a `FROM` item before it is transformed.
@@ -1085,7 +1098,7 @@ struct FromFunc<'a> {
     /// The name of a `func_application`, or the name `FigureColname`
     /// gives a special expression, which is the name of its form.
     name: ObjectName,
-    coldef: Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
+    coldef: Option<Vec<FromColumnDef<'a>>>,
     coldef_location: Option<usize>,
     location: usize,
 }
@@ -1095,7 +1108,7 @@ struct ResolvedFromFunc<'a> {
     ty: TypeRef,
     typmod: Typmod,
     funcname: String,
-    coldef: Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
+    coldef: Option<Vec<FromColumnDef<'a>>>,
     coldef_location: Option<usize>,
     func: Option<pgtk_catalog::Handle<pgtk_catalog::Function>>,
     /// `get_call_expr_argtype` for each input argument: the argument's
@@ -1329,14 +1342,14 @@ enum RuleActionKind {
 }
 
 /// The actions of a CREATE RULE statement: none for `DO NOTHING`.
-fn rule_actions<'s, 'input>(statement: &'s Statement<'input>) -> &'s [RuleActionStmt<'input>] {
+fn rule_actions<'s, 'input>(statement: &'s Statement<'input>) -> Vec<&'s RuleActionStmt<'input>> {
     let Statement::CreateRule(r) = statement else {
-        return &[];
+        return Vec::new();
     };
     match &r.do_clause.actions {
-        RuleActions::Nothing => &[],
-        RuleActions::Single(a) => std::slice::from_ref(a),
-        RuleActions::Multi(l) => &l.actions,
+        RuleActions::Nothing => Vec::new(),
+        RuleActions::Single(a) => vec![a],
+        RuleActions::Multi(l) => l.actions().collect(),
     }
 }
 
@@ -3485,7 +3498,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// under RECURSIVE.
     fn with_clause(&mut self, w: &'a WithClause<'a>) -> Result<()> {
         let clause = self.get(w);
-        let recursive = matches!(self.get(&clause.head), WithClauseHead::Recursive(_));
+        let recursive = clause.recursive;
         let defs: Vec<&'a CteDefinition<'a>> = self.refs(&clause.ctes);
         let mut entries: Vec<CteEntry> = Vec::new();
         let mut aliases: Vec<Vec<String>> = Vec::new();
@@ -4097,12 +4110,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn with_statement(&mut self, w: &'a WithStatement<'a>) -> Result<()> {
         let ws = self.get(w);
         #[cfg(feature = "since-pg15")]
-        if matches!(self.get(&ws.body), WithBody::Merge(_))
-            && matches!(
-                self.get(&self.get(&ws.with_clause).head),
-                WithClauseHead::Recursive(_)
-            )
-        {
+        if matches!(self.get(&ws.body), WithBody::Merge(_)) && self.get(&ws.with_clause).recursive {
             return Err(Diagnostic::new(
                 "42601",
                 "WITH RECURSIVE is not supported for MERGE statement",
@@ -4622,9 +4630,11 @@ impl<'a, 'c> Walker<'a, 'c> {
         if let Some(limit) = limit {
             match self.get(limit) {
                 LimitingClause::Limit(l) => {
-                    let count = &self.get(l).count;
-                    self.expr_kind = ExprKind::Limit;
-                    self.limit_expr(scope, count, "LIMIT")?;
+                    // `LIMIT ALL` is a null constant, which needs no check.
+                    if let LimitCount::Value(count) = self.get(&self.get(l).count) {
+                        self.expr_kind = ExprKind::Limit;
+                        self.limit_expr(scope, count, "LIMIT")?;
+                    }
                 }
                 LimitingClause::FetchFirst(f) => {
                     // A count of 1 when none is written.
@@ -5994,6 +6004,12 @@ impl<'a, 'c> Walker<'a, 'c> {
                                 self.expr(scope, e)?;
                                 self.span(e).start
                             }
+                            #[cfg(feature = "since-pg16")]
+                            IndexTarget::JsonAggregate(f) => {
+                                let start = self.span(f).start;
+                                self.json_aggregate_func(scope, f, start)?;
+                                start
+                            }
                             IndexTarget::Func(f) => {
                                 let application = &self.get(f).application;
                                 let func = self.function_item(f, None)?;
@@ -6211,10 +6227,11 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let definition = parse_definition(&rule.definition);
                 let actions = definition
                     .as_ref()
-                    .map_or(&[][..], |parsed| rule_actions(parsed.ast()));
-                let kinds: Vec<RuleActionKind> = actions.iter().map(rule_action_kind).collect();
+                    .map_or_else(Vec::new, |parsed| rule_actions(parsed.ast()));
+                let kinds: Vec<RuleActionKind> =
+                    actions.iter().copied().map(rule_action_kind).collect();
                 #[cfg(feature = "since-pg19")]
-                let has_conflict_select = actions.iter().any(selects_on_conflict);
+                let has_conflict_select = actions.iter().copied().any(selects_on_conflict);
                 if self.level() == 0
                     && self.has_modifying_cte
                     && kinds.contains(&RuleActionKind::InsertSelect)
@@ -6560,7 +6577,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             {
                 commands.extend(
                     rule_actions(definition.ast())
-                        .iter()
+                        .into_iter()
                         .filter_map(rule_action_command),
                 );
             }
@@ -7396,6 +7413,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let o = self.get(o);
                 (Some(&o.options), &o.statement)
             }
+            ExplainInput::WithKeywords(k) => (None, &self.get(k).statement),
             ExplainInput::Statement(s) => (None, s),
         };
         let mut result_type = self.types().builtin(Builtin::Text);
@@ -8004,16 +8022,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// `transformLimitClause`: the count is coerced to bigint and must not
     /// reference a column.
     fn limit_expr(&mut self, scope: &Scope, expr: &'a Expr<'a>, construct: &str) -> Result<()> {
-        let typed = match self.get(expr) {
-            // LIMIT ALL is a null constant.
-            Expr::ColumnRef(_)
-                if self.source[self.span(expr)].eq_ignore_ascii_case("all")
-                    && construct == "LIMIT" =>
-            {
-                make_const(self.types(), LiteralKind::Null, "", self.span(expr).start)
-            }
-            _ => self.expr(scope, expr)?,
-        };
+        let typed = self.expr(scope, expr)?;
         if typed.returns_set {
             // check_srf_call_placement for EXPR_KIND_LIMIT / OFFSET.
             return Err(Diagnostic::new(
@@ -9417,16 +9426,73 @@ impl<'a, 'c> Walker<'a, 'c> {
         })
     }
 
+    /// A `json_aggregate_func` of a `FROM` item.
+    #[cfg(feature = "since-pg16")]
+    fn json_aggregate_item(
+        &self,
+        aggregate: &'a JsonAggregateFunc<'a>,
+        coldef: Option<&'a RowsFromColDef<'a>>,
+    ) -> Result<FromFunc<'a>> {
+        let (coldef, coldef_location) = self.rows_from_coldef(coldef)?;
+        let name = match self.get(aggregate) {
+            JsonAggregateFunc::ObjectAgg(_) => "json_objectagg",
+            JsonAggregateFunc::ArrayAgg(_) => "json_arrayagg",
+        };
+        Ok(FromFunc {
+            call: FromFuncCall::JsonAggregate(aggregate),
+            name: ObjectName {
+                schema: None,
+                name: name.to_owned(),
+            },
+            coldef,
+            coldef_location,
+            location: self.span(aggregate).start,
+        })
+    }
+
+    fn column_def_of_from(&self, c: &'a FuncTableColumnDef<'a>) -> Result<FromColumnDef<'a>> {
+        let (name, location) = self.col_id(&c.name)?;
+        Ok(FromColumnDef {
+            name,
+            location,
+            type_name: &c.type_name,
+        })
+    }
+
+    /// The error for a `SETOF` type in a column definition.
+    fn refuse_setof_column(
+        &self,
+        type_name: &'a CastType<'a>,
+        column: &str,
+        location: usize,
+    ) -> Result<()> {
+        if !self.get(type_name).setof {
+            return Ok(());
+        }
+        Err(Diagnostic::new(
+            "42P16",
+            format!("column \"{column}\" cannot be declared SETOF"),
+        )
+        .at(location)
+        .into())
+    }
+
+    /// The function of a `FROM` item that is a special form.
+    fn special_table_func(&self, func: &'a SpecialTableFunc<'a>) -> Result<FromFunc<'a>> {
+        match self.get(func) {
+            SpecialTableFunc::Special(e) => self.special_function_item(e, None),
+            #[cfg(feature = "since-pg16")]
+            SpecialTableFunc::JsonAggregate(a) => self.json_aggregate_item(a, None),
+        }
+    }
+
     /// The column definition list of one `ROWS FROM()` item, with the
     /// location of its first entry.
     #[allow(clippy::type_complexity)]
     fn rows_from_coldef(
         &self,
         coldef: Option<&'a RowsFromColDef<'a>>,
-    ) -> Result<(
-        Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
-        Option<usize>,
-    )> {
+    ) -> Result<(Option<Vec<FromColumnDef<'a>>>, Option<usize>)> {
         let Some(cd) = coldef else {
             return Ok((None, None));
         };
@@ -9438,7 +9504,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 first = Some(self.span(c).start);
             }
             let c = self.get(c);
-            cols.push((self.col_id(&c.name)?.0, &c.type_name));
+            cols.push(self.column_def_of_from(c)?);
         }
         Ok((Some(cols), first))
     }
@@ -9452,7 +9518,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     ) -> Result<(
         Option<String>,
         Vec<String>,
-        Option<Vec<(String, &'a pgtk_sql::ast::shared::expr::CastType<'a>)>>,
+        Option<Vec<FromColumnDef<'a>>>,
         Option<usize>,
     )> {
         let Some(alias) = alias else {
@@ -9507,7 +9573,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                         let at = self.span(&cl).start;
                         self.lookup_collation(&self.get(cl).name, at)?;
                     }
-                    defs.push((self.col_id(&c.name)?.0, &c.type_name));
+                    defs.push(self.column_def_of_from(c)?);
                 }
                 Ok((name, Vec::new(), Some(defs), first))
             }
@@ -9554,6 +9620,16 @@ impl<'a, 'c> Walker<'a, 'c> {
             // `FigureColname` has already named it.
             let site = match f.call {
                 FromFuncCall::Application(site) => site,
+                #[cfg(feature = "since-pg16")]
+                FromFuncCall::JsonAggregate(aggregate) => {
+                    // PostgreSQL refuses an aggregate here, unless it belongs
+                    // to an outer query.
+                    self.json_aggregate_func(scope, aggregate, f.location)?;
+                    return Err(unsupported(
+                        "an outer query's aggregate in FROM",
+                        Some(f.location..f.location),
+                    ));
+                }
                 FromFuncCall::Special(e) => {
                     let srf_before = self.last_srf;
                     let typed = self.expr(scope, e)?;
@@ -9758,10 +9834,11 @@ impl<'a, 'c> Walker<'a, 'c> {
             if let Some(cd) = &r.coldef {
                 match class {
                     ResultClass::Record => {
-                        for (name, cast_type) in cd {
-                            let tn = self.type_name(cast_type)?;
+                        for def in cd {
+                            self.refuse_setof_column(def.type_name, &def.name, def.location)?;
+                            let tn = self.type_name(def.type_name)?;
                             let (ty, typmod) = self.typenames.resolve(&tn)?;
-                            columns.push((name.clone(), ty, typmod));
+                            columns.push((def.name.clone(), ty, typmod));
                         }
                     }
                     ResultClass::Composite(_) => {
@@ -10088,7 +10165,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     lscope,
                     "JSON_TABLE",
                     &arg.value,
-                    None,
+                    arg.format.as_ref(),
                     JsonFormatKind::Jsonb,
                     None,
                     true,
@@ -10215,6 +10292,48 @@ impl<'a, 'c> Walker<'a, 'c> {
             )
     }
 
+    /// `ROWS FROM (...)`, which is `LATERAL` whether or not it says so, as
+    /// every function in `FROM` is.
+    fn rows_from_ref(
+        &mut self,
+        scope: &mut Scope,
+        r: &'a RowsFromRef<'a>,
+        location: usize,
+    ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
+        let r = self.get(r);
+        let mut funcs = Vec::new();
+        for item in self.list(&self.get(&r.items).0) {
+            let item = self.get(item);
+            let coldef = item.coldef.as_ref();
+            funcs.push(match self.get(&item.func) {
+                RowsFromFunc::Func(f) => self.function_item(f, coldef)?,
+                RowsFromFunc::Special(e) => self.special_function_item(e, coldef)?,
+                #[cfg(feature = "since-pg16")]
+                RowsFromFunc::JsonAggregate(a) => self.json_aggregate_item(a, coldef)?,
+            });
+        }
+        self.function_ref(scope, funcs, r.ordinality, r.alias.as_ref(), true, location)
+    }
+
+    /// A special form in `FROM`.
+    fn special_func_ref(
+        &mut self,
+        scope: &mut Scope,
+        r: &'a SpecialFuncTableRef<'a>,
+        location: usize,
+    ) -> Result<(NamespaceItem, Vec<NamespaceItem>)> {
+        let r = self.get(r);
+        let func = self.special_table_func(&r.func)?;
+        self.function_ref(
+            scope,
+            vec![func],
+            r.ordinality,
+            r.alias.as_ref(),
+            false,
+            location,
+        )
+    }
+
     fn xml_table_ref(
         &mut self,
         scope: &mut Scope,
@@ -10254,6 +10373,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
                 XmlTableColumnKind::Typed(tc) => {
                     let tc = self.get(tc);
+                    self.refuse_setof_column(&tc.ty, &name, at)?;
                     let tn = self.type_name(&tc.ty)?;
                     let (ty, typmod) = self.typenames.resolve(&tn)?;
                     let (path, default) =
@@ -10688,6 +10808,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                                 location,
                             )
                         }
+                        LateralBody::RowsFrom(r) => self.rows_from_ref(scope, r, location),
+                        LateralBody::SpecialFunc(r) => self.special_func_ref(scope, r, location),
                         // XMLTABLE is LATERAL whether or not it says so.
                         LateralBody::XmlTable(x) => self.xml_table_ref(scope, x, location),
                         // JSON_TABLE is LATERAL whether or not it says so.
@@ -10702,27 +10824,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 SimpleTableRef::JsonTable(j) => {
                     return self.json_table_ref(scope, j, location);
                 }
-                SimpleTableRef::RowsFrom(r) => {
-                    let r = self.get(r);
-                    let mut funcs = Vec::new();
-                    for item in self.list(&self.get(&r.items).0) {
-                        let item = self.get(item);
-                        funcs.push(match self.get(&item.func) {
-                            RowsFromFunc::Func(f) => self.function_item(f, item.coldef.as_ref())?,
-                            RowsFromFunc::Special(e) => {
-                                self.special_function_item(e, item.coldef.as_ref())?
-                            }
-                        });
-                    }
-                    return self.function_ref(
-                        scope,
-                        funcs,
-                        r.ordinality,
-                        r.alias.as_ref(),
-                        true,
-                        location,
-                    );
-                }
+                SimpleTableRef::RowsFrom(r) => return self.rows_from_ref(scope, r, location),
                 SimpleTableRef::LongFunction(r) => {
                     // `DeconstructQualifiedName`: a function name has at most
                     // three parts.
@@ -10747,15 +10849,18 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .at(location)
                     .into());
                 }
-                SimpleTableRef::CurrentSchemaFunc(r) => {
-                    // `current_schema(...)`: a `func_application` whose name
-                    // is the keyword.
-                    let t = self.get(&self.get(r).tail);
+                SimpleTableRef::KeywordFunc(r) => {
+                    let r = self.get(r);
+                    let name = match r.name {
+                        KeywordFuncName::CurrentSchema => "current_schema",
+                        KeywordFuncName::Collation => "collation",
+                    };
+                    let t = self.get(&r.tail);
                     let func = FromFunc {
                         call: FromFuncCall::Application(&t.application),
                         name: ObjectName {
                             schema: None,
-                            name: "current_schema".to_owned(),
+                            name: name.to_owned(),
                         },
                         coldef: None,
                         coldef_location: None,
@@ -10771,16 +10876,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     );
                 }
                 SimpleTableRef::SpecialFunc(r) => {
-                    let r = self.get(r);
-                    let func = self.special_function_item(&r.func, None)?;
-                    return self.function_ref(
-                        scope,
-                        vec![func],
-                        r.ordinality,
-                        r.alias.as_ref(),
-                        false,
-                        location,
-                    );
+                    return self.special_func_ref(scope, r, location);
                 }
             };
             let (alias_name, column_aliases) = self.plain_alias(alias)?;
@@ -11644,6 +11740,13 @@ impl<'a, 'c> Walker<'a, 'c> {
     ) -> Result<JsonReturning> {
         let tn = self.type_name(type_handle)?;
         let (ty, typmod) = self.typenames.resolve(&tn)?;
+        if self.get(type_handle).setof {
+            return Err(Diagnostic::new(
+                "0A000",
+                "returning SETOF types is not supported in SQL/JSON functions",
+            )
+            .into());
+        }
         if self.types().pseudo(ty).is_some() {
             return Err(Diagnostic::new(
                 "0A000",
@@ -11928,7 +12031,7 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn json_agg(
         &mut self,
         scope: &Scope,
-        handle: &'a Expr<'a>,
+        site: CallSite<'a>,
         fname: &str,
         arg_handles: &[&'a Expr<'a>],
         args: &[Typed],
@@ -11953,7 +12056,6 @@ impl<'a, 'c> Walker<'a, 'c> {
             order_by: order_by.is_some(),
             ..Decoration::default()
         };
-        let site = CallSite::Expr(handle);
         let name = ObjectName {
             schema: Some("pg_catalog".to_owned()),
             name: fname.to_owned(),
@@ -12029,17 +12131,40 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
     }
 
+    /// gram.y `json_aggregate_func` where no `FILTER` and no `OVER` can
+    /// follow: in FROM and in an index.
+    #[cfg(feature = "since-pg16")]
+    fn json_aggregate_func(
+        &mut self,
+        scope: &Scope,
+        aggregate: &'a JsonAggregateFunc<'a>,
+        location: usize,
+    ) -> Result<Typed> {
+        let site = CallSite::Statement;
+        let typed = match self.get(aggregate) {
+            JsonAggregateFunc::ObjectAgg(a) => {
+                self.json_object_agg(scope, site, a, None, None, location)
+            }
+            JsonAggregateFunc::ArrayAgg(a) => {
+                self.json_array_agg(scope, site, a, None, None, location)
+            }
+        }?;
+        self.register_aggregate(location, false)?;
+        Ok(typed)
+    }
+
     /// `transformJsonObjectAgg`.
     #[cfg(feature = "since-pg16")]
     fn json_object_agg(
         &mut self,
         scope: &Scope,
-        handle: &'a Expr<'a>,
-        a: &'a JsonObjectAgg<'a>,
+        site: CallSite<'a>,
+        inner: &'a JsonObjectAggInner<'a>,
+        filter: Option<&'a FilterClause<'a>>,
+        window: Option<&'a WindowSpec<'a>>,
         location: usize,
     ) -> Result<Typed> {
-        let a: &JsonObjectAgg = self.get(a);
-        let inner = self.get(&a.inner);
+        let inner = self.get(inner);
         let (key_handle, value_handle, format) = self.json_key_value(&inner.entry);
         let outer_before = self.outer_vars.len();
         let key = self.expr(scope, key_handle)?;
@@ -12074,13 +12199,13 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         self.json_agg(
             scope,
-            handle,
+            site,
             fname,
             &[key_handle, value_handle],
             &[key, val],
             None,
-            a.filter.as_ref(),
-            a.window.as_deref(),
+            filter,
+            window,
             &returning,
             outer_before,
             location,
@@ -12092,12 +12217,13 @@ impl<'a, 'c> Walker<'a, 'c> {
     fn json_array_agg(
         &mut self,
         scope: &Scope,
-        handle: &'a Expr<'a>,
-        a: &'a JsonArrayAgg<'a>,
+        site: CallSite<'a>,
+        inner: &'a JsonArrayAggInner<'a>,
+        filter: Option<&'a FilterClause<'a>>,
+        window: Option<&'a WindowSpec<'a>>,
         location: usize,
     ) -> Result<Typed> {
-        let a: &JsonArrayAgg = self.get(a);
-        let inner = self.get(&a.inner);
+        let inner = self.get(inner);
         let outer_before = self.outer_vars.len();
         let val = self.json_value_expr(
             scope,
@@ -12122,13 +12248,13 @@ impl<'a, 'c> Walker<'a, 'c> {
         };
         self.json_agg(
             scope,
-            handle,
+            site,
             fname,
             &[&inner.value],
             &[val],
             inner.order_by.as_deref(),
-            a.filter.as_ref(),
-            a.window.as_deref(),
+            filter,
+            window,
             &returning,
             outer_before,
             location,
@@ -12531,7 +12657,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     scope,
                     func_name,
                     &arg.value,
-                    None,
+                    arg.format.as_ref(),
                     JsonFormatKind::Jsonb,
                     None,
                     true,
@@ -13934,6 +14060,35 @@ impl<'a, 'c> Walker<'a, 'c> {
         self.simple_type_name(&ct.head, array_dims, location)
     }
 
+    /// The `TypeName` of a `GenericType` with the parts `first` and `rest`.
+    fn dotted_type_name(
+        &self,
+        first: String,
+        rest: &'a [TypeNameAttr<'a>],
+        typmods: Vec<TypmodArg>,
+        array_dims: usize,
+        location: usize,
+    ) -> Result<TypeName> {
+        let mut parts = vec![first];
+        for attr in rest {
+            parts.push(self.col_label(&self.get(attr).name)?);
+        }
+        if parts.len() > 2 {
+            return Err(unsupported(
+                "catalog-qualified type name",
+                Some(location..location),
+            ));
+        }
+        let name = parts.pop().expect("at least one part");
+        Ok(TypeName {
+            schema: parts.pop(),
+            name,
+            typmods,
+            array_dims,
+            location,
+        })
+    }
+
     /// The `TypeName` of a `SimpleTypename`, with `array_dims` array
     /// dimensions.
     fn simple_type_name(
@@ -13968,30 +14123,35 @@ impl<'a, 'c> Walker<'a, 'c> {
                     GenericTypeName::Text => (Some("pg_catalog"), "text".to_owned()),
                     GenericTypeName::Serial => (None, "serial".to_owned()),
                     GenericTypeName::Unknown => (Some("pg_catalog"), "unknown".to_owned()),
+                    GenericTypeName::Qualified(name) => {
+                        let name = self.get(name);
+                        let first = match name.first {
+                            TypeNameKeyword::Bool => "bool",
+                            TypeNameKeyword::Text => "text",
+                            TypeNameKeyword::Serial => "serial",
+                            TypeNameKeyword::Unknown => "unknown",
+                        };
+                        return self.dotted_type_name(
+                            first.to_owned(),
+                            self.list(&name.rest),
+                            typmods,
+                            array_dims,
+                            location,
+                        );
+                    }
                     GenericTypeName::Ident(ident) => {
                         let ident = self.get(ident);
                         let word = match self.get(&ident.first) {
                             pgtk_sql::tokens::type_name_ident::Text(t) => self.plain_word(t),
                             pgtk_sql::tokens::type_name_ident::Unicode(u) => self.unicode_word(u),
                         };
-                        let mut parts = vec![self.fold_word(word, word.start)?];
-                        for attr in self.list(&ident.rest) {
-                            parts.push(self.col_label(&self.get(attr).name)?);
-                        }
-                        if parts.len() > 2 {
-                            return Err(unsupported(
-                                "catalog-qualified type name",
-                                Some(location..location),
-                            ));
-                        }
-                        let name = parts.pop().expect("at least one part");
-                        return Ok(TypeName {
-                            schema: parts.pop(),
-                            name,
+                        return self.dotted_type_name(
+                            self.fold_word(word, word.start)?,
+                            self.list(&ident.rest),
                             typmods,
                             array_dims,
                             location,
-                        });
+                        );
                     }
                 };
                 (schema, name, typmods)
@@ -14234,76 +14394,68 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
     }
 
-    /// `typenameTypeMod`: a modifier written as an expression must be an
-    /// integer or string constant or a plain identifier.
+    /// The constant that gram.y makes of a type modifier. `doNegate` folds a
+    /// minus sign into a numeric constant, and parentheses leave no node.
     fn typmod_of_expr(&self, e: &'a Expr<'a>) -> Result<TypmodArg> {
-        let at = self.span(e).start;
-        let arg = match self.get(e) {
+        Ok(match self.get(e) {
             Expr::IntegerLit(t) => {
-                crate::consts::integer_value(self.text(t)).map(TypmodArg::Integer)
-            }
-            Expr::Neg(inner) => match self.get(inner) {
-                Expr::IntegerLit(t) => {
-                    crate::consts::integer_value(self.text(t)).map(|v| TypmodArg::Integer(-v))
+                let text = self.text(t);
+                match crate::consts::integer_value(text).and_then(|v| i32::try_from(v).ok()) {
+                    Some(v) => TypmodArg::Integer(v.into()),
+                    // A larger integer is a float constant.
+                    None => TypmodArg::Text(text.to_owned()),
                 }
-                _ => None,
-            },
-            Expr::StringLit(s) => {
-                let text = match self.get(s) {
-                    StringLitSeq0::Single(t) => self.text(t),
-                    StringLitSeq0::Sequence(t) => self.text(t),
-                };
-                Some(TypmodArg::Ident(self.string_value(text)))
             }
+            Expr::NumericLit(t) => TypmodArg::Text(self.text(t).to_owned()),
+            Expr::Neg(inner) => match (self.typmod_of_expr(inner)?, self.is_number(inner)) {
+                (TypmodArg::Integer(v), true) => TypmodArg::Integer(-v),
+                (TypmodArg::Text(text), true) => TypmodArg::Text(match text.strip_prefix('-') {
+                    Some(positive) => positive.to_owned(),
+                    None => format!("-{text}"),
+                }),
+                _ => TypmodArg::Invalid,
+            },
+            Expr::StringLit(s) => TypmodArg::Text(self.string_value(match self.get(s) {
+                StringLitSeq0::Single(t) => self.text(t),
+                StringLitSeq0::Sequence(t) => self.text(t),
+            })),
+            Expr::EscapeStringLit(t) => TypmodArg::Text(self.string_value(self.text(t))),
+            Expr::DollarStringLit(t) => TypmodArg::Text(self.string_value(self.text(t))),
+            Expr::UnicodeStringLit(u) => TypmodArg::Text(self.unicode_string_value(self.get(u))),
             Expr::ColumnRef(c) => {
                 let c = self.get(c);
                 if c.indirection.is_none() {
-                    Some(TypmodArg::Ident(self.col_id(&c.name)?.0))
+                    TypmodArg::Text(self.col_id(&c.name)?.0)
                 } else {
-                    None
+                    TypmodArg::Invalid
                 }
             }
-            _ => None,
-        };
-        arg.ok_or_else(|| {
-            Diagnostic::new(
-                "42601",
-                "type modifiers must be simple constants or identifiers",
-            )
-            .at(at)
-            .into()
+            Expr::Parenthesized(p) if self.get(p).indirection.is_none() => {
+                self.typmod_of_expr(&self.get(p).expr)?
+            }
+            _ => TypmodArg::Invalid,
         })
+    }
+
+    /// Whether gram.y makes a numeric constant of `e`.
+    fn is_number(&self, e: &'a Expr<'a>) -> bool {
+        match self.get(e) {
+            Expr::IntegerLit(_) | Expr::NumericLit(_) => true,
+            Expr::Neg(inner) => self.is_number(inner),
+            Expr::Parenthesized(p) => {
+                let p = self.get(p);
+                p.indirection.is_none() && self.is_number(&p.expr)
+            }
+            _ => false,
+        }
     }
 
     fn typmod_args(
         &self,
         p: &'a pgtk_sql::ast::shared::expr::TypePrecision<'a>,
     ) -> Result<Vec<TypmodArg>> {
-        let p = self.get(p);
-        let mut out = Vec::new();
-        for arg in self.list(&p.args) {
-            let arg = self.get(arg);
-            let negative = matches!(
-                arg.sign.as_ref().map(|s| self.get(s)),
-                Some(TypeModifierSign::Neg)
-            );
-            // `typenameTypeMod` passes a float constant, an integer above
-            // int32 included, as its text.
-            let raw = match self.get(&arg.value) {
-                UnsignedNumberLit::Integer(t) => {
-                    let raw = self.text(t);
-                    if let Some(v) = crate::consts::integer_value(raw) {
-                        out.push(TypmodArg::Integer(if negative { -v } else { v }));
-                        continue;
-                    }
-                    raw
-                }
-                UnsignedNumberLit::Numeric(t) => self.text(t),
-            };
-            let sign = if negative { "-" } else { "" };
-            out.push(TypmodArg::Ident(format!("{sign}{raw}")));
-        }
-        Ok(out)
+        let args = self.list(&self.get(p).args);
+        args.iter().map(|arg| self.typmod_of_expr(arg)).collect()
     }
 
     // ----- expressions -----
@@ -14996,7 +15148,13 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.resolve_call(handle, name, &[haystack, needle], &[ht, nt], location, None)
             }
             Expr::Overlay(o) => {
-                let inner = self.get(&self.get(o).inner);
+                let inner = match self.get(o).inner.as_ref().map(|i| self.get(i)) {
+                    Some(OverlayInner::Placing(p)) => self.get(p),
+                    Some(OverlayInner::Args(list)) => {
+                        return self.special_name_call(scope, handle, "overlay", Some(list));
+                    }
+                    None => return self.special_name_call(scope, handle, "overlay", None),
+                };
                 let mut handles: Vec<&'a Expr<'a>> = vec![&inner.source, &inner.new, &inner.start];
                 if let Some(f) = &inner.for_count {
                     handles.push(self.get(&self.get(f).count));
@@ -15012,9 +15170,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.resolve_call(handle, name, &handles, &args, location, None)
             }
             Expr::Substring(s) => {
-                let inner = self.get(&self.get(s).inner);
-                let source = &inner.source;
-                let mut handles: Vec<&'a Expr<'a>> = vec![&source];
+                let inner = match self.get(s).inner.as_ref().map(|i| self.get(i)) {
+                    Some(SubstringInner::Special(special)) => self.get(special),
+                    Some(SubstringInner::Args(list)) => {
+                        return self.special_name_call(scope, handle, "substring", Some(list));
+                    }
+                    None => return self.special_name_call(scope, handle, "substring", None),
+                };
+                let mut handles: Vec<&'a Expr<'a>> = vec![&inner.source];
                 let mut extra_int4_cast: Option<usize> = None;
                 match self.get(&inner.tail) {
                     SubstringTail::FromFor(ff) => {
@@ -15024,21 +15187,24 @@ impl<'a, 'c> Walker<'a, 'c> {
                             handles.push(self.get(&self.get(f).count));
                         }
                     }
-                    SubstringTail::For(f) => {
-                        // substr_list: a_expr FOR a_expr -> (a, 1, cast(b as int4)).
-                        let count = &self.get(f).count;
-                        handles.push(count);
-                        extra_int4_cast = Some(1);
+                    SubstringTail::ForFrom(f) => {
+                        let f = self.get(f);
+                        match &f.start {
+                            Some(start) => {
+                                handles.push(start);
+                                handles.push(&f.count);
+                            }
+                            None => {
+                                // a_expr FOR a_expr -> (a, 1, cast(b as int4)).
+                                handles.push(&f.count);
+                                extra_int4_cast = Some(1);
+                            }
+                        }
                     }
                     SubstringTail::Similar(sim) => {
                         let sim = self.get(sim);
                         handles.push(&sim.pattern);
                         handles.push(&sim.escape);
-                    }
-                    SubstringTail::Args(list) => {
-                        for a in self.list(list) {
-                            handles.push(self.get(&self.get(a).value));
-                        }
                     }
                 }
                 let mut args = Vec::new();
@@ -15180,9 +15346,29 @@ impl<'a, 'c> Walker<'a, 'c> {
             #[cfg(feature = "since-pg16")]
             Expr::JsonArray(a) => self.json_array(scope, handle, a, location),
             #[cfg(feature = "since-pg16")]
-            Expr::JsonObjectAgg(a) => self.json_object_agg(scope, handle, a, location),
+            Expr::JsonObjectAgg(a) => {
+                let a = self.get(a);
+                self.json_object_agg(
+                    scope,
+                    CallSite::Expr(handle),
+                    &a.inner,
+                    a.filter.as_ref(),
+                    a.window.as_deref(),
+                    location,
+                )
+            }
             #[cfg(feature = "since-pg16")]
-            Expr::JsonArrayAgg(a) => self.json_array_agg(scope, handle, a, location),
+            Expr::JsonArrayAgg(a) => {
+                let a = self.get(a);
+                self.json_array_agg(
+                    scope,
+                    CallSite::Expr(handle),
+                    &a.inner,
+                    a.filter.as_ref(),
+                    a.window.as_deref(),
+                    location,
+                )
+            }
             #[cfg(feature = "since-pg17")]
             Expr::JsonCtor(c) => self.json_parse(scope, c, location),
             #[cfg(feature = "since-pg17")]
@@ -15684,6 +15870,22 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let op_span = self.text_span(op);
                 let name = self.text(op).to_owned();
                 self.prefix_op(handle, &name, op_span.start, inner, &arg)
+            }
+            // The Nodes for the operators hold no text, so read it.
+            Expr::OperatorInfix(l, op, r) => {
+                let lt = self.expr(scope, l)?;
+                let rt = self.expr(scope, r)?;
+                let span = self.span(op);
+                let name = ObjectName {
+                    schema: None,
+                    name: self.source[span.clone()].to_owned(),
+                };
+                self.infix_op(handle, name, span.start, l, &lt, r, &rt)
+            }
+            Expr::OperatorPrefix(op, inner) => {
+                let arg = self.expr(scope, inner)?;
+                let span = self.span(op);
+                self.prefix_op(handle, &self.source[span.clone()], span.start, inner, &arg)
             }
             Expr::DecoratedInfix(l, op, r) => {
                 let (l, r, op) = (l, r, op);
@@ -16646,35 +16848,10 @@ impl<'a, 'c> Walker<'a, 'c> {
         }
     }
 
-    /// `transformFuncCall` plus `ParseFuncOrColumn` for the parts of a call.
-    #[allow(clippy::too_many_arguments)]
-    fn call(
-        &mut self,
-        scope: &Scope,
-        site: CallSite<'a>,
-        name: ObjectName,
-        application: &'a FunctionCallApplication<'a>,
-        within_group: Option<&'a WithinGroupClause<'a>>,
-        filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
-        window: Option<&'a WindowSpec<'a>>,
-        null_treatment: bool,
-        location: usize,
-    ) -> Result<Typed> {
-        let srf_before = self.last_srf;
-        let mut deco = Decoration {
-            within_group: within_group.is_some(),
-            filter: filter.is_some(),
-            over: window.is_some(),
-            null_treatment,
-            proc_call: matches!(site, CallSite::Statement),
-            ..Decoration::default()
-        };
+    /// The values of a call's arguments, and the names of its named ones.
+    fn func_args(&self, items: Vec<&'a FuncArg<'a>>) -> Result<(Vec<&'a Expr<'a>>, Vec<String>)> {
         let mut arg_handles: Vec<&'a Expr<'a>> = Vec::new();
         let mut arg_names: Vec<Option<(String, usize)>> = Vec::new();
-        let (items, order_by, (star, distinct, variadic)) = self.call_items(application);
-        deco.star = star;
-        deco.distinct = distinct;
-        deco.variadic = variadic;
         for item in items {
             match self.get(item) {
                 FuncArg::Plain(e) => {
@@ -16716,6 +16893,70 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
             }
         }
+        Ok((arg_handles, argnames))
+    }
+
+    /// `OVERLAY(...)` or `SUBSTRING(...)` with ordinary arguments: gram.y
+    /// calls the function of that name on the search path.
+    fn special_name_call(
+        &mut self,
+        scope: &Scope,
+        handle: &'a Expr<'a>,
+        name: &str,
+        args: Option<&'a FunctionArgumentList<'a>>,
+    ) -> Result<Typed> {
+        let location = self.span(handle).start;
+        let srf_before = self.last_srf;
+        let items = args.map_or_else(Vec::new, |list| self.refs(&self.get(list).0));
+        let (handles, argnames) = self.func_args(items)?;
+        let mut args = Vec::with_capacity(handles.len());
+        for &h in &handles {
+            args.push(self.expr(scope, h)?);
+        }
+        self.resolve_call_decorated(
+            CallSite::Expr(handle),
+            ObjectName {
+                schema: None,
+                name: name.to_owned(),
+            },
+            &handles,
+            &args,
+            &argnames,
+            location,
+            None,
+            Decoration::default(),
+            srf_before,
+        )
+    }
+
+    /// `transformFuncCall` plus `ParseFuncOrColumn` for the parts of a call.
+    #[allow(clippy::too_many_arguments)]
+    fn call(
+        &mut self,
+        scope: &Scope,
+        site: CallSite<'a>,
+        name: ObjectName,
+        application: &'a FunctionCallApplication<'a>,
+        within_group: Option<&'a WithinGroupClause<'a>>,
+        filter: Option<&'a pgtk_sql::ast::shared::expr::FilterClause<'a>>,
+        window: Option<&'a WindowSpec<'a>>,
+        null_treatment: bool,
+        location: usize,
+    ) -> Result<Typed> {
+        let srf_before = self.last_srf;
+        let mut deco = Decoration {
+            within_group: within_group.is_some(),
+            filter: filter.is_some(),
+            over: window.is_some(),
+            null_treatment,
+            proc_call: matches!(site, CallSite::Statement),
+            ..Decoration::default()
+        };
+        let (items, order_by, (star, distinct, variadic)) = self.call_items(application);
+        let (mut arg_handles, argnames) = self.func_args(items)?;
+        deco.star = star;
+        deco.distinct = distinct;
+        deco.variadic = variadic;
         deco.order_by = order_by.is_some();
         // MERGE_ACTION() is a keyword form that only a MERGE may use.
         if name.schema.is_none()

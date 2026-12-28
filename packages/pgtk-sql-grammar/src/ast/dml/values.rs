@@ -60,6 +60,20 @@ recursa::ast_node! {
     /// `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
     #[derive(Debug)]
     #[validate(crate::ast::validation::query_with)]
+    // `DO (SELECT 1)` is a query in parentheses, not a list of one rule action
+    // ([`crate::ast::ddl::rule::RuleActionStmt`]).
+    #[parse(lr_conflict(
+        action = reduce,
+        against = ast::ddl::rule::RuleActionStmt,
+        lookahead = { RPAREN },
+        expect = 1
+    ))]
+    #[parse(lr_conflict(
+        action = reduce,
+        against = ast::ddl::rule::RuleWithBody,
+        lookahead = { RPAREN },
+        expect = 1
+    ))]
     pub struct Subquery {
         #[pretty(break_after = soft)]
         pub with: Option<crate::ast::shared::with_clause::WithClause>,

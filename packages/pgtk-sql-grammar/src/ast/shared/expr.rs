@@ -78,19 +78,6 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// A single typmod argument: an optionally-signed number. Postgres'
-    /// gram.y allows `expr_list` here, but the corpus only exercises signed
-    /// numbers (e.g. `numeric(3, -6)` in numeric.sql), so we model only that
-    /// shape. The number is an integer or a float, because an integer above
-    /// `int32` lexes as an `FCONST` (issue #88).
-    #[derive(Debug, PartialEq, Eq)]
-    pub struct TypeModifierArg {
-        pub sign: Option<TypeModifierSign>,
-        pub value: crate::ast::shared::numbers::UnsignedNumberLit,
-    }
-}
-
-recursa::ast_node! {
     /// `'(' Iconst ')'`: the precision of `TIMESTAMP`, `TIME`, `INTERVAL` and
     /// `SECOND` (REL_17_11 gram.y `ConstDatetime` 14622, `ConstInterval '('
     /// Iconst ')'` 14350 and 17274, `interval_second` 14737). Unlike the
@@ -105,24 +92,15 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Leading sign of a typmod argument.
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum TypeModifierSign {
-        #[tok(MINUS)]
-        Neg,
-        #[tok(PLUS)]
-        Pos,
-    }
-}
-
-recursa::ast_node! {
-    /// Parenthesized precision/scale for type names: `(10,2)`, `(3)`, `(3,-6)`.
-    #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
+    /// gram.y `opt_type_modifiers: '(' expr_list ')'`: `(10,2)`, `(3,-6)`,
+    /// `(Point,4326)`. PostgreSQL refuses a modifier that is no constant and no
+    /// identifier when it analyzes the statement, not when it parses it.
+    #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this, RPAREN)]
     pub struct TypePrecision {
         #[sep(COMMA)]
         #[deref]
-        pub args: one_or_many!(TypeModifierArg),
+        pub args: one_or_many!(Expr),
     }
 }
 
@@ -132,7 +110,7 @@ recursa::ast_node! {
     /// (`opt_float`); only `DECIMAL`, `DEC` and `NUMERIC` take type modifiers
     /// (`opt_type_modifiers`). The others take none, so `int(5)` is a syntax
     /// error (issue #88).
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug)]
     pub enum NumericType {
         #[tok(INT)]
         Int,
@@ -193,7 +171,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `DECIMAL_P opt_type_modifiers | DEC opt_type_modifiers |
     /// NUMERIC opt_type_modifiers`.
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug)]
     pub struct DecimalType {
         pub name: DecimalTypeName,
         pub modifiers: Option<TypePrecision>,
@@ -216,7 +194,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `Bit` and `ConstBit`: `BIT opt_varying ['(' expr_list ')']`
     /// (REL_17_11 14498-14553).
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug)]
     #[tok(BIT, this)]
     pub struct BitType {
         #[presence(VARYING)]
@@ -283,7 +261,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// One `'.' attr_name` of gram.y `attrs` inside a [`TypeNameIdent`].
-    #[derive(Debug)]
+    #[derive(Debug, PartialEq, Eq)]
     pub struct TypeNameAttr {
         #[tok(DOT, this)]
         pub name: crate::tokens::ColLabel,
@@ -1514,6 +1492,152 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
+    /// A prefix operator that has no [`Expr`] variant of its own: gram.y
+    /// `qual_Op a_expr` takes every operator, also the ones that PostgreSQL
+    /// defines only as infix. The variants have the names of the characters.
+    #[derive(Debug)]
+    pub enum PrefixOperator {
+        #[tok(CONCAT)]
+        PipePipe,
+        #[tok(CARETAT)]
+        CaretAt,
+        #[tok(STARLTE)]
+        StarLtEq,
+        #[tok(STARGTE)]
+        StarGtEq,
+        #[tok(STARNEQ)]
+        StarLtGt,
+        #[tok(STARLT)]
+        StarLt,
+        #[tok(STARGT)]
+        StarGt,
+        #[tok(STAREQ)]
+        StarEq,
+        #[tok(TRIPLEEQ)]
+        EqEqEq,
+        #[tok(BANGEQEQ)]
+        BangEqEq,
+        #[tok(LTLTLT)]
+        LtLtLt,
+        #[tok(LTLTEQ)]
+        LtLtEq,
+        #[tok(LTLTPIPE)]
+        LtLtPipe,
+        #[tok(LTMINUSGT)]
+        LtMinusGt,
+        #[tok(LTLT)]
+        LtLt,
+        #[tok(LTCARET)]
+        LtCaret,
+        #[tok(LTAT)]
+        LtAt,
+        #[tok(GTGTGT)]
+        GtGtGt,
+        #[tok(GTGTEQ)]
+        GtGtEq,
+        #[tok(GTGT)]
+        GtGt,
+        #[tok(GTCARET)]
+        GtCaret,
+        #[tok(MINUSPIPEMINUS)]
+        MinusPipeMinus,
+        #[tok(PIPEGTGT)]
+        PipeGtGt,
+        #[tok(PIPEAMPGT)]
+        PipeAmpGt,
+        #[tok(PIPE)]
+        Pipe,
+        #[tok(HASHARROWARROW)]
+        HashGtGt,
+        #[tok(HASHARROW)]
+        HashGt,
+        #[tok(HASHHASH)]
+        HashHash,
+        #[tok(HASHMINUS)]
+        HashMinus,
+        #[tok(ARROWARROW)]
+        MinusGtGt,
+        #[tok(ARROW)]
+        MinusGt,
+        #[tok(QUESTIONPIPEPIPE)]
+        QuestionPipePipe,
+        #[tok(QUESTIONDASHPIPE)]
+        QuestionMinusPipe,
+        #[tok(QUESTIONAMP)]
+        QuestionAmp,
+        #[tok(QUESTIONHASH)]
+        QuestionHash,
+        #[tok(QUESTION)]
+        Question,
+        #[tok(ATATAT)]
+        AtAtAt,
+        #[tok(ATPLUSAT)]
+        AtPlusAt,
+        #[tok(ATQUESTION)]
+        AtQuestion,
+        #[tok(ATGT)]
+        AtGt,
+        #[tok(AMPLTPIPE)]
+        AmpLtPipe,
+        #[tok(AMPAMP)]
+        AmpAmp,
+        #[tok(AMPLT)]
+        AmpLt,
+        #[tok(AMPGT)]
+        AmpGt,
+        #[tok(AMP)]
+        Amp,
+        #[tok(TILDELEQTILDE)]
+        TildeLtEqTilde,
+        #[tok(TILDEGEQTILDE)]
+        TildeGtEqTilde,
+        #[tok(TILDELTTILDE)]
+        TildeLtTilde,
+        #[tok(TILDEGTTILDE)]
+        TildeGtTilde,
+        #[tok(BANGTILDETILDESTAR)]
+        BangTildeTildeStar,
+        #[tok(TILDETILDESTAR)]
+        TildeTildeStar,
+        #[tok(BANGTILDETILDE)]
+        BangTildeTilde,
+        #[tok(TILDETILDE)]
+        TildeTilde,
+        #[tok(BANGTILDESTAR)]
+        BangTildeStar,
+        #[tok(TILDESTAR)]
+        TildeStar,
+        #[tok(BANGTILDE)]
+        BangTilde,
+        #[tok(TILDEEQ)]
+        TildeEq,
+    }
+}
+
+recursa::ast_node! {
+    /// An infix operator that has no [`Expr`] variant of its own: gram.y
+    /// `a_expr qual_Op a_expr` takes every operator, also the ones that
+    /// PostgreSQL defines only as prefix.
+    #[derive(Debug)]
+    pub enum InfixOperator {
+        #[tok(BANGEQMINUS)]
+        BangEqMinus,
+        #[tok(PIPEPIPESLASH)]
+        PipePipeSlash,
+        #[tok(PIPESLASH)]
+        PipeSlash,
+        #[tok(ATMINUSAT)]
+        AtMinusAt,
+        #[tok(ATHASHAT)]
+        AtHashAt,
+        #[tok(ATPLUSAT)]
+        AtPlusAt,
+        #[tok(ATSIGN)]
+        At,
+    }
+}
+
+recursa::ast_node! {
     /// `subquery_Op`'s generic operator spellings: `||`, `^@`, every spelling
     /// that is only a prefix operator elsewhere in `Expr`, the multi-character
     /// custom operators, and `OPERATOR(any_operator)` (gram.y:889
@@ -2014,12 +2138,16 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// gram.y `Typename` without `SETOF` (REL_17_11 14294-14327): a
-    /// `SimpleTypename` with an optional array decoration. Examples:
+    /// gram.y `Typename` (REL_17_11 14294-14327): a `SimpleTypename` with an
+    /// optional `SETOF` and an optional array decoration. Examples:
     /// `numeric(10,0)`, `timestamp with time zone`, `interval day to minute`,
     /// `integer[]`, `int4[][][]`, `varchar(4)[2][3]`, `text ARRAY[4]`.
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug)]
     pub struct CastType {
+        /// `SETOF`. PostgreSQL refuses it after the parse where it has no
+        /// meaning, and ignores it in a cast.
+        #[presence(SETOF)]
+        pub setof: bool,
         pub head: CastTypeHead,
         pub array: Option<TypeArray>,
     }
@@ -2064,7 +2192,7 @@ recursa::ast_node! {
     /// from being consumed as part of a `json` cast.
     ///
     /// The arms are gram.y `SimpleTypename` (REL_17_11 14339-14368).
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug)]
     pub enum CastTypeHead {
         Numeric(NumericType),
         Bit(BitType),
@@ -2125,10 +2253,35 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `GenericType: type_function_name [attrs] opt_type_modifiers`
     /// (REL_17_11 14385-14398).
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug)]
     pub struct GenericType {
         pub name: GenericTypeName,
         pub modifiers: Option<TypePrecision>,
+    }
+}
+
+recursa::ast_node! {
+    /// A keyword with a fixed variant in [`GenericTypeName`], as the first part
+    /// of a dotted name.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum TypeNameKeyword {
+        #[tok(BOOL)]
+        Bool,
+        #[tok(TEXT)]
+        Text,
+        #[tok(SERIAL)]
+        Serial,
+        #[tok(UNKNOWN)]
+        Unknown,
+    }
+}
+
+recursa::ast_node! {
+    /// A dotted type name that starts with a [`TypeNameKeyword`].
+    #[derive(Debug, PartialEq, Eq)]
+    pub struct KeywordQualifiedTypeName {
+        pub first: TypeNameKeyword,
+        pub rest: one_or_many!(TypeNameAttr),
     }
 }
 
@@ -2146,6 +2299,8 @@ recursa::ast_node! {
         Serial,
         #[tok(UNKNOWN)]
         Unknown,
+        /// `text.a`: one of these words as a schema name.
+        Qualified(KeywordQualifiedTypeName),
         Ident(TypeNameIdent),
     }
 }
@@ -2576,16 +2731,28 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Inner of `XMLPARSE ( {DOCUMENT|CONTENT} ‹expr› )`.
+    /// Inner of `XMLPARSE ( {DOCUMENT|CONTENT} ‹expr› [{PRESERVE|STRIP} WHITESPACE] )`.
     #[derive(Debug)]
     pub struct XmlParseInner {
         pub which: XmlDocOrContent,
         pub value: boxed!(Expr),
+        pub whitespace: Option<XmlWhitespaceOption>,
     }
 }
 
 recursa::ast_node! {
-    /// `XMLPARSE ( {DOCUMENT|CONTENT} ‹expr› )`.
+    /// gram.y `xml_whitespace_option`. `STRIP WHITESPACE` is the default.
+    #[derive(Debug)]
+    pub enum XmlWhitespaceOption {
+        #[tok(PRESERVE, WHITESPACE)]
+        Preserve,
+        #[tok(STRIP, WHITESPACE)]
+        Strip,
+    }
+}
+
+recursa::ast_node! {
+    /// `XMLPARSE ( {DOCUMENT|CONTENT} ‹expr› [{PRESERVE|STRIP} WHITESPACE] )`.
     #[derive(Debug)]
     pub struct XmlParse {
         #[tok(XMLPARSE, LPAREN, this, RPAREN)]
@@ -2896,44 +3063,50 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Tail of a SUBSTRING call after the source expression.
-    ///
-    /// Variant ordering: `Similar` (`SIMILAR`) before `FromFor` (`FROM`) — distinct
-    /// first tokens, so order is not strictly required, but listed by length.
-    /// One `, arg` of the ordinary function-call spelling of `SUBSTRING`.
+    /// `FOR len [FROM start]` form for SUBSTRING.
     #[derive(Debug)]
-    pub struct SubstringMoreArg {
-        #[tok(COMMA, this)]
-        pub value: boxed!(Expr),
+    pub struct SubstringForFrom {
+        #[tok(FOR, this)]
+        pub count: boxed!(Expr),
+        #[tok(FROM, this)]
+        pub start: Option<boxed!(Expr)>,
     }
 }
 
 recursa::ast_node! {
-    /// The tail of `SUBSTRING(...)` after its first argument.
+    /// The tail of gram.y `substr_list` after its first expression.
     ///
-    /// Besides the SQL-standard FROM/FOR and SIMILAR forms, gram.y keeps
-    /// `SUBSTRING '(' func_arg_list_opt ')'` so that a function named
-    /// `substring` can be called without the special syntax — the
-    /// `substring(x, 3, 1)` spelling. `SUBSTRING` is a `COL_NAME` keyword and
-    /// can never be an ordinary `FuncCall` name, so that form belongs here.
-    ///
-    /// Variant ordering is immaterial: the four alternatives lead with SIMILAR,
-    /// FROM, FOR and COMMA respectively.
+    /// Variant ordering is immaterial: the alternatives lead with `SIMILAR`,
+    /// `FROM` and `FOR`.
     #[derive(Debug)]
     pub enum SubstringTail {
         Similar(SubstringSimilar),
         FromFor(SubstringFromFor),
-        For(ForCount),
-        Args(one_or_many!(SubstringMoreArg)),
+        ForFrom(SubstringForFrom),
     }
 }
 
 recursa::ast_node! {
-    /// Inner of `SUBSTRING(...)`: `source` followed by FROM/SIMILAR tail.
+    /// gram.y `substr_list`: the SQL-standard argument of `SUBSTRING`.
     #[derive(Debug)]
-    pub struct SubstringInner {
+    pub struct SubstringSpecial {
         pub source: boxed!(Expr),
         pub tail: SubstringTail,
+    }
+}
+
+recursa::ast_node! {
+    /// Inner of `SUBSTRING(...)`.
+    ///
+    /// Besides the SQL-standard forms, gram.y keeps `SUBSTRING '('
+    /// func_arg_list_opt ')'` so that a function named `substring` can be
+    /// called without the special syntax — the `substring(x, 3, 1)` spelling.
+    /// `SUBSTRING` is a `COL_NAME` keyword and can never be an ordinary
+    /// `FuncCall` name, so that form belongs here.
+    #[derive(Debug)]
+    pub enum SubstringInner {
+        Special(SubstringSpecial),
+        Args(FunctionArgumentList),
     }
 }
 
@@ -2981,11 +3154,13 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// `SUBSTRING(source FROM start [FOR len])` /
-    /// `SUBSTRING(source SIMILAR pattern ESCAPE escape)`.
+    /// `SUBSTRING(source SIMILAR pattern ESCAPE escape)` /
+    /// `SUBSTRING([arg, ...])`.
     #[derive(Debug)]
+    #[tok(SUBSTRING, LPAREN, this, RPAREN)]
     pub struct SubstringCall {
-        #[tok(SUBSTRING, LPAREN, this, RPAREN)]
-        pub inner: SubstringInner,
+        #[pretty(indent, break_before = soft, break_after = soft)]
+        pub inner: Option<SubstringInner>,
     }
 }
 
@@ -3022,9 +3197,19 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Inner of `OVERLAY(source PLACING new FROM start [FOR len])`.
+    /// Inner of `OVERLAY(...)`: gram.y `overlay_list`, or the
+    /// `func_arg_list_opt` of an ordinary call.
     #[derive(Debug)]
-    pub struct OverlayInner {
+    pub enum OverlayInner {
+        Placing(OverlayPlacing),
+        Args(FunctionArgumentList),
+    }
+}
+
+recursa::ast_node! {
+    /// `source PLACING new FROM start [FOR len]`.
+    #[derive(Debug)]
+    pub struct OverlayPlacing {
         pub source: boxed!(Expr),
         #[tok(PLACING, this)]
         pub new: boxed!(Expr),
@@ -3035,11 +3220,12 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `OVERLAY(source PLACING new FROM start [FOR len])`.
+    /// `OVERLAY(source PLACING new FROM start [FOR len])` / `OVERLAY([arg, ...])`.
     #[derive(Debug)]
+    #[tok(OVERLAY, LPAREN, this, RPAREN)]
     pub struct OverlayCall {
-        #[tok(OVERLAY, LPAREN, this, RPAREN)]
-        pub inner: OverlayInner,
+        #[pretty(indent, break_before = soft, break_after = soft)]
+        pub inner: Option<OverlayInner>,
     }
 }
 
@@ -3595,10 +3781,12 @@ recursa::ast_node! {
 // (REL_17_11 gram.y 16014-16107, `func_expr_common_subexpr`).
 #[cfg(feature = "since-pg17")]
 recursa::ast_node! {
-    /// One `‹value› AS ‹name›` binding of a `PASSING` clause.
+    /// One `‹value› [FORMAT JSON] AS ‹name›` binding of a `PASSING` clause:
+    /// gram.y `json_argument: json_value_expr AS ColLabel`.
     #[derive(Debug)]
     pub struct JsonPassingArg {
         pub value: boxed!(Expr),
+        pub format: Option<JsonFormat>,
         #[tok(AS, this)]
         pub name: literal::AliasName,
     }
@@ -3976,6 +4164,21 @@ recursa::ast_node! {
     }
 }
 
+// Added in 16: see `JsonObjectAgg` and `JsonArrayAgg`.
+#[cfg(feature = "since-pg16")]
+recursa::ast_node! {
+    /// gram.y `json_aggregate_func`: `JSON_OBJECTAGG` or `JSON_ARRAYAGG` with
+    /// no `FILTER` and no `OVER`. With `func_expr_common_subexpr` and the
+    /// `func_application`, it makes up gram.y `func_expr_windowless`.
+    /// PostgreSQL refuses an aggregate in each place that takes one, but only
+    /// after the parse.
+    #[derive(Debug)]
+    pub enum JsonAggregateFunc {
+        ObjectAgg(#[tok(JSON_OBJECTAGG, LPAREN, this, RPAREN)] JsonObjectAggInner),
+        ArrayAgg(#[tok(JSON_ARRAYAGG, LPAREN, this, RPAREN)] JsonArrayAggInner),
+    }
+}
+
 // --- `IS JSON` predicate ---
 
 // Added in 16: research, PostgreSQL 16, "Queries and expressions"
@@ -4151,6 +4354,13 @@ recursa::ast_node! {
         #[parse(prec = Op)]
         CustomPrefix(
             literal::CustomOp,
+            #[pretty(break_before = soft)] boxed!(Self),
+        ),
+        /// Any other operator as a prefix: gram.y:14846 `qual_Op a_expr %prec
+        /// Op`.
+        #[parse(prec = Op)]
+        OperatorPrefix(
+            PrefixOperator,
             #[pretty(break_before = soft)] boxed!(Self),
         ),
         /// `OPERATOR(schema.op) expr`: gram.y:14846 `qual_Op a_expr %prec Op`
@@ -4543,6 +4753,14 @@ recursa::ast_node! {
             #[pretty(break_before = soft, break_after = soft)] literal::CustomOp,
             boxed!(Self),
         ),
+        /// Any other operator as an infix: gram.y:14844 `a_expr qual_Op a_expr
+        /// %prec Op`.
+        #[parse(prec = Op)]
+        OperatorInfix(
+            boxed!(Self),
+            #[pretty(break_before = soft, break_after = soft)] InfixOperator,
+            boxed!(Self),
+        ),
         /// `expr OPERATOR(schema.op) expr`: gram.y:14844 `a_expr qual_Op a_expr
         /// %prec Op` with `qual_Op`'s second alternative.
         ///
@@ -4857,6 +5075,7 @@ recursa::ast_node! {
         Sqrt,
         Cbrt,
         CustomPrefix,
+        OperatorPrefix,
         DecoratedPrefix,
         Cast,
         IsNotDistinctFrom,
@@ -4927,6 +5146,7 @@ recursa::ast_node! {
         StartsWith,
         JsonDeletePath,
         CustomInfix,
+        OperatorInfix,
         DecoratedInfix,
         Lt,
         Gt,
@@ -5245,9 +5465,8 @@ recursa::ast_node! {
     /// Not admitted: `Func`, because `func_application` has its own node with
     /// no `OVER`, `FILTER` or `WITHIN GROUP` ([`FunctionApplicationExpr`]);
     /// `JsonObjectAgg` and `JsonArrayAgg`, whose `Expr` nodes carry an optional
-    /// `FILTER` and `OVER` that a windowless position does not have, and where
-    /// either word could start an alias or an operator class (RCA0400). An
-    /// aggregate in these positions fails PostgreSQL's parse analysis anyway;
+    /// `FILTER` and `OVER` that a windowless position does not have
+    /// ([`JsonAggregateFunc`] has neither);
     /// `Grouping`, which gram.y has in `c_expr`, not here.
     #[restricts(Expr)]
     pub enum FuncExprCommonSubexpr {

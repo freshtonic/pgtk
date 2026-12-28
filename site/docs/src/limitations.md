@@ -29,23 +29,14 @@ the minimum version of a statement. It can't do the reverse.
 
 ## The parser
 
-pgtk-sql gives PostgreSQL's answer for [the whole regression suite](testing.md#the-parser), but it rejects some
-statements outside the suite that PostgreSQL accepts. These are the ones we know of:
+pgtk-sql gives PostgreSQL's answer for [the whole regression suite](testing.md#the-parser). The suite doesn't
+use every form of the grammar, so there can be differences outside it. We know of no statement that PostgreSQL
+accepts and pgtk-sql rejects.
 
-| Form | Example |
-|---|---|
-| `EXPLAIN` options without parentheses | `EXPLAIN ANALYZE SELECT 1`. `EXPLAIN (ANALYZE) SELECT 1` works |
-| `LIMIT ALL` | `SELECT 1 LIMIT ALL` |
-| A type modifier that isn't a number | `geometry(Point,4326)` |
-| Actions of `ALTER TABLE` on a sequence, index or view | `ALTER SEQUENCE s OWNER TO r` |
-| `LOCAL` or `GLOBAL` before `TEMP` | `CREATE LOCAL TEMP TABLE t (a int)` |
-| Transaction modes without a comma, and `AND NO CHAIN` after `END` | `BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY` |
-| A parent table with a schema name | `CREATE TABLE t () INHERITS (s.p)` |
-| `CURRENT_USER` or `CURRENT_ROLE` as the owner of a tablespace | `CREATE TABLESPACE t OWNER CURRENT_USER LOCATION '/x'` |
-
-The README of pgtk-sql has [the full list](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps),
-including the rarer forms. pgtk-analyze reports these statements as `Rejected`. If you find another one, please
-[open an issue](https://github.com/freshtonic/pgtk/issues).
+It does accept a few statements that PostgreSQL rejects, such as `SELECT * FROM left`, where the name of the
+table is a keyword that needs quotes. The README of pgtk-sql has
+[the full list](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps). If you find another
+one, please [open an issue](https://github.com/freshtonic/pgtk/issues).
 
 The first build has to generate the grammar, which takes about a minute unless you
 [change two settings](getting-started.md#make-the-first-build-faster). PostgreSQL's C parser is also

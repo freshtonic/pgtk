@@ -72,9 +72,10 @@ use siphasher::sip::SipHasher13;
 use crate::ast::Statement;
 use crate::ast::cursor::declare::DeclareStmt;
 use crate::ast::cursor::fetch::{CloseTarget, FetchSource, FetchStmt, MoveStmt};
+use crate::ast::ddl::function::{FunctionIdentifierTypeRest, FunctionType, TableColumn};
 use crate::ast::ddl::role::{DropGroupStmt, DropUserStmt, TempModifier};
+use crate::ast::ddl::rule::{RuleActionStmt, RuleWithBody};
 use crate::ast::ddl::sequence::CreatePersistence;
-use crate::ast::ddl::table::TempKw;
 use crate::ast::ddl::trigger::FunctionOrProcedure;
 use crate::ast::dml::delete::DeleteAsAlias;
 use crate::ast::dml::select::{
@@ -93,7 +94,7 @@ use crate::ast::session::set_reset::{
 use crate::ast::shared::expr::{
     ArrayElements, CharacterTypeName, DecimalTypeName, Expr, FunctionCallTail,
     FunctionTypedLiteralTail, InContent, IntervalLitForm, NumericType, PositionalParam,
-    QualifiedPath, QualifiedTail, Sconst, TypeCastFunc,
+    QualifiedPath, QualifiedTail, Sconst, TypeCastFunc, TypePrecision,
 };
 use crate::ast::shared::names::InheritedRelation;
 use crate::ast::tcl::prepared::{
@@ -103,9 +104,11 @@ use crate::ast::tcl::savepoint::{ReleaseStmt, SavepointStmt};
 use crate::ast::tcl::transaction::{
     AbortStmt, EndStmt, PreparedGid, RollbackToClause, TransactionChain, WorkOrTransaction,
 };
+use crate::ast::utility::analyze::AnalyzeKeyword;
 use crate::ast::utility::truncate::TruncateStmt;
+use crate::explanation::{Explanation, Label};
 use crate::ident;
-use crate::rejection::Rejection;
+use crate::rejection::{PostgresError, Rejection};
 use crate::tokens::literal::{
     AliasName, CreateDbOptWord, Ident, IdentOnly, RelationAliasName, SelectBareAliasName,
     WindowRefNameIdent,
@@ -176,8 +179,20 @@ pub fn fingerprint(sql: &str) -> Result<Fingerprint, Rejection> {
         Some(_) => sql,
     };
     let lexed = crate::lex(statement);
-    let parsed = Statement::parse_spanned(&mut lexed.input())
-        .map_err(|error| Rejection::of(statement, &error))?;
+    let mut input = lexed.input();
+    let parsed =
+        Statement::parse_spanned(&mut input).map_err(|error| Rejection::of(statement, &error))?;
+    // The parse of a statement can stop before a token that cannot follow the statement.
+    if let Some(token) = lexed.tokens().nth(input.cursor()) {
+        let span = token.span().range();
+        return Err(Rejection::new(
+            PostgresError::syntax(statement, span.start, Some(&statement[span.clone()])),
+            Explanation::default().with_label(Label::primary(
+                span,
+                "the statement is complete before this",
+            )),
+        ));
+    }
     Ok(fingerprint_parsed(&parsed).expect("a spanned parse of a statement has a source"))
 }
 
@@ -436,8 +451,12 @@ fn folded(text: &str) -> Cow<'_, str> {
         crate::ast::ddl::role::DropUserStmt<'a>,
         crate::ast::ddl::role::TempModifier,
         crate::ast::ddl::sequence::CreatePersistence,
-        crate::ast::ddl::table::TempKw,
+        crate::ast::utility::analyze::AnalyzeKeyword,
+        crate::ast::ddl::function::TableColumn<'a>,
+        crate::ast::ddl::rule::RuleActionStmt<'a>,
+        crate::ast::ddl::rule::RuleWithBody<'a>,
         crate::ast::ddl::trigger::FunctionOrProcedure,
+        crate::ast::shared::expr::TypePrecision<'a>,
         crate::ast::shared::names::InheritedRelation<'a>,
         crate::ast::utility::truncate::TruncateStmt<'a>,
         crate::tokens::ColId<'a>,
@@ -767,6 +786,28 @@ impl Visitor<FunctionTypedLiteralTail<'_>> for Walk<'_> {
     }
 }
 
+impl Visitor<TypePrecision<'_>> for Walk<'_> {
+    type Error = Infallible;
+
+    fn enter(&mut self, modifiers: &TypePrecision<'_>) -> Flow {
+        // A number is only its tokens, with its sign.
+        let is_number = |modifier: &&Expr<'_>| match modifier {
+            Expr::Pos(operand) => is_number(operand),
+            _ => is_number(modifier),
+        };
+        for modifier in modifiers
+            .args
+            .iter()
+            .filter(|modifier| !is_number(modifier))
+        {
+            self.type_modifiers += 1;
+            modifier.visit(self)?;
+            self.type_modifiers -= 1;
+        }
+        SKIP_CHILDREN
+    }
+}
+
 impl Visitor<InContent<'_>> for Walk<'_> {
     type Error = Infallible;
 
@@ -837,6 +878,51 @@ impl Visitor<QueryBody<'_>> for Walk<'_> {
             self.close(query);
         }
         CONTINUE
+    }
+}
+
+impl Walk<'_> {
+    /// Visits the query of a rule action. It has no marks of its own, because the action ends it.
+    fn rule_query(&mut self, query: &QueryBody<'_>) -> Flow {
+        query.clause.visit(self)?;
+        if let Some(order_by) = &query.order_by {
+            order_by.visit(self)?;
+        }
+        if let Some(tail) = &query.limit_locking {
+            tail.visit(self)?;
+        }
+        SKIP_CHILDREN
+    }
+}
+
+/// `DO (SELECT 1)` keeps its parentheses, as the list of actions `DO (SELECT 1;)` does.
+impl Visitor<RuleActionStmt<'_>> for Walk<'_> {
+    type Error = Infallible;
+
+    fn enter(&mut self, action: &RuleActionStmt<'_>) -> Flow {
+        let RuleActionStmt::Query(query) = action else {
+            return CONTINUE;
+        };
+        match &query.clause {
+            SelectClause::Parens(inner) if !has_tail(query) => {
+                if let Some(with) = &inner.inner.with {
+                    with.visit(self)?;
+                }
+                self.rule_query(&inner.inner.body)
+            }
+            _ => self.rule_query(query),
+        }
+    }
+}
+
+impl Visitor<RuleWithBody<'_>> for Walk<'_> {
+    type Error = Infallible;
+
+    fn enter(&mut self, body: &RuleWithBody<'_>) -> Flow {
+        match body {
+            RuleWithBody::Query(query) => self.rule_query(query),
+            _ => CONTINUE,
+        }
     }
 }
 
@@ -960,13 +1046,28 @@ mark! {
     DropGroupStmt<'_> => |walk, drop| walk.replace_second_token(drop, "ROLE");
     DropUserStmt<'_> => |walk, drop| walk.replace_second_token(drop, "ROLE");
     FunctionOrProcedure => |walk, word| walk.replace_first_token(word, "FUNCTION");
-    TempKw => |walk, word| walk.replace_first_token(word, "TEMP");
     TempModifier => |walk, word| walk.replace_first_token(word, "TEMP");
     CreatePersistence => |walk, word| {
-        if matches!(word, CreatePersistence::Temporary) {
-            walk.replace_first_token(word, "TEMP");
+        if !matches!(word, CreatePersistence::Temp | CreatePersistence::Unlogged) {
+            let tokens = walk.tokens_of(word);
+            walk.replace(tokens, Edit::Words("TEMP"));
         }
     };
+    // These types are keywords in a column, and names in a parameter.
+    TableColumn<'_> => |walk, column| {
+        if let FunctionType::Identifier(name) = &column.type_name.value
+            && matches!(name.rest, FunctionIdentifierTypeRest::Plain(_))
+            && let type_function_name::Text(_) = &name.first
+        {
+            let word = ["BOOL", "SERIAL", "TEXT", "UNKNOWN"]
+                .into_iter()
+                .find(|word| name.first.text().eq_ignore_ascii_case(word));
+            if let Some(word) = word {
+                walk.replace_first_token(&name.first, word);
+            }
+        }
+    };
+    AnalyzeKeyword => |walk, word| walk.replace_first_token(word, "ANALYZE");
     JoinType => |walk, join| {
         let words = match join {
             JoinType::LeftOuter | JoinType::Left => "LEFT JOIN",

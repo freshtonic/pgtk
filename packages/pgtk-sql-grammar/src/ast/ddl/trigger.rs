@@ -205,8 +205,26 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(LPAREN, this, RPAREN)]
     pub struct TriggerExecArgs {
+        pub args: Option<TriggerFuncArgList>,
+    }
+}
+
+recursa::ast_node! {
+    /// The arguments of a [`TriggerExecArgs`]. gram.y `TriggerFuncArgs` is a
+    /// list that can start empty, so `(, 1)` is a list of one.
+    #[derive(Debug)]
+    pub struct TriggerFuncArgList {
+        #[presence(COMMA)]
+        pub leading_comma: bool,
         #[sep(COMMA)]
-        pub args: zero_or_many!(TriggerFuncArg),
+        pub items: one_or_many!(TriggerFuncArg),
+    }
+}
+
+impl<'input> TriggerExecArgs<'input> {
+    /// The arguments.
+    pub fn items(&self) -> &[TriggerFuncArg<'input>] {
+        self.args.as_ref().map_or(&[], |list| &list.items)
     }
 }
 

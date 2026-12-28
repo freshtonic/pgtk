@@ -2,7 +2,7 @@
 #![allow(unused_imports)]
 
 use crate::ast::ddl::sequence::CreateSequenceStmt;
-use crate::ast::ddl::trigger::CreateTriggerStmt;
+use crate::ast::ddl::trigger::{CreateConstraintTriggerStmt, CreateTriggerStmt};
 use crate::ast::shared::expr::*;
 use crate::ast::shared::flags::*;
 use crate::ast::shared::names::*;
@@ -65,6 +65,7 @@ recursa::ast_node! {
         CreateIndex(boxed!(crate::ast::ddl::index::CreateIndexStmt)),
         CreateSequence(CreateSequenceStmt),
         CreateTrigger(boxed!(CreateTriggerStmt)),
+        CreateConstraintTrigger(boxed!(CreateConstraintTriggerStmt)),
     }
 }
 

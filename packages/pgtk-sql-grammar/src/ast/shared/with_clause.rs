@@ -177,45 +177,16 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `WITH` with its optional `RECURSIVE` modifier. Keeping the alternatives
-    /// explicit lets the LR table encode PostgreSQL's shift preference: an
-    /// immediate `RECURSIVE` is always the modifier, never the first CTE name.
-    #[derive(Debug)]
-    pub enum WithClauseHead {
-        Recursive(RecursiveWith),
-        #[parse(lr_conflict(
-        action = shift,
-        against = ast::shared::with_clause::RecursiveWith,
-        lookahead = { RECURSIVE },
-        expect = 1
-    ))]
-        Plain(crate::ast::shared::flags::AnyWith),
-    }
-}
-
-recursa::ast_node! {
-    #[derive(Debug)]
-    pub struct RecursiveWith {
-        pub with: crate::ast::shared::flags::AnyWith,
-        pub recursive: RecursiveKeyword,
-    }
-}
-
-recursa::ast_node! {
-    #[derive(Debug)]
-    pub enum RecursiveKeyword {
-        #[tok(RECURSIVE)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
     /// WITH clause: `WITH [RECURSIVE] cte_def, ...` — gram.y `with_clause:
     /// WITH cte_list | WITH_LA cte_list | WITH RECURSIVE cte_list`, whose
     /// `WITH_LA` twin lets the first CTE be named `time` or `ordinality`.
     #[derive(Debug)]
     pub struct WithClause {
-        pub head: WithClauseHead,
+        pub with: crate::ast::shared::flags::AnyWith,
+        /// `RECURSIVE` is the modifier only when a CTE name follows it: in
+        /// `WITH recursive AS (...)` it is the name.
+        #[presence(RECURSIVE)]
+        pub recursive: bool,
         #[sep(COMMA)]
         pub ctes: one_or_many!(CteDefinition),
     }
@@ -223,7 +194,7 @@ recursa::ast_node! {
 
 impl WithClause<'_> {
     pub fn is_recursive(&self) -> bool {
-        matches!(self.head, WithClauseHead::Recursive(_))
+        self.recursive
     }
 }
 

@@ -22,8 +22,12 @@ pub(crate) struct TypeName {
 /// One type modifier argument.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum TypmodArg {
+    /// An integer constant.
     Integer(i64),
-    Ident(String),
+    /// Any other constant or identifier, as its text.
+    Text(String),
+    /// An expression that is neither a constant nor an identifier.
+    Invalid,
 }
 
 impl TypeName {
@@ -94,12 +98,47 @@ impl<'c> TypeNames<'c> {
         let element = types.element_type(ty).unwrap_or(ty);
         let builtin = types.catalog.as_builtin(element);
         let too_many = || Diagnostic::new("22023", "invalid type modifier").at(tn.location);
+        let takes_modifiers = matches!(
+            builtin,
+            Some(
+                Builtin::Bpchar
+                    | Builtin::Varchar
+                    | Builtin::Numeric
+                    | Builtin::Bit
+                    | Builtin::Varbit
+                    | Builtin::Time
+                    | Builtin::Timetz
+                    | Builtin::Timestamp
+                    | Builtin::Timestamptz
+                    | Builtin::Interval
+            )
+        );
+        // `ArrayGetIntegerTypmods` reads every modifier before the type looks
+        // at one.
+        let mut integers = Vec::with_capacity(tn.typmods.len());
+        if takes_modifiers {
+            if tn.typmods.contains(&TypmodArg::Invalid) {
+                return Err(Diagnostic::new(
+                    "42601",
+                    "type modifiers must be simple constants or identifiers",
+                )
+                .at(tn.location)
+                .into());
+            }
+            for modifier in &tn.typmods {
+                integers.push(match modifier {
+                    TypmodArg::Integer(v) => *v,
+                    TypmodArg::Text(text) => {
+                        integer_modifier(text).map_err(|d| d.at(tn.location))?
+                    }
+                    TypmodArg::Invalid => unreachable!("refused above"),
+                });
+            }
+        }
         let int_arg = |i: usize| -> Result<i64> {
-            match tn.typmods.get(i) {
-                Some(TypmodArg::Integer(v)) => Ok(*v),
-                _ => Err(Diagnostic::new("22023", "invalid type modifier")
-                    .at(tn.location)
-                    .into()),
+            match integers.get(i) {
+                Some(v) => Ok(*v),
+                None => Err(too_many().into()),
             }
         };
         let m = match builtin {
@@ -268,4 +307,22 @@ trait FullRange {
 
 impl FullRange for IntervalFields {
     const FULL_RANGE: i32 = 0x7fff;
+}
+
+/// `pg_strtoint32` over a type modifier.
+fn integer_modifier(text: &str) -> std::result::Result<i64, Box<Diagnostic>> {
+    let digits = text.trim_matches(|c: char| c.is_ascii_whitespace() || c == '\x0b');
+    let unsigned = digits.strip_prefix(['-', '+']).unwrap_or(digits);
+    if unsigned.is_empty() || !unsigned.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Box::new(Diagnostic::new(
+            "22P02",
+            format!("invalid input syntax for type integer: \"{text}\""),
+        )));
+    }
+    digits.parse::<i32>().map(i64::from).map_err(|_| {
+        Box::new(Diagnostic::new(
+            "22003",
+            format!("value \"{text}\" is out of range for type integer"),
+        ))
+    })
 }
