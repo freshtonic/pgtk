@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-a239747e.js";
+            window.path_to_searchindex_js = "../searchindex-038e82ed.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -238,8 +238,9 @@ for sql in ["SELECT 'abc'::int", "SELECT '{\"a\": 1'::jsonb"] {
 invalid input syntax for type json
 </code></pre>
 <p>It checks <code>smallint</code>, <code>integer</code>, <code>bigint</code>, <code>oid</code>, <code>numeric</code>, <code>real</code>, <code>double precision</code>, <code>boolean</code>, <code>uuid</code>,
-<code>json</code>, <code>jsonb</code>, <code>date</code>, <code>time</code>, <code>timestamp</code>, <code>interval</code> and enums, with the messages of the target version.
-Other values pass, such as arrays. A date such as <code>31/12/2025</code> also passes, unless you set <code>date_order</code> in the
+<code>json</code>, <code>jsonb</code>, <code>jsonpath</code>, <code>date</code>, <code>time</code>, <code>timestamp</code>, <code>interval</code>, <code>bytea</code>, bit strings, enums, and the
+geometric and network types, with the messages of the target version. It also checks arrays, composite types
+and ranges of these. Other values pass. A date such as <code>31/12/2025</code> also passes, unless you set <code>date_order</code> in the
 <a href="sessions.html#other-settings">settings</a>, because servers read it in different orders. For another type, implement
 <a href="https://docs.rs/pgtk-analyze/latest/pgtk_analyze/trait.LiteralValidator.html"><code>LiteralValidator</code></a> and call
 <code>BuiltinLiterals</code> for the rest.</p>
