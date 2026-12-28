@@ -72,7 +72,7 @@ mod tests {
     /// (SELECT 2)`. The nesting is the one `SelectClause` declares.
     #[test]
     fn parse_rule_action_set_operations_with_parenthesized_right_operands() {
-        use crate::ast::dml::values::SelectClause;
+        use crate::ast::dml::values::{QueryBody, SelectClause};
 
         fn shape(clause: &SelectClause<'_>) -> String {
             match clause {
@@ -101,7 +101,7 @@ mod tests {
             let rule: &'static str = Box::leak(
                 format!("CREATE RULE r AS ON INSERT TO t DO INSTEAD {src}").into_boxed_str(),
             );
-            let parsed = crate::ast::test_support::parse_stmt::<RuleQuery>(rule);
+            let parsed = crate::ast::test_support::parse_stmt::<QueryBody>(rule);
             assert_eq!(shape(&parsed.ast().clause), expected, "for {src:?}");
         }
 

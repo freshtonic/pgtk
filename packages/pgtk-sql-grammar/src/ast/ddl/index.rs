@@ -2,7 +2,6 @@
 pub use crate::ast::shared::flags::{DropBehavior, IfExists, IfNotExists};
 
 use crate::ast::dml::select::{NullsOrder, SortDir, WhereClause};
-use crate::ast::session::set_reset::SetValue;
 use crate::ast::shared::expr::{Expr, FunctionApplicationExpr};
 use crate::tokens::literal;
 
@@ -13,6 +12,7 @@ use crate::tokens::literal;
 // will tighten these once the migration completes.
 use crate::ast::ddl::database::SetTablespaceClause;
 use crate::ast::ddl::statistics::SetStatisticsValue;
+use crate::ast::ddl::table::AlterTableCmds;
 use crate::ast::ddl::trigger::DependsOnExtension;
 #[allow(unused_imports)]
 use crate::ast::shared::expr::*;
@@ -38,26 +38,14 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// A single opclass option: `name = value`, gram.y `reloption_elem:
-    /// ColLabel '=' def_arg` (REL_17_11 3041). The value is a `def_arg`, not
-    /// an expression, so `(siglen = ARRAY[])` is a syntax error (issue #59).
-    #[derive(Debug)]
-    pub struct OpclassOption {
-        pub name: literal::AliasName,
-        #[tok(EQ, this)]
-        pub value: crate::ast::ddl::role::DefArg,
-    }
-}
-
-recursa::ast_node! {
-    /// Parenthesized opclass option list: `(name = value, ...)`. gram.y:3026
+    /// Parenthesized opclass option list: `(name [= value], ...)`. gram.y:3026
     /// `reloptions: '(' reloption_list ')'`, and the list is never empty.
     #[derive(Debug, derive_more :: Deref)]
     #[tok(LPAREN, this, RPAREN)]
     pub struct OpclassOptions(
         #[sep(COMMA)]
         #[deref]
-        pub one_or_many!(OpclassOption),
+        pub one_or_many!(StorageParam),
     );
 }
 
@@ -117,15 +105,12 @@ impl<'input> StorageParamName<'input> {
 }
 
 recursa::ast_node! {
-    /// `= value` suffix for a storage parameter.
-    ///
-    /// The value is a permissive SetValue (keywords like `off`, `on`, string/numeric
-    /// literals, identifiers) rather than a full `Expr` — storage param values are
-    /// simple literals and `Expr::ColumnRef` rejects keywords like `off`.
+    /// `= value` suffix for a storage parameter: gram.y `reloption_elem:
+    /// ColLabel '=' def_arg`.
     #[derive(Debug)]
     pub struct StorageParamValue {
         #[tok(EQ, this)]
-        pub value: SetValue,
+        pub value: crate::ast::ddl::role::DefArg,
     }
 }
 
@@ -170,6 +155,10 @@ recursa::ast_node! {
         /// Their words are keywords that `Func` never takes as a name, and a
         /// bare `coalesce` is still `Col`.
         Special(boxed!(crate::ast::shared::expr::FuncExprCommonSubexpr)),
+        /// gram.y `func_expr_windowless`'s `json_aggregate_func`.
+        // Added in 16: see `JsonAggregateFunc`.
+        #[config(since = pg16)]
+        JsonAggregate(boxed!(crate::ast::shared::expr::JsonAggregateFunc)),
         /// gram.y `func_expr_windowless`: no `WITHIN GROUP`, `FILTER` or `OVER`
         /// suffix, which are also operator class names after the call.
         Func(boxed!(FunctionApplicationExpr)),
@@ -397,35 +386,6 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Action following the shared `ALTER [COLUMN] col_ref` prefix.
-    #[derive(Debug)]
-    pub enum AlterColumnIndexAction {
-        Statistics(AlterColumnStatisticsAction),
-        Reloptions(SetReloptions),
-    }
-}
-
-recursa::ast_node! {
-    /// One `ALTER [COLUMN] …` cmd on ALTER INDEX. A column name takes `SET
-    /// STATISTICS`, `SET (params)` or `RESET (params)`; a column number takes
-    /// only `SET STATISTICS` (REL_17_11 gram.y 2470-2515).
-    #[derive(Debug)]
-    pub struct AlterColumnIndexCmd {
-        #[tok(ALTER, optional(COLUMN), this)]
-        pub target: AlterColumnIndexTarget,
-    }
-}
-
-recursa::ast_node! {
-    /// The column of an [`AlterColumnIndexCmd`], with its action.
-    #[derive(Debug)]
-    pub enum AlterColumnIndexTarget {
-        Number(AlterColumnNumberStatistics),
-        Name(AlterColumnIndexName),
-    }
-}
-
-recursa::ast_node! {
     /// `Iconst SET STATISTICS value`.
     #[derive(Debug)]
     pub struct AlterColumnNumberStatistics {
@@ -435,60 +395,33 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `ColId action`.
-    #[derive(Debug)]
-    pub struct AlterColumnIndexName {
-        pub name: crate::tokens::ColId,
-        pub action: AlterColumnIndexAction,
-    }
-}
-
-recursa::ast_node! {
-    /// One action of `ALTER INDEX IF EXISTS name action`: an `alter_table_cmd`
-    /// or `RENAME TO`. gram.y has no `IF EXISTS` form of `index_partition_cmd`
-    /// (`ATTACH PARTITION`) or of `AlterObjectDependsStmt` (REL_17_11 gram.y
-    /// 2156-2175, 9579, 9932), so those are [`AlterIndexAction`] variants only
-    /// (issue #58).
+    /// The action of `ALTER INDEX IF EXISTS name action`: the
+    /// `alter_table_cmds` or `RENAME TO`. gram.y has no `IF EXISTS` form of
+    /// `index_partition_cmd` (`ATTACH PARTITION`) or of `AlterObjectDependsStmt`
+    /// (REL_17_11 gram.y 2156-2175, 9579, 9932), so those are
+    /// [`AlterIndexAction`] variants only (issue #58).
     ///
-    /// Variant ordering:
-    /// - `SetTablespace` (`SET TABLESPACE`) and `SetReloptions` (`SET (`) and
-    ///   `ResetReloptions` (`RESET …`) — second tokens are disjoint, so order
-    ///   is for clarity.
-    /// - `AlterColumn` starts with the `ALTER` token, distinct from all
-    ///   `SET`/`RESET`/`RENAME` first tokens.
+    /// gram.y gives `ALTER INDEX` each `alter_table_cmd`. PostgreSQL refuses
+    /// those that an index does not have when it executes the statement.
     #[derive(Debug)]
     pub enum AlterIndexIfExistsAction {
-        SetTablespace(SetTablespaceClause),
-        SetReloptions(SetReloptions),
-        ResetReloptions(ResetReloptions),
-        AlterColumn(AlterColumnIndexCmd),
         Rename(RenameTo),
+        Cmds(AlterTableCmds),
     }
 }
 
 recursa::ast_node! {
-    /// One action on a single-target `ALTER INDEX name action` —
-    /// the corpus-exercised subset of `alter_table_cmds` plus `RenameStmt` and
-    /// `AlterObjectDependsStmt` and `index_partition_cmd`.
+    /// The action of `ALTER INDEX name action`: the `alter_table_cmds`, one
+    /// `index_partition_cmd`, `RENAME TO` or `[NO] DEPENDS ON EXTENSION`.
     ///
-    /// Variant ordering:
-    /// - `SetTablespace` (`SET TABLESPACE`) and `SetReloptions` (`SET (`) and
-    ///   `ResetReloptions` (`RESET …`) — second tokens are disjoint, so order
-    ///   is for clarity.
-    /// - `AlterColumn` starts with the `ALTER` token, distinct from all
-    ///   `SET`/`RESET`/`ATTACH`/`RENAME`/`NO`/`DEPENDS` first tokens.
-    /// - `Depends` allows a bare `DEPENDS …` (without `NO`), and `NoDepends`
-    ///   is reached via the `Depends` arm since both share the
-    ///   `DependsOnExtension` type (with `NO` as an `Option`).
+    /// Variant ordering: `Depends` can start with `NO`, as `NO INHERIT` and
+    /// `NO FORCE` in `Cmds` do; the second token decides.
     #[derive(Debug)]
     pub enum AlterIndexAction {
-        SetTablespace(SetTablespaceClause),
-        SetReloptions(SetReloptions),
-        ResetReloptions(ResetReloptions),
         Attach(AttachPartitionClause),
-        AlterColumn(AlterColumnIndexCmd),
         Depends(DependsOnExtension),
         Rename(RenameTo),
+        Cmds(AlterTableCmds),
     }
 }
 

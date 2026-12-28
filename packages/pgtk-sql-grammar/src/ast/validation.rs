@@ -12,7 +12,6 @@ use recursa::{Pretty as _, Refusal, RejectionNote};
 
 use crate::ast::ddl::aggregate::{AggregateArg, AggregateArgMode, CreateAggregateArgLists};
 use crate::ast::ddl::function::{ArgMode, CreateFunctionStmt, FuncReturnType, FunctionArg};
-use crate::ast::ddl::rule::RuleQuery;
 #[cfg(feature = "since-pg17")]
 use crate::ast::dml::select::JsonTableInner;
 use crate::ast::dml::select::{
@@ -33,7 +32,7 @@ use crate::tokens::literal::{
     UtilityOptionName, WindowRefNameIdent,
 };
 use crate::tokens::{
-    BareColLabel, ColId, ColLabel, NonReservedWord, RoleSpecWord, UnicodeIdent,
+    BareColLabel, ColId, ColLabel, NonReservedWord, ParallelModeWord, RoleSpecWord, UnicodeIdent,
     table_function_name, type_function_name, type_name_ident,
 };
 #[cfg(feature = "since-pg16")]
@@ -244,7 +243,7 @@ fn is_output(arg: &FunctionArg<'_>) -> bool {
         FunctionArg::Named(arg) => arg.mode.as_ref(),
         FunctionArg::Unnamed(arg) => arg.mode.as_ref(),
     };
-    matches!(mode, Some(ArgMode::Out | ArgMode::Inout))
+    matches!(mode, Some(ArgMode::Out | ArgMode::Inout | ArgMode::InOut))
 }
 
 /// gram.y `mergeTableFuncParameters`: a function that `RETURNS TABLE`
@@ -340,11 +339,6 @@ fn with_ties(limit: &LimitingClause<'_>) -> bool {
     matches!(mode, FetchMode::WithTies)
 }
 
-/// The limit clause of one query body.
-fn body_limit<'a>(body: &'a QueryBody<'_>) -> Option<&'a LimitOffsetClause<'a>> {
-    locking_limit(body.limit_locking.as_deref()?)
-}
-
 /// The limit clause of one limit and locking tail.
 fn locking_limit<'a>(clause: &'a LimitLockingClause<'_>) -> Option<&'a LimitOffsetClause<'a>> {
     match clause {
@@ -388,7 +382,7 @@ fn body_options(body: &QueryBody<'_>) -> SelectOptions {
             .as_deref()
             .and_then(LimitLockingClause::locking),
     );
-    if let Some(clause) = body_limit(body) {
+    if let Some(clause) = body.limit_locking.as_deref().and_then(locking_limit) {
         let (offset, limit) = limit_offset(clause);
         options.offset |= offset;
         options.limit |= limit.is_some();
@@ -402,10 +396,12 @@ fn body_options(body: &QueryBody<'_>) -> SelectOptions {
 /// is at the clause.
 pub fn query_options(body: &QueryBody<'_>) -> Result<(), Refusal> {
     let inner = clause_options(&body.clause);
-    if body.order_by.is_some() && inner.order_by {
+    let order_by = body.order_by.is_some();
+    let limit_locking = body.limit_locking.as_deref();
+    if order_by && inner.order_by {
         return Err(Refusal::new(&MULTIPLE_ORDER_BY).at_field(1));
     }
-    let Some(clause) = body_limit(body) else {
+    let Some(clause) = limit_locking.and_then(locking_limit) else {
         return Ok(());
     };
     let (offset, limit) = limit_offset(clause);
@@ -416,13 +412,10 @@ pub fn query_options(body: &QueryBody<'_>) -> Result<(), Refusal> {
         return Err(Refusal::new(&MULTIPLE_LIMIT).at_field(2));
     }
     if limit.is_some_and(with_ties) {
-        if !(body.order_by.is_some() || inner.order_by) {
+        if !(order_by || inner.order_by) {
             return Err(Refusal::new(&WITH_TIES_WITHOUT_ORDER_BY));
         }
-        let locking = body
-            .limit_locking
-            .as_deref()
-            .and_then(LimitLockingClause::locking);
+        let locking = limit_locking.and_then(LimitLockingClause::locking);
         if skip_locked(locking) || inner.skip_locked {
             return Err(Refusal::new(&WITH_TIES_SKIP_LOCKED));
         }
@@ -447,21 +440,6 @@ pub fn with_statement(stmt: &WithStatement<'_>) -> Result<(), Refusal> {
     };
     if body_options(body).with {
         return Err(Refusal::new(&MULTIPLE_WITH).at_field(0));
-    }
-    Ok(())
-}
-
-/// gram.y `insertSelectOptions` for the query of a rule action, which has no
-/// parenthesized form: `WITH TIES` needs an `ORDER BY` (REL_17_11 gram.y
-/// 18909-18913).
-pub fn rule_query_options(query: &RuleQuery<'_>) -> Result<(), Refusal> {
-    let limit = query
-        .limit_locking
-        .as_deref()
-        .and_then(locking_limit)
-        .and_then(|clause| limit_offset(clause).1);
-    if limit.is_some_and(with_ties) && query.order_by.is_none() {
-        return Err(Refusal::new(&WITH_TIES_WITHOUT_ORDER_BY));
     }
     Ok(())
 }
@@ -740,6 +718,7 @@ identifier_hooks! {
     ident_window_ref_name_ident, WindowRefNameIdent;
     #[cfg(feature = "since-pg16")]
     ident_role_revoke_option_word, RoleRevokeOptionWord;
+    ident_parallel_mode_word, ParallelModeWord;
     ident_col_label, ColLabel;
     ident_non_reserved_word, NonReservedWord;
     ident_role_spec_word, RoleSpecWord;

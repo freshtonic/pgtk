@@ -1,8 +1,8 @@
 //! MATERIALIZED VIEW DDL statements (CREATE/ALTER/DROP).
 #![allow(unused_imports)]
 
-use crate::ast::ddl::database::SetTablespaceClause;
-use crate::ast::ddl::index::{AllInTablespaceBody, ResetReloptions, SetReloptions};
+use crate::ast::ddl::index::AllInTablespaceBody;
+use crate::ast::ddl::table::AlterTableCmds;
 use crate::ast::ddl::trigger::DependsOnExtension;
 use crate::ast::ddl::view::RenameColumnClause;
 use crate::ast::shared::expr::*;
@@ -116,60 +116,13 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `ALTER [COLUMN] name SET COMPRESSION cm` — Postgres' alter_table_cmd
-    /// branch for changing a column's compression method. Used by ALTER
-    /// MATERIALIZED VIEW (and ALTER TABLE).
-    #[derive(Debug)]
-    pub struct AlterColumnSetCompression {
-        #[tok(ALTER, optional(COLUMN), this)]
-        pub name: crate::tokens::ColId,
-        #[tok(SET, COMPRESSION, this)]
-        pub target: ColumnCompressionTarget,
-    }
-}
-
-recursa::ast_node! {
-    /// One `alter_table_cmd` of ALTER MATERIALIZED VIEW: `SET TABLESPACE`,
-    /// `SET ACCESS METHOD`, `SET (...)`, `RESET (...)`, `ALTER COLUMN … SET
-    /// COMPRESSION` or `OWNER TO`. The list of cmds is comma-separated
-    /// (`alter_table_cmds`).
-    ///
-    /// `RENAME`, `SET SCHEMA` and `[NO] DEPENDS ON EXTENSION` are no
-    /// `alter_table_cmd`: gram.y has them in `RenameStmt`,
-    /// `AlterObjectSchemaStmt` and `AlterObjectDependsStmt`, each one alone
-    /// after the name (REL_17_11 gram.y 9546-9557, 9660-9672, 9922, 10175-10185).
-    /// So they are [`AlterMatViewAction`] variants, not cmds (issue #58).
-    ///
-    /// Variant ordering: keyword-disjoint variants — `SET TABLESPACE` /
-    /// `SET ACCESS METHOD` / `SET (` begin with `SET` but their second tokens
-    /// are distinct; `Owner` / `AlterColumn` start with distinct keywords.
-    #[derive(Debug)]
-    pub enum AlterMatViewCmd {
-        SetTablespace(SetTablespaceClause),
-        /// Added in 15: research, PostgreSQL 15, "Changes to existing statements"
-        /// (REL_15_19 gram.y `alter_table_cmd: SET ACCESS METHOD name`).
-        #[config(since = pg15)]
-        SetAccessMethod(SetAccessMethodClause),
-        SetReloptions(SetReloptions),
-        ResetReloptions(ResetReloptions),
-        AlterColumnCompression(AlterColumnSetCompression),
-        Owner(OwnerTo),
-    }
-}
-
-recursa::ast_node! {
-    /// Comma-separated `alter_table_cmds` on ALTER MATERIALIZED VIEW.
-    #[derive(Debug)]
-    pub struct AlterMatViewCmds {
-        #[sep(COMMA)]
-        pub cmds: one_or_many!(AlterMatViewCmd),
-    }
-}
-
-recursa::ast_node! {
     /// What follows `ALTER MATERIALIZED VIEW [IF EXISTS] name`: a list of
     /// `alter_table_cmd`s, or one `RenameStmt` or `AlterObjectSchemaStmt`
-    /// form.
+    /// form. gram.y gives the statement each `alter_table_cmd`. PostgreSQL
+    /// refuses those that a materialized view does not have when it executes
+    /// the statement. `RENAME`, `SET SCHEMA` and `[NO] DEPENDS ON EXTENSION`
+    /// are no `alter_table_cmd` (REL_17_11 gram.y 9546-9557, 9660-9672, 9922,
+    /// 10175-10185; issue #58).
     ///
     /// Variant ordering: `RenameColumn` precedes `Rename` because both start
     /// with `RENAME`; `SET SCHEMA` and the `SET` cmds part on the second
@@ -179,7 +132,7 @@ recursa::ast_node! {
         RenameColumn(RenameColumnClause),
         Rename(RenameTo),
         SetSchema(SetSchemaClause),
-        Cmds(AlterMatViewCmds),
+        Cmds(AlterTableCmds),
     }
 }
 
@@ -231,8 +184,8 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `ALTER MATERIALIZED VIEW [IF EXISTS] name action` — corpus-exercised
-    /// subset of `alter_table_cmds` plus the bulk `ALL IN TABLESPACE` form.
+    /// `ALTER MATERIALIZED VIEW [IF EXISTS] name action`: the
+    /// `alter_table_cmds` plus the bulk `ALL IN TABLESPACE` form.
     #[derive(Debug)]
     pub struct AlterMaterializedViewStmt {
         #[tok(ALTER, MATERIALIZED, VIEW, this)]

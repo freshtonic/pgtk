@@ -75,6 +75,8 @@ differs from `f(1, 2)`.
 | `CAST(a AS t)` | `a::t` |
 | `date '2026-01-01'` | `'2026-01-01'::date` |
 | `!=` | `<>` |
+| `ANALYSE` | `ANALYZE` |
+| `TEMPORARY`, `LOCAL TEMP`, `GLOBAL TEMP` | `TEMP` |
 | `a ISNULL`, `a NOTNULL` | `a IS NULL`, `a IS NOT NULL` |
 | `integer`, `decimal`, `character varying` | `int`, `numeric`, `varchar` |
 | `FETCH FIRST 5 ROWS ONLY` | `LIMIT 5` |
@@ -109,7 +111,7 @@ The values don't match those of `pg_stat_statements` or pg_query.rs, which hash 
 
 ## How it is tested
 
-A test groups 43,942 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
+A test groups 43,930 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
 PostgreSQL's own parser prints for them. No two different trees share a fingerprint, on PostgreSQL 16 to 19.
 Older versions can't print the whole tree, so the comparison doesn't run there.
 

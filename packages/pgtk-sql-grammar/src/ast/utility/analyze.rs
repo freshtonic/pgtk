@@ -12,11 +12,22 @@ recursa::ast_node! {
     /// parenthesized options, never both (REL_17_11 gram.y 11832-11855), so
     /// they are the two variants of [`AnalyzeForm`] (issue #58).
     #[derive(Debug)]
-    #[tok(ANALYZE, this)]
     pub struct AnalyzeStmt {
+        pub keyword: AnalyzeKeyword,
         pub form: AnalyzeForm,
         #[sep(COMMA)]
         pub targets: Option<one_or_many!(AnalyzeTarget)>,
+    }
+}
+
+recursa::ast_node! {
+    /// gram.y `analyze_keyword: ANALYZE | ANALYSE`.
+    #[derive(Debug, PartialEq, Eq)]
+    pub enum AnalyzeKeyword {
+        #[tok(ANALYZE)]
+        Analyze,
+        #[tok(ANALYSE)]
+        Analyse,
     }
 }
 

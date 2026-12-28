@@ -941,3 +941,79 @@ fn the_position_of_a_prefix_operator() {
         "ERROR 42883 operator does not exist: @@##@@ integer @Some(8)"
     );
 }
+
+/// Forms that the regression suite does not use. The answers are those of a
+/// PostgreSQL 17 server.
+#[test]
+fn forms_outside_the_regression_suite() {
+    let catalog = catalog();
+    for (sql, expected) in [
+        ("SELECT 1 LIMIT ALL", "?column?:int4(-1)"),
+        ("SELECT 1::numeric(5, '2')", "numeric:numeric(327686)"),
+        ("SELECT CAST(1 AS setof int)", "int4:int4(-1)"),
+        ("SELECT SUBSTRING('abc', 2)", "substring:text(-1)"),
+        ("SELECT SUBSTRING('abc' FOR 1 FROM 2)", "substring:text(-1)"),
+        ("SELECT OVERLAY('abc', 'x', 1)", "overlay:text(-1)"),
+        ("SELECT OVERLAY('abc'::bytea, 'x', 1)", "overlay:bytea(-1)"),
+        ("SELECT 'a'::text || 'b' and", "and:text(-1)"),
+        ("SELECT * FROM LATERAL coalesce(1, 2) x", "x:int4(-1)"),
+        (
+            "SELECT * FROM LATERAL ROWS FROM (generate_series(1, 2), abs(1)) AS x (a, b)",
+            "a:int4(-1), b:int4(-1)",
+        ),
+        (
+            "SELECT * FROM LATERAL current_schema()",
+            "current_schema:name(-1)",
+        ),
+        (
+            "WITH recursive AS (SELECT 1 AS a) SELECT * FROM recursive",
+            "a:int4(-1)",
+        ),
+        (
+            "WITH RECURSIVE recursive AS (SELECT 1 AS a UNION ALL SELECT a + 1 FROM recursive) \
+             SELECT * FROM recursive",
+            "a:int4(-1)",
+        ),
+        #[cfg(feature = "since-pg17")]
+        (
+            "SELECT JSON_EXISTS('{}'::jsonb, '$' PASSING '1' FORMAT JSON AS d)",
+            "json_exists:bool(-1)",
+        ),
+        ("EXPLAIN ANALYZE SELECT 1", "QUERY PLAN:text(-1)"),
+        (
+            "SELECT 1::numeric(a, 2)",
+            "ERROR 22P02 invalid input syntax for type integer: \"a\" @Some(11)",
+        ),
+        (
+            "SELECT 1::numeric(1 + 2)",
+            "ERROR 42601 type modifiers must be simple constants or identifiers @Some(11)",
+        ),
+        (
+            "SELECT SUBSTRING()",
+            "ERROR 42883 function substring() does not exist @Some(8)",
+        ),
+        (
+            "SELECT && 1",
+            "ERROR 42883 operator does not exist: && integer @Some(8)",
+        ),
+        (
+            "SELECT 1 |/ 2",
+            "ERROR 42883 operator does not exist: integer |/ integer @Some(10)",
+        ),
+        (
+            "SELECT 'a'::text.a",
+            "ERROR 3F000 schema \"text\" does not exist @Some(13)",
+        ),
+        (
+            "SELECT * FROM collation(1)",
+            "ERROR 42883 function collation(integer) does not exist @Some(15)",
+        ),
+        #[cfg(feature = "since-pg16")]
+        (
+            "SELECT * FROM JSON_ARRAYAGG(1)",
+            "ERROR 42803 aggregate functions are not allowed in functions in FROM @Some(15)",
+        ),
+    ] {
+        assert_eq!(describe(&catalog, sql), expected, "{sql}");
+    }
+}

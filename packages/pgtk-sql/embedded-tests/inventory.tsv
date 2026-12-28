@@ -957,7 +957,7 @@ embedded-tests/src/ast/shared/expr.tests.rs	sql_json_16_names_are_ordinary_calls
 embedded-tests/src/ast/shared/expr.tests.rs	sql_json_16_syntax_is_rejected_before_16	false	14-15
 embedded-tests/src/ast/shared/expr.tests.rs	words_that_16_adds_are_identifiers_before_16	false	14-15
 embedded-tests/src/ast/shared/expr.tests.rs	words_that_16_adds_are_no_ident_from_16	false	16-
-embedded-tests/src/ast/shared/with_clause.tests.rs	immediate_recursive_is_the_clause_modifier	false	14-
+embedded-tests/src/ast/shared/with_clause.tests.rs	recursive_before_as_is_the_name_of_the_query	false	14-
 embedded-tests/src/ast/shared/with_clause.tests.rs	parse_later_cte_named_recursive	false	14-
 embedded-tests/src/ast/shared/with_clause.tests.rs	parse_simple_with	false	14-
 embedded-tests/src/ast/shared/with_clause.tests.rs	parse_with_cycle	false	14-

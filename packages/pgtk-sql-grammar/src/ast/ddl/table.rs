@@ -1614,23 +1614,13 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Optional TEMP or TEMPORARY keyword.
-    #[derive(Debug)]
-    pub enum TempKw {
-        #[tok(TEMP)]
-        Temp,
-        #[tok(TEMPORARY)]
-        Temporary,
-    }
-}
-
-recursa::ast_node! {
     /// INHERITS clause: `INHERITS (parent, ...)`
     #[derive(Debug)]
     #[tok(INHERITS, LPAREN, this, RPAREN)]
     pub struct InheritsClause {
+        /// gram.y `OptInherit: INHERITS '(' qualified_name_list ')'`.
         #[sep(COMMA)]
-        pub parents: one_or_many!(crate::tokens::ColId),
+        pub parents: one_or_many!(crate::ast::shared::names::QualifiedName),
     }
 }
 

@@ -153,16 +153,36 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `ALTER POLICY name ON qualified_name action` — Postgres'
-    /// `AlterPolicyStmt` plus the `ALTER POLICY ... RENAME TO ...` branch
-    /// from `RenameStmt`. Both share the same prefix; the action enum
-    /// dispatches.
+    /// `ALTER POLICY name ON qualified_name action`: gram.y `AlterPolicyStmt`,
+    /// and the `ALTER POLICY ... RENAME TO ...` arm of `RenameStmt`.
     #[derive(Debug)]
-    pub struct AlterPolicyStmt {
+    pub struct AlterPolicyNamed {
         #[tok(ALTER, POLICY, this)]
         pub name: crate::tokens::ColId,
         #[tok(ON, this)]
         pub table: QualifiedName,
         pub action: AlterPolicyAction,
+    }
+}
+
+recursa::ast_node! {
+    /// `ALTER POLICY IF EXISTS name ON qualified_name RENAME TO name`: only
+    /// the `RenameStmt` arm takes `IF EXISTS`.
+    #[derive(Debug)]
+    pub struct AlterPolicyIfExists {
+        #[tok(ALTER, POLICY, IF, EXISTS, this)]
+        pub name: crate::tokens::ColId,
+        #[tok(ON, this)]
+        pub table: QualifiedName,
+        pub rename: RenameTo,
+    }
+}
+
+recursa::ast_node! {
+    /// `ALTER POLICY ...`.
+    #[derive(Debug)]
+    pub enum AlterPolicyStmt {
+        IfExists(AlterPolicyIfExists),
+        Named(AlterPolicyNamed),
     }
 }

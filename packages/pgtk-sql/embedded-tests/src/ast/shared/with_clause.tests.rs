@@ -54,11 +54,13 @@ mod tests {
     }
 
     #[test]
-    fn immediate_recursive_is_the_clause_modifier() {
+    fn recursive_before_as_is_the_name_of_the_query() {
         let lexed = crate::lex("WITH recursive AS (SELECT 1) SELECT 1");
         assert_eq!(lexed.errors().count(), 0, "lex errors in input");
         let mut input = lexed.input();
-        assert!(crate::ast::test_support::parse_node::<WithStatement>(&mut input).is_err());
+        let parsed = crate::ast::test_support::parse_node::<WithStatement>(&mut input).unwrap();
+        assert!(!parsed.ast().with_clause.is_recursive());
+        assert!(input.is_eof());
     }
 
     #[test]

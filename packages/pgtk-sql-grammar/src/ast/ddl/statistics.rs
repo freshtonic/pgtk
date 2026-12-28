@@ -29,38 +29,18 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum StatsParam {
         Paren(#[tok(LPAREN, this, RPAREN)] boxed!(Expr)),
-        Func(StatsFuncParam),
+        /// gram.y `func_expr_windowless`'s `func_application`.
+        Func(boxed!(FunctionApplicationExpr)),
         Bare(crate::tokens::ColId),
         /// gram.y `func_expr_windowless`'s `func_expr_common_subexpr` half,
         /// as in `ON current_schema, coalesce(a, 0)`. It holds an [`Expr`].
         /// Its words are keywords that `Func` never takes as a name, and a
         /// bare `coalesce` is still `Bare` (as [`crate::ast::ddl::index::IndexTarget`]).
         Special(boxed!(crate::ast::shared::expr::FuncExprCommonSubexpr)),
-    }
-}
-
-recursa::ast_node! {
-    /// A bare function call as a `stats_param` — `ident '(' args ')'`. The
-    /// argument list is captured as a raw `Expr` so any of PG's `func_expr_*`
-    /// shapes round-trip.
-    #[derive(Debug)]
-    pub struct StatsFuncParam {
-        /// gram.y `func_name`: a `type_function_name` or a dotted name, so
-        /// `current_schema()` and `left(a, 1)` are calls.
-        pub name: crate::ast::shared::expr::FuncCallName,
-        pub args: StatsFuncArgs,
-    }
-}
-
-recursa::ast_node! {
-    /// Required parentheses around a possibly empty statistics function argument
-    /// list. Keeping the delimiters on this owning node prevents the nullable
-    /// vector from making the whole suffix disappear.
-    #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
-    pub struct StatsFuncArgs {
-        #[sep(COMMA)]
-        pub args: zero_or_many!(boxed!(Expr)),
+        /// gram.y `func_expr_windowless`'s `json_aggregate_func`.
+        // Added in 16: see `JsonAggregateFunc`.
+        #[config(since = pg16)]
+        JsonAggregate(boxed!(crate::ast::shared::expr::JsonAggregateFunc)),
     }
 }
 

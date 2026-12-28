@@ -165,7 +165,7 @@ use crate::ast::shared::expr::CastType;
 
 recursa::ast_node! {
     /// A comma-separated list of type names — Postgres' `type_name_list`.
-    #[derive(Debug, PartialEq, Eq)]
+    #[derive(Debug)]
     pub struct TypeNameList {
         #[sep(COMMA)]
         pub types: one_or_many!(crate::ast::shared::expr::CastType),

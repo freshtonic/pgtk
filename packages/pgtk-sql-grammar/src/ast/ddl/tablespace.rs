@@ -5,8 +5,9 @@ recursa::ast_node! {
     /// `OWNER role` optional clause.
     #[derive(Debug)]
     pub struct OwnerClause {
+        /// gram.y `OptTableSpaceOwner: OWNER RoleSpec`.
         #[tok(OWNER, this)]
-        pub role: crate::tokens::NonReservedWord,
+        pub role: crate::ast::shared::names::RoleSpec,
     }
 }
 
@@ -45,7 +46,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct AlterTablespaceOwner {
         #[tok(OWNER, TO, this)]
-        pub new_owner: crate::tokens::NonReservedWord,
+        pub new_owner: crate::ast::shared::names::RoleSpec,
     }
 }
 

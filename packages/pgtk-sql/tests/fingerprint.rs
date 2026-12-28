@@ -317,3 +317,20 @@ fn a_parse_without_spans_has_no_fingerprint() {
     let parsed = Statement::parse(&mut lexed.input()).expect("a statement");
     assert_eq!(fingerprint_parsed(&parsed), Some(of("SELECT 1")));
 }
+
+#[test]
+fn text_after_a_statement_is_a_syntax_error() {
+    for (sql, token) in [
+        ("BEGIN )", ")"),
+        ("SELECT , a", ","),
+        ("VACUUM; )", ";"),
+        ("SET TRANSACTION READ ONLY; COMMIT", ";"),
+    ] {
+        let rejection = fingerprint(sql).expect_err(sql);
+        assert_eq!(
+            rejection.message(),
+            format!("syntax error at or near \"{token}\""),
+            "{sql}"
+        );
+    }
+}

@@ -77,7 +77,6 @@ macro_rules! node_finder {
                 pgtk_sql::ast::dml::values::Subquery<'a>,
                 pgtk_sql::ast::ddl::table::CreatePartitionedTableStmt<'a>,
                 pgtk_sql::ast::ddl::table::CreatePartitionOfStmt<'a>,
-                pgtk_sql::ast::ddl::rule::RuleQuery<'a>,
                 pgtk_sql::ast::tcl::transaction::AbortStmt,
                 pgtk_sql::ast::ddl::aggregate::AlterAggregateStmt<'a>,
                 pgtk_sql::ast::ddl::collation::AlterCollationStmt<'a>,

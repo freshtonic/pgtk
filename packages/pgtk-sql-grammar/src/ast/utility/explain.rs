@@ -92,16 +92,49 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// The input following `EXPLAIN`, with or without an option list.
+    /// `ANALYZE [VERBOSE]` or `VERBOSE`, the options of `EXPLAIN` without
+    /// parentheses, then the statement being explained.
+    #[derive(Debug)]
+    pub struct ExplainKeywordsAndStatement {
+        pub keywords: ExplainKeywords,
+        pub statement: boxed!(ExplainableStmt),
+    }
+}
+
+recursa::ast_node! {
+    /// gram.y `ExplainStmt: EXPLAIN analyze_keyword opt_verbose ... | EXPLAIN
+    /// VERBOSE ...` (REL_17_11 gram.y 11940-11962).
+    #[derive(Debug)]
+    pub enum ExplainKeywords {
+        Analyze(ExplainAnalyze),
+        #[tok(VERBOSE)]
+        Verbose,
+    }
+}
+
+recursa::ast_node! {
+    /// `ANALYZE [VERBOSE]`.
+    #[derive(Debug)]
+    pub struct ExplainAnalyze {
+        pub analyze: crate::ast::utility::analyze::AnalyzeKeyword,
+        #[presence(VERBOSE)]
+        pub verbose: bool,
+    }
+}
+
+recursa::ast_node! {
+    /// The input following `EXPLAIN`: the statement, with or without options.
     #[derive(Debug)]
     pub enum ExplainInput {
         WithOptions(ExplainOptionsAndStatement),
+        WithKeywords(ExplainKeywordsAndStatement),
         Statement(boxed!(ExplainableStmt)),
     }
 }
 
 recursa::ast_node! {
-    /// EXPLAIN statement: `EXPLAIN [(options)] statement`.
+    /// EXPLAIN statement: `EXPLAIN [(options) | ANALYZE [VERBOSE] | VERBOSE]
+    /// statement`.
     #[derive(Debug)]
     #[tok(EXPLAIN, this)]
     pub struct ExplainStmt {
@@ -110,11 +143,12 @@ recursa::ast_node! {
 }
 
 impl<'input> ExplainStmt<'input> {
-    /// Returns the option list when the statement includes one.
+    /// Returns the parenthesized option list when the statement includes one.
+    /// `EXPLAIN ANALYZE` and `EXPLAIN VERBOSE` have [`ExplainKeywords`] instead.
     pub const fn options(&self) -> Option<&ExplainOptions<'input>> {
         match &self.input {
             ExplainInput::WithOptions(value) => Some(&value.options),
-            ExplainInput::Statement(_) => None,
+            ExplainInput::WithKeywords(_) | ExplainInput::Statement(_) => None,
         }
     }
 
@@ -122,6 +156,7 @@ impl<'input> ExplainStmt<'input> {
     pub fn statement(&self) -> &ExplainableStmt<'input> {
         match &self.input {
             ExplainInput::WithOptions(value) => &value.statement,
+            ExplainInput::WithKeywords(value) => &value.statement,
             ExplainInput::Statement(statement) => statement,
         }
     }

@@ -7,6 +7,9 @@
 //! code (pgtk issue #177). Its public interface follows pgtk-sql and has no stability
 //! promise of its own.
 
+// rustdoc finds the auto traits of the generated types, which are deeply nested.
+#![recursion_limit = "256"]
+
 // Keep the optional sampling recipe aligned with the facade capability.
 #[cfg(feature = "arbitrary")]
 recursa::grammar! {

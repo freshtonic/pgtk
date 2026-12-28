@@ -69,9 +69,8 @@ compare their results with PostgreSQL itself, on PostgreSQL's own regression sui
 
 The parser and analysis numbers come from pinned baselines. The tests fail if a single answer
 changes. The regression suite does not use every form of PostgreSQL's grammar, so 0 differences on
-the suite is not a proof for all SQL: pgtk-sql still rejects
-[some forms](packages/pgtk-sql/README.md#known-gaps) that PostgreSQL accepts, `EXPLAIN ANALYZE`
-without parentheses among them. The speed report comes from
+the suite is not a proof for all SQL. We know of no statement that PostgreSQL accepts and pgtk-sql
+rejects, and of [a few](packages/pgtk-sql/README.md#known-gaps) that only pgtk-sql accepts. The speed report comes from
 [`pgtk-sql-bench`](packages/pgtk-sql-bench), which runs on each release of pgtk-sql.
 
 ## The crates
@@ -198,7 +197,7 @@ PostgreSQL grammar is Rust code that you can read.
 
 pgtk is before version 1.0. The parser has no difference from PostgreSQL on the regression suite, and
 the analyzer supports every statement of the suite of each version, with the known divergences
-above. The parser still has [known gaps](packages/pgtk-sql/README.md#known-gaps) outside the suite. The public API can change between minor versions.
+above. Outside the suite, the parser accepts [a few statements](packages/pgtk-sql/README.md#known-gaps) that PostgreSQL rejects. The public API can change between minor versions.
 
 ## Contributing
 

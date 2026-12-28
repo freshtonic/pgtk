@@ -89,11 +89,13 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `UPDATE [TO version]` — Postgres' `AlterExtensionStmt`.
+    /// `UPDATE [TO version ...]`: Postgres' `AlterExtensionStmt`. gram.y
+    /// `alter_extension_opt_list` takes any number of versions, and the server
+    /// refuses the second one when it runs.
     #[derive(Debug)]
     #[tok(UPDATE, this)]
     pub struct AlterExtensionUpdate {
-        pub to: Option<AlterExtensionUpdateTo>,
+        pub to: zero_or_many!(AlterExtensionUpdateTo),
     }
 }
 

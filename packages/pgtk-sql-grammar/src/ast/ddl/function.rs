@@ -94,7 +94,7 @@ recursa::ast_node! {
         /// `param_name` is a `type_function_name`, which takes
         /// `current_schema`.
         pub name: crate::tokens::type_function_name,
-        pub type_name: CastType,
+        pub type_name: FuncArgType,
     }
 }
 
@@ -140,6 +140,9 @@ recursa::ast_node! {
         In,
         #[tok(INOUT)]
         Inout,
+        /// gram.y `arg_class: IN_P OUT_P`, another spelling of `INOUT`.
+        #[tok(IN, OUT)]
+        InOut,
         #[tok(OUT)]
         Out,
         #[tok(VARIADIC)]
@@ -284,9 +287,14 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// A function parameter type uses the same factored grammar as a return type.
+    /// gram.y `func_type`: the type of a function parameter, and of a
+    /// [`DefArg`](crate::ast::ddl::role::DefArg).
     #[derive(Debug)]
     pub struct FuncArgType {
+        /// `SETOF`. PostgreSQL refuses it on a parameter when it executes the
+        /// statement, not when it parses it.
+        #[presence(SETOF)]
+        pub setof: bool,
         pub value: FunctionType,
     }
 }
@@ -387,8 +395,7 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `PARALLEL SAFE` / `PARALLEL RESTRICTED` / `PARALLEL UNSAFE` parallelism
-    /// declaration.
+    /// The word after `PARALLEL`.
     #[derive(Debug)]
     pub enum ParallelMode {
         #[tok(SAFE)]
@@ -397,11 +404,14 @@ recursa::ast_node! {
         Restricted,
         #[tok(UNSAFE)]
         Unsafe,
+        /// Any other `ColId`, which parses and then fails when it runs.
+        Other(crate::tokens::ParallelModeWord),
     }
 }
 
 recursa::ast_node! {
-    /// `PARALLEL { SAFE | RESTRICTED | UNSAFE }` function option.
+    /// `PARALLEL { SAFE | RESTRICTED | UNSAFE }` function option. gram.y takes
+    /// any `ColId`, and `CREATE FUNCTION` refuses another word when it runs.
     #[derive(Debug)]
     pub struct ParallelOption {
         #[tok(PARALLEL, this)]
@@ -1008,25 +1018,12 @@ recursa::ast_node! {
 // =========================================================================
 
 recursa::ast_node! {
-    /// `PARALLEL { SAFE | RESTRICTED | UNSAFE }` mode keyword on a function
-    /// option.
-    #[derive(Debug)]
-    pub enum AlterFuncParallelMode {
-        #[tok(SAFE)]
-        Safe,
-        #[tok(RESTRICTED)]
-        Restricted,
-        #[tok(UNSAFE)]
-        Unsafe,
-    }
-}
-
-recursa::ast_node! {
-    /// `PARALLEL { SAFE | RESTRICTED | UNSAFE }` function option.
+    /// `PARALLEL { SAFE | RESTRICTED | UNSAFE }` function option. gram.y takes
+    /// any `ColId`, and `CREATE FUNCTION` refuses another word when it runs.
     #[derive(Debug)]
     pub struct AlterFuncParallelItem {
         #[tok(PARALLEL, this)]
-        pub mode: AlterFuncParallelMode,
+        pub mode: ParallelMode,
     }
 }
 

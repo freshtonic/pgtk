@@ -68,26 +68,27 @@ recursa::ast_node! {
     #[tok(BEGIN, this)]
     pub struct BeginStmt {
         pub work: Option<WorkOrTransaction>,
-        #[sep(COMMA)]
-        pub modes: Option<one_or_many!(TransactionMode)>,
+        pub modes: Option<TransactionModeList>,
     }
 }
 
 recursa::ast_node! {
-    /// END [WORK | TRANSACTION] — alias for COMMIT.
+    /// `END [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for COMMIT.
     #[derive(Debug)]
     #[tok(END, this)]
     pub struct EndStmt {
         pub work: Option<WorkOrTransaction>,
+        pub chain: Option<TransactionChain>,
     }
 }
 
 recursa::ast_node! {
-    /// ABORT [WORK | TRANSACTION] — alias for ROLLBACK.
+    /// `ABORT [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for ROLLBACK.
     #[derive(Debug)]
     #[tok(ABORT, this)]
     pub struct AbortStmt {
         pub work: Option<WorkOrTransaction>,
+        pub chain: Option<TransactionChain>,
     }
 }
 
@@ -96,8 +97,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[tok(START, TRANSACTION, this)]
     pub struct StartTransactionStmt {
-        #[sep(COMMA)]
-        pub modes: Option<one_or_many!(TransactionMode)>,
+        pub modes: Option<TransactionModeList>,
     }
 }
 
@@ -122,17 +122,34 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// One or more comma-separated transaction modes.
-    ///
-    /// This owns the repetition so the prefixes attached by the two `set_rest`
-    /// forms above are consumed once. A direct attachment on `Vec1` would make
-    /// the generated table expect that prefix again after every comma.
-    #[derive(Debug, derive_more :: Deref)]
-    pub struct TransactionModeList(
-        #[sep(COMMA)]
-        #[deref]
-        pub one_or_many!(TransactionMode),
-    );
+    /// gram.y `transaction_mode_list`: one or more transaction modes. The comma
+    /// between two modes is optional ([`TransactionModeList::modes`]).
+    #[derive(Debug)]
+    pub struct TransactionModeList {
+        /// Each mode that another one follows.
+        #[pretty(break_after = soft)]
+        pub leading: zero_or_many!(LeadingTransactionMode),
+        pub last: TransactionMode,
+    }
+}
+
+recursa::ast_node! {
+    /// A transaction mode that another one follows, with its optional comma.
+    #[derive(Debug)]
+    #[pretty(group = none)]
+    pub struct LeadingTransactionMode {
+        pub mode: TransactionMode,
+        #[presence(COMMA)]
+        pub comma: bool,
+    }
+}
+
+impl TransactionModeList<'_> {
+    /// The transaction modes.
+    pub fn modes(&self) -> impl Iterator<Item = &TransactionMode> {
+        let leading = self.leading.iter().map(|leading| &leading.mode);
+        leading.chain(std::iter::once(&self.last))
+    }
 }
 
 recursa::ast_node! {

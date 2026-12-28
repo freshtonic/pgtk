@@ -146,8 +146,8 @@ recursa::ast_node! {
         pub freeze: bool,
         #[presence(VERBOSE)]
         pub verbose: bool,
-        #[presence(ANALYZE)]
-        pub analyze: bool,
+        /// gram.y `opt_analyze: analyze_keyword`.
+        pub analyze: Option<crate::ast::utility::analyze::AnalyzeKeyword>,
     }
 }
 
@@ -184,7 +184,7 @@ impl<'input> VacuumStmt<'input> {
 
     /// Whether the legacy `ANALYZE` keyword is present.
     pub fn analyze(&self) -> bool {
-        self.legacy().is_some_and(|legacy| legacy.analyze)
+        self.legacy().is_some_and(|legacy| legacy.analyze.is_some())
     }
 }
 

@@ -339,7 +339,7 @@ lists before a release.
 
 The suite does not use every form of the grammar. Zero gaps means that a build agrees
 with its oracle on these statements, and not on all SQL. "Known gaps" in the README of
-pgtk-sql lists forms outside the corpus that pgtk-sql rejects and PostgreSQL accepts.
+pgtk-sql lists the known differences outside the corpus.
 
 A version baseline records:
 

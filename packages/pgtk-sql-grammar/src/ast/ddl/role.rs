@@ -2,7 +2,7 @@
 #![allow(unused_imports)]
 
 use crate::ast::ddl::foreign::AlterGenericOptions;
-use crate::ast::ddl::function::{FunctionBuiltinType, FunctionTypeName};
+use crate::ast::ddl::function::FuncArgType;
 use crate::ast::ddl::table::CreateGenericOptions;
 use crate::ast::shared::expr::Sconst;
 use crate::ast::shared::expr::*;
@@ -39,29 +39,10 @@ recursa::ast_node! {
     ///        | NONE
     /// ```
     ///
-    /// pgtk-sql models the cases the corpus actually uses:
-    /// - numeric (with optional sign) — `internallength = 24`, `default = -1`
-    /// - string literal — `category = 'x'`, `LOCALE = "C"` (the double-quoted
-    ///   form is parsed via the `Type` arm because `func_type`'s ident path
-    ///   accepts quoted identifiers)
-    /// - `NONE` — `OWNED BY NONE` (used at `def_arg` level by some grammars)
-    /// - `DEFAULT` keyword as a value — `default_test_row` style
-    /// - reserved keyword `TRUE` / `FALSE` — `DETERMINISTIC = TRUE`,
-    ///   `preferred = true`
-    /// - a type-name with optional precision and array suffix — `subtype = int4[]`,
-    ///   `internallength = variable`, `alignment = double`, `PROVIDER = builtin`
-    /// - an operator name — `commutator = ===`, `negator = !==` on
-    ///   CREATE/ALTER OPERATOR. PG's `def_arg` accepts `qual_all_Op` directly
-    ///   so the right-hand side of a `def_elem` can itself be a bare operator.
-    ///   The corpus only exercises the bare-name form; the `OPERATOR(any_op)`
-    ///   spelling is not modelled until a corpus statement needs it.
-    ///
-    /// Variant ordering: definite-keyword variants (`Default`, `True`, `False`,
-    /// `None`, `Any`) come first; `Numeric` next (it can start with `+`/`-`/digit
-    /// and matches no other variant); `QualOp` after `Numeric` because they
-    /// share `+`/`-` as a leading token — `Numeric` consumes `+1`/`-2`, and
-    /// `QualOp` only wins on a lone operator token; `Type` last (it's the
-    /// broadest, accepting any identifier or built-in type keyword).
+    /// Variant ordering: the variants with a fixed keyword come first. `Numeric`
+    /// comes before `QualOp` because they share `+` and `-` as a leading token:
+    /// `Numeric` takes `+1` and `-2`, and `QualOp` a lone operator. `Type` is
+    /// last. It takes each identifier and each type name.
     #[derive(Debug)]
     pub enum DefArg {
         #[tok(DEFAULT)]
@@ -73,64 +54,178 @@ recursa::ast_node! {
         #[tok(NONE)]
         None,
         #[tok(ANY)]
-        /// Reserved keyword used as a `def_arg` value. The corpus uses this
-        /// for `ALTER SUBSCRIPTION ... SET (origin = any)`. Per gram.y
-        /// `def_arg` accepts `reserved_keyword` directly; pgtk-sql only adds
-        /// keywords actually exercised by the corpus.
         Any,
+        /// Each other `reserved_keyword`, as in `sfunc = select`.
+        Reserved(ReservedKeyword),
         String(Sconst),
         Numeric(NumericOnly),
-        /// A bare operator name on the RHS of a `def_elem`. Postgres' `def_arg`
-        /// accepts `qual_all_Op`; the corpus exercises this on CREATE/ALTER
-        /// OPERATOR's `commutator`/`negator` attributes.
+        /// gram.y `qual_all_Op: all_Op`, as in `commutator = ===`.
         QualOp(crate::ast::shared::names::OperatorName),
-        /// `SETOF type` — used in CREATE OPERATOR `leftarg`/`rightarg`
-        /// (PG gram.y `def_arg: func_type`, and `func_type: Typename | type_function_name … | SETOF SimpleTypename …`).
-        /// Listed before `Type` so the SETOF keyword reliably anchors this variant.
-        Setof(DefArgSetof),
-        /// A built-in type name with ordinary cast-type suffixes.
-        BuiltinType(FunctionBuiltinType),
-        /// An identifier-spelled type or `name(typename_list)` function-style
-        /// value. The qualified name is parsed once before deciding whether a
-        /// parenthesized argument is a typmod list or a type-name list.
-        NamedType(DefArgNamedType),
+        /// gram.y `qual_all_Op: OPERATOR '(' any_operator ')'`.
+        DecoratedOp(DecoratedOperator),
+        /// gram.y `func_type`. The support functions of the old `CREATE
+        /// AGGREGATE` form are spelled this way too, `sfunc = f(int8, int4)`:
+        /// to gram.y, `int8` is a column reference in the `expr_list` of the
+        /// type modifiers.
+        Type(FuncArgType),
     }
 }
 
 recursa::ast_node! {
-    /// The type modifiers of an identifier-spelled def-arg type: gram.y
-    /// `opt_type_modifiers: '(' expr_list ')'` (REL_17_11 14400). The
-    /// support functions of the old `CREATE AGGREGATE` form are spelled this
-    /// way, `sfunc = f(int8, int4)`: to gram.y, `int8` is a column reference
-    /// in the `expr_list`. So `f(bit(1))` and `f(int ARRAY)` are syntax
-    /// errors (issue #59).
-    #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
-    pub struct DefArgNamedParameters {
-        #[sep(COMMA)]
-        pub values: one_or_many!(Expr),
-    }
-}
-
-recursa::ast_node! {
-    /// Identifier-spelled def-arg type or function-style value: gram.y
-    /// `GenericType` with the array forms of `Typename`. The keyword-spelled
-    /// types, with their `PRECISION`, `VARYING`, time zone and interval
-    /// suffixes, are [`DefArg::BuiltinType`].
-    #[derive(Debug)]
-    pub struct DefArgNamedType {
-        pub name: FunctionTypeName,
-        pub parameters: Option<DefArgNamedParameters>,
-        pub array: Option<TypeArray>,
-    }
-}
-
-recursa::ast_node! {
-    /// `SETOF type` value in a `def_list` (PG: `func_type` form on `def_arg`).
-    #[derive(Debug)]
-    pub struct DefArgSetof {
-        #[tok(SETOF, this)]
-        pub type_name: CastType,
+    /// gram.y `reserved_keyword`, less the words that [`DefArg`] names itself:
+    /// `ANY`, `DEFAULT`, `FALSE` and `TRUE`.
+    #[derive(Debug, PartialEq, Eq)]
+    pub enum ReservedKeyword {
+        #[tok(ALL)]
+        All,
+        #[tok(ANALYSE)]
+        Analyse,
+        #[tok(ANALYZE)]
+        Analyze,
+        #[tok(AND)]
+        And,
+        #[tok(ARRAY)]
+        Array,
+        #[tok(AS)]
+        As,
+        #[tok(ASC)]
+        Asc,
+        #[tok(ASYMMETRIC)]
+        Asymmetric,
+        #[tok(BOTH)]
+        Both,
+        #[tok(CASE)]
+        Case,
+        #[tok(CAST)]
+        Cast,
+        #[tok(CHECK)]
+        Check,
+        #[tok(COLLATE)]
+        Collate,
+        #[tok(COLUMN)]
+        Column,
+        #[tok(CONSTRAINT)]
+        Constraint,
+        #[tok(CREATE)]
+        Create,
+        #[tok(CURRENT_CATALOG)]
+        CurrentCatalog,
+        #[tok(CURRENT_DATE)]
+        CurrentDate,
+        #[tok(CURRENT_ROLE)]
+        CurrentRole,
+        #[tok(CURRENT_TIME)]
+        CurrentTime,
+        #[tok(CURRENT_TIMESTAMP)]
+        CurrentTimestamp,
+        #[tok(CURRENT_USER)]
+        CurrentUser,
+        #[tok(DEFERRABLE)]
+        Deferrable,
+        #[tok(DESC)]
+        Desc,
+        #[tok(DISTINCT)]
+        Distinct,
+        #[tok(DO)]
+        Do,
+        #[tok(ELSE)]
+        Else,
+        #[tok(END)]
+        End,
+        #[tok(EXCEPT)]
+        Except,
+        #[tok(FETCH)]
+        Fetch,
+        #[tok(FOR)]
+        For,
+        #[tok(FOREIGN)]
+        Foreign,
+        #[tok(FROM)]
+        From,
+        #[tok(GRANT)]
+        Grant,
+        #[tok(GROUP)]
+        Group,
+        #[tok(HAVING)]
+        Having,
+        #[tok(IN)]
+        In,
+        #[tok(INITIALLY)]
+        Initially,
+        #[tok(INTERSECT)]
+        Intersect,
+        #[tok(INTO)]
+        Into,
+        #[tok(LATERAL)]
+        Lateral,
+        #[tok(LEADING)]
+        Leading,
+        #[tok(LIMIT)]
+        Limit,
+        #[tok(LOCALTIME)]
+        Localtime,
+        #[tok(LOCALTIMESTAMP)]
+        Localtimestamp,
+        #[tok(NOT)]
+        Not,
+        #[tok(NULL)]
+        Null,
+        #[tok(OFFSET)]
+        Offset,
+        #[tok(ON)]
+        On,
+        #[tok(ONLY)]
+        Only,
+        #[tok(OR)]
+        Or,
+        #[tok(ORDER)]
+        Order,
+        #[tok(PLACING)]
+        Placing,
+        #[tok(PRIMARY)]
+        Primary,
+        #[tok(REFERENCES)]
+        References,
+        #[tok(RETURNING)]
+        Returning,
+        #[tok(SELECT)]
+        Select,
+        #[tok(SESSION_USER)]
+        SessionUser,
+        #[tok(SOME)]
+        Some,
+        #[tok(SYMMETRIC)]
+        Symmetric,
+        // Added in 16: REL_16_15 kwlist.h. REL_15_19 has no such keyword.
+        #[config(since = pg16)]
+        #[tok(SYSTEM_USER)]
+        SystemUser,
+        #[tok(TABLE)]
+        Table,
+        #[tok(THEN)]
+        Then,
+        #[tok(TO)]
+        To,
+        #[tok(TRAILING)]
+        Trailing,
+        #[tok(UNION)]
+        Union,
+        #[tok(UNIQUE)]
+        Unique,
+        #[tok(USER)]
+        User,
+        #[tok(USING)]
+        Using,
+        #[tok(VARIADIC)]
+        Variadic,
+        #[tok(WHEN)]
+        When,
+        #[tok(WHERE)]
+        Where,
+        #[tok(WINDOW)]
+        Window,
+        #[tok(WITH)]
+        With,
     }
 }
 
@@ -528,9 +623,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// One non-empty `AlterOptRoleList` (no leading `WITH`) — at least one
-    /// option. The peek of [`AlterRoleOption`] gates this variant so the
-    /// empty-list case never matches (it falls through to no action at all,
-    /// which gram.y also allows but the corpus never uses).
+    /// option. The empty list is an absent [`AlterRoleSpecAction::action`].
     #[derive(Debug)]
     pub struct AlterRoleOptionsOnly {
         pub options: one_or_many!(AlterRoleOption),
@@ -634,7 +727,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct AlterRoleSpecAction {
         pub role: RoleSpec,
-        pub action: AlterRoleAction,
+        /// Absent in `ALTER ROLE r`: gram.y `AlterRoleStmt: ALTER ROLE RoleSpec
+        /// opt_with AlterOptRoleList`, where both can be empty.
+        pub action: Option<AlterRoleAction>,
     }
 }
 

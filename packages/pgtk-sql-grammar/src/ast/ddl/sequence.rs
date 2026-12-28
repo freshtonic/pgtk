@@ -1,6 +1,7 @@
 //! SEQUENCE DDL statements (CREATE/ALTER/DROP).
 #![allow(unused_imports)]
 
+use crate::ast::ddl::table::AlterTableCmds;
 use crate::ast::shared::expr::*;
 use crate::ast::shared::flags::*;
 use crate::ast::shared::names::*;
@@ -170,20 +171,23 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// Persistence modifier between `CREATE` and an object keyword: `TEMP`,
-    /// `TEMPORARY`, `UNLOGGED`, or the longer `GLOBAL TEMPORARY`/`LOCAL TEMPORARY`
-    /// forms (deprecated but still accepted).
-    ///
-    /// Variant ordering: multi-keyword forms (`GLOBAL TEMP[ORARY]`,
-    /// `LOCAL TEMP[ORARY]`) — none of which are exercised by the sequence corpus
-    /// but kept for forward-compat — would come first; today only `Temporary`,
-    /// `Temp`, `Unlogged` are modelled.
+    /// gram.y `OptTemp` (REL_17_11 3705-3725): the persistence keywords
+    /// between `CREATE` and the object keyword. `GLOBAL` and `LOCAL` change
+    /// nothing, and PostgreSQL warns that `GLOBAL` is deprecated.
     #[derive(Debug)]
     pub enum CreatePersistence {
         #[tok(TEMPORARY)]
         Temporary,
         #[tok(TEMP)]
         Temp,
+        #[tok(LOCAL, TEMPORARY)]
+        LocalTemporary,
+        #[tok(LOCAL, TEMP)]
+        LocalTemp,
+        #[tok(GLOBAL, TEMPORARY)]
+        GlobalTemporary,
+        #[tok(GLOBAL, TEMP)]
+        GlobalTemp,
         #[tok(UNLOGGED)]
         Unlogged,
     }
@@ -201,49 +205,23 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `SET LOGGED` — Postgres' `alter_table_cmd` SET LOGGED branch. Used by
-    /// ALTER SEQUENCE in the corpus (and by ALTER TABLE, modelled separately).
-    #[derive(Debug)]
-    pub enum SetLoggedClause {
-        #[tok(SET, LOGGED)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
-    /// `SET UNLOGGED` — Postgres' `alter_table_cmd` SET UNLOGGED branch.
-    /// `UNLOGGED` is the existing hard keyword token; `SET` precedes it here.
-    #[derive(Debug)]
-    pub enum SetUnloggedClause {
-        #[tok(SET, UNLOGGED)]
-        Value,
-    }
-}
-
-recursa::ast_node! {
-    /// One action on `ALTER SEQUENCE [IF EXISTS] name action` — Postgres'
-    /// `AlterSeqStmt` (`SeqOptList`), the sequence-specific subset of
-    /// `alter_table_cmds` (`SET LOGGED`/`SET UNLOGGED`), plus the sequence
-    /// branches of `RenameStmt` / `AlterObjectSchemaStmt`.
+    /// The action of `ALTER SEQUENCE [IF EXISTS] name action`: gram.y
+    /// `AlterSeqStmt` (`SeqOptList`), the `alter_table_cmds` of
+    /// `AlterTableStmt`, or the sequence branches of `RenameStmt` and
+    /// `AlterObjectSchemaStmt`.
     ///
-    /// Variant ordering:
-    /// - `SetLogged` / `SetUnlogged` / `SetSchema` all begin with `SET`; the
-    ///   second token disambiguates them (`LOGGED` / `UNLOGGED` / `SCHEMA`).
-    ///   None of them conflicts with a `SeqOption` since `SET` is never a
-    ///   `SeqOptElem` first token.
-    /// - `Rename` (`RENAME TO`) is keyword-disjoint from the others.
-    /// - `Opts` (`SeqOptList`) is listed last because it starts with any of
-    ///   `AS`, `CACHE`, `CYCLE`, `INCREMENT`, `LOGGED`, `MAXVALUE`,
-    ///   `MINVALUE`, `NO …`, `OWNED`, `RESTART`, `SEQUENCE`, `START`,
-    ///   `UNLOGGED` — none of which conflict with the keyword-led variants
-    ///   above.
+    /// gram.y gives `ALTER SEQUENCE` each `alter_table_cmd`. PostgreSQL
+    /// refuses those that a sequence does not have when it executes the
+    /// statement.
+    ///
+    /// Variant ordering: `Opts` and `Cmds` can both start with `NO`, and
+    /// `SetSchema` and `Cmds` with `SET`; the second token decides.
     #[derive(Debug)]
     pub enum AlterSequenceAction {
-        SetLogged(SetLoggedClause),
-        SetUnlogged(SetUnloggedClause),
         SetSchema(SetSchemaClause),
         Rename(RenameTo),
         Opts(SeqOptList),
+        Cmds(AlterTableCmds),
     }
 }
 
@@ -265,7 +243,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// `ALTER SEQUENCE [IF EXISTS] name action` — Postgres' `AlterSeqStmt`,
-    /// the sequence-applicable subset of ALTER TABLE's `alter_table_cmds`,
+    /// ALTER TABLE's `alter_table_cmds`,
     /// and `RenameStmt` / `AlterObjectSchemaStmt` branches for sequences.
     #[derive(Debug)]
     #[tok(ALTER, SEQUENCE, this)]
