@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-b41fdc15.js";
+            window.path_to_searchindex_js = "../searchindex-c28199ce.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -185,8 +185,18 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
-<h2 id="060---2026-12-27"><a class="header" href="#060---2026-12-27"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.5.0...pgtk-sql-v0.6.0">0.6.0</a> - 2026-12-27</a></h2>
+<h2 id="070---2026-12-28"><a class="header" href="#070---2026-12-28"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.6.0...pgtk-sql-v0.7.0">0.7.0</a> - 2026-12-28</a></h2>
 <h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] report the errors that PostgreSQL's grammar raises itself (<a href="https://github.com/freshtonic/pgtk/pull/237">#237</a>)</li>
+<li><em>(pgtk-analyze)</em> answer as older servers do, and compare with PostgreSQL 14 to 19 (<a href="https://github.com/freshtonic/pgtk/pull/230">#230</a>)</li>
+</ul>
+<h3 id="other"><a class="header" href="#other">Other</a></h3>
+<ul>
+<li>pgtk-proto and fingerprints are on crates.io (<a href="https://github.com/freshtonic/pgtk/pull/241">#241</a>)</li>
+</ul>
+<h2 id="060---2026-12-27"><a class="header" href="#060---2026-12-27"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.5.0...pgtk-sql-v0.6.0">0.6.0</a> - 2026-12-27</a></h2>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] model a failed transaction, and compare the statements the harness skipped (<a href="https://github.com/freshtonic/pgtk/pull/225">#225</a>)</li>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] give the name of a column its own type (<a href="https://github.com/freshtonic/pgtk/pull/205">#205</a>)</li>
@@ -197,7 +207,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] accept every COPY option value, Typename in DDL and FORMAT JSON after a query (<a href="https://github.com/freshtonic/pgtk/pull/227">#227</a>)</li>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a reserved keyword in a parameter name (<a href="https://github.com/freshtonic/pgtk/pull/207">#207</a>)</li>
 </ul>
-<h3 id="other"><a class="header" href="#other">Other</a></h3>
+<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> explain how fingerprints work (<a href="https://github.com/freshtonic/pgtk/pull/202">#202</a>)</li>
 <li>finish the website and correct the random statement figure (<a href="https://github.com/freshtonic/pgtk/pull/201">#201</a>)</li>
@@ -267,7 +277,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <ul>
 <li>build pgtk-sql and pgtk-analyze for pg14 to pg16 again (<a href="https://github.com/freshtonic/pgtk/pull/188">#188</a>)</li>
 </ul>
-<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
+<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
 <ul>
 <li><em>(deps)</em> bump recursa to 0.2.1 for the parser speed-ups (<a href="https://github.com/freshtonic/pgtk/pull/186">#186</a>)</li>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] box the largest AST variants and rarely present fields (<a href="https://github.com/freshtonic/pgtk/pull/185">#185</a>)</li>
@@ -279,7 +289,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li>compile the grammar crates incrementally in local Buck2 builds (<a href="https://github.com/freshtonic/pgtk/pull/181">#181</a>)</li>
 </ul>
 <h2 id="040---2026-12-07"><a class="header" href="#040---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.3.0...pgtk-sql-v0.4.0">0.4.0</a> - 2026-12-07</a></h2>
-<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
+<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> restore provenance-aware SQL and psql formatting (<a href="https://github.com/freshtonic/pgtk/pull/162">#162</a>)</li>
 <li><em>(pgtk-sql)</em> a plausible sample does not choose a dotted name of four parts (<a href="https://github.com/freshtonic/pgtk/pull/159">#159</a>)</li>
@@ -293,7 +303,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> fix the release gate failures (<a href="https://github.com/freshtonic/pgtk/pull/170">#170</a>)</li>
 <li><em>(pgtk-sql)</em> depend on recursa 0.1.10 and drop the CREATE RULE known failure (<a href="https://github.com/freshtonic/pgtk/pull/112">#112</a>) (<a href="https://github.com/freshtonic/pgtk/pull/165">#165</a>)</li>
 </ul>
-<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
+<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> mark the Flat AST experimental and unstable (<a href="https://github.com/freshtonic/pgtk/pull/169">#169</a>)</li>
 </ul>
@@ -304,7 +314,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a type-function-name keyword in every ColId position</li>
 <li><em>(pgtk-sql)</em> keep the flame bench out of a bare cargo bench</li>
 </ul>
-<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
+<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> check more COLLATION FOR (...) COLLATE shapes against the oracle</li>
 <li><em>(pgtk-sql)</em> check every DO item form from gram.y</li>
@@ -312,7 +322,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> describe the parse and flame benches as they run</li>
 </ul>
 <h2 id="020---2026-12-02"><a class="header" href="#020---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.1...pgtk-sql-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
-<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
+<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
 <ul>
 <li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
 <li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
@@ -322,17 +332,17 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> reject an unquoted current_schema in every ColId position (<a href="https://github.com/freshtonic/pgtk/pull/147">#147</a>)</li>
 <li><em>(pgtk-sql)</em> give DO a list of Sconst bodies and LANGUAGE items (<a href="https://github.com/freshtonic/pgtk/pull/146">#146</a>)</li>
 </ul>
-<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
+<h3 id="other-5"><a class="header" href="#other-5">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> accept a COLLATE clause after COLLATION FOR (<a href="https://github.com/freshtonic/pgtk/pull/145">#145</a>)</li>
 </ul>
 <h2 id="011---2026-11-02"><a class="header" href="#011---2026-11-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.1.0...pgtk-sql-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
-<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
+<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> lay out pretty-printed SQL with one clause on each line</li>
 </ul>
 <h2 id="010---2026-10-28"><a class="header" href="#010---2026-10-28"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-sql-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
-<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
+<h3 id="added-5"><a class="header" href="#added-5">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> read U&amp;"x" UESCAPE 'c' in each identifier position</li>
 <li><em>(pgtk-psql)</em> end query buffers and read COPY data as psql does</li>
@@ -378,7 +388,7 @@ operator classes, aggregates, casts and transforms, as in <code>DROP CAST (int4[
 <li><em>(pgtk-sql)</em> accept only SCONST where gram.y wants Sconst</li>
 <li><em>(pgtk-sql)</em> do not start a sampled dollar-quote tag with a digit</li>
 </ul>
-<h3 id="other-5"><a class="header" href="#other-5">Other</a></h3>
+<h3 id="other-6"><a class="header" href="#other-6">Other</a></h3>
 <ul>
 <li>remove the legacy import provenance check</li>
 <li><em>(pgtk-sql)</em> run the Arbitrary round trip at pg19-beta again</li>
