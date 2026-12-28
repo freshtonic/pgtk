@@ -47,6 +47,7 @@ samples!(
     analyze_columns,
     analyze_declared,
     analyze_error,
+    analyze_values,
     analyze_parameters,
     analyze_session,
     analyze_utility,

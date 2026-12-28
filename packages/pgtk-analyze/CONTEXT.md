@@ -106,4 +106,4 @@ A real PostgreSQL server, of the version that Analysis targets, whose behaviour 
 _Avoid_: Reference implementation, golden
 
 **Literal Validator**:
-A caller-supplied extension that checks the text of a literal against its type, doing what PostgreSQL's type input function does during analysis. It answers that the type accepts the text, that the type rejects it (with the error of the input function), or that it does not know. Without one, Analysis never rejects a literal for its text.
+A caller-supplied extension that checks the text of a literal against its type, doing what PostgreSQL's type input function does during analysis. It answers that the type accepts the text, that the type rejects it (with the error of the input function), or that it does not know. Without one, Analysis never rejects a literal for its text. The crate has one for some built-in types, `BuiltinLiterals`, which is off unless the caller asks for it.

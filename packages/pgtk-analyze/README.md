@@ -57,6 +57,8 @@ Rust.
   EXPLAIN, DECLARE and CREATE TABLE AS.
 - Assigns collations as `parse_collate.c` does and reports collation
   mismatches at the points where PostgreSQL reports them.
+- Checks the text of literals such as `'abc'::int` when you ask for it: `BuiltinLiterals` has
+  the rules of the most common types, and `LiteralValidator` lets you add your own.
 - Answers EXECUTE, FETCH and SHOW of a custom parameter from the Session the
   caller supplies, and reports what a Statement would add to that Session or
   remove from it.
@@ -230,8 +232,8 @@ server.
   Search Path, Settings, Session, Session Effect, Target Version, Annotation
   Table, Result Descriptor, Diagnostic, Unsupported, Rewrite, Oracle.
 - `docs/adr/`: the decisions. Annotations keyed by arena node identity
-  rather than a resolved tree; literal text is never validated by the
-  crate; one entry point per PostgreSQL version; the Session is an input and Analysis reports
+  rather than a resolved tree; literal text is not validated by
+  default; one entry point per PostgreSQL version; the Session is an input and Analysis reports
   Session Effects.
 - `docs/upstream-work.md`: what the sibling crates provide and what is still
   open there.

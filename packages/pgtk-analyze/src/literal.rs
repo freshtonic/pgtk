@@ -1,6 +1,9 @@
 //! The Literal Validator: a check of the text of a literal that the caller
 //! supplies.
 
+mod builtin;
+mod json;
+
 use std::borrow::Cow;
 
 use pgtk_catalog::Catalog;
@@ -8,6 +11,8 @@ use pgtk_sql::TargetVersion;
 
 use crate::diagnostic::Diagnostic;
 use crate::types::{TypeRef, Typmod};
+
+pub use builtin::BuiltinLiterals;
 
 /// A string literal that got a type, such as `'abc'` in `'abc'::int`.
 ///

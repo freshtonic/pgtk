@@ -31,6 +31,25 @@ For a misspelled name, `explanation.help` suggests the nearest one that exists.
 [report](https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/examples/report.rs)
 example shows how.
 
+## Check the values
+
+PostgreSQL rejects `'abc'::int` while it analyses the query. pgtk-analyze accepts it, unless you give it a
+literal validator. `BuiltinLiterals` has the rules of the most common types:
+
+```rust,ignore
+{{#include ../../../../packages/pgtk-site/src/bin/analyze_values.rs:sample}}
+```
+
+```text
+{{#include ../../../output/analyze_values.txt}}
+```
+
+It checks `smallint`, `integer`, `bigint`, `oid`, `numeric`, `real`, `double precision`, `boolean`, `uuid`,
+`json`, `jsonb` and enums, with the messages of the target version. Other values pass, such as dates and
+arrays. For another type, implement
+[`LiteralValidator`](https://docs.rs/pgtk-analyze/latest/pgtk_analyze/trait.LiteralValidator.html) and call
+`BuiltinLiterals` for the rest.
+
 ## Schema changes
 
 PostgreSQL doesn't look at the names in a statement such as `ALTER DOMAIN` until it runs, so `analyze_sql`

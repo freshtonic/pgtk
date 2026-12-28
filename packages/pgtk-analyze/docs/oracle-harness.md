@@ -133,7 +133,9 @@ These details follow:
   `literal-text` pin must be about the text of a literal and nothing else, so
   with the validator the two answers must be the same. A statement for which
   the answers already agree must also agree with the validator, so Analysis
-  gives each literal the type that the server gives it.
+  gives each literal the type that the server gives it. The harness also asks
+  `BuiltinLiterals` about each of these literals. When it answers, its answer
+  must be the server's.
 - **Search path.** `current_schemas(false)` is read before every comparison,
   so `SET search_path` and `SET ROLE` need no tracking.
 - **The Session.** EXECUTE, FETCH and SHOW of a custom parameter are

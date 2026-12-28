@@ -1,0 +1,2 @@
+invalid input syntax for type integer: "abc"
+invalid input syntax for type json

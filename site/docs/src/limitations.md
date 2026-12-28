@@ -1,8 +1,9 @@
 # Limitations
 
 pgtk checks queries and never runs them. It can't find an error that depends on your data, such as a
-duplicate key or a division by zero. It also doesn't check the values in a query, so `'abc'::int`
-passes although PostgreSQL would reject it. Permissions aren't checked either.
+duplicate key or a division by zero. By default it doesn't check the values in a query either, so
+`'abc'::int` passes although PostgreSQL would reject it. You can
+[turn that check on](analyze/errors.md#check-the-values) for the most common types. Permissions aren't checked.
 
 All of the crates are before version 1.0, so their APIs can change between minor versions.
 
