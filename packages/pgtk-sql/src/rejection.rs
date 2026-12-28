@@ -917,7 +917,7 @@ fn first_ordered_type(source: &str, span: std::ops::Range<usize>) -> Option<usiz
     let mut rest = &argument[..];
     if rest.len() > 1 && !is_mode(rest[0].0) && is_mode(rest[1].0) {
         // `name mode type`.
-        return rest.get(2).map(|(_, start)| *start);
+        return type_location(&rest[2..]);
     }
     if rest.first().is_some_and(|(text, _)| is_mode(text)) {
         rest = &rest[1..];
@@ -950,12 +950,19 @@ fn first_ordered_type(source: &str, span: std::ops::Range<usize>) -> Option<usiz
             .any(|(a, b)| first.eq_ignore_ascii_case(a) && second.eq_ignore_ascii_case(b))
     };
     match rest {
-        [(first, _), (second, _), ..] if !continues(first, second) => {
-            rest.get(1).map(|(_, start)| *start)
-        }
-        [(_, start), ..] => Some(*start),
-        [] => None,
+        [(first, _), (second, _), ..] if !continues(first, second) => type_location(&rest[1..]),
+        _ => type_location(rest),
     }
+}
+
+/// The location of the type that starts `tokens`. gram.y gives `SETOF type`
+/// the location of the type, not that of the `SETOF` (REL_17_11 gram.y
+/// `Typename` and `func_type`).
+fn type_location(tokens: &[(&str, usize)]) -> Option<usize> {
+    let setof = tokens
+        .first()
+        .is_some_and(|(text, _)| text.eq_ignore_ascii_case("SETOF"));
+    tokens.get(usize::from(setof)).map(|(_, start)| *start)
 }
 
 /// The tokens of the argument list in `span` that no inner parenthesis or
@@ -1019,8 +1026,8 @@ fn after_order_by(source: &str, span: std::ops::Range<usize>) -> Option<usize> {
 }
 
 /// The byte offset of the first argument of the first argument list in
-/// `span` whose mode is `OUT` or `INOUT`. The mode comes before or after the
-/// name of the argument.
+/// `span` whose mode is `OUT`, `INOUT` or `IN OUT`. The mode comes before or
+/// after the name of the argument.
 fn output_argument(source: &str, span: std::ops::Range<usize>) -> Option<usize> {
     let tokens = tokens_in(source, &span);
     let open = tokens.iter().position(|(text, _)| *text == "(")?;
@@ -1032,7 +1039,13 @@ fn output_argument(source: &str, span: std::ops::Range<usize>) -> Option<usize> 
             "(" | "[" => depth += 1,
             ")" | "]" if depth > 0 => depth -= 1,
             "," | ")" if depth == 0 => {
-                let output = argument.iter().take(2).any(|word| {
+                // `name IN OUT type` has the `OUT` in the third place. In any
+                // other argument the third word can be part of a default.
+                let words = match argument.get(1) {
+                    Some(word) if word.eq_ignore_ascii_case("IN") => 3,
+                    _ => 2,
+                };
+                let output = argument.iter().take(words).any(|word| {
                     word.eq_ignore_ascii_case("OUT") || word.eq_ignore_ascii_case("INOUT")
                 });
                 if output {
