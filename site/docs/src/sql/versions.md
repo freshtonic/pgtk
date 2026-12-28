@@ -5,7 +5,7 @@ selects it:
 
 ```toml
 [dependencies]
-pgtk-sql = { version = "0.6", default-features = false, features = ["pg16", "spans"] }
+pgtk-sql = { version = "0.7", default-features = false, features = ["pg16", "spans"] }
 ```
 
 The features are `pg14` to `pg19`, and `pg19` is the default. Each one follows a specific minor release:
@@ -30,7 +30,7 @@ default and pass the choice on:
 
 ```toml
 [dependencies]
-pgtk-sql = { version = "0.6", default-features = false, features = ["spans"] }
+pgtk-sql = { version = "0.7", default-features = false, features = ["spans"] }
 
 [features]
 default = ["pg19"]
