@@ -2,8 +2,14 @@
 //! supplies.
 
 mod builtin;
+mod container;
 mod datetime;
+mod geometric;
 mod json;
+mod jsonpath;
+mod network;
+mod other;
+mod statistics;
 mod zones;
 
 use std::borrow::Cow;
