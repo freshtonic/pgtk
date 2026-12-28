@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-9cca4bba.js";
+            window.path_to_searchindex_js = "searchindex-40ece1b3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -182,8 +182,9 @@
                     <main>
                         <h1 id="limitations"><a class="header" href="#limitations">Limitations</a></h1>
 <p>pgtk checks queries and never runs them. It can't find an error that depends on your data, such as a
-duplicate key or a division by zero. It also doesn't check the values in a query, so <code>'abc'::int</code>
-passes although PostgreSQL would reject it. Permissions aren't checked either.</p>
+duplicate key or a division by zero. By default it doesn't check the values in a query either, so
+<code>'abc'::int</code> passes although PostgreSQL would reject it. You can
+<a href="analyze/errors.html#check-the-values">turn that check on</a> for the most common types. Permissions aren't checked.</p>
 <p>All of the crates are before version 1.0, so their APIs can change between minor versions.</p>
 <h2 id="schema-changes"><a class="header" href="#schema-changes">Schema changes</a></h2>
 <p>A catalog describes a database at one moment, and nothing updates it. If a file creates a table and

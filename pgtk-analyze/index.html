@@ -77,7 +77,7 @@ Pg16: valid</code></pre></div></div></div></section>
 <div><h3>Overload rules</h3><p>Functions and operators are chosen as PostgreSQL chooses them, with its implicit casts and polymorphic types.</p></div>
 <div><h3>Every kind of query</h3><p>Joins, recursive queries, window functions, grouping sets, <code>MERGE</code>, <code>ON CONFLICT</code> and <code>JSON_TABLE</code> are all covered.</p></div>
 <div><h3>Terminal reports</h3><p>With the <code>miette</code> feature, errors print with the query and an arrow to the problem.</p></div></div></div></section>
-<section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>pgtk-analyze stops where PostgreSQL's own analysis stops, before a query is planned or run.</p></div><ul class="rules"><li>Values aren't checked. <code>'abc'::int</code> passes, because PostgreSQL finds that error when it reads the value.</li>
+<section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>pgtk-analyze stops where PostgreSQL's own analysis stops, before a query is planned or run.</p></div><ul class="rules"><li>Values aren't checked by default, so <code>'abc'::int</code> passes. You can turn on a check for the most common types, such as integers, <code>uuid</code> and <code>jsonb</code>.</li>
 <li><code>CREATE TABLE</code> and other schema changes don't update the catalog. Load it again after a migration.</li>
 <li>The query inside <code>CREATE VIEW</code> or <code>PREPARE</code> isn't analysed, because PostgreSQL doesn't analyse it at this stage either.</li>
 <li>It needs a catalog of your database. With the built-in catalog, only PostgreSQL's own tables exist.</li>

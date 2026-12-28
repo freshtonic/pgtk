@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-9cca4bba.js";
+            window.path_to_searchindex_js = "../searchindex-40ece1b3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -222,6 +222,26 @@ the signatures are `upper(text)`, `upper(anyrange)` and `upper(anymultirange)`
 <code>miette</code> feature, the errors can be printed in a terminal with the query and an arrow to the problem. The
 <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/examples/report.rs">report</a>
 example shows how.</p>
+<h2 id="check-the-values"><a class="header" href="#check-the-values">Check the values</a></h2>
+<p>PostgreSQL rejects <code>'abc'::int</code> while it analyses the query. pgtk-analyze accepts it, unless you give it a
+literal validator. <code>BuiltinLiterals</code> has the rules of the most common types:</p>
+<pre><code class="language-rust ignore">use pgtk_analyze::BuiltinLiterals;
+
+let analyzer = Analyzer::new(&amp;catalog, settings).with_literal_validator(&amp;BuiltinLiterals);
+
+for sql in ["SELECT 'abc'::int", "SELECT '{\"a\": 1'::jsonb"] {
+    if let Err(error) = analyzer.analyze_sql(sql, &amp;[], &amp;Session::new()) {
+        println!("{error}");
+    }
+}</code></pre>
+<pre><code class="language-text">invalid input syntax for type integer: "abc"
+invalid input syntax for type json
+</code></pre>
+<p>It checks <code>smallint</code>, <code>integer</code>, <code>bigint</code>, <code>oid</code>, <code>numeric</code>, <code>real</code>, <code>double precision</code>, <code>boolean</code>, <code>uuid</code>,
+<code>json</code>, <code>jsonb</code> and enums, with the messages of the target version. Other values pass, such as dates and
+arrays. For another type, implement
+<a href="https://docs.rs/pgtk-analyze/latest/pgtk_analyze/trait.LiteralValidator.html"><code>LiteralValidator</code></a> and call
+<code>BuiltinLiterals</code> for the rest.</p>
 <h2 id="schema-changes"><a class="header" href="#schema-changes">Schema changes</a></h2>
 <p>PostgreSQL doesn't look at the names in a statement such as <code>ALTER DOMAIN</code> until it runs, so <code>analyze_sql</code>
 accepts it. <code>check_utility_sql</code> looks them up:</p>
