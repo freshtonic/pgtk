@@ -9,6 +9,7 @@ mod json;
 mod jsonpath;
 mod network;
 mod other;
+mod statistics;
 mod zones;
 
 use std::borrow::Cow;

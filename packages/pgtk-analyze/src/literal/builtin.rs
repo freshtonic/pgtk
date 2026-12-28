@@ -11,9 +11,10 @@ use pgtk_sql::TargetVersion;
 
 use super::datetime::{self, DateTimeType};
 use super::geometric::GeometricType;
+use super::statistics::Statistics;
 use super::{
     DateOrder, Literal, LiteralError, LiteralValidator, LiteralVerdict, container, geometric, json,
-    jsonpath, network, other,
+    jsonpath, network, other, statistics,
 };
 use crate::types::{TypeRef, Types, Typmod};
 
@@ -22,7 +23,7 @@ use crate::types::{TypeRef, Types, Typmod};
 /// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `jsonpath`, `date`, `time`,
 /// `timestamp` (each with and without a time zone) and `interval`. It also
 /// checks the geometric types, the network types, the bit strings, `bytea`,
-/// `pg_lsn`, `pg_snapshot`, `tid` and `xid`, and arrays, composite types, ranges
+/// `pg_lsn`, `pg_snapshot`, `tid`, `xid`, `pg_ndistinct` and `pg_dependencies`, and arrays, composite types, ranges
 /// and multiranges with the values in them. The character types accept every
 /// text.
 ///
@@ -228,6 +229,12 @@ impl Context<'_> {
             json::check(text, true, self.catalog, version)?;
         } else if is(Builtin::Jsonpath) {
             jsonpath::check(self, text)?;
+        } else if is(Builtin::PgNdistinct) {
+            statistics::check(self, Statistics::Distinct, text)?;
+        } else if is(Builtin::PgDependencies) {
+            statistics::check(self, Statistics::Dependencies, text)?;
+        } else if let Some((_, name)) = TYPES_WITHOUT_INPUT.iter().find(|(ty, _)| is(*ty)) {
+            return Err(statistics::no_input(name));
         } else if is(Builtin::Inet) || is(Builtin::Cidr) {
             network::address(text, is(Builtin::Cidr))?;
         } else if is(Builtin::Macaddr) {
@@ -262,6 +269,17 @@ impl Context<'_> {
 
 /// These accept every text. `name` and `"char"` keep the start of it.
 const TEXT_TYPES: [Builtin; 3] = [Builtin::Text, Builtin::Name, Builtin::Char];
+
+/// The base types that accept no text, with their names in the error.
+const TYPES_WITHOUT_INPUT: [(Builtin, &str); 4] = [
+    (Builtin::PgNodeTree, "pg_node_tree"),
+    (Builtin::PgMcvList, "pg_mcv_list"),
+    (Builtin::PgBrinBloomSummary, "pg_brin_bloom_summary"),
+    (
+        Builtin::PgBrinMinmaxMultiSummary,
+        "brin_minmax_multi_summary",
+    ),
+];
 
 /// `varcharin` and `bpcharin`: only spaces can be cut off.
 fn characters(text: &str, ty: &str, typmod: Typmod) -> Checked {
@@ -673,7 +691,7 @@ impl FloatKind {
 }
 
 /// `float4in` and `float8in`: C's `strtof` and `strtod`.
-fn float(text: &str, kind: FloatKind, version: TargetVersion) -> Checked {
+pub(super) fn float(text: &str, kind: FloatKind, version: TargetVersion) -> Checked {
     let ty = kind.name();
     let (_, rest) = float_prefix(text.as_bytes(), kind, ty, text, version)?;
     if skip_space(rest).is_empty() {
