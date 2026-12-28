@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-68b22655.js";
+            window.path_to_searchindex_js = "../searchindex-1155461f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -246,6 +246,8 @@ differs from <code>f(1, 2)</code>.</p>
 <tr><td><code>CAST(a AS t)</code></td><td><code>a::t</code></td></tr>
 <tr><td><code>date '2026-01-01'</code></td><td><code>'2026-01-01'::date</code></td></tr>
 <tr><td><code>!=</code></td><td><code>&lt;&gt;</code></td></tr>
+<tr><td><code>ANALYSE</code></td><td><code>ANALYZE</code></td></tr>
+<tr><td><code>TEMPORARY</code>, <code>LOCAL TEMP</code>, <code>GLOBAL TEMP</code></td><td><code>TEMP</code></td></tr>
 <tr><td><code>a ISNULL</code>, <code>a NOTNULL</code></td><td><code>a IS NULL</code>, <code>a IS NOT NULL</code></td></tr>
 <tr><td><code>integer</code>, <code>decimal</code>, <code>character varying</code></td><td><code>int</code>, <code>numeric</code>, <code>varchar</code></td></tr>
 <tr><td><code>FETCH FIRST 5 ROWS ONLY</code></td><td><code>LIMIT 5</code></td></tr>
@@ -295,7 +297,7 @@ The key is public, though, so someone can search for a collision on purpose. Don
 decide what a user may run.</p>
 <p>The values don't match those of <code>pg_stat_statements</code> or pg_query.rs, which hash other trees with other rules.</p>
 <h2 id="how-it-is-tested"><a class="header" href="#how-it-is-tested">How it is tested</a></h2>
-<p>A test groups 43,942 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
+<p>A test groups 43,930 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
 PostgreSQL's own parser prints for them. No two different trees share a fingerprint, on PostgreSQL 16 to 19.
 Older versions can't print the whole tree, so the comparison doesn't run there.</p>
 <p>In the other direction, 102 fingerprints separate statements that have one tree on PostgreSQL 19. Some do so

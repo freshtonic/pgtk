@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-68b22655.js";
+            window.path_to_searchindex_js = "searchindex-1155461f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -751,6 +751,8 @@ differs from <code>f(1, 2)</code>.</p>
 <tr><td><code>CAST(a AS t)</code></td><td><code>a::t</code></td></tr>
 <tr><td><code>date '2026-01-01'</code></td><td><code>'2026-01-01'::date</code></td></tr>
 <tr><td><code>!=</code></td><td><code>&lt;&gt;</code></td></tr>
+<tr><td><code>ANALYSE</code></td><td><code>ANALYZE</code></td></tr>
+<tr><td><code>TEMPORARY</code>, <code>LOCAL TEMP</code>, <code>GLOBAL TEMP</code></td><td><code>TEMP</code></td></tr>
 <tr><td><code>a ISNULL</code>, <code>a NOTNULL</code></td><td><code>a IS NULL</code>, <code>a IS NOT NULL</code></td></tr>
 <tr><td><code>integer</code>, <code>decimal</code>, <code>character varying</code></td><td><code>int</code>, <code>numeric</code>, <code>varchar</code></td></tr>
 <tr><td><code>FETCH FIRST 5 ROWS ONLY</code></td><td><code>LIMIT 5</code></td></tr>
@@ -800,7 +802,7 @@ The key is public, though, so someone can search for a collision on purpose. Don
 decide what a user may run.</p>
 <p>The values don't match those of <code>pg_stat_statements</code> or pg_query.rs, which hash other trees with other rules.</p>
 <h2 id="how-it-is-tested"><a class="header" href="#how-it-is-tested">How it is tested</a></h2>
-<p>A test groups 43,942 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
+<p>A test groups 43,930 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
 PostgreSQL's own parser prints for them. No two different trees share a fingerprint, on PostgreSQL 16 to 19.
 Older versions can't print the whole tree, so the comparison doesn't run there.</p>
 <p>In the other direction, 102 fingerprints separate statements that have one tree on PostgreSQL 19. Some do so
@@ -1882,28 +1884,13 @@ choose.</p>
 <p>A build for PostgreSQL 19 can still tell you what an older server would say, with pgtk-analyze or with
 the minimum version of a statement. It can't do the reverse.</p>
 <h2 id="the-parser-1"><a class="header" href="#the-parser-1">The parser</a></h2>
-<p>pgtk-sql gives PostgreSQL's answer for <a href="#the-parser">the whole regression suite</a>, but it rejects some
-statements outside the suite that PostgreSQL accepts. These are the ones we know of:</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Form</th><th>Example</th></tr>
-</thead>
-<tbody>
-<tr><td><code>EXPLAIN</code> options without parentheses</td><td><code>EXPLAIN ANALYZE SELECT 1</code>. <code>EXPLAIN (ANALYZE) SELECT 1</code> works</td></tr>
-<tr><td><code>LIMIT ALL</code></td><td><code>SELECT 1 LIMIT ALL</code></td></tr>
-<tr><td>A type modifier that isn't a number</td><td><code>geometry(Point,4326)</code></td></tr>
-<tr><td>Actions of <code>ALTER TABLE</code> on a sequence, index or view</td><td><code>ALTER SEQUENCE s OWNER TO r</code></td></tr>
-<tr><td><code>LOCAL</code> or <code>GLOBAL</code> before <code>TEMP</code></td><td><code>CREATE LOCAL TEMP TABLE t (a int)</code></td></tr>
-<tr><td>Transaction modes without a comma, and <code>AND NO CHAIN</code> after <code>END</code></td><td><code>BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY</code></td></tr>
-<tr><td>A parent table with a schema name</td><td><code>CREATE TABLE t () INHERITS (s.p)</code></td></tr>
-<tr><td><code>CURRENT_USER</code> or <code>CURRENT_ROLE</code> as the owner of a tablespace</td><td><code>CREATE TABLESPACE t OWNER CURRENT_USER LOCATION '/x'</code></td></tr>
-</tbody>
-</table>
-</div>
-<p>The README of pgtk-sql has <a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps">the full list</a>,
-including the rarer forms. pgtk-analyze reports these statements as <code>Rejected</code>. If you find another one, please
-<a href="https://github.com/freshtonic/pgtk/issues">open an issue</a>.</p>
+<p>pgtk-sql gives PostgreSQL's answer for <a href="#the-parser">the whole regression suite</a>. The suite doesn't
+use every form of the grammar, so there can be differences outside it. We know of no statement that PostgreSQL
+accepts and pgtk-sql rejects.</p>
+<p>It does accept a few statements that PostgreSQL rejects, such as <code>SELECT * FROM left</code>, where the name of the
+table is a keyword that needs quotes. The README of pgtk-sql has
+<a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps">the full list</a>. If you find another
+one, please <a href="https://github.com/freshtonic/pgtk/issues">open an issue</a>.</p>
 <p>The first build has to generate the grammar, which takes about a minute unless you
 <a href="#make-the-first-build-faster">change two settings</a>. PostgreSQL's C parser is also
 <a href="#speed-and-coverage">faster</a>.</p>
