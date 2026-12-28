@@ -308,3 +308,30 @@ fn json_table_path_that_is_no_string_constant() {
             .unwrap_or_else(|error| panic!("{source:?}: {error}"));
     }
 }
+
+/// The first argument of a `RETURNS TABLE` function with an output mode.
+#[test]
+fn output_arguments_of_a_table_function() {
+    assert_agrees(&[
+        "CREATE FUNCTION f(OUT a int) RETURNS TABLE(b int) LANGUAGE sql",
+        "CREATE FUNCTION f(a INOUT int) RETURNS TABLE(b int) LANGUAGE sql",
+        "CREATE FUNCTION f(IN OUT a int) RETURNS TABLE(b int) LANGUAGE sql",
+        "CREATE FUNCTION f(a IN OUT int) RETURNS TABLE(b int) LANGUAGE sql",
+        "CREATE FUNCTION f(int DEFAULT out, a IN OUT int) RETURNS TABLE(b int) LANGUAGE sql",
+    ]);
+}
+
+/// The first aggregated argument of an ordered-set aggregate that does not
+/// repeat the `VARIADIC` argument.
+#[test]
+fn aggregated_arguments_after_a_variadic_argument() {
+    assert_agrees(&[
+        "DROP AGGREGATE a(VARIADIC int ORDER BY text)",
+        "DROP AGGREGATE a(VARIADIC int ORDER BY SETOF text)",
+        "DROP AGGREGATE a(VARIADIC int ORDER BY b SETOF text)",
+        "DROP AGGREGATE a(VARIADIC int ORDER BY IN b SETOF text)",
+        "DROP AGGREGATE a(VARIADIC int ORDER BY b VARIADIC SETOF text)",
+        "DROP AGGREGATE a(VARIADIC int ORDER BY b IN SETOF c.d%TYPE)",
+        "DROP AGGREGATE a(VARIADIC int ORDER BY SETOF c.d%TYPE)",
+    ]);
+}

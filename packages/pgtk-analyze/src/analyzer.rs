@@ -31,8 +31,8 @@ use pgtk_catalog::{BtreeStrategy, Collation};
 use pgtk_sql::ast::shared::expr::DecoratedOperator;
 use pgtk_sql::ast::shared::expr::IsNormalizedTail;
 use pgtk_sql::ast::shared::expr::{
-    ArrayElements, ArrayExpr, CaseBody, CastType, ExtractField, FilterClause, FunctionArgumentList,
-    InContent, OverlayInner, SubstringInner, SubstringTail, TrimDir, TrimTail, TrimValuesRest,
+    ArrayElements, ArrayExpr, CaseBody, CastType, ExtractField, FunctionArgumentList, InContent,
+    OverlayInner, SubstringInner, SubstringTail, TrimDir, TrimTail, TrimValuesRest,
 };
 use pgtk_sql::ast::shared::expr::{
     BitType, BoolTestKind, CastTypeHead, CharacterType, CharacterTypeName, DateTimeCastTypeName,
@@ -42,11 +42,11 @@ use pgtk_sql::ast::shared::expr::{
     TypeCastFunc, TypeNameAttr, TypeNameKeyword, UescapeString, UescapeSuffix,
     UnicodeStringLitWithEscape,
 };
-use pgtk_sql::ast::shared::expr::{IntervalLitForm, TypeArray};
 #[cfg(feature = "since-pg16")]
 use pgtk_sql::ast::shared::expr::{
-    JsonAggregateFunc, JsonArrayAggInner, JsonEncoding, JsonObjectAggInner,
+    FilterClause, JsonAggregateFunc, JsonArrayAggInner, JsonEncoding, JsonObjectAggInner,
 };
+use pgtk_sql::ast::shared::expr::{IntervalLitForm, TypeArray};
 use pgtk_sql::ast::shared::names::QualifiedOperatorName;
 use pgtk_sql::ident::{DEFAULT_UESCAPE, string_value};
 use pgtk_sql::tokens::literal::AliasName;
