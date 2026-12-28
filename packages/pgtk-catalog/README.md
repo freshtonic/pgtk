@@ -38,7 +38,7 @@ needs to type-check SQL.
 
 ```toml
 [dependencies]
-pgtk-catalog = { version = "0.1", features = ["postgres"] }
+pgtk-catalog = { version = "0.2", features = ["postgres"] }
 ```
 
 Load a catalog from a live server:
