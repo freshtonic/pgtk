@@ -16,12 +16,12 @@ const NEWEST_TARGET_MAJOR: u32 = 19;
 /// whose version range contains that major. Bump the count of each version
 /// that a new test runs for.
 const ROWS_PER_TARGET_VERSION: [(u32, usize); 6] = [
-    (14, 1_222),
-    (15, 1_243),
-    (16, 1_265),
-    (17, 1_276),
-    (18, 1_283),
-    (19, 1_285),
+    (14, 1_226),
+    (15, 1_247),
+    (16, 1_269),
+    (17, 1_280),
+    (18, 1_287),
+    (19, 1_289),
 ];
 
 /// The target versions that one embedded test runs for, written `LO-` (from
@@ -381,7 +381,7 @@ fn all_imported_embedded_tests_and_ignored_statuses_are_accounted_for() {
     let included_paths = included_test_modules(root, &discovered_paths);
     let actual = actual_inventory(root, &discovered_paths);
 
-    assert_eq!(expected.len(), 1_345);
+    assert_eq!(expected.len(), 1_349);
     assert_eq!(discovered_paths, expected_paths);
     assert_eq!(
         included_paths,

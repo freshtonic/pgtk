@@ -20,12 +20,9 @@ recursa::ast_node! {
     /// keyword that shares their prefix so longest-match-wins picks the most
     /// specific spelling.
     ///
-    /// Deferred kinds: `OPERATOR CLASS` / `OPERATOR FAMILY` (we model bare
-    /// `OPERATOR operator_with_argtypes` but not the `CLASS` / `FAMILY` forms,
-    /// which take `any_name USING method`), `LARGE OBJECT` (numeric/`:var`
-    /// object id), `CAST` and `TRANSFORM`. A `COMMENT ON` / `SECURITY LABEL ON`
-    /// of a deferred kind fails this enum and the whole statement surfaces as a
-    /// a file-level parse error.
+    /// `OPERATOR CLASS` / `OPERATOR FAMILY` precede `OPERATOR`, because `CLASS`
+    /// and `FAMILY` are unreserved keywords and can also be the schema of an
+    /// operator (`OPERATOR class.+ (int, int)`).
     #[derive(Debug)]
     pub enum CommentObject {
         // CONSTRAINT and object_type_name_on_any_name `name ON any_name` forms —
@@ -71,6 +68,9 @@ recursa::ast_node! {
         Function(CommentFunctionObject),
         Procedure(CommentProcedureObject),
         Routine(CommentRoutineObject),
+        // `OPERATOR {CLASS | FAMILY} any_name USING name` before `OPERATOR op`.
+        OperatorClass(CommentOperatorClassObject),
+        OperatorFamily(CommentOperatorFamilyObject),
         // `OPERATOR op(args)` — same `operator_with_argtypes` grammar as
         // `DROP OPERATOR`.
         Operator(boxed!(CommentOperatorObject)),
@@ -78,6 +78,55 @@ recursa::ast_node! {
         // NumericOnly` arm. Two-keyword lead but disjoint from the other
         // variants once the discriminator (`LARGE`) is reached.
         LargeObject(CommentLargeObjectObject),
+        Cast(boxed!(CommentCastObject)),
+        Transform(CommentTransformObject),
+    }
+}
+
+recursa::ast_node! {
+    /// `CAST (source AS target)` comment object (gram.y `COMMENT ON CAST '('
+    /// Typename AS Typename ')'`).
+    #[derive(Debug)]
+    #[tok(CAST, this)]
+    pub struct CommentCastObject {
+        #[tok(LPAREN, this, RPAREN)]
+        pub signature: crate::ast::ddl::cast::CastSignature,
+    }
+}
+
+recursa::ast_node! {
+    /// `TRANSFORM FOR type LANGUAGE name` comment object (gram.y `COMMENT ON
+    /// TRANSFORM FOR Typename LANGUAGE name`).
+    #[derive(Debug)]
+    pub struct CommentTransformObject {
+        #[tok(TRANSFORM, FOR, this)]
+        pub type_name: crate::ast::shared::expr::CastType,
+        #[tok(LANGUAGE, this)]
+        pub lang_name: crate::tokens::ColId,
+    }
+}
+
+recursa::ast_node! {
+    /// `OPERATOR CLASS name USING access_method` comment object (gram.y
+    /// `COMMENT ON OPERATOR CLASS any_name USING name`).
+    #[derive(Debug)]
+    pub struct CommentOperatorClassObject {
+        #[tok(OPERATOR, CLASS, this)]
+        pub name: crate::ast::shared::names::AnyName,
+        #[tok(USING, this)]
+        pub access_method: crate::tokens::ColId,
+    }
+}
+
+recursa::ast_node! {
+    /// `OPERATOR FAMILY name USING access_method` comment object (gram.y
+    /// `COMMENT ON OPERATOR FAMILY any_name USING name`).
+    #[derive(Debug)]
+    pub struct CommentOperatorFamilyObject {
+        #[tok(OPERATOR, FAMILY, this)]
+        pub name: crate::ast::shared::names::AnyName,
+        #[tok(USING, this)]
+        pub access_method: crate::tokens::ColId,
     }
 }
 
@@ -478,8 +527,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The object kind plus name in a `SECURITY LABEL ON` clause: gram.y
     /// `SecLabelStmt` (REL_17_11 gram.y 7234-7330). It has the kinds of
-    /// [`CommentObject`] except `CONSTRAINT`, `POLICY`, `RULE`, `TRIGGER` and
-    /// `OPERATOR`, which `SecLabelStmt` does not have (issue #58).
+    /// [`CommentObject`] except `CONSTRAINT`, `POLICY`, `RULE`, `TRIGGER`,
+    /// `OPERATOR`, `OPERATOR CLASS`, `OPERATOR FAMILY`, `CAST` and `TRANSFORM`,
+    /// which `SecLabelStmt` does not have (issue #58).
     ///
     /// Variant ordering: as in [`CommentObject`].
     #[derive(Debug)]

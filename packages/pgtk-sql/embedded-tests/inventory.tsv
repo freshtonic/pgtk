@@ -1032,6 +1032,10 @@ embedded-tests/src/ast/utility/comment.tests.rs	parse_comment_on_operator_custom
 embedded-tests/src/ast/utility/comment.tests.rs	security_label_on_role_null_roundtrips	false	14-
 embedded-tests/src/ast/utility/comment.tests.rs	security_label_on_table_is_modelled	false	14-
 embedded-tests/src/ast/utility/comment.tests.rs	security_label_with_provider_keeps_provider	false	14-
+embedded-tests/src/ast/utility/comment.tests.rs	comment_on_cast_roundtrips	false	14-
+embedded-tests/src/ast/utility/comment.tests.rs	comment_on_transform_roundtrips	false	14-
+embedded-tests/src/ast/utility/comment.tests.rs	comment_on_operator_class_and_family_roundtrip	false	14-
+embedded-tests/src/ast/utility/comment.tests.rs	comment_on_operator_in_schema_class_or_family_is_an_operator	false	14-
 embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_option_list_takes_strings_and_booleans	false	14-
 embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_option_takes_a_signed_number	false	14-
 embedded-tests/src/ast/utility/copy.tests.rs	copy_generic_option_takes_every_boolean_spelling	false	14-
