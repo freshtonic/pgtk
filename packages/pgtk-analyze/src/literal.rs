@@ -2,7 +2,9 @@
 //! supplies.
 
 mod builtin;
+mod datetime;
 mod json;
+mod zones;
 
 use std::borrow::Cow;
 
@@ -10,6 +12,7 @@ use pgtk_catalog::Catalog;
 use pgtk_sql::TargetVersion;
 
 use crate::diagnostic::Diagnostic;
+use crate::settings::DateOrder;
 use crate::types::{TypeRef, Typmod};
 
 pub use builtin::BuiltinLiterals;
@@ -39,6 +42,8 @@ pub struct Literal<'a> {
     pub catalog: &'a Catalog,
     /// The Target Version of the Analysis.
     pub target_version: TargetVersion,
+    /// The [`date_order`](crate::Settings::date_order) of the Settings.
+    pub date_order: Option<DateOrder>,
 }
 
 /// The error of an input function. Analysis makes a

@@ -37,6 +37,6 @@ pub use pgtk_sql::TARGET_VERSION as GRAMMAR_VERSION;
 pub use pgtk_sql::TargetVersion;
 pub use relation::{RangeTableEntry, Var};
 pub use session::{Cursor, Placeholder, PreparedStatement, Session, SessionEffect};
-pub use settings::{Settings, TargetVersionError};
+pub use settings::{DateOrder, Settings, TargetVersionError};
 pub use types::{TypeRef, Typmod};
 pub use value::{Coercion, CoercionContext, CoercionPath};

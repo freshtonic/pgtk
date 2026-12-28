@@ -10,9 +10,17 @@ PostgreSQL runs a type's input function during `parse_analyze` when it coerces a
 
 The crate now has one Literal Validator of its own, `BuiltinLiterals` ([#219](https://github.com/freshtonic/pgtk/issues/219)). It covers the integers, `oid`, `numeric`, the floats, `boolean`, `uuid`, enums, `json` and `jsonb`: types whose input function reads nothing but the text. The default does not change. Analysis rejects a literal for its text only when the caller gives it a validator, and the baseline of the Oracle harness is the one without a validator.
 
-A built-in check answers "not checked" for a text that it isn't sure about, so it never refuses SQL that PostgreSQL accepts. `tests/literals.rs` compares it with a server of each version.
+A built-in check answers "not checked" for a text that it isn't sure about, so it never refuses SQL that PostgreSQL accepts. `tests/literals` compares it with a server of each version.
 
-Dates, times, intervals, arrays, ranges and composite types stay out for now. The date and time types depend on `DateStyle`, `IntervalStyle` and the time zone.
+## Amendment, 2026-12-28: dates and times
+
+`BuiltinLiterals` also covers `date`, `time`, `timestamp` and `interval` ([#245](https://github.com/freshtonic/pgtk/issues/245)), whose input functions read the session:
+
+- The order of the fields is `Settings::date_order`. It is unknown by default, unlike the other Settings, because `initdb` takes it from the locale and so a server often has another one than PostgreSQL's default. With an unknown order, a check rejects a date only when every order does.
+- `IntervalStyle` and the time zone only change the answer for a value at the limit of its type. Such a value is not checked, so `Settings` has no field for them.
+- The names of time zones come from the files of the server and from `timezone_abbreviations`. The crate has lists of the names that every server knows, and of the names that some servers know. A word on neither list is certainly wrong, unless the server has a set of abbreviations of its own. Any name with punctuation or digits can be a file or a POSIX time zone, so an unknown one is not checked.
+
+Arrays, ranges and composite types stay out for now.
 
 ## Considered options
 
