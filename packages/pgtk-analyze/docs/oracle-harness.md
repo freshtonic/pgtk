@@ -142,7 +142,6 @@ These details follow:
   | Cause | 14 | 15 | 16 | 17 | 18 | 19 | Reason |
   |---|--:|--:|--:|--:|--:|--:|---|
   | `literal-text` | 461 | 577 | 684 | 733 | 738 | 850 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
-  | `parse-error-message` | 0 | 0 | 0 | 1 | 1 | 1 | The path of JSON_TABLE is not a string constant. PostgreSQL's grammar has an error of its own for this, and `pgtk-sql` reports a syntax error. |
   | `row-level-security` | 13 | 13 | 13 | 13 | 13 | 13 | The rewriter adds policies that the Catalog does not hold. |
   | `toast-schema` | 1 | 1 | 1 | 2 | 2 | 5 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
@@ -206,8 +205,8 @@ newer (ADR 0005).
 
 | | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Agree | 38,476 | 41,166 | 42,866 | 45,250 | 48,899 | 53,758 |
-| Known divergence | 475 | 592 | 699 | 750 | 755 | 876 |
+| Agree | 38,476 | 41,166 | 42,866 | 45,251 | 48,900 | 53,759 |
+| Known divergence | 475 | 592 | 699 | 749 | 754 | 875 |
 | Unsupported | 0 | 0 | 0 | 0 | 0 | 0 |
 | Skipped | 12 | 12 | 12 | 12 | 12 | 10 |
 

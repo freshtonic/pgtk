@@ -64,7 +64,7 @@ results with PostgreSQL itself, on PostgreSQL's own regression suite:
 | | Result |
 |---|---|
 | **Parser parity** | **44,164** regression-suite statements, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19** |
-| **Analysis parity** | About **98 of every 100** regression-suite statements get the same types, columns or error as a live PostgreSQL server, on each of PostgreSQL **14, 15, 16, 17, 18 and 19**. On PostgreSQL 17 that is **45,250** statements. Each other statement that is compared is a known divergence, pinned with its cause. In most of them a literal is not valid input for its type, as in `'abc'::int`, which pgtk-analyze does not check. |
+| **Analysis parity** | About **98 of every 100** regression-suite statements get the same types, columns or error as a live PostgreSQL server, on each of PostgreSQL **14, 15, 16, 17, 18 and 19**. On PostgreSQL 17 that is **45,251** statements. Each other statement that is compared is a known divergence, pinned with its cause. In most of them a literal is not valid input for its type, as in `'abc'::int`, which pgtk-analyze does not check. |
 | **Speed** | Timed on each release against PostgreSQL's own parser, `pg_query` and `sqlparser`, on the whole regression corpus: [the latest report](https://freshtonic.github.io/pgtk/benchmarks/latest/) |
 
 The parser and analysis numbers come from pinned baselines that `cargo test` checks. The test
