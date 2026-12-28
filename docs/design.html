@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-dfc25be6.js";
+            window.path_to_searchindex_js = "searchindex-93ebe929.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -196,7 +196,7 @@ same for every type, pgtk would need the input rules of types from extensions to
 settings such as <code>DateStyle</code>. So pgtk-analyze
 <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/docs/adr/0002-literal-text-is-never-validated-by-the-crate.md">checks no value by default</a>,
 which causes most of its known differences. It has an
-<a href="analyze/errors.html#check-the-values">optional check</a> for types whose rules need only the text.</p>
+<a href="analyze/errors.html#check-the-values">optional check</a> for the most common types.</p>
 <h2 id="the-catalog-leaves-out-storage"><a class="header" href="#the-catalog-leaves-out-storage">The catalog leaves out storage</a></h2>
 <p>pgtk-catalog keeps what decides the meaning of a query. It drops details such as the byte size of a type,
 which PostgreSQL needs to store data. New PostgreSQL versions often change those details, and the API

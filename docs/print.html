@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-dfc25be6.js";
+            window.path_to_searchindex_js = "searchindex-93ebe929.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -1043,8 +1043,9 @@ for sql in ["SELECT 'abc'::int", "SELECT '{\"a\": 1'::jsonb"] {
 invalid input syntax for type json
 </code></pre>
 <p>It checks <code>smallint</code>, <code>integer</code>, <code>bigint</code>, <code>oid</code>, <code>numeric</code>, <code>real</code>, <code>double precision</code>, <code>boolean</code>, <code>uuid</code>,
-<code>json</code>, <code>jsonb</code> and enums, with the messages of the target version. Other values pass, such as dates and
-arrays. For another type, implement
+<code>json</code>, <code>jsonb</code>, <code>date</code>, <code>time</code>, <code>timestamp</code>, <code>interval</code> and enums, with the messages of the target version.
+Other values pass, such as arrays. A date such as <code>31/12/2025</code> also passes, unless you set <code>date_order</code> in the
+<a href="#other-settings">settings</a>, because servers read it in different orders. For another type, implement
 <a href="https://docs.rs/pgtk-analyze/latest/pgtk_analyze/trait.LiteralValidator.html"><code>LiteralValidator</code></a> and call
 <code>BuiltinLiterals</code> for the rest.</p>
 <h2 id="schema-changes"><a class="header" href="#schema-changes">Schema changes</a></h2>
@@ -1069,7 +1070,8 @@ connections have. If you loaded the catalog with such a connection, read it from
 let names = path.iter().map(|name| name.as_str());
 let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code></pre>
 <h2 id="other-settings"><a class="header" href="#other-settings">Other settings</a></h2>
-<p>These start at PostgreSQL's defaults, so set one only when your connections change it:</p>
+<p>These start at PostgreSQL's defaults, so set one only when your connections change it. Only <code>date_order</code>
+starts as unknown, because each server gets its own default when it is created:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -1079,6 +1081,7 @@ let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code><
 <tr><td><code>transform_null_equals</code></td><td><code>false</code></td><td><code>transform_null_equals</code></td></tr>
 <tr><td><code>standard_conforming_strings</code></td><td><code>true</code></td><td><code>standard_conforming_strings</code>. PostgreSQL 19 can't turn it off.</td></tr>
 <tr><td><code>restrict_nonsystem_views</code></td><td><code>false</code></td><td><code>restrict_nonsystem_relation_kind</code>, when it contains <code>view</code></td></tr>
+<tr><td><code>date_order</code></td><td><code>None</code></td><td>The second part of <code>DateStyle</code>, such as <code>MDY</code>. Only a <a href="#check-the-values">check of the values</a> reads it, and <code>None</code> means that it isn't known.</td></tr>
 </tbody>
 </table>
 </div>
@@ -1885,7 +1888,7 @@ same for every type, pgtk would need the input rules of types from extensions to
 settings such as <code>DateStyle</code>. So pgtk-analyze
 <a href="https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/docs/adr/0002-literal-text-is-never-validated-by-the-crate.md">checks no value by default</a>,
 which causes most of its known differences. It has an
-<a href="#check-the-values">optional check</a> for types whose rules need only the text.</p>
+<a href="#check-the-values">optional check</a> for the most common types.</p>
 <h2 id="the-catalog-leaves-out-storage"><a class="header" href="#the-catalog-leaves-out-storage">The catalog leaves out storage</a></h2>
 <p>pgtk-catalog keeps what decides the meaning of a query. It drops details such as the byte size of a type,
 which PostgreSQL needs to store data. New PostgreSQL versions often change those details, and the API

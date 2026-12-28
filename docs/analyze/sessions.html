@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-dfc25be6.js";
+            window.path_to_searchindex_js = "../searchindex-93ebe929.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -190,7 +190,8 @@ connections have. If you loaded the catalog with such a connection, read it from
 let names = path.iter().map(|name| name.as_str());
 let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code></pre>
 <h2 id="other-settings"><a class="header" href="#other-settings">Other settings</a></h2>
-<p>These start at PostgreSQL's defaults, so set one only when your connections change it:</p>
+<p>These start at PostgreSQL's defaults, so set one only when your connections change it. Only <code>date_order</code>
+starts as unknown, because each server gets its own default when it is created:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -200,6 +201,7 @@ let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code><
 <tr><td><code>transform_null_equals</code></td><td><code>false</code></td><td><code>transform_null_equals</code></td></tr>
 <tr><td><code>standard_conforming_strings</code></td><td><code>true</code></td><td><code>standard_conforming_strings</code>. PostgreSQL 19 can't turn it off.</td></tr>
 <tr><td><code>restrict_nonsystem_views</code></td><td><code>false</code></td><td><code>restrict_nonsystem_relation_kind</code>, when it contains <code>view</code></td></tr>
+<tr><td><code>date_order</code></td><td><code>None</code></td><td>The second part of <code>DateStyle</code>, such as <code>MDY</code>. Only a <a href="errors.html#check-the-values">check of the values</a> reads it, and <code>None</code> means that it isn't known.</td></tr>
 </tbody>
 </table>
 </div>
