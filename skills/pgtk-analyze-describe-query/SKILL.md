@@ -2,7 +2,7 @@
 name: pgtk-analyze-describe-query
 description: Get the result columns (name, type, source table column) and the parameter types ($1, $2, ...) of a PostgreSQL query in Rust with the pgtk-analyze crate, with no database server. It gives the same answer as a Describe message to PostgreSQL, or psql's \gdesc. Use when the user wants the types of a query, wants to generate Rust types from SQL, wants to type-check SQL without a database, or asks what a query returns.
 license: MIT
-compatibility: Needs a Rust project that can depend on pgtk-analyze 0.7 and pgtk-catalog 0.2 (Rust 1.88 or later).
+compatibility: Needs a Rust project that can depend on pgtk-analyze 0.8 and pgtk-catalog 0.3 (Rust 1.88 or later).
 ---
 
 # Describe a query with pgtk-analyze
@@ -15,9 +15,9 @@ server returns for a Describe: the result columns and the parameter types.
 
 ```toml
 [dependencies]
-pgtk-analyze = "0.7"
+pgtk-analyze = "0.8"
 # `fixture`: the built-in catalog of a stock PostgreSQL 17 database.
-pgtk-catalog = { version = "0.2", features = ["fixture"] }
+pgtk-catalog = { version = "0.3", features = ["fixture"] }
 ```
 
 - The catalog decides the answer. The built-in catalog (`pgtk_catalog::fixture::pg17()`) holds

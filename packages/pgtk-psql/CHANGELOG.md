@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.4.1](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.4.0...pgtk-psql-v0.4.1) - 2026-12-28
+## [0.5.0](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.4.0...pgtk-psql-v0.5.0) - 2026-12-28
 
 ### Other
 

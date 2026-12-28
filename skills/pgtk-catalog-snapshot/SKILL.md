@@ -2,7 +2,7 @@
 name: pgtk-catalog-snapshot
 description: Load the system catalog (schemas, tables, columns, types, functions, operators, casts) of a live PostgreSQL 14 to 19 database into Rust with the pgtk-catalog crate, save it as a JSON snapshot, and load the snapshot later with no server. Use when the user wants an offline copy of a database schema for tests or CI, wants to give pgtk-analyze the tables of an application, or wants to read a PostgreSQL schema from Rust.
 license: MIT
-compatibility: Needs a Rust project that can depend on pgtk-catalog 0.2 and serde_json, and a PostgreSQL 14 to 19 server for the save step (Rust 1.88 or later).
+compatibility: Needs a Rust project that can depend on pgtk-catalog 0.3 and serde_json, and a PostgreSQL 14 to 19 server for the save step (Rust 1.88 or later).
 ---
 
 # Save a catalog snapshot with pgtk-catalog
@@ -16,7 +16,7 @@ schema of the application. Then CI and tests read the file and need no server.
 ```toml
 [dependencies]
 # `postgres`: an Executor for postgres::Client. `serde`: save and load a Catalog.
-pgtk-catalog = { version = "0.2", features = ["postgres", "serde"] }
+pgtk-catalog = { version = "0.3", features = ["postgres", "serde"] }
 postgres = "0.19"
 serde_json = "1"
 ```
