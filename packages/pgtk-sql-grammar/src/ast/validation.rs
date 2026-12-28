@@ -13,6 +13,8 @@ use recursa::{Pretty as _, Refusal, RejectionNote};
 use crate::ast::ddl::aggregate::{AggregateArg, AggregateArgMode, CreateAggregateArgLists};
 use crate::ast::ddl::function::{ArgMode, CreateFunctionStmt, FuncReturnType, FunctionArg};
 use crate::ast::ddl::rule::RuleQuery;
+#[cfg(feature = "since-pg17")]
+use crate::ast::dml::select::JsonTableInner;
 use crate::ast::dml::select::{
     FetchFirstBody, FetchMode, ForLockingClause, ForUpdateWait, LimitLockingClause,
     LimitOffsetClause, LimitingClause,
@@ -147,6 +149,16 @@ pub static MULTIPLE_WITH: RejectionNote = RejectionNote::new(
     "gram.y REL_17_11 18936, insertSelectOptions",
 );
 
+/// `only string constants are supported in JSON_TABLE path specification`.
+#[cfg(feature = "since-pg17")]
+pub static JSON_TABLE_PATH: RejectionNote = RejectionNote::new(
+    "JsonTableInner",
+    Some("0A000"),
+    "only string constants are supported in JSON_TABLE path specification",
+    None,
+    "gram.y REL_17_11 14154, json_table",
+);
+
 // --- row OVERLAPS row ---
 
 /// The number of values of one `OVERLAPS` row.
@@ -170,6 +182,40 @@ pub fn overlaps(expr: &Expr<'_>) -> Result<(), Refusal> {
         return Err(Refusal::new(&OVERLAPS_RIGHT).at_field(1));
     }
     Ok(())
+}
+
+// --- JSON_TABLE '(' json_value_expr ',' a_expr ... ')' ---
+
+/// Reports whether gram.y makes an `A_Const` string of an expression: each
+/// spelling of `Sconst`. `'(' a_expr ')'` with no indirection keeps no node of
+/// its own, so parentheses do not change the answer. A bit string and a hex
+/// string are an `A_Const` of another type, and `text 'a'` is a cast.
+#[cfg(feature = "since-pg17")]
+fn is_string_constant(mut expr: &Expr<'_>) -> bool {
+    loop {
+        match expr {
+            Expr::UnicodeStringLit(_)
+            | Expr::EscapeStringLit(_)
+            | Expr::DollarStringLit(_)
+            | Expr::StringLit(_) => return true,
+            Expr::Parenthesized(parens) if parens.indirection.is_none() => {
+                expr = &parens.expr;
+            }
+            _ => return false,
+        }
+    }
+}
+
+/// gram.y `json_table`: the path is an `a_expr`, and the action refuses each
+/// one that is not a string constant (REL_17_11 gram.y 14150-14155). The error
+/// is at the path.
+#[cfg(feature = "since-pg17")]
+pub fn json_table_path(table: &JsonTableInner<'_>) -> Result<(), Refusal> {
+    if is_string_constant(&table.path) {
+        return Ok(());
+    }
+    // The fields before the path: `context` and `context_format`.
+    Err(Refusal::new(&JSON_TABLE_PATH).at_field(2))
 }
 
 // --- func_name '(' func_arg_list ')' Sconst ---

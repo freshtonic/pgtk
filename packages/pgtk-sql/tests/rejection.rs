@@ -248,3 +248,63 @@ fn forms_that_an_action_refuses() {
     #[cfg(any(not(feature = "since-pg17"), feature = "since-pg18"))]
     assert_agrees(&["ALTER DOMAIN d ADD NOT NULL NO INHERIT"]);
 }
+
+/// The path of `JSON_TABLE` is an `a_expr`, and the action refuses each one
+/// that is not a string constant (issue #247). The action runs at the end of
+/// the `JSON_TABLE`, so a syntax error inside it comes first. PostgreSQL 16 has
+/// no `JSON_TABLE`.
+#[cfg(feature = "since-pg17")]
+#[test]
+fn json_table_path_that_is_no_string_constant() {
+    let table = |path: &str| format!("SELECT * FROM JSON_TABLE(j, {path} COLUMNS (a int)) AS t");
+    for path in [
+        "'$' || '.' || 'a'",
+        "('$' || 'a')",
+        "(('$' || 'a'))",
+        "('$') || 'a'",
+        "('$').a",
+        "('$')[1]",
+        "'$'::text",
+        "'$'::jsonpath",
+        "jsonpath '$'",
+        "N'$'",
+        "'$' COLLATE \"C\"",
+        "B'1'",
+        "X'1F'",
+        "1",
+        "-1",
+        "NULL",
+        "TRUE",
+        "p",
+        "f('$')",
+        "(SELECT '$')",
+        "('$', '$')",
+        "1 + 1 AS root PASSING 1 AS x",
+    ] {
+        assert_agrees(&[&table(path)]);
+    }
+    assert_agrees(&[
+        "SELECT * FROM t, LATERAL JSON_TABLE(j FORMAT JSON, a || 'é' COLUMNS (a int) ERROR ON ERROR)",
+        "SELECT 'é', * FROM JSON_TABLE(j, p COLUMNS (a int)) WHERE",
+        "SELECT * FROM JSON_TABLE(j, p COLUMNS (a int)",
+        "SELECT * FROM JSON_TABLE(j, p COLUMNS ())",
+        "SELECT * FROM JSON_TABLE(j, p)",
+        "SELECT * FROM JSON_TABLE(j, COLUMNS (a int))",
+    ]);
+    for path in [
+        "'$'",
+        "('$')",
+        "(('$'))",
+        "$$strict $.a$$",
+        "E'$'",
+        "U&'\\0024'",
+        "U&'!0024' UESCAPE '!'",
+        "'$'\n'.a'",
+        "'$' AS root",
+    ] {
+        let source = table(path);
+        let lexed = pgtk_sql::lex(&source);
+        pgtk_sql::ast::Statement::parse(&mut lexed.input())
+            .unwrap_or_else(|error| panic!("{source:?}: {error}"));
+    }
+}

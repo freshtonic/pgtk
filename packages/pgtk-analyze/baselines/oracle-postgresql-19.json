@@ -8,8 +8,8 @@
     "skipped_no_answer": 0,
     "skipped_catalog_unavailable": 0,
     "unsupported": 0,
-    "agree": 53758,
-    "known_divergence": 876,
+    "agree": 53759,
+    "known_divergence": 875,
     "disagree": 0
   },
   "files": {
@@ -2165,8 +2165,8 @@
       "skipped_no_answer": 0,
       "skipped_catalog_unavailable": 0,
       "unsupported": 0,
-      "agree": 132,
-      "known_divergence": 1,
+      "agree": 133,
+      "known_divergence": 0,
       "disagree": 0
     },
     "sqljson_queryfuncs.sql": {

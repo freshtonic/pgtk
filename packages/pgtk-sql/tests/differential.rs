@@ -486,12 +486,6 @@ const REJECTION_GAPS: &[(&str, usize, &str, &[u8])] = &[
         &[14, 15],
     ),
     (
-        "sqljson_jsontable.sql",
-        84,
-        "only string constants are supported in JSON_TABLE path specification",
-        &[17, 18, 19],
-    ),
-    (
         "subselect.sql",
         5,
         "subquery in FROM must have an alias",
