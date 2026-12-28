@@ -479,6 +479,14 @@ fn an_ordered_set_aggregate_with_a_variadic_direct_argument_repeats_it() {
             "ALTER AGGREGATE a(VARIADIC int ORDER BY VARIADIC int, int) RENAME TO b",
             "ORDER BY VARIADIC int, int",
         ),
+        (
+            "DROP AGGREGATE a(VARIADIC int ORDER BY int)",
+            "ORDER BY int",
+        ),
+        (
+            "COMMENT ON AGGREGATE a(VARIADIC int ORDER BY int) IS 'x'",
+            "ORDER BY int",
+        ),
     ] {
         assert_postgres_rejection(
             source,
@@ -494,6 +502,9 @@ fn an_ordered_set_aggregate_with_a_variadic_direct_argument_repeats_it() {
     assert_postgres_accepts(
         "CREATE AGGREGATE a(int ORDER BY VARIADIC text) (sfunc = f, stype = int)",
     );
+    assert_postgres_accepts("DROP AGGREGATE a(ORDER BY int)");
+    assert_postgres_accepts("COMMENT ON AGGREGATE a(ORDER BY int) IS 'x'");
+    assert_postgres_accepts("SECURITY LABEL ON AGGREGATE a(ORDER BY int) IS 'x'");
 }
 
 /// gram.y `insertSelectOptions` refuses a second `ORDER BY`, `OFFSET`,

@@ -54,9 +54,40 @@ mod tests {
         assert!(stmt.if_exists.is_some());
         assert!(matches!(
             stmt.targets.first().args,
-            AggregateArgs::Star
+            CreateAggregateArgs::Star
         ));
         assert!(input.is_eof());
+    }
+
+    /// `DROP AGGREGATE` and `COMMENT ON AGGREGATE` take gram.y
+    /// `aggregate_with_argtypes: func_name aggr_args`, so they take the
+    /// ordered-set signatures, the argument names and the modes.
+    #[test]
+    fn drop_and_comment_take_every_aggregate_signature() {
+        for src in [
+            "DROP AGGREGATE a(*)",
+            "DROP AGGREGATE s.a(int, text)",
+            "DROP AGGREGATE a(ORDER BY int)",
+            "DROP AGGREGATE a(ORDER BY int, text)",
+            "DROP AGGREGATE a(float8 ORDER BY anyelement)",
+            "DROP AGGREGATE a(VARIADIC \"any\" ORDER BY VARIADIC \"any\")",
+            "DROP AGGREGATE a(x int, IN y text, VARIADIC z int[])",
+            "DROP AGGREGATE IF EXISTS a(x int ORDER BY y text), b(ORDER BY int) CASCADE",
+        ] {
+            reparse_stable::<DropAggregateStmt>(src);
+        }
+        for src in [
+            "COMMENT ON AGGREGATE a(*) IS 'x'",
+            "COMMENT ON AGGREGATE s.a(int, text) IS 'x'",
+            "COMMENT ON AGGREGATE a(ORDER BY int) IS 'x'",
+            "COMMENT ON AGGREGATE a(ORDER BY int, text) IS NULL",
+            "COMMENT ON AGGREGATE a(float8 ORDER BY anyelement) IS 'x'",
+            "COMMENT ON AGGREGATE a(VARIADIC \"any\" ORDER BY VARIADIC \"any\") IS 'x'",
+            "COMMENT ON AGGREGATE a(x int, IN y text, VARIADIC z int[]) IS 'x'",
+            "COMMENT ON AGGREGATE a(x int ORDER BY y text) IS 'x'",
+        ] {
+            reparse_stable::<crate::ast::utility::comment::CommentStmt>(src);
+        }
     }
 
     #[test]

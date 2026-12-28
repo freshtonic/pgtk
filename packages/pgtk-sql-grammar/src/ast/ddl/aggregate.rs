@@ -9,7 +9,8 @@ use crate::ast::shared::numbers::*;
 use crate::tokens::{literal, punct};
 
 recursa::ast_node! {
-    /// Argument signature for `CREATE AGGREGATE` — Postgres' `aggr_args`:
+    /// Argument signature of an aggregate in `CREATE`, `ALTER`, `DROP` and
+    /// `COMMENT ON AGGREGATE` — Postgres' `aggr_args`:
     ///
     /// ```text
     /// '(' '*' ')'
@@ -242,7 +243,7 @@ recursa::ast_node! {
     pub struct DropAggregateTarget {
         /// gram.y `aggregate_with_argtypes: func_name aggr_args`.
         pub name: crate::ast::shared::expr::FuncCallName,
-        pub args: AggregateArgs,
+        pub args: CreateAggregateArgs,
     }
 }
 

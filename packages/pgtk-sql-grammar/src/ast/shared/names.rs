@@ -173,36 +173,6 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// The `(...)` argument signature on `DROP AGGREGATE name(...)`.
-    ///
-    /// The corpus only exercises `(*)` (zero-argument aggregate) and a plain
-    /// comma-separated type list. The ordered-set `(... ORDER BY ...)` forms and
-    /// named/moded `aggr_arg`s are not used by any DROP corpus statement.
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum AggregateArgs {
-        #[tok(LPAREN, STAR, RPAREN)]
-        /// `(*)` — the zero-argument aggregate (spelled like `COUNT(*)`).
-        Star,
-        /// `(type, ...)` — explicit argument type list.
-        Types(AggregateArgTypeList),
-    }
-}
-
-recursa::ast_node! {
-    /// The parenthesized type list of `aggregate_with_argtypes`.
-    ///
-    /// The parentheses surround the whole list; a field-level attachment would
-    /// bind to each element and declare `(int), (text)`.
-    #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
-    pub struct AggregateArgTypeList(
-        #[sep(COMMA)]
-        #[deref]
-        pub one_or_many!(CastType),
-    );
-}
-
-recursa::ast_node! {
     /// gram.y `qualified_name: ColId | ColId indirection` (REL_17_11 gram.y
     /// 17153): `name`, `schema.name` or `catalog.schema.name`. The name of a
     /// relation.
