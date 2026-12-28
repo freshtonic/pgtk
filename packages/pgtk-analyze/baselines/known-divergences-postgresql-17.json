@@ -4,7 +4,6 @@
   "causes": {
     "harness-session": "The harness's Session does not hold a cursor that the server holds, because the table that its columns come from was dropped.",
     "literal-text": "PostgreSQL reads the text of an untyped literal with the input function of its type, and rejects it. Analysis never checks literal text (ADR 0002).",
-    "parse-error-message": "Both parsers reject the statement, but pgtk-sql reports a plain syntax error where PostgreSQL's grammar has an error of its own (#221).",
     "toast-schema": "The statement names a table of the pg_toast schema, which pgtk-catalog does not load."
   },
   "files": {
@@ -6142,21 +6141,6 @@
         "oracle": {
           "sqlstate": "22P02",
           "message": "malformed record literal: \"(Joe,Blow) /\""
-        }
-      }
-    ],
-    "sqljson_jsontable.sql": [
-      {
-        "item": 87,
-        "cause": "parse-error-message",
-        "sql": "SELECT * FROM JSON_TABLE(jsonb '{\"a\": 123}', '$' || '.' || 'a' COLUMNS (foo int));",
-        "oracle": {
-          "sqlstate": "0A000",
-          "message": "only string constants are supported in JSON_TABLE path specification"
-        },
-        "subject": {
-          "sqlstate": "42601",
-          "message": "syntax error at or near \"||\""
         }
       }
     ],

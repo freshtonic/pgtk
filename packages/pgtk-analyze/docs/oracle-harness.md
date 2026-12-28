@@ -142,7 +142,6 @@ These details follow:
   | Cause | 14 | 15 | 16 | 17 | 18 | 19 | Reason |
   |---|--:|--:|--:|--:|--:|--:|---|
   | `literal-text` | 461 | 577 | 684 | 733 | 738 | 850 | The input function of a type rejects the text of a literal. Analysis never checks it (ADR 0002). |
-  | `parse-error-message` | 0 | 0 | 0 | 1 | 1 | 1 | The path of JSON_TABLE is not a string constant. PostgreSQL's grammar has an error of its own for this, and `pgtk-sql` reports a syntax error. |
   | `toast-schema` | 1 | 1 | 1 | 2 | 2 | 5 | The statement names a table of `pg_toast`, which `pgtk-catalog` does not load. |
   | `harness-session` | 0 | 1 | 1 | 1 | 1 | 7 | The server holds a cursor that the harness's Session misses. |
 - **Literals.** The Subject analyses each statement twice. The second time it
@@ -206,8 +205,8 @@ newer (ADR 0005).
 
 | | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|--:|--:|--:|--:|--:|--:|
-| Agree | 38,489 | 41,179 | 42,879 | 45,263 | 48,912 | 53,771 |
-| Known divergence | 462 | 579 | 686 | 737 | 742 | 863 |
+| Agree | 38,489 | 41,179 | 42,879 | 45,264 | 48,913 | 53,772 |
+| Known divergence | 462 | 579 | 686 | 736 | 741 | 862 |
 | Unsupported | 0 | 0 | 0 | 0 | 0 | 0 |
 | Skipped | 12 | 12 | 12 | 12 | 12 | 10 |
 

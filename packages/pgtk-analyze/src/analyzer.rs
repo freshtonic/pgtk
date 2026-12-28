@@ -10062,17 +10062,12 @@ impl<'a, 'c> Walker<'a, 'c> {
         lscope: &Scope,
         inner: &'a JsonTableInner<'a>,
     ) -> Result<Vec<(String, TypeRef, Typmod)>> {
-        // The path is a string constant: the grammar takes nothing else.
-        let path = {
-            use pgtk_sql::ast::dml::select::JsonTablePath;
-            let mut path = &inner.path;
-            loop {
-                match self.get(path) {
-                    JsonTablePath::Const(e) => break e,
-                    JsonTablePath::Parens(p) => path = &self.get(p).path,
-                }
-            }
-        };
+        // The path is a string constant, which can be in parentheses: the
+        // parser refuses everything else.
+        let mut path = self.get(&inner.path);
+        while let Expr::Parenthesized(parens) = path {
+            path = self.get(&self.get(parens).expr);
+        }
         let jsonb = self.types().builtin(Builtin::Jsonb);
         let context_format = self.json_table_format(inner.context_format.as_ref())?;
         self.json_value_expr_formatted(
