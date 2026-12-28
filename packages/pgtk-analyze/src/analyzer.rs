@@ -8059,45 +8059,28 @@ impl<'a, 'c> Walker<'a, 'c> {
             .at(typed.location)
             .into());
         }
-        if self.contains_var(expr) {
+        if let Some(at) = self.locate_var(expr) {
             return Err(Diagnostic::new(
                 "42P10",
                 format!("argument of {construct} must not contain variables"),
             )
-            .at(typed.location)
+            .at(at)
             .into());
         }
         Ok(())
     }
 
-    /// Whether any column reference was resolved inside the expression.
-    /// Every resolved reference is recorded in `vars` as the walk goes, so
-    /// the check is a scan of the subtree's handles by span containment.
-    /// `contain_vars_of_level(expr, 0)`: a column of this query level,
-    /// written directly or as an outer reference inside a subquery.
+    /// `contain_vars_of_level(expr, 0)`: whether the expression holds a column
+    /// of this query level, written directly or as an outer reference inside a
+    /// subquery.
     fn contains_var(&self, expr: &'a Expr<'a>) -> bool {
-        let span = self.span(expr);
-        let inside = |s: &std::ops::Range<usize>| s.start >= span.start && s.end <= span.end;
-        let sublinks: Vec<std::ops::Range<usize>> = self
-            .sublinks
-            .iter()
-            .map(|h| self.span(h))
-            .filter(|s| inside(s) && *s != span)
-            .collect();
-        let direct = self.analysis.vars.iter().any(|(h, v)| {
-            let s = self.key_span(h);
-            v.levelsup == 0
-                && inside(&s)
-                && !sublinks
-                    .iter()
-                    .any(|sl| s.start >= sl.start && s.end <= sl.end)
-        });
-        let level = self.level();
-        direct
-            || self
-                .outer_vars
-                .iter()
-                .any(|r| r.level == level && r.location >= span.start && r.location < span.end)
+        self.locate_var(expr).is_some()
+    }
+
+    /// `locate_var_of_level(expr, 0)`: the first column of this query level
+    /// inside the expression.
+    fn locate_var(&self, expr: &'a Expr<'a>) -> Option<usize> {
+        self.locate_var_of_level(&[expr], self.level(), 0)
     }
 
     /// `findTargetlistEntrySQL92`: a bare name matches an output column
@@ -8225,31 +8208,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                     .into(),
             );
         }
-        // findTargetlistEntrySQL99: an expression. An existing entry that
-        // equals it (implicit coercions stripped) is reused; otherwise a
-        // resjunk entry is added.
-        let typed = self.expr(scope, expr)?;
-        for (i, e) in target_exprs.iter().enumerate() {
-            if let Some(e) = e
-                && self.expr_equal(e, expr)
-            {
-                return Ok(i);
-            }
-        }
-        target_list.push(TargetEntry {
-            collation_state: CollContext::new(),
-            collation: None,
-            name: String::new(),
-            ty: typed.ty,
-            typmod: typed.typmod,
-            origin: None,
-            junk: true,
-            location: self.span(expr).start,
-            fields: None,
-            literal: None,
-        });
-        target_exprs.push(Some(expr));
-        Ok(target_list.len() - 1)
+        self.find_targetlist_entry_sql99(scope, expr, target_list, target_exprs)
     }
 
     /// The `Var` an expression is, looking through parentheses, when it is
@@ -8414,7 +8373,10 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// The source text of an expression with its child expressions blanked
     /// and whitespace collapsed.
     fn skeleton(&self, e: &'a Expr<'a>, children: &[&'a Expr<'a>]) -> String {
-        let span = self.span(e);
+        let span = match self.get(e) {
+            Expr::SubSelect(q) => self.span(self.unparen_query(&self.get(q).inner)),
+            _ => self.span(e),
+        };
         let mut text = String::new();
         let mut pos = span.start;
         for &c in children {
@@ -8428,6 +8390,21 @@ impl<'a, 'c> Walker<'a, 'c> {
             .collect::<Vec<_>>()
             .join(" ")
             .to_ascii_lowercase()
+    }
+
+    /// The query of `((SELECT ...))`, for which `gram.y` keeps one node.
+    fn unparen_query(&self, mut query: &'a Subquery<'a>) -> &'a Subquery<'a> {
+        loop {
+            let q = self.get(query);
+            let body = self.get(&q.body);
+            let SelectClause::Parens(inner) = self.get(&body.clause) else {
+                return query;
+            };
+            if q.with.is_some() || body.order_by.is_some() || body.limit_locking.is_some() {
+                return query;
+            }
+            query = &self.get(inner).inner;
+        }
     }
 
     fn unparen(&self, mut e: &'a Expr<'a>) -> &'a Expr<'a> {
@@ -8460,7 +8437,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             return Ok(());
         }
         let grouped = groups.iter().any(
-            |g| matches!(g, GroupEntry::Var(gv) if gv.varno == var.varno && gv.varattno == var.varattno),
+            |g| matches!(g, GroupEntry::Var(gv) if gv.levelsup == 0 && gv.varno == var.varno && gv.varattno == var.varattno),
         );
         if grouped {
             return Ok(());
@@ -8484,7 +8461,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             && !key.is_empty()
             && key.iter().all(|&k| {
                 common.iter().any(|g| {
-                    matches!(g, GroupEntry::Var(gv) if gv.varno == var.varno && gv.varattno == k)
+                    matches!(g, GroupEntry::Var(gv) if gv.levelsup == 0 && gv.varno == var.varno && gv.varattno == k)
                 })
             })
         {
@@ -8571,8 +8548,18 @@ impl<'a, 'c> Walker<'a, 'c> {
             );
         }
         // The subquery's own expressions belong to its level; its
-        // references to this level are checked through `outer_vars`.
+        // references to this level are checked through `outer_vars`. The left
+        // side of `x IN (SELECT ...)` belongs to this level.
         if self.sublinks.contains(expr) {
+            let Some(SublinkInfo { span, .. }) = self.sublink_info.get(expr) else {
+                return Ok(());
+            };
+            for child in self.child_exprs(expr) {
+                let at = self.span(child).start;
+                if !span.contains(&at) {
+                    self.check_ungrouped(scope, child, groups, common, direct, accepted)?;
+                }
+            }
             return Ok(());
         }
         // An aggregate's arguments are not checked, except the direct
@@ -8675,7 +8662,7 @@ impl<'a, 'c> Walker<'a, 'c> {
             return false;
         }
         if groups.iter().any(
-            |g| matches!(g, GroupEntry::Var(gv) if gv.varno == var.varno && gv.varattno == var.varattno),
+            |g| matches!(g, GroupEntry::Var(gv) if gv.levelsup == 0 && gv.varno == var.varno && gv.varattno == var.varattno),
         ) {
             return true;
         }
@@ -12320,8 +12307,8 @@ impl<'a, 'c> Walker<'a, 'c> {
             | Expr::Null
             | Expr::CastFunc(_)
             | Expr::PositionalParam(_) => true,
-            Expr::Cast(inner, _) => self.valid_json_default(inner),
-            Expr::CastCall(c) => self.valid_json_default(&self.get(&self.get(c).inner).value),
+            Expr::Cast(inner, _) => self.valid_json_default_cast(inner),
+            Expr::CastCall(c) => self.valid_json_default_cast(&self.get(&self.get(c).inner).value),
             Expr::Collate(inner, _) => self.valid_json_default(inner),
             // doNegate folds the sign into the constant.
             Expr::Neg(inner) if self.negatable_literal(inner).is_some() => true,
@@ -12336,6 +12323,17 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.analysis.operators.get(e).is_some()
             }
         }
+    }
+
+    /// A cast in a DEFAULT: a cast function is a function call, whatever its
+    /// argument is.
+    #[cfg(feature = "since-pg17")]
+    fn valid_json_default_cast(&self, inner: &'a Expr<'a>) -> bool {
+        self.analysis.coercions.get(inner).is_some_and(|steps| {
+            steps
+                .iter()
+                .any(|step| matches!(step.path, crate::value::CoercionPath::Func(_)))
+        }) || self.valid_json_default(inner)
     }
 
     /// The ON EMPTY and the ON ERROR behaviors of a clause, each with the
@@ -12572,7 +12570,8 @@ impl<'a, 'c> Walker<'a, 'c> {
                 .at(t.location)
                 .into());
             }
-            if self.contains_var(e) {
+            // contain_var_clause does not enter a subquery.
+            if self.locate_direct_var(&[e]).is_some() {
                 return Err(Diagnostic::new(
                     "42804",
                     "DEFAULT expression must not contain column references",
@@ -16461,7 +16460,12 @@ impl<'a, 'c> Walker<'a, 'c> {
             ty: bool_type,
             typmod: -1,
             form: Form::Other,
-            location: lt.location,
+            // The comparison holds the elements of a row and not the row.
+            location: left_list
+                .iter()
+                .map(|(_, l)| l.location)
+                .min()
+                .unwrap_or(lt.location),
             returns_set: false,
         })
     }
@@ -16886,10 +16890,15 @@ impl<'a, 'c> Walker<'a, 'c> {
             )?;
             // Columns inside an aggregate's arguments are not subject to
             // the ungrouped-column check of the aggregate's level, outer
-            // references from subqueries in them included.
+            // references from subqueries in them included. The direct
+            // arguments of an ordered-set aggregate are.
+            let direct_spans: Vec<std::ops::Range<usize>> =
+                direct.iter().map(|h| self.span(h)).collect();
             let kept: Vec<OuterRef> = self.outer_vars[outer_before..]
                 .iter()
-                .filter(|r| r.level != agg_level)
+                .filter(|r| {
+                    r.level != agg_level || direct_spans.iter().any(|s| s.contains(&r.location))
+                })
                 .copied()
                 .collect();
             self.outer_vars.truncate(outer_before);
@@ -17326,12 +17335,12 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let int8 = self.types().builtin(Builtin::Int8);
                 self.coerce_to_specific_type(e, &typed, int8, construct)?;
             }
-            if self.contains_var(e) {
+            if let Some(at) = self.locate_var(e) {
                 return Err(Diagnostic::new(
                     "42P10",
                     format!("argument of {construct} must not contain variables"),
                 )
-                .at(typed.location)
+                .at(at)
                 .into());
             }
         }
@@ -17507,11 +17516,15 @@ impl<'a, 'c> Walker<'a, 'c> {
         target_list: &mut Vec<TargetEntry>,
         target_exprs: &mut Vec<Option<&'a Expr<'a>>>,
     ) -> Result<usize> {
+        let outer_before = self.outer_vars.len();
         let typed = self.expr(scope, expr)?;
         for (i, e) in target_exprs.iter().enumerate() {
             if let Some(e) = e
                 && self.expr_equal(e, expr)
             {
+                // The query keeps the entry and not this copy of it, so the
+                // columns that a subquery in the copy refers to do not count.
+                self.outer_vars.truncate(outer_before);
                 return Ok(i);
             }
         }
@@ -17743,32 +17756,41 @@ impl<'a, 'c> Walker<'a, 'c> {
             .map(|r| r.location)
             .min();
         if wanted == self.level() {
-            let sublinks: Vec<std::ops::Range<usize>> = self
-                .sublinks
-                .iter()
-                .map(|h| self.span(h))
-                .filter(|s| inside(s.start))
-                .collect();
-            let local = self
-                .analysis
-                .vars
-                .iter()
-                .filter(|(h, v)| {
-                    let s = self.key_span(*h);
-                    v.levelsup == 0
-                        && inside(s.start)
-                        && !sublinks
-                            .iter()
-                            .any(|sl| s.start >= sl.start && s.end <= sl.end)
-                })
-                .map(|(h, _)| self.key_span(h).start)
-                .min();
+            let local = self.locate_direct_var(exprs);
             best = match (best, local) {
                 (Some(a), Some(b)) => Some(a.min(b)),
                 (a, b) => a.or(b),
             };
         }
         best
+    }
+
+    /// The first column of this query level inside the expressions, without
+    /// those that a subquery refers to.
+    fn locate_direct_var(&self, exprs: &[&'a Expr<'a>]) -> Option<usize> {
+        let spans: Vec<std::ops::Range<usize>> = exprs.iter().map(|h| self.span(h)).collect();
+        let inside = |at: usize| spans.iter().any(|s| at >= s.start && at < s.end);
+        // The columns of a subquery are of its own level. The left side of
+        // `x IN (SELECT ...)` is not in the subquery.
+        let subqueries: Vec<&std::ops::Range<usize>> = self
+            .sublink_info
+            .iter()
+            .map(|(_, info)| &info.span)
+            .filter(|s| inside(s.start))
+            .collect();
+        self.analysis
+            .vars
+            .iter()
+            .filter(|(h, v)| {
+                let s = self.key_span(*h);
+                v.levelsup == 0
+                    && inside(s.start)
+                    && !subqueries
+                        .iter()
+                        .any(|sl| s.start >= sl.start && s.end <= sl.end)
+            })
+            .map(|(h, _)| self.key_span(h).start)
+            .min()
     }
 
     /// `check_agglevels_and_constraints`: the aggregate is placed at its
