@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-grammar-v0.6.0...pgtk-sql-grammar-v0.7.0) - 2026-12-28
+
+### Added
+
+- *(pgtk-sql)* [**breaking**] accept every form of gram.y that a comparison outside the suite found ([#256](https://github.com/freshtonic/pgtk/pull/256))
+
+### Fixed
+
+- *(pgtk-sql)* [**breaking**] accept the missing object kinds in COMMENT ON and ALTER EXTENSION ([#254](https://github.com/freshtonic/pgtk/pull/254))
+- *(pgtk-sql)* [**breaking**] accept every aggregate signature in DROP and COMMENT ON AGGREGATE ([#253](https://github.com/freshtonic/pgtk/pull/253))
+- *(pgtk-sql)* [**breaking**] give PostgreSQL's message for a JSON_TABLE path that is no string constant ([#248](https://github.com/freshtonic/pgtk/pull/248))
+
 ## [0.6.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-grammar-v0.5.0...pgtk-sql-grammar-v0.6.0) - 2026-12-28
 
 ### Added

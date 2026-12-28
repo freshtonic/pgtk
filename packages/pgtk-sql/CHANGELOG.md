@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.7.0...pgtk-sql-v0.8.0) - 2026-12-28
+
+### Added
+
+- *(pgtk-sql)* [**breaking**] accept every form of gram.y that a comparison outside the suite found ([#256](https://github.com/freshtonic/pgtk/pull/256))
+
+### Fixed
+
+- *(pgtk-sql)* report PostgreSQL's position for IN OUT and SETOF arguments ([#258](https://github.com/freshtonic/pgtk/pull/258))
+- *(pgtk-sql)* [**breaking**] accept the missing object kinds in COMMENT ON and ALTER EXTENSION ([#254](https://github.com/freshtonic/pgtk/pull/254))
+- *(pgtk-sql)* [**breaking**] accept every aggregate signature in DROP and COMMENT ON AGGREGATE ([#253](https://github.com/freshtonic/pgtk/pull/253))
+- *(pgtk-sql)* [**breaking**] give PostgreSQL's message for a JSON_TABLE path that is no string constant ([#248](https://github.com/freshtonic/pgtk/pull/248))
+
+### Other
+
+- correct the claims about parity and the regression suite ([#255](https://github.com/freshtonic/pgtk/pull/255))
+- name the new versions of the crates ([#243](https://github.com/freshtonic/pgtk/pull/243))
+
 ## [0.7.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.6.0...pgtk-sql-v0.7.0) - 2026-12-28
 
 ### Added
