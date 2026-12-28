@@ -107,6 +107,13 @@ impl Installation {
         &self.bin
     }
 
+    /// The directory of PostgreSQL's regression tests in the tree that the
+    /// installation was built from. It holds the data files of the tests and
+    /// the built `regress` library.
+    pub fn regress_dir(&self) -> PathBuf {
+        self.bin.join("../../src/test/regress")
+    }
+
     /// A `PATH` value that finds the binaries of this installation first.
     pub fn path_env(&self) -> OsString {
         let mut paths = vec![self.bin.clone()];

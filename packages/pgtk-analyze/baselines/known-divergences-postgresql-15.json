@@ -283,17 +283,6 @@
         "newer_grammar": true
       }
     ],
-    "create_type.sql": [
-      {
-        "item": 49,
-        "cause": "literal-text",
-        "sql": "SELECT format_type(atttypid,atttypmod) FROM pg_attribute\nWHERE attrelid = 'mytab'::regclass AND attnum > 0;",
-        "oracle": {
-          "sqlstate": "42P01",
-          "message": "relation \"mytab\" does not exist"
-        }
-      }
-    ],
     "date.sql": [
       {
         "item": 8,

@@ -9,7 +9,7 @@ use std::ops::Range;
 use pgtk_psql::{MetaCommand, PsqlItem, Variables};
 
 /// The variables that pg_regress gives psql.
-fn regression_variables() -> Variables {
+pub fn regression_variables() -> Variables {
     [("HIDE_TABLEAM", "on"), ("HIDE_TOAST_COMPRESSION", "on")]
         .into_iter()
         .collect()
@@ -78,9 +78,10 @@ fn comes_from_the_execution(variable: &pgtk_psql::Unbound) -> bool {
         .starts_with(|first: char| first.is_ascii_digit())
 }
 
-/// The submissions of the regression script `name`, whose text is `source`.
-pub fn derive(name: &str, source: &str) -> Derived {
-    let rendered = pgtk_psql::render(source, &regression_variables())
+/// The submissions of the regression script `name`, whose text is `source`,
+/// when psql starts with `variables`.
+pub fn derive(name: &str, source: &str, variables: &Variables) -> Derived {
+    let rendered = pgtk_psql::render(source, variables)
         .unwrap_or_else(|error| panic!("{name}: not a psql document: {error}"));
     let document = pgtk_psql::parse(source)
         .unwrap_or_else(|error| panic!("{name}: not a psql document: {error}"));
@@ -111,6 +112,14 @@ pub fn derive(name: &str, source: &str) -> Derived {
         let mut rebuilt = String::new();
         let mut cursor = submission.source.start;
         for (place, origin) in rendered.map().regions() {
+            // psql leaves the whitespace at the start of a value out of an
+            // empty buffer, so the first rewrite can start before the
+            // submission.
+            let place = if place.start < extent.start && place.end > extent.start {
+                extent.start..place.end
+            } else {
+                place
+            };
             let inside = place.start >= extent.start
                 && place.end <= extent.end
                 && !(place.is_empty() && (place.start == extent.start || place.end == extent.end));

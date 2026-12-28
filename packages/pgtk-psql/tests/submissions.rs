@@ -106,7 +106,7 @@ impl CorpusFile {
 }
 
 fn derive(file: &CorpusFile, source: &str) -> derive::Derived {
-    derive::derive(&file.name, source)
+    derive::derive(&file.name, source, &derive::regression_variables())
 }
 
 /// The artifact text for the whole corpus.

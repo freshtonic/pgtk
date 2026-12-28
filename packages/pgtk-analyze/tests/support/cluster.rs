@@ -22,6 +22,8 @@ use std::process::Command;
 
 use pgtk_analyze::TargetVersion;
 
+use super::script::Paths;
+
 /// The port of worker 0. Worker `n` uses `PORT_BASE + n`, and the snapshot
 /// build uses `PORT_BASE`. A port only names a socket in the socket
 /// directory.
@@ -86,6 +88,19 @@ impl Host {
     /// The directory of the servers' sockets.
     pub fn socket_dir(&self) -> &Path {
         &self.sockets
+    }
+
+    /// The paths that the scripts of the corpus use.
+    pub fn paths(&self) -> Paths {
+        let regress = self.installation.regress_dir();
+        let build = Path::new(&self.root).join("scripts");
+        std::fs::create_dir_all(build.join("results"))
+            .unwrap_or_else(|error| panic!("cannot make {}: {error}", build.display()));
+        Paths {
+            libraries: regress.clone(),
+            source: regress,
+            build,
+        }
     }
 
     /// Run a bash script with the server binaries first in `PATH`, and

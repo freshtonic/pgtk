@@ -5,8 +5,8 @@
 //! release (`packages/pgtk-oracle/pins.tsv`), read from the object store of
 //! the `vendor/postgres` submodule. PostgreSQL 14 keeps ten more scripts in
 //! `src/test/regress/input`, where pg_regress fills in the paths of the
-//! machine. The harness leaves the placeholders of those paths, such as
-//! `@libdir@`, as they are.
+//! machine. The harness fills them in too, but for `@testtablespace@`: the
+//! servers of one run would share that directory.
 //!
 //! The scripts are psql documents. `pgtk-psql` derives the submissions: a
 //! submission is one query string that psql sends, the text of one query
@@ -18,9 +18,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use pgtk_analyze::TargetVersion;
+use pgtk_psql::Variables;
 
 #[path = "../../../pgtk-psql/tests/support/derive.rs"]
 mod derive;
+
+use super::script::{Paths, Script};
 
 /// The pinned PostgreSQL releases: `feature<TAB>ref<TAB>commit`.
 const PINS: &str = include_str!("../../../pgtk-oracle/pins.tsv");
@@ -58,8 +61,10 @@ pub enum ItemKind {
     /// An empty query: the server has nothing to parse, so there is nothing
     /// to compare, and the harness does not count it.
     Empty,
-    /// A submission that is not server SQL: an interpolation of a variable
-    /// that is not set, or an unknown meta-command.
+    /// Server SQL with an interpolation of a variable that is not set. psql
+    /// sends such an interpolation as it is.
+    Unset,
+    /// A submission that is not server SQL: an unknown meta-command.
     Other,
 }
 
@@ -133,22 +138,16 @@ impl Corpus {
     /// script of that name.
     pub fn submissions(&self, name: &str) -> Option<Vec<Item>> {
         let source = self.file(self.scripts.get(name)?);
-        let derived = derive::derive(name, &source);
-        Some(
-            derived
-                .kinds
-                .chars()
-                .zip(derived.texts)
-                .map(|(kind, text)| Item {
-                    kind: match kind {
-                        'S' => ItemKind::Statement,
-                        'E' => ItemKind::Empty,
-                        _ => ItemKind::Other,
-                    },
-                    text,
-                })
-                .collect(),
-        )
+        Some(submissions(name, &source, &derive::regression_variables()).0)
+    }
+
+    /// One script, ready to run with the variables that pg_regress and psql
+    /// give it. `None` when the release has no script of that name.
+    pub fn script(&self, name: &str, paths: &Paths) -> Option<Script> {
+        let source = self.file(self.scripts.get(name)?);
+        let mut variables = derive::regression_variables();
+        paths.bind(&mut variables);
+        Some(Script::new(name, paths.fill_in(&source), variables))
     }
 
     /// The groups in which pg_regress runs the scripts, from
@@ -164,4 +163,42 @@ impl Corpus {
             .map(|names| names.split_whitespace().map(str::to_owned).collect())
             .collect()
     }
+}
+
+/// The submissions of `source`, in order, when psql starts with `variables`,
+/// and the extent of each one in `source`.
+pub fn submissions(
+    name: &str,
+    source: &str,
+    variables: &Variables,
+) -> (Vec<Item>, Vec<std::ops::Range<usize>>) {
+    let derived = derive::derive(name, source, variables);
+    let items = derived
+        .kinds
+        .chars()
+        .zip(derived.texts)
+        .map(|(kind, text)| Item {
+            kind: match kind {
+                'S' => ItemKind::Statement,
+                // The derivation also takes a `::name` in the value of a
+                // variable for an interpolation.
+                'U' if !holds_an_interpolation(&text) => ItemKind::Statement,
+                'U' => ItemKind::Unset,
+                'E' => ItemKind::Empty,
+                _ => ItemKind::Other,
+            },
+            text,
+        })
+        .collect();
+    (items, derived.ranges)
+}
+
+/// Whether `text` holds `:name`, `:'name'` or `:"name"`, and not only `::name`.
+fn holds_an_interpolation(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    bytes.windows(2).enumerate().any(|(index, pair)| {
+        pair[0] == b':'
+            && (pair[1].is_ascii_alphabetic() || matches!(pair[1], b'_' | b'\'' | b'"'))
+            && (index == 0 || bytes[index - 1] != b':')
+    })
 }

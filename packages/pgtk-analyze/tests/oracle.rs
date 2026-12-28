@@ -87,7 +87,7 @@ fn regression_corpus_matches_the_pinned_baseline() {
 
     let started = Instant::now();
     let corpus = Corpus::of(version);
-    let plan = Plan::build(&corpus);
+    let plan = Plan::build(&corpus, &host.paths());
     eprintln!(
         "planned {} files in {} groups in {:.1?}",
         plan.files().count(),

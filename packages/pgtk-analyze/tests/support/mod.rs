@@ -15,5 +15,6 @@ pub mod oracle;
 pub mod plan;
 pub mod replay;
 pub mod scheduler;
+pub mod script;
 pub mod snapshots;
 pub mod subject;
