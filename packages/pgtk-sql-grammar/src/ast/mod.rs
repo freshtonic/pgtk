@@ -249,7 +249,7 @@ recursa::ast_node! {
         AlterOperatorFamily(boxed!(AlterOperatorFamilyStmt)),
         AlterOperator(boxed!(AlterOperatorStmt)),
         AlterCollation(AlterCollationStmt),
-        AlterExtension(AlterExtensionStmt),
+        AlterExtension(boxed!(AlterExtensionStmt)),
         AlterPolicy(boxed!(AlterPolicyStmt)),
         AlterStatistics(AlterStatisticsStmt),
         AlterPublication(AlterPublicationStmt),

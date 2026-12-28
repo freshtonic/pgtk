@@ -69,4 +69,49 @@ mod tests {
         let _stmt = _stmt_parsed.ast();
         assert!(input.is_eof());
     }
+
+    #[test]
+    fn alter_extension_add_and_drop_take_every_object_kind() {
+        macro_rules! check {
+            ($($object:literal => $variant:ident),* $(,)?) => {
+                $(
+                    let sql = concat!("ALTER EXTENSION e ADD ", $object);
+                    let stmt = parse_stmt::<AlterExtensionStmt>(sql);
+                    let AlterExtensionAction::Add(add) = &stmt.ast().action else {
+                        panic!("an ADD action: {sql}");
+                    };
+                    assert!(matches!(add.member, AlterExtensionMember::$variant(_)), "{sql}");
+                    reparse_stable::<AlterExtensionStmt>(sql);
+
+                    let sql = concat!("ALTER EXTENSION e DROP ", $object);
+                    let stmt = parse_stmt::<AlterExtensionStmt>(sql);
+                    let AlterExtensionAction::Drop(drop) = &stmt.ast().action else {
+                        panic!("a DROP action: {sql}");
+                    };
+                    assert!(matches!(drop.member, AlterExtensionMember::$variant(_)), "{sql}");
+                    reparse_stable::<AlterExtensionStmt>(sql);
+                )*
+            };
+        }
+        check! {
+            "PROCEDURAL LANGUAGE l" => Language,
+            "MATERIALIZED VIEW s.v" => AnyName,
+            "SCHEMA s" => Name,
+            "TYPE s.t" => Type,
+            "DOMAIN s.d" => Domain,
+            "AGGREGATE a(int4)" => Aggregate,
+            "AGGREGATE a(*)" => Aggregate,
+            "FUNCTION s.f(int4, text)" => Function,
+            "FUNCTION f" => Function,
+            "PROCEDURE p(int4)" => Procedure,
+            "ROUTINE r(int4)" => Routine,
+            "OPERATOR s.+ (int4, int4)" => Operator,
+            "OPERATOR class.+ (int4, int4)" => Operator,
+            "OPERATOR family.+ (int4, int4)" => Operator,
+            "OPERATOR CLASS s.o USING btree" => OperatorClass,
+            "OPERATOR FAMILY s.o USING btree" => OperatorFamily,
+            "CAST (int4 AS s.t)" => Cast,
+            "TRANSFORM FOR s.t LANGUAGE l" => Transform,
+        }
+    }
 }

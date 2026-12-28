@@ -6,6 +6,7 @@ use crate::ast::shared::expr::*;
 use crate::ast::shared::flags::*;
 use crate::ast::shared::names::*;
 use crate::ast::shared::numbers::*;
+use crate::ast::utility::comment::*;
 use crate::tokens::{literal, punct};
 
 recursa::ast_node! {
@@ -200,18 +201,11 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// One `add_drop object` body — covers the simple-name and any-name
-    /// branches plus the `[PROCEDURAL] LANGUAGE` branch of Postgres'
-    /// `AlterExtensionContentsStmt`. The complex sub-grammar arms
-    /// (`AGGREGATE aggregate_with_argtypes`, `CAST '(' Typename AS Typename
-    /// ')'`, `FUNCTION function_with_argtypes`, `OPERATOR
-    /// operator_with_argtypes`, `OPERATOR CLASS any_name USING name`,
-    /// `OPERATOR FAMILY any_name USING name`, `PROCEDURE function_with_argtypes`,
-    /// `ROUTINE function_with_argtypes`, `TRANSFORM FOR Typename LANGUAGE
-    /// name`, `DOMAIN Typename`, `TYPE Typename`) are deferred — they reuse
-    /// sub-grammars (`aggregate_with_argtypes`, `function_with_argtypes`,
-    /// `operator_with_argtypes`) that aren't yet shared by this module, and
-    /// no corpus statement exercises them.
+    /// One `add_drop object` body: every object kind of gram.y
+    /// `AlterExtensionContentsStmt` (REL_17_11), which has the same kinds in
+    /// each version from 14 to 19. The kinds that have a grammar of their own
+    /// (`FUNCTION function_with_argtypes`, `CAST '(' Typename AS Typename
+    /// ')'`, …) share the nodes of `COMMENT ON`.
     ///
     /// Variant ordering: `[PROCEDURAL] LANGUAGE` first so the optional
     /// `PROCEDURAL` keyword is consumed before the simple-name branch tries
@@ -219,12 +213,24 @@ recursa::ast_node! {
     /// any-name branch is then listed before the name branch so the
     /// `TEXT SEARCH …` / `MATERIALIZED VIEW` / `FOREIGN TABLE` multi-keyword
     /// forms win over their single-keyword cousins in
-    /// `ExtensionObjectTypeName`.
+    /// `ExtensionObjectTypeName`. `OPERATOR CLASS` / `OPERATOR FAMILY` precede
+    /// `OPERATOR`, as in `CommentObject`.
     #[derive(Debug)]
     pub enum AlterExtensionMember {
         Language(AlterExtensionLanguageMember),
         AnyName(AlterExtensionAnyNameMember),
         Name(AlterExtensionNameMember),
+        Type(CommentTypeObject),
+        Domain(CommentDomainObject),
+        Aggregate(CommentAggregateObject),
+        Function(CommentFunctionObject),
+        Procedure(CommentProcedureObject),
+        Routine(CommentRoutineObject),
+        OperatorClass(CommentOperatorClassObject),
+        OperatorFamily(CommentOperatorFamilyObject),
+        Operator(boxed!(CommentOperatorObject)),
+        Cast(boxed!(CommentCastObject)),
+        Transform(CommentTransformObject),
     }
 }
 
