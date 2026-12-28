@@ -64,6 +64,7 @@ embedded-tests/src/ast/ddl/domain.tests.rs	alter_domain_not_null_takes_only_its_
 embedded-tests/src/ast/ddl/domain.tests.rs	alter_domain_not_null_takes_no_inherit_in_17	false	17-17
 embedded-tests/src/ast/ddl/domain.tests.rs	alter_domain_not_null_rejects_no_inherit_from_18	false	18-
 embedded-tests/src/ast/ddl/domain.tests.rs	create_domain_collate_is_a_qualifier_list_entry	false	14-
+embedded-tests/src/ast/ddl/extension.tests.rs	alter_extension_add_and_drop_take_every_object_kind	false	14-
 embedded-tests/src/ast/ddl/extension.tests.rs	parse_alter_extension_add_table	false	14-
 embedded-tests/src/ast/ddl/extension.tests.rs	parse_alter_extension_set_schema	false	14-
 embedded-tests/src/ast/ddl/extension.tests.rs	parse_alter_extension_update	false	14-
