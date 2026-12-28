@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-1155461f.js";
+            window.path_to_searchindex_js = "../searchindex-04ffd5da.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -185,8 +185,26 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
-<h2 id="070---2026-12-28"><a class="header" href="#070---2026-12-28"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.6.0...pgtk-analyze-v0.7.0">0.7.0</a> - 2026-12-28</a></h2>
+<h2 id="080---2026-12-28"><a class="header" href="#080---2026-12-28"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.7.0...pgtk-analyze-v0.8.0">0.8.0</a> - 2026-12-28</a></h2>
 <h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] accept every form of gram.y that a comparison outside the suite found (<a href="https://github.com/freshtonic/pgtk/pull/256">#256</a>)</li>
+<li><em>(pgtk-analyze)</em> check arrays, jsonpath and the smaller types in BuiltinLiterals (<a href="https://github.com/freshtonic/pgtk/pull/251">#251</a>)</li>
+<li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] report the errors of row-level security policies (<a href="https://github.com/freshtonic/pgtk/pull/250">#250</a>)</li>
+<li><em>(pgtk-analyze)</em> check dates, times and intervals in BuiltinLiterals (<a href="https://github.com/freshtonic/pgtk/pull/249">#249</a>)</li>
+</ul>
+<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<ul>
+<li><em>(pgtk-sql)</em> report PostgreSQL's position for IN OUT and SETOF arguments (<a href="https://github.com/freshtonic/pgtk/pull/258">#258</a>)</li>
+<li><em>(pgtk-analyze)</em> tell the columns of a subquery from those of the query around it (<a href="https://github.com/freshtonic/pgtk/pull/252">#252</a>)</li>
+<li><em>(pgtk-sql)</em> [<strong>breaking</strong>] give PostgreSQL's message for a JSON_TABLE path that is no string constant (<a href="https://github.com/freshtonic/pgtk/pull/248">#248</a>)</li>
+</ul>
+<h3 id="other"><a class="header" href="#other">Other</a></h3>
+<ul>
+<li>correct the claims about parity and the regression suite (<a href="https://github.com/freshtonic/pgtk/pull/255">#255</a>)</li>
+</ul>
+<h2 id="070---2026-12-28"><a class="header" href="#070---2026-12-28"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.6.0...pgtk-analyze-v0.7.0">0.7.0</a> - 2026-12-28</a></h2>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] report the errors that PostgreSQL's grammar raises itself (<a href="https://github.com/freshtonic/pgtk/pull/237">#237</a>)</li>
 <li><em>(pgtk-analyze)</em> add built-in checks of literals (<a href="https://github.com/freshtonic/pgtk/pull/236">#236</a>)</li>
@@ -196,24 +214,24 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] make the remaining checks of parse analysis and the rewriter (<a href="https://github.com/freshtonic/pgtk/pull/232">#232</a>)</li>
 <li><em>(pgtk-analyze)</em> answer as older servers do, and compare with PostgreSQL 14 to 19 (<a href="https://github.com/freshtonic/pgtk/pull/230">#230</a>)</li>
 </ul>
-<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> correct the wrong answers for PostgreSQL 14 to 17 (<a href="https://github.com/freshtonic/pgtk/pull/231">#231</a>)</li>
 </ul>
-<h3 id="other"><a class="header" href="#other">Other</a></h3>
+<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> run the scripts of the corpus as psql does (<a href="https://github.com/freshtonic/pgtk/pull/238">#238</a>)</li>
 </ul>
 <h2 id="060---2026-12-27"><a class="header" href="#060---2026-12-27"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.5.0...pgtk-analyze-v0.6.0">0.6.0</a> - 2026-12-27</a></h2>
-<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
+<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> [<strong>breaking</strong>] model a failed transaction, and compare the statements the harness skipped (<a href="https://github.com/freshtonic/pgtk/pull/225">#225</a>)</li>
 </ul>
-<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
+<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a reserved keyword in a parameter name (<a href="https://github.com/freshtonic/pgtk/pull/207">#207</a>)</li>
 </ul>
-<h3 id="other-1"><a class="header" href="#other-1">Other</a></h3>
+<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> pin each known difference by statement and cause (<a href="https://github.com/freshtonic/pgtk/pull/222">#222</a>)</li>
 <li>finish the website and correct the random statement figure (<a href="https://github.com/freshtonic/pgtk/pull/201">#201</a>)</li>
@@ -221,18 +239,18 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] hold both delimiters in each parenthesised AST node (<a href="https://github.com/freshtonic/pgtk/pull/194">#194</a>)</li>
 </ul>
 <h2 id="050---2026-12-19"><a class="header" href="#050---2026-12-19"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.4.0...pgtk-analyze-v0.5.0">0.5.0</a> - 2026-12-19</a></h2>
-<h3 id="fixed-2"><a class="header" href="#fixed-2">Fixed</a></h3>
+<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
 <ul>
 <li>build pgtk-sql and pgtk-analyze for pg14 to pg16 again (<a href="https://github.com/freshtonic/pgtk/pull/188">#188</a>)</li>
 </ul>
-<h3 id="other-2"><a class="header" href="#other-2">Other</a></h3>
+<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] box the largest AST variants and rarely present fields (<a href="https://github.com/freshtonic/pgtk/pull/185">#185</a>)</li>
 <li>use recursa 0.2.0, which removes the Flat AST</li>
 <li><em>(pgtk-analyze)</em> read the arena AST instead of the Flat AST</li>
 </ul>
 <h2 id="040---2026-12-07"><a class="header" href="#040---2026-12-07"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.3.0...pgtk-analyze-v0.4.0">0.4.0</a> - 2026-12-07</a></h2>
-<h3 id="added-2"><a class="header" href="#added-2">Added</a></h3>
+<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> explain undefined functions and type mismatches (<a href="https://github.com/freshtonic/pgtk/pull/167">#167</a>)</li>
 <li>[<strong>breaking</strong>] an optional miette feature for terminal output (<a href="https://github.com/freshtonic/pgtk/pull/166">#166</a>)</li>
@@ -241,35 +259,35 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-analyze)</em> add the Utility Check for the object names of utility statements (<a href="https://github.com/freshtonic/pgtk/pull/158">#158</a>)</li>
 </ul>
 <h2 id="030---2026-12-02"><a class="header" href="#030---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.2.0...pgtk-analyze-v0.3.0">0.3.0</a> - 2026-12-02</a></h2>
-<h3 id="fixed-3"><a class="header" href="#fixed-3">Fixed</a></h3>
+<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] lex CURRENT_SCHEMA as a type-function-name keyword</li>
 <li><em>(pgtk-sql)</em> [<strong>breaking</strong>] refuse a type-function-name keyword in every ColId position</li>
 </ul>
 <h2 id="020---2026-12-02"><a class="header" href="#020---2026-12-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.1...pgtk-analyze-v0.2.0">0.2.0</a> - 2026-12-02</a></h2>
-<h3 id="added-3"><a class="header" href="#added-3">Added</a></h3>
+<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
 <ul>
 <li>[<strong>breaking</strong>] make pg19 the default version feature (<a href="https://github.com/freshtonic/pgtk/pull/149">#149</a>)</li>
 <li>support PostgreSQL 19 with the pg19 feature and keep pg19-beta as its alias (<a href="https://github.com/freshtonic/pgtk/pull/148">#148</a>)</li>
 </ul>
-<h3 id="fixed-4"><a class="header" href="#fixed-4">Fixed</a></h3>
+<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> reject an unquoted current_schema in every ColId position (<a href="https://github.com/freshtonic/pgtk/pull/147">#147</a>)</li>
 </ul>
 <h2 id="011---2026-11-02"><a class="header" href="#011---2026-11-02"><a href="https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.1.0...pgtk-analyze-v0.1.1">0.1.1</a> - 2026-11-02</a></h2>
-<h3 id="other-3"><a class="header" href="#other-3">Other</a></h3>
+<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
 <ul>
 <li>update Cargo.toml dependencies</li>
 </ul>
 <h2 id="010---2026-10-28"><a class="header" href="#010---2026-10-28"><a href="https://github.com/freshtonic/pgtk/releases/tag/pgtk-analyze-v0.1.0">0.1.0</a> - 2026-10-28</a></h2>
-<h3 id="added-4"><a class="header" href="#added-4">Added</a></h3>
+<h3 id="added-5"><a class="header" href="#added-5">Added</a></h3>
 <ul>
 <li><em>(pgtk-sql)</em> read U&amp;"x" UESCAPE 'c' in each identifier position</li>
 <li><em>(pgtk-sql)</em> refuse what the gram.y action checks of #55 refuse</li>
 <li><em>(pgtk-psql)</em> parse psql meta-commands, \set, \unset and \if blocks</li>
 <li><em>(pgtk-catalog)</em> [<strong>breaking</strong>] load PostgreSQL 18, and 19 beta with pg19-beta</li>
 </ul>
-<h3 id="fixed-5"><a class="header" href="#fixed-5">Fixed</a></h3>
+<h3 id="fixed-6"><a class="header" href="#fixed-6">Fixed</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> build at pg14 and pg15 again</li>
 <li><em>(pgtk-sql)</em> refuse a U&amp;"..." identifier with an incorrect escape</li>
@@ -292,7 +310,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li><em>(pgtk-sql)</em> keep type names to the forms of gram.y Typename</li>
 <li><em>(pgtk-sql)</em> give qualified_name, any_name and name_list their own types</li>
 </ul>
-<h3 id="other-4"><a class="header" href="#other-4">Other</a></h3>
+<h3 id="other-5"><a class="header" href="#other-5">Other</a></h3>
 <ul>
 <li><em>(pgtk-analyze)</em> replay psql's submissions in the oracle harness</li>
 <li>define Rejection, Explanation and the recovering parse in the glossaries</li>
