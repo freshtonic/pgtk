@@ -16,13 +16,15 @@ let settings = Settings::new(&catalog, TargetVersion::Pg17, names)?;
 
 ## Other settings
 
-These start at PostgreSQL's defaults, so set one only when your connections change it:
+These start at PostgreSQL's defaults, so set one only when your connections change it. Only `date_order`
+starts as unknown, because each server gets its own default when it is created:
 
 | Field of `Settings` | Default | PostgreSQL setting |
 |---|---|---|
 | `transform_null_equals` | `false` | `transform_null_equals` |
 | `standard_conforming_strings` | `true` | `standard_conforming_strings`. PostgreSQL 19 can't turn it off. |
 | `restrict_nonsystem_views` | `false` | `restrict_nonsystem_relation_kind`, when it contains `view` |
+| `date_order` | `None` | The second part of `DateStyle`, such as `MDY`. Only a [check of the values](errors.md#check-the-values) reads it, and `None` means that it isn't known. |
 
 ## Prepared statements and cursors
 

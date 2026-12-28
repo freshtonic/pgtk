@@ -6,6 +6,7 @@
 //! [`Server`] is one server the harness started. [`Oracle`] is one session
 //! in its `regression` database.
 
+use pgtk_analyze::DateOrder;
 use pgtk_analyze::LiteralError;
 use pgtk_catalog::Loaded;
 use postgres::error::{ErrorPosition, SqlState};
@@ -57,6 +58,7 @@ pub struct SessionSettings {
     pub search_path: Vec<String>,
     pub standard_conforming_strings: bool,
     pub restrict_nonsystem_views: bool,
+    pub date_order: Option<DateOrder>,
 }
 
 impl Default for SessionSettings {
@@ -65,6 +67,7 @@ impl Default for SessionSettings {
             search_path: Vec::new(),
             standard_conforming_strings: true,
             restrict_nonsystem_views: false,
+            date_order: None,
         }
     }
 }
@@ -246,13 +249,21 @@ impl Oracle {
             "SELECT current_schemas(true),
                     current_setting('standard_conforming_strings')::bool,
                     coalesce(current_setting('restrict_nonsystem_relation_kind', true), '')
-                        LIKE '%view%'",
+                        LIKE '%view%',
+                    current_setting('DateStyle')",
             &[],
         )?;
         Ok(SessionSettings {
             search_path: row.get(0),
             standard_conforming_strings: row.get(1),
             restrict_nonsystem_views: row.get(2),
+            // `Postgres, MDY`.
+            date_order: match row.get::<_, &str>(3).rsplit(' ').next() {
+                Some("MDY") => Some(DateOrder::Mdy),
+                Some("DMY") => Some(DateOrder::Dmy),
+                Some("YMD") => Some(DateOrder::Ymd),
+                _ => None,
+            },
         })
     }
 

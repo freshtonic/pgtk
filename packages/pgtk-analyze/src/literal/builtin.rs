@@ -7,18 +7,26 @@
 use pgtk_catalog::{Builtin, TypeKind};
 use pgtk_sql::TargetVersion;
 
+use super::datetime::{self, DateTimeType};
 use super::{Literal, LiteralError, LiteralValidator, LiteralVerdict, json};
 use crate::types::Types;
 
-/// A Literal Validator for the built-in types whose input function reads
-/// nothing but the text: `smallint`, `integer`, `bigint`, `oid`, `numeric`,
-/// `real`, `double precision`, `boolean`, `uuid`, `json`, `jsonb` and every
-/// enum.
+/// A Literal Validator for these built-in types, and for every enum:
+/// `smallint`, `integer`, `bigint`, `oid`, `numeric`, `real`,
+/// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `date`, `time`,
+/// `timestamp` (each with and without a time zone) and `interval`.
 ///
 /// It follows the Target Version: PostgreSQL 16 and later accept `'0x10'` and
 /// `'1_000'` as an `integer`, and earlier versions reject them. It answers
 /// [`NotChecked`](LiteralVerdict::NotChecked) for every other type, and for a
 /// text that it isn't sure about, such as a hexadecimal `real`.
+///
+/// Set [`Settings::date_order`](crate::Settings::date_order) to check dates such
+/// as `'31/12/2025'`. The names of time zones come from the files of the server,
+/// so a name with punctuation that is not in the time zone database of
+/// PostgreSQL 14, such as `'Mars/Olympus'`, is not checked.
+/// A server whose administrator added words of their own to
+/// `timezone_abbreviations` needs a validator of its own for these words.
 ///
 /// ```
 /// use pgtk_analyze::{AnalyzeError, Analyzer, BuiltinLiterals, GRAMMAR_VERSION, Session, Settings};
@@ -79,6 +87,10 @@ impl LiteralValidator for BuiltinLiterals {
             json::check(text, false, catalog, version)
         } else if is(Builtin::Jsonb) {
             json::check(text, true, catalog, version)
+        } else if let Some((_, ty)) = DATE_TIME_TYPES.iter().find(|(ty, _)| is(*ty)) {
+            datetime::date_time(text, *ty, literal.date_order, version)
+        } else if is(Builtin::Interval) {
+            datetime::interval(text, literal.typmod, version)
         } else {
             Err(Refusal::NotSure)
         };
@@ -89,6 +101,14 @@ impl LiteralValidator for BuiltinLiterals {
         }
     }
 }
+
+const DATE_TIME_TYPES: [(Builtin, DateTimeType); 5] = [
+    (Builtin::Date, DateTimeType::Date),
+    (Builtin::Time, DateTimeType::Time),
+    (Builtin::Timetz, DateTimeType::TimeTz),
+    (Builtin::Timestamp, DateTimeType::Timestamp),
+    (Builtin::Timestamptz, DateTimeType::TimestampTz),
+];
 
 /// `invalid_text_representation`.
 pub(super) const INVALID_TEXT: &str = "22P02";
@@ -109,7 +129,7 @@ impl From<LiteralError> for Refusal {
     }
 }
 
-type Checked<T = ()> = Result<T, Refusal>;
+pub(super) type Checked<T = ()> = Result<T, Refusal>;
 
 fn invalid(ty: &str, text: &str) -> Refusal {
     LiteralError::new(
@@ -128,11 +148,11 @@ fn out_of_range(ty: &str, text: &str) -> Refusal {
 }
 
 /// C's `isspace` for ASCII. It is true for no byte of a longer character.
-fn is_space(byte: u8) -> bool {
+pub(super) fn is_space(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r')
 }
 
-fn skip_space(mut bytes: &[u8]) -> &[u8] {
+pub(super) fn skip_space(mut bytes: &[u8]) -> &[u8] {
     while let [first, rest @ ..] = bytes
         && is_space(*first)
     {

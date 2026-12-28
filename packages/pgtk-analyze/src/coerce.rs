@@ -6,8 +6,16 @@ use pgtk_sql::TargetVersion;
 
 use crate::diagnostic::{Diagnostic, Explanation, NO_LOCATION, Result};
 use crate::literal::{Literal, LiteralValidator, LiteralVerdict};
+use crate::settings::DateOrder;
 use crate::types::{TypeRef, Types, Typmod};
 use crate::value::{Coercion, CoercionContext, CoercionPath, Form, Typed};
+
+/// A Literal Validator, with the Settings that a [`Literal`] holds.
+pub(crate) struct LiteralCheck<'c> {
+    pub validator: &'c dyn LiteralValidator,
+    pub target_version: TargetVersion,
+    pub date_order: Option<DateOrder>,
+}
 
 /// The coercion machinery over one Catalog.
 pub(crate) struct Coercer<'c> {
@@ -16,8 +24,8 @@ pub(crate) struct Coercer<'c> {
     /// the walk: `variable_coerce_param_hook` fixes a parameter's type the
     /// first time it is coerced.
     pub params: std::cell::RefCell<Vec<Option<TypeRef>>>,
-    /// The caller's Literal Validator, with the Target Version it gets.
-    pub literals: Option<(&'c dyn LiteralValidator, TargetVersion)>,
+    /// The caller's Literal Validator, with what it gets from the Settings.
+    pub literals: Option<LiteralCheck<'c>>,
 }
 
 /// What `find_coercion_pathway` found.
@@ -243,7 +251,7 @@ impl<'c> Coercer<'c> {
         typmod: Typmod,
         location: usize,
     ) -> Result<()> {
-        let Some((validator, target_version)) = self.literals else {
+        let Some(check) = &self.literals else {
             return Ok(());
         };
         let literal = Literal {
@@ -252,9 +260,10 @@ impl<'c> Coercer<'c> {
             typmod,
             offset: (location != NO_LOCATION).then_some(location),
             catalog: self.types.catalog,
-            target_version,
+            target_version: check.target_version,
+            date_order: check.date_order,
         };
-        match validator.check(&literal) {
+        match check.validator.check(&literal) {
             LiteralVerdict::Rejected(error) => Err(error.into_diagnostic(location).into()),
             LiteralVerdict::Accepted | LiteralVerdict::NotChecked => Ok(()),
         }

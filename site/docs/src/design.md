@@ -21,7 +21,7 @@ same for every type, pgtk would need the input rules of types from extensions to
 settings such as `DateStyle`. So pgtk-analyze
 [checks no value by default](https://github.com/freshtonic/pgtk/blob/main/packages/pgtk-analyze/docs/adr/0002-literal-text-is-never-validated-by-the-crate.md),
 which causes most of its known differences. It has an
-[optional check](analyze/errors.md#check-the-values) for types whose rules need only the text.
+[optional check](analyze/errors.md#check-the-values) for the most common types.
 
 ## The catalog leaves out storage
 
