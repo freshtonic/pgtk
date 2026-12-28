@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-93ebe929.js";
+            window.path_to_searchindex_js = "../searchindex-a239747e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -190,8 +190,8 @@ connections have. If you loaded the catalog with such a connection, read it from
 let names = path.iter().map(|name| name.as_str());
 let settings = Settings::new(&amp;catalog, TargetVersion::Pg17, names)?;</code></pre>
 <h2 id="other-settings"><a class="header" href="#other-settings">Other settings</a></h2>
-<p>These start at PostgreSQL's defaults, so set one only when your connections change it. Only <code>date_order</code>
-starts as unknown, because each server gets its own default when it is created:</p>
+<p>These start at PostgreSQL's defaults, so set one only when your connections change it. Two
+start as unknown: <code>role</code>, and <code>date_order</code>, because each server gets its own default when it is created:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -201,10 +201,18 @@ starts as unknown, because each server gets its own default when it is created:<
 <tr><td><code>transform_null_equals</code></td><td><code>false</code></td><td><code>transform_null_equals</code></td></tr>
 <tr><td><code>standard_conforming_strings</code></td><td><code>true</code></td><td><code>standard_conforming_strings</code>. PostgreSQL 19 can't turn it off.</td></tr>
 <tr><td><code>restrict_nonsystem_views</code></td><td><code>false</code></td><td><code>restrict_nonsystem_relation_kind</code>, when it contains <code>view</code></td></tr>
+<tr><td><code>role</code></td><td>none</td><td>The current role. See <a href="#row-level-security">row-level security</a>.</td></tr>
+<tr><td><code>row_security</code></td><td><code>true</code></td><td><code>row_security</code></td></tr>
 <tr><td><code>date_order</code></td><td><code>None</code></td><td>The second part of <code>DateStyle</code>, such as <code>MDY</code>. Only a <a href="errors.html#check-the-values">check of the values</a> reads it, and <code>None</code> means that it isn't known.</td></tr>
 </tbody>
 </table>
 </div>
+<h2 id="row-level-security"><a class="header" href="#row-level-security">Row-level security</a></h2>
+<p>A row-level security policy can make PostgreSQL reject a query. For example, a policy that reads its
+own table fails with <code>infinite recursion detected in policy for relation "t"</code>. Policies depend on the
+role that runs the query, so pgtk-analyze reports these errors only when you name that role:</p>
+<pre><code class="language-rust ignore">settings.role = catalog.role_named("app_user");</code></pre>
+<p>Without a role, pgtk-analyze accepts the query. The analysis never adds a policy's condition to your query.</p>
 <h2 id="prepared-statements-and-cursors"><a class="header" href="#prepared-statements-and-cursors">Prepared statements and cursors</a></h2>
 <p><code>EXECUTE</code> and <code>FETCH</code> depend on an earlier <code>PREPARE</code> or <code>DECLARE</code>. The analysis tells you what a statement
 would change, and you apply it to the session before the next one:</p>
