@@ -32,6 +32,10 @@ It compares the bounds of PostgreSQL's own range types. A user-defined range can
 
 These types stay out: `money`, which depends on the locale, `xml`, which needs an XML parser, the `reg` types, which need a name lookup and can see objects that the Catalog does not have, and the text search types, whose errors are rare.
 
+## Amendment, 2026-12-28: `jsonpath`
+
+`BuiltinLiterals` also covers `jsonpath`. It is a second small parser, because the errors name the token where the parser of PostgreSQL stops. It does not check the regular expression of `like_regex`, unless that one has only characters, dots and simple quantifiers.
+
 ## Considered options
 
 - Implement input validation for the common built-in types. Rejected for the first milestones: unbounded work for little value to the known consumers, and the extension point leaves the door open.

@@ -98,15 +98,18 @@ fn texts(seeds: &[&str], alphabet: &str) -> Vec<String> {
     texts
 }
 
-/// The input function's answer to each text: `ok`, or its error.
+/// The input function's answer to each text: `ok`, or its error. A message of
+/// `jsonpath` can end in the middle of a character, so the answers are bytes.
 fn ask(client: &mut Client, ty: &str, texts: &[String]) -> Vec<String> {
     let rows = client
         .query(
-            "SELECT pgtk_literals.read(t, $1) FROM unnest($2::text[]) WITH ORDINALITY AS u(t, n) ORDER BY n",
+            "SELECT textsend(pgtk_literals.read(t, $1)) FROM unnest($2::text[]) WITH ORDINALITY AS u(t, n) ORDER BY n",
             &[&ty, &texts],
         )
         .expect("ask the server");
-    rows.iter().map(|row| row.get(0)).collect()
+    rows.iter()
+        .map(|row| String::from_utf8_lossy(row.get(0)).into_owned())
+        .collect()
 }
 
 const SETUP: &str = r"

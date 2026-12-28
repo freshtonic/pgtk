@@ -13,13 +13,13 @@ use super::datetime::{self, DateTimeType};
 use super::geometric::GeometricType;
 use super::{
     DateOrder, Literal, LiteralError, LiteralValidator, LiteralVerdict, container, geometric, json,
-    network, other,
+    jsonpath, network, other,
 };
 use crate::types::{TypeRef, Types, Typmod};
 
 /// A Literal Validator for these built-in types, and for every enum:
 /// `smallint`, `integer`, `bigint`, `oid`, `numeric`, `real`,
-/// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `date`, `time`,
+/// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `jsonpath`, `date`, `time`,
 /// `timestamp` (each with and without a time zone) and `interval`. It also
 /// checks the geometric types, the network types, the bit strings, `bytea`,
 /// `pg_lsn`, `pg_snapshot`, `tid` and `xid`, and arrays, composite types, ranges
@@ -226,6 +226,8 @@ impl Context<'_> {
             json::check(text, false, self.catalog, version)?;
         } else if is(Builtin::Jsonb) {
             json::check(text, true, self.catalog, version)?;
+        } else if is(Builtin::Jsonpath) {
+            jsonpath::check(self, text)?;
         } else if is(Builtin::Inet) || is(Builtin::Cidr) {
             network::address(text, is(Builtin::Cidr))?;
         } else if is(Builtin::Macaddr) {

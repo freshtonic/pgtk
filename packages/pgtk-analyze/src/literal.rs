@@ -6,6 +6,7 @@ mod container;
 mod datetime;
 mod geometric;
 mod json;
+mod jsonpath;
 mod network;
 mod other;
 mod zones;
