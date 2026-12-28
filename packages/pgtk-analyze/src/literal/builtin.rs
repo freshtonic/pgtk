@@ -10,15 +10,21 @@ use pgtk_catalog::{Builtin, Catalog, PseudoType, TypeKind};
 use pgtk_sql::TargetVersion;
 
 use super::datetime::{self, DateTimeType};
-use super::{DateOrder, Literal, LiteralError, LiteralValidator, LiteralVerdict, container, json};
+use super::geometric::GeometricType;
+use super::{
+    DateOrder, Literal, LiteralError, LiteralValidator, LiteralVerdict, container, geometric, json,
+    network, other,
+};
 use crate::types::{TypeRef, Types, Typmod};
 
 /// A Literal Validator for these built-in types, and for every enum:
 /// `smallint`, `integer`, `bigint`, `oid`, `numeric`, `real`,
 /// `double precision`, `boolean`, `uuid`, `json`, `jsonb`, `date`, `time`,
 /// `timestamp` (each with and without a time zone) and `interval`. It also
-/// checks arrays, composite types, ranges and multiranges, with the values in
-/// them. The character types accept every text.
+/// checks the geometric types, the network types, the bit strings, `bytea`,
+/// `pg_lsn`, `pg_snapshot`, `tid` and `xid`, and arrays, composite types, ranges
+/// and multiranges with the values in them. The character types accept every
+/// text.
 ///
 /// It follows the Target Version: PostgreSQL 16 and later accept `'0x10'` and
 /// `'1_000'` as an `integer`, and earlier versions reject them. It answers
@@ -124,7 +130,11 @@ impl Context<'_> {
                 )
                 .into())
             }
-            TypeKind::Array { element } if !self.is_vector(ty) => {
+            _ if ty == catalog.builtin(Builtin::Int2vector) => {
+                other::int2vector(text, self.version)
+            }
+            _ if ty == catalog.builtin(Builtin::Oidvector) => other::oidvector(text, self.version),
+            TypeKind::Array { element } => {
                 let element = container::Element {
                     ty: *element,
                     typmod,
@@ -151,12 +161,8 @@ impl Context<'_> {
         }
     }
 
-    /// `int2vector` and `oidvector` are arrays with an input function of their
-    /// own.
-    fn is_vector(&self, ty: TypeRef) -> bool {
-        [Builtin::Int2vector, Builtin::Oidvector]
-            .into_iter()
-            .any(|vector| ty == self.catalog.builtin(vector))
+    pub(super) fn is_utf8(&self) -> bool {
+        self.catalog.metadata().encoding.name == "UTF8"
     }
 
     /// `typdelim`: the character between the elements of an array.
@@ -192,6 +198,12 @@ impl Context<'_> {
         if is(Builtin::Bpchar) {
             return characters(text, "character", typmod);
         }
+        if let Some((_, ty)) = GEOMETRIC_TYPES.iter().find(|(ty, _)| is(*ty)) {
+            return geometric::check(text, *ty, version);
+        }
+        if is(Builtin::Bit) || is(Builtin::Varbit) {
+            return other::bits(self, text, typmod, is(Builtin::Varbit));
+        }
         if is(Builtin::Int4) {
             integer(text, "integer", 31, version)?;
         } else if is(Builtin::Int8) {
@@ -199,7 +211,7 @@ impl Context<'_> {
         } else if is(Builtin::Int2) {
             integer(text, "smallint", 15, version)?;
         } else if is(Builtin::Oid) {
-            oid(text, version)?;
+            oid_prefix(text, true, version)?;
         } else if is(Builtin::Numeric) {
             numeric(text, version)?;
         } else if is(Builtin::Float8) {
@@ -214,6 +226,26 @@ impl Context<'_> {
             json::check(text, false, self.catalog, version)?;
         } else if is(Builtin::Jsonb) {
             json::check(text, true, self.catalog, version)?;
+        } else if is(Builtin::Inet) || is(Builtin::Cidr) {
+            network::address(text, is(Builtin::Cidr))?;
+        } else if is(Builtin::Macaddr) {
+            network::mac(text)?;
+        } else if is(Builtin::Macaddr8) {
+            network::mac8(text)?;
+        } else if is(Builtin::Bytea) {
+            other::bytea(self, text)?;
+        } else if is(Builtin::PgLsn) {
+            other::lsn(text)?;
+        } else if is(Builtin::Tid) {
+            other::tid(text, version)?;
+        } else if is(Builtin::Xid) {
+            other::transaction(text, "xid", version)?;
+        } else if is(Builtin::Cid) {
+            other::transaction(text, "cid", version)?;
+        } else if is(Builtin::Xid8) {
+            other::transaction(text, "xid8", version)?;
+        } else if is(Builtin::PgSnapshot) || is(Builtin::TxidSnapshot) {
+            other::snapshot(text)?;
         } else if !TEXT_TYPES.into_iter().any(is) {
             return Err(Refusal::NotSure);
         }
@@ -251,6 +283,16 @@ const DATE_TIME_TYPES: [(Builtin, DateTimeType); 5] = [
     (Builtin::Timestamptz, DateTimeType::TimestampTz),
 ];
 
+const GEOMETRIC_TYPES: [(Builtin, GeometricType); 7] = [
+    (Builtin::Point, GeometricType::Point),
+    (Builtin::Lseg, GeometricType::Lseg),
+    (Builtin::Path, GeometricType::Path),
+    (Builtin::Box, GeometricType::Box),
+    (Builtin::Polygon, GeometricType::Polygon),
+    (Builtin::Line, GeometricType::Line),
+    (Builtin::Circle, GeometricType::Circle),
+];
+
 /// `invalid_text_representation`.
 pub(super) const INVALID_TEXT: &str = "22P02";
 /// `numeric_value_out_of_range`.
@@ -272,7 +314,7 @@ impl From<LiteralError> for Refusal {
 
 pub(super) type Checked<T = ()> = Result<T, Refusal>;
 
-fn invalid(ty: &str, text: &str) -> Refusal {
+pub(super) fn invalid(ty: &str, text: &str) -> Refusal {
     LiteralError::new(
         INVALID_TEXT,
         format!("invalid input syntax for type {ty}: \"{text}\""),
@@ -280,7 +322,7 @@ fn invalid(ty: &str, text: &str) -> Refusal {
     .into()
 }
 
-fn out_of_range(ty: &str, text: &str) -> Refusal {
+pub(super) fn out_of_range(ty: &str, text: &str) -> Refusal {
     LiteralError::new(
         OUT_OF_RANGE,
         format!("value \"{text}\" is out of range for type {ty}"),
@@ -303,7 +345,7 @@ pub(super) fn skip_space(mut bytes: &[u8]) -> &[u8] {
 }
 
 /// The text after an optional sign, and whether the sign is a minus.
-fn sign(bytes: &[u8]) -> (bool, &[u8]) {
+pub(super) fn sign(bytes: &[u8]) -> (bool, &[u8]) {
     match bytes {
         [b'-', rest @ ..] => (true, rest),
         [b'+', rest @ ..] => (false, rest),
@@ -312,7 +354,7 @@ fn sign(bytes: &[u8]) -> (bool, &[u8]) {
 }
 
 /// The value of a digit, when it is one of `radix`.
-fn digit(byte: Option<&u8>, radix: u32) -> Option<u32> {
+pub(super) fn digit(byte: Option<&u8>, radix: u32) -> Option<u32> {
     char::from(*byte?).to_digit(radix)
 }
 
@@ -376,13 +418,23 @@ pub(super) fn integer(text: &str, ty: &str, bits: u32, version: TargetVersion) -
     Ok(if negative { -value } else { value })
 }
 
-/// `oidin`: C's `strtoul`, and a range check that also admits a value that
-/// is negative as a 32-bit integer. From 16 `strtoul` chooses the radix from
-/// the text, so a leading `0` means octal.
-fn oid(text: &str, version: TargetVersion) -> Checked {
-    let (negative, digits) = sign(skip_space(text.as_bytes()));
+/// How C's `strtoul` reads a number.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Radix {
+    Decimal,
+    /// The radix comes from the text, so a leading `0` means octal.
+    Any,
+}
+
+/// A number at the start of a text, with its value, and the text after it.
+type Prefix<'t> = (Option<u64>, &'t [u8]);
+
+/// C's `strtoul`. A minus sign wraps around. The value is `None` when it is out
+/// of range, and the answer is `None` when there is no number.
+pub(super) fn unsigned_prefix(text: &[u8], radix: Radix) -> Checked<Option<Prefix<'_>>> {
+    let (negative, digits) = sign(skip_space(text));
     let (radix, mut rest) = match digits {
-        _ if version < TargetVersion::Pg16 => (10, digits),
+        _ if radix == Radix::Decimal => (10, digits),
         // Whether C reads this one depends on the C library.
         [b'0', b'b' | b'B', b'0' | b'1', ..] => return Err(Refusal::NotSure),
         [b'0', b'x' | b'X', rest @ ..] if digit(rest.first(), 16).is_some() => (16, rest),
@@ -398,24 +450,51 @@ fn oid(text: &str, version: TargetVersion) -> Checked {
         rest = &rest[1..];
     }
     if rest.len() == start {
-        return Err(invalid("oid", text));
+        return Ok(None);
     }
-    let Some(value) = value else {
-        return Err(out_of_range("oid", text));
+    if negative {
+        value = value.map(u64::wrapping_neg);
+    }
+    Ok(Some((value, rest)))
+}
+
+/// `uint32in_subr`: an unsigned number that also can be negative as a 32-bit
+/// integer. It gives the text after the number. When it reads the whole text,
+/// only white space can be there.
+pub(super) fn uint32_prefix<'t>(
+    text: &'t str,
+    ty: &str,
+    radix: Radix,
+    whole: bool,
+) -> Checked<&'t [u8]> {
+    let Some((value, rest)) = unsigned_prefix(text.as_bytes(), radix)? else {
+        return Err(invalid(ty, text));
     };
-    if !skip_space(rest).is_empty() {
-        return Err(invalid("oid", text));
+    let value = value.ok_or_else(|| out_of_range(ty, text))?;
+    if whole && !skip_space(rest).is_empty() {
+        return Err(invalid(ty, text));
     }
-    let value = if negative {
-        value.wrapping_neg()
+    if fits_32_bits(value) {
+        Ok(rest)
     } else {
-        value
-    };
-    // Unsigned or signed extension of the low 32 bits.
-    if u32::try_from(value).is_err() && i32::try_from(value.cast_signed()).is_err() {
-        return Err(out_of_range("oid", text));
+        Err(out_of_range(ty, text))
     }
-    Ok(())
+}
+
+/// Whether a number is the same after it lost its high bits, with or without a
+/// sign.
+pub(super) fn fits_32_bits(value: u64) -> bool {
+    u32::try_from(value).is_ok() || i32::try_from(value.cast_signed()).is_ok()
+}
+
+/// `oidin`.
+pub(super) fn oid_prefix(text: &str, whole: bool, version: TargetVersion) -> Checked<&[u8]> {
+    let radix = if version < TargetVersion::Pg16 {
+        Radix::Decimal
+    } else {
+        Radix::Any
+    };
+    uint32_prefix(text, "oid", radix, whole)
 }
 
 /// The text after `word`, compared without case.
@@ -577,32 +656,56 @@ fn decimal(text: &str, digits: &[u8], version: TargetVersion) -> Checked {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum FloatKind {
+pub(super) enum FloatKind {
     Real,
     Double,
 }
 
+impl FloatKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Real => "real",
+            Self::Double => "double precision",
+        }
+    }
+}
+
 /// `float4in` and `float8in`: C's `strtof` and `strtod`.
 fn float(text: &str, kind: FloatKind, version: TargetVersion) -> Checked {
-    let ty = match kind {
-        FloatKind::Real => "real",
-        FloatKind::Double => "double precision",
+    let ty = kind.name();
+    let (_, rest) = float_prefix(text.as_bytes(), kind, ty, text, version)?;
+    if skip_space(rest).is_empty() {
+        Ok(())
+    } else {
+        Err(invalid(ty, text))
+    }
+}
+
+/// `float8in_internal`: a number at the start of a text, and the text after it.
+/// The errors have the type `ty` and the text `whole`.
+pub(super) fn float_prefix<'t>(
+    text: &'t [u8],
+    kind: FloatKind,
+    ty: &str,
+    whole: &str,
+    version: TargetVersion,
+) -> Checked<(f64, &'t [u8])> {
+    let bytes = skip_space(text);
+    let (negative, digits) = sign(bytes);
+    let infinity = if negative {
+        f64::NEG_INFINITY
+    } else {
+        f64::INFINITY
     };
-    let bytes = skip_space(text.as_bytes());
-    let (_, digits) = sign(bytes);
-    let special = strip_word(digits, "infinity")
-        .or_else(|| strip_word(digits, "inf"))
-        .or_else(|| strip_word(digits, "nan"));
-    if let Some(rest) = special {
+    if let Some(rest) = strip_word(digits, "infinity").or_else(|| strip_word(digits, "inf")) {
+        return Ok((infinity, rest));
+    }
+    if let Some(rest) = strip_word(digits, "nan") {
         // C also reads `nan(chars)`.
         if rest.first() == Some(&b'(') {
             return Err(Refusal::NotSure);
         }
-        return if skip_space(rest).is_empty() {
-            Ok(())
-        } else {
-            Err(invalid(ty, text))
-        };
+        return Ok((f64::NAN, rest));
     }
     if let [
         b'0',
@@ -620,15 +723,15 @@ fn float(text: &str, kind: FloatKind, version: TargetVersion) -> Checked {
             .take_while(|byte| byte.is_ascii_digit())
             .count()
     };
-    let whole = count(0);
-    let mut end = whole;
+    let before = count(0);
+    let mut end = before;
     let mut fraction = 0;
     if digits.get(end) == Some(&b'.') {
         fraction = count(end + 1);
         end += 1 + fraction;
     }
-    if whole + fraction == 0 {
-        return Err(invalid(ty, text));
+    if before + fraction == 0 {
+        return Err(invalid(ty, whole));
     }
     let mantissa = &digits[..end];
     if let Some(b'e' | b'E') = digits.get(end) {
@@ -639,35 +742,27 @@ fn float(text: &str, kind: FloatKind, version: TargetVersion) -> Checked {
         }
     }
     let number = std::str::from_utf8(&digits[..end]).expect("the number is ASCII");
-    let (is_infinite, is_zero) = match kind {
-        FloatKind::Real => {
-            let value = number.parse::<f32>().map_err(|_| Refusal::NotSure)?;
-            (value.is_infinite(), value == 0.0)
-        }
-        FloatKind::Double => {
-            let value = number.parse::<f64>().map_err(|_| Refusal::NotSure)?;
-            (value.is_infinite(), value == 0.0)
-        }
-    };
+    let value = match kind {
+        FloatKind::Real => number.parse::<f32>().map(f64::from),
+        FloatKind::Double => number.parse::<f64>(),
+    }
+    .map_err(|_| Refusal::NotSure)?;
     let has_value = mantissa.iter().any(|byte| matches!(byte, b'1'..=b'9'));
-    if is_infinite || (is_zero && has_value) {
+    if value.is_infinite() || (value == 0.0 && has_value) {
         // Before 16, `real` gives the whole text.
         let shown = if kind == FloatKind::Real && version < TargetVersion::Pg16 {
-            text
+            whole
         } else {
-            let start = text.len() - bytes.len();
-            &text[start..start + (bytes.len() - digits.len()) + end]
+            let end = bytes.len() - digits.len() + end;
+            std::str::from_utf8(&bytes[..end]).expect("the number is ASCII")
         };
         return Err(LiteralError::new(
             OUT_OF_RANGE,
-            format!("\"{shown}\" is out of range for type {ty}"),
+            format!("\"{shown}\" is out of range for type {}", kind.name()),
         )
         .into());
     }
-    if !skip_space(&digits[end..]).is_empty() {
-        return Err(invalid(ty, text));
-    }
-    Ok(())
+    Ok((if negative { -value } else { value }, &digits[end..]))
 }
 
 /// `boolin`: a prefix of a word that no other word starts with.

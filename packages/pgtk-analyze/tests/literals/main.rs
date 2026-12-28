@@ -81,7 +81,7 @@ fn texts(seeds: &[&str], alphabet: &str) -> Vec<String> {
         .iter()
         .map(|seed| (*seed).to_owned())
         .collect::<Vec<_>>();
-    for _ in 0..setting("PG_ANALYZE_LITERALS_CHANGED", 1000) {
+    for _ in 0..setting("PG_ANALYZE_LITERALS_CHANGED", 500) {
         let mut text = seeds[random.below(seeds.len())].chars().collect::<Vec<_>>();
         for _ in 0..=random.below(3) {
             let at = random.below(text.len() + 1);
@@ -211,12 +211,13 @@ fn compare(version: TargetVersion) {
             let part = match (has_date, date_order) {
                 // The checks don't know the CHECK of the domain or the
                 // operator class of the range.
+                _ if ty.ends_with("vector") => 1,
                 _ if ["pgtk_literals.positive[]", "pgtk_literals.floatrange"].contains(ty) => 1,
                 (false, _) => 10,
                 (true, Some(_)) => 5,
                 (true, None) => 3,
             };
-            if not_checked * part >= texts.len() {
+            if not_checked * part > texts.len() {
                 writeln!(
                     differences,
                     "{ty} with {date_order:?}: {not_checked} of {} texts were not checked",

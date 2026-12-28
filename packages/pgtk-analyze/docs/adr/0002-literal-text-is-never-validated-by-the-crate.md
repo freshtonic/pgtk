@@ -26,6 +26,12 @@ A built-in check answers "not checked" for a text that it isn't sure about, so i
 
 It compares the bounds of PostgreSQL's own range types. A user-defined range can have an operator class with another order, so only its syntax and its bounds are checked.
 
+## Amendment, 2026-12-28: the smaller types
+
+`BuiltinLiterals` also covers the geometric types, `inet`, `cidr`, `macaddr`, `macaddr8`, the bit strings, `bytea`, `pg_lsn`, `tid`, `xid`, `xid8`, `cid`, `pg_snapshot`, `int2vector` and `oidvector`, and it knows that the character types accept every text.
+
+These types stay out: `money`, which depends on the locale, `xml`, which needs an XML parser, the `reg` types, which need a name lookup and can see objects that the Catalog does not have, and the text search types, whose errors are rare.
+
 ## Considered options
 
 - Implement input validation for the common built-in types. Rejected for the first milestones: unbounded work for little value to the known consumers, and the extension point leaves the door open.

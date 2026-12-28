@@ -4,7 +4,10 @@
 mod builtin;
 mod container;
 mod datetime;
+mod geometric;
 mod json;
+mod network;
+mod other;
 mod zones;
 
 use std::borrow::Cow;
