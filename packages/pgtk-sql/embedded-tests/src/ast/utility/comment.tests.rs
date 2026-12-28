@@ -149,6 +149,61 @@ mod tests {
     }
 
     #[test]
+    fn comment_on_cast_roundtrips() {
+        let sql = "COMMENT ON CAST (int4 AS my_type) IS 'c'";
+        let stmt = parse_stmt::<CommentStmt>(sql);
+        assert!(matches!(stmt.ast().object, CommentObject::Cast(_)));
+        assert_eq!(
+            roundtrip::<CommentStmt>(sql),
+            "COMMENT ON CAST(int4 AS my_type) IS 'c'"
+        );
+        reparse_stable::<CommentStmt>("COMMENT ON CAST (s.a[] AS double precision) IS NULL");
+    }
+
+    #[test]
+    fn comment_on_transform_roundtrips() {
+        let sql = "COMMENT ON TRANSFORM FOR my_type LANGUAGE plperl IS 'c'";
+        let stmt = parse_stmt::<CommentStmt>(sql);
+        assert!(matches!(stmt.ast().object, CommentObject::Transform(_)));
+        assert_eq!(roundtrip::<CommentStmt>(sql), sql);
+    }
+
+    #[test]
+    fn comment_on_operator_class_and_family_roundtrip() {
+        for sql in [
+            "COMMENT ON OPERATOR CLASS my_ops USING btree IS 'c'",
+            "COMMENT ON OPERATOR CLASS s.my_ops USING btree IS NULL",
+            // `CLASS` and `FAMILY` are unreserved, so each is also a name.
+            "COMMENT ON OPERATOR CLASS class USING btree IS 'c'",
+        ] {
+            let stmt = parse_stmt::<CommentStmt>(sql);
+            assert!(matches!(stmt.ast().object, CommentObject::OperatorClass(_)), "{sql}");
+            assert_eq!(roundtrip::<CommentStmt>(sql), sql);
+        }
+        for sql in [
+            "COMMENT ON OPERATOR FAMILY my_ops USING btree IS 'c'",
+            "COMMENT ON OPERATOR FAMILY s.my_ops USING btree IS NULL",
+            "COMMENT ON OPERATOR FAMILY family USING btree IS 'c'",
+        ] {
+            let stmt = parse_stmt::<CommentStmt>(sql);
+            assert!(matches!(stmt.ast().object, CommentObject::OperatorFamily(_)), "{sql}");
+            assert_eq!(roundtrip::<CommentStmt>(sql), sql);
+        }
+    }
+
+    #[test]
+    fn comment_on_operator_in_schema_class_or_family_is_an_operator() {
+        for sql in [
+            "COMMENT ON OPERATOR class.+ (int4, int4) IS 'x'",
+            "COMMENT ON OPERATOR family.+ (int4, int4) IS 'x'",
+        ] {
+            let stmt = parse_stmt::<CommentStmt>(sql);
+            assert!(matches!(stmt.ast().object, CommentObject::Operator(_)), "{sql}");
+            reparse_stable::<CommentStmt>(sql);
+        }
+    }
+
+    #[test]
     fn security_label_on_table_is_modelled() {
         let stmt = parse_stmt::<SecurityLabelStmt>("SECURITY LABEL ON TABLE t IS 'classified'");
         let stmt = stmt.ast();
