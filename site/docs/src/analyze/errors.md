@@ -45,8 +45,9 @@ literal validator. `BuiltinLiterals` has the rules of the most common types:
 ```
 
 It checks `smallint`, `integer`, `bigint`, `oid`, `numeric`, `real`, `double precision`, `boolean`, `uuid`,
-`json`, `jsonb`, `date`, `time`, `timestamp`, `interval` and enums, with the messages of the target version.
-Other values pass, such as arrays. A date such as `31/12/2025` also passes, unless you set `date_order` in the
+`json`, `jsonb`, `jsonpath`, `date`, `time`, `timestamp`, `interval`, `bytea`, bit strings, enums, and the
+geometric and network types, with the messages of the target version. It also checks arrays, composite types
+and ranges of these. Other values pass. A date such as `31/12/2025` also passes, unless you set `date_order` in the
 [settings](sessions.md#other-settings), because servers read it in different orders. For another type, implement
 [`LiteralValidator`](https://docs.rs/pgtk-analyze/latest/pgtk_analyze/trait.LiteralValidator.html) and call
 `BuiltinLiterals` for the rest.

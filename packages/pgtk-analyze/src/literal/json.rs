@@ -5,7 +5,7 @@ use pgtk_catalog::Catalog;
 use pgtk_sql::TargetVersion;
 
 use super::LiteralError;
-use super::builtin::{INVALID_TEXT, Refusal, numeric};
+use super::builtin::{Checked, INVALID_TEXT, Refusal, numeric};
 
 /// PostgreSQL recurses into each array and object, and stops at a depth that
 /// depends on its stack.
@@ -18,17 +18,83 @@ pub(super) fn check(
     decode: bool,
     catalog: &Catalog,
     version: TargetVersion,
-) -> Result<(), Refusal> {
+) -> Checked {
+    let utf8 = catalog.metadata().encoding.name == "UTF8";
+    if decode {
+        parse(text, utf8, version, &mut Jsonb(version))
+    } else {
+        parse(text, utf8, version, &mut Json)
+    }
+}
+
+/// `pg_parse_json`: tell `reader` what the text has.
+pub(super) fn parse<R: Reader>(
+    text: &str,
+    utf8: bool,
+    version: TargetVersion,
+    reader: &mut R,
+) -> Checked {
     let mut parser = Parser {
         text,
-        decode,
-        utf8: catalog.metadata().encoding.name == "UTF8",
+        utf8,
         version,
+        reader,
         token: Token::End,
         start: 0,
         end: 0,
+        value: String::new(),
     };
     parser.document()
+}
+
+/// `JsonSemAction`: the functions that the parser calls for each part of the
+/// text. An error of one of them ends the parse.
+pub(super) trait Reader {
+    /// Whether the parser decodes the escapes of the strings.
+    const DECODES: bool;
+
+    fn object_start(&mut self) -> Checked {
+        Ok(())
+    }
+    fn object_end(&mut self) -> Checked {
+        Ok(())
+    }
+    fn array_start(&mut self) -> Checked {
+        Ok(())
+    }
+    fn array_end(&mut self) -> Checked {
+        Ok(())
+    }
+    fn field(&mut self, _name: &str) -> Checked {
+        Ok(())
+    }
+    fn element(&mut self, _is_null: bool) -> Checked {
+        Ok(())
+    }
+    /// The value of a string, or the text of a number or a word.
+    fn scalar(&mut self, _value: &str, _is_number: bool) -> Checked {
+        Ok(())
+    }
+}
+
+struct Json;
+
+impl Reader for Json {
+    const DECODES: bool = false;
+}
+
+struct Jsonb(TargetVersion);
+
+impl Reader for Jsonb {
+    const DECODES: bool = true;
+
+    fn scalar(&mut self, value: &str, is_number: bool) -> Checked {
+        if is_number {
+            numeric(value, self.0)
+        } else {
+            Ok(())
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,48 +112,51 @@ enum Token {
     End,
 }
 
-struct Parser<'t> {
+struct Parser<'t, R> {
     text: &'t str,
-    decode: bool,
+    reader: &'t mut R,
     utf8: bool,
     version: TargetVersion,
     /// The current token, and its bytes in the text.
     token: Token,
     start: usize,
     end: usize,
+    /// The value of a string token, when the reader needs it.
+    value: String,
 }
 
-type Parsed = Result<(), Refusal>;
-
-impl Parser<'_> {
-    fn document(&mut self) -> Parsed {
+impl<R: Reader> Parser<'_, R> {
+    fn document(&mut self) -> Checked {
         self.lex()?;
         self.value(0)?;
         self.expect(Token::End, "end of input")
     }
 
-    fn value(&mut self, depth: usize) -> Parsed {
+    fn value(&mut self, depth: usize) -> Checked {
         if depth > DEPTH_MAX {
             return Err(Refusal::NotSure);
         }
         match self.token {
             Token::ObjectStart => self.object(depth),
             Token::ArrayStart => self.array(depth),
-            Token::String | Token::Word => self.lex(),
-            Token::Number => {
-                let number = &self.text[self.start..self.end];
+            // The value is read once the token after it is.
+            Token::String => {
+                let value = std::mem::take(&mut self.value);
                 self.lex()?;
-                // The number is read once the token after it is.
-                if self.decode {
-                    numeric(number, self.version)?;
-                }
-                Ok(())
+                self.reader.scalar(&value, false)
+            }
+            Token::Word | Token::Number => {
+                let value = &self.text[self.start..self.end];
+                let is_number = self.token == Token::Number;
+                self.lex()?;
+                self.reader.scalar(value, is_number)
             }
             _ => Err(self.unexpected("JSON value")),
         }
     }
 
-    fn object(&mut self, depth: usize) -> Parsed {
+    fn object(&mut self, depth: usize) -> Checked {
+        self.reader.object_start()?;
         self.lex()?;
         match self.token {
             Token::ObjectEnd => {}
@@ -100,19 +169,25 @@ impl Parser<'_> {
             },
             _ => return Err(self.unexpected("string or \"}\"")),
         }
-        self.expect(Token::ObjectEnd, "\",\" or \"}\"")
+        self.expect(Token::ObjectEnd, "\",\" or \"}\"")?;
+        self.reader.object_end()
     }
 
-    fn field(&mut self, depth: usize) -> Parsed {
+    fn field(&mut self, depth: usize) -> Checked {
+        let name = std::mem::take(&mut self.value);
         self.expect(Token::String, "string")?;
         self.expect(Token::Colon, "\":\"")?;
+        self.reader.field(&name)?;
         self.value(depth + 1)
     }
 
-    fn array(&mut self, depth: usize) -> Parsed {
+    fn array(&mut self, depth: usize) -> Checked {
+        self.reader.array_start()?;
         self.lex()?;
         if self.token != Token::ArrayEnd {
             loop {
+                let is_null = &self.text[self.start..self.end] == "null";
+                self.reader.element(is_null)?;
                 self.value(depth + 1)?;
                 if self.token != Token::Comma {
                     break;
@@ -120,12 +195,13 @@ impl Parser<'_> {
                 self.lex()?;
             }
         }
-        self.expect(Token::ArrayEnd, "\",\" or \"]\"")
+        self.expect(Token::ArrayEnd, "\",\" or \"]\"")?;
+        self.reader.array_end()
     }
 
     /// Read past `token`, or report that the text has no `what` here. The end
     /// of the text has no token after it.
-    fn expect(&mut self, token: Token, what: &str) -> Parsed {
+    fn expect(&mut self, token: Token, what: &str) -> Checked {
         if self.token != token {
             return Err(self.unexpected(what));
         }
@@ -149,7 +225,7 @@ impl Parser<'_> {
     }
 
     /// `json_lex`: read the next token.
-    fn lex(&mut self) -> Parsed {
+    fn lex(&mut self) -> Checked {
         let mut at = self.end;
         while let Some(b' ' | b'\t' | b'\n' | b'\r') = self.byte(at) {
             at += 1;
@@ -206,7 +282,7 @@ impl Parser<'_> {
     }
 
     /// `json_lex_number`.
-    fn number(&mut self) -> Parsed {
+    fn number(&mut self) -> Checked {
         let mut at = self.start + usize::from(self.byte(self.start) == Some(b'-'));
         let mut correct = true;
         if self.byte(at) == Some(b'0') {
@@ -242,11 +318,14 @@ impl Parser<'_> {
     }
 
     /// `json_lex_string`.
-    fn string(&mut self) -> Parsed {
+    fn string(&mut self) -> Checked {
         let low_surrogate =
             || invalid("Unicode low surrogate must follow a high surrogate.".to_owned());
-        let mut high_surrogate = false;
+        let mut high_surrogate = None;
         let mut at = self.start;
+        self.value.clear();
+        // The start of the characters that are not in the value yet.
+        let mut plain = at + 1;
         loop {
             at += 1;
             // The text of the token goes up to the place of the error.
@@ -257,27 +336,33 @@ impl Parser<'_> {
             match byte {
                 b'"' => break,
                 b'\\' => {
+                    if R::DECODES {
+                        self.value.push_str(&self.text[plain..at]);
+                    }
                     at += 1;
                     self.end = at;
                     let Some(escape) = self.byte(at) else {
                         return Err(self.invalid_token());
                     };
                     if escape == b'u' {
-                        let code = self.code_unit(&mut at)?;
-                        if !self.decode {
+                        let mut code = self.code_unit(&mut at)?;
+                        plain = at + 1;
+                        if !R::DECODES {
                             continue;
                         }
                         match code {
-                            0xD800..=0xDBFF if high_surrogate => {
+                            0xD800..=0xDBFF if high_surrogate.is_some() => {
                                 return Err(invalid(
                                     "Unicode high surrogate must not follow a high surrogate."
                                         .to_owned(),
                                 ));
                             }
-                            0xD800..=0xDBFF => high_surrogate = true,
-                            0xDC00..=0xDFFF if high_surrogate => high_surrogate = false,
-                            0xDC00..=0xDFFF => return Err(low_surrogate()),
-                            _ if high_surrogate => return Err(low_surrogate()),
+                            0xD800..=0xDBFF => high_surrogate = Some(code),
+                            0xDC00..=0xDFFF => {
+                                let high = high_surrogate.take().ok_or_else(low_surrogate)?;
+                                code = 0x10000 + ((high - 0xD800) << 10) + (code - 0xDC00);
+                            }
+                            _ if high_surrogate.is_some() => return Err(low_surrogate()),
                             0 => {
                                 let mut error = LiteralError::new(
                                     "22P05",
@@ -293,9 +378,11 @@ impl Parser<'_> {
                         if code > 0x7F && !self.utf8 {
                             return Err(Refusal::NotSure);
                         }
+                        // The first half of a pair is no character.
+                        self.value.extend(char::from_u32(code));
                         continue;
                     }
-                    if high_surrogate {
+                    if high_surrogate.is_some() {
                         return Err(low_surrogate());
                     }
                     if !b"\"\\/bfnrt".contains(&escape) {
@@ -304,9 +391,22 @@ impl Parser<'_> {
                             "Escape sequence \"\\{found}\" is invalid."
                         )));
                     }
+                    if R::DECODES {
+                        self.value.push(match escape {
+                            b'b' => '\x08',
+                            b'f' => '\x0c',
+                            b'n' => '\n',
+                            b'r' => '\r',
+                            b't' => '\t',
+                            other => char::from(other),
+                        });
+                    }
+                    plain = at + 1;
                 }
                 // Before 16 the check of the byte comes first.
-                _ if high_surrogate && (byte >= 32 || self.version >= TargetVersion::Pg16) => {
+                _ if high_surrogate.is_some()
+                    && (byte >= 32 || self.version >= TargetVersion::Pg16) =>
+                {
                     return Err(low_surrogate());
                 }
                 0..32 => {
@@ -317,8 +417,11 @@ impl Parser<'_> {
                 _ => {}
             }
         }
-        if high_surrogate {
+        if high_surrogate.is_some() {
             return Err(low_surrogate());
+        }
+        if R::DECODES {
+            self.value.push_str(&self.text[plain..at]);
         }
         self.end = at + 1;
         self.token = Token::String;
@@ -327,7 +430,7 @@ impl Parser<'_> {
 
     /// The value of the four digits after the `u` at `at`, which moves to the
     /// last one.
-    fn code_unit(&mut self, at: &mut usize) -> Result<u32, Refusal> {
+    fn code_unit(&mut self, at: &mut usize) -> Checked<u32> {
         let mut code = 0;
         for _ in 0..4 {
             *at += 1;
