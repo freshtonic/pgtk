@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.5...pgtk-catalog-v0.2.0) - 2026-12-28
+
+### Added
+
+- *(pgtk-analyze)* [**breaking**] make the remaining checks of parse analysis and the rewriter ([#232](https://github.com/freshtonic/pgtk/pull/232))
+
 ## [0.1.5](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.1.4...pgtk-catalog-v0.1.5) - 2026-12-27
 
 ### Other

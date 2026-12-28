@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-grammar-v0.5.0...pgtk-sql-grammar-v0.6.0) - 2026-12-28
+
+### Added
+
+- *(pgtk-sql)* [**breaking**] report the errors that PostgreSQL's grammar raises itself ([#237](https://github.com/freshtonic/pgtk/pull/237))
+- *(pgtk-analyze)* [**breaking**] let a caller check the text of literals ([#235](https://github.com/freshtonic/pgtk/pull/235))
+- *(pgtk-analyze)* answer as older servers do, and compare with PostgreSQL 14 to 19 ([#230](https://github.com/freshtonic/pgtk/pull/230))
+
 ## [0.5.0](https://github.com/freshtonic/pgtk/releases/tag/pgtk-sql-grammar-v0.5.0) - 2026-12-27
 
 ### Added

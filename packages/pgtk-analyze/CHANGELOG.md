@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.6.0...pgtk-analyze-v0.7.0) - 2026-12-28
+
+### Added
+
+- *(pgtk-sql)* [**breaking**] report the errors that PostgreSQL's grammar raises itself ([#237](https://github.com/freshtonic/pgtk/pull/237))
+- *(pgtk-analyze)* add built-in checks of literals ([#236](https://github.com/freshtonic/pgtk/pull/236))
+- *(pgtk-analyze)* [**breaking**] let a caller check the text of literals ([#235](https://github.com/freshtonic/pgtk/pull/235))
+- *(pgtk-analyze)* apply the rules of PostgreSQL 19 ([#234](https://github.com/freshtonic/pgtk/pull/234))
+- *(pgtk-analyze)* apply the rules of PostgreSQL 18 ([#233](https://github.com/freshtonic/pgtk/pull/233))
+- *(pgtk-analyze)* [**breaking**] make the remaining checks of parse analysis and the rewriter ([#232](https://github.com/freshtonic/pgtk/pull/232))
+- *(pgtk-analyze)* answer as older servers do, and compare with PostgreSQL 14 to 19 ([#230](https://github.com/freshtonic/pgtk/pull/230))
+
+### Fixed
+
+- *(pgtk-analyze)* correct the wrong answers for PostgreSQL 14 to 17 ([#231](https://github.com/freshtonic/pgtk/pull/231))
+
+### Other
+
+- *(pgtk-analyze)* run the scripts of the corpus as psql does ([#238](https://github.com/freshtonic/pgtk/pull/238))
+
 ## [0.6.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.5.0...pgtk-analyze-v0.6.0) - 2026-12-27
 
 ### Added
