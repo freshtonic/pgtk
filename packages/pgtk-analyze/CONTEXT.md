@@ -44,7 +44,7 @@ What a Statement would add to or remove from the Session when it runs, reported 
 _Avoid_: side effect, mutation, execution
 
 **Target Version**:
-The PostgreSQL major version, 14 through 19, whose rules and diagnostic wording an Analysis applies: the version of the server the Statement will run on. The caller chooses it at run time, and it must not be newer than the Grammar Version. The Catalog's own version does not choose it. If Analysis accepts a Statement, PostgreSQL of the Target Version accepts it, except for the constructs whose Minimum Version `pgtk-sql` reports too low.
+The PostgreSQL major version, 14 through 19, whose rules and diagnostic wording an Analysis applies: the version of the server the Statement will run on. The caller chooses it at run time, and it must not be newer than the Grammar Version. The Catalog's own version does not choose it. If Analysis accepts a Statement, PostgreSQL of the Target Version accepts it, except for the known divergences, most of which are literals whose text Analysis does not check.
 _Avoid_: Compatibility mode, dialect, rules version
 
 **Grammar Version**:

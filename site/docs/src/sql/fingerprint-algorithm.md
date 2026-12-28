@@ -109,7 +109,7 @@ The values don't match those of `pg_stat_statements` or pg_query.rs, which hash 
 
 ## How it is tested
 
-A test groups 43,910 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
+A test groups 43,942 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
 PostgreSQL's own parser prints for them. No two different trees share a fingerprint, on PostgreSQL 16 to 19.
 Older versions can't print the whole tree, so the comparison doesn't run there.
 

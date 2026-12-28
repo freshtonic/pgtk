@@ -1,16 +1,25 @@
 # How pgtk is tested
 
-PostgreSQL has a regression suite of about 44,000 SQL statements, which covers its unusual syntax as
-well as the common cases. pgtk runs the same statements through its own code and through PostgreSQL,
-and compares the answers.
+PostgreSQL has a regression suite of SQL scripts, which covers its unusual syntax as well as the common
+cases. pgtk runs the same statements through its own code and through PostgreSQL, and compares the
+answers. The suite tests PostgreSQL's behaviour and doesn't use every form of its grammar, so a perfect
+score isn't proof for all SQL.
 
 ## The parser
 
 The tests link PostgreSQL's own parser, built from its source code. Both parsers read each statement,
-and both must accept it or both must reject it. This is repeated for PostgreSQL 14, 15, 16, 17, 18
-and 19, with the parser from that version.
+and both must accept it or both must reject it. When they accept it, pgtk-sql also prints its tree as
+SQL, and PostgreSQL has to make the same tree from that text as from the original. This is repeated for
+PostgreSQL 14, 15, 16, 17, 18 and 19, with the parser from that version.
 
-All 44,164 statements get the same answer on every version.
+The statements come from 222 of the 226 scripts of PostgreSQL 17.9, and are the same for every version.
+psql sends 44,428 queries from them. The tests leave out 264: 238 need a variable that is only known when
+the script runs, 23 are empty, and 3 hold text that reads as an unknown psql command. The
+other 44,164 get the same answer on every version.
+
+Other statements can still differ. In December 2026 we compared about 390 more, written to reach parts of the
+grammar that the suite leaves out. pgtk-sql accepted none that PostgreSQL rejects, but it rejected about
+60 that PostgreSQL accepts. The [limitations](limitations.md#the-parser) list what they have in common.
 
 ## Types and errors
 
@@ -30,8 +39,8 @@ so the later versions have more statements.
 | Not compared | 12 | 12 | 12 | 12 | 12 | 10 |
 
 Each known difference is recorded with its statement and its cause. In most of them, 733 of the
-736 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. pgtk doesn't read
-values, so it accepts the query.
+736 on PostgreSQL 17, the server rejects the text of a value, as in `'abc'::int`. By default pgtk doesn't
+check values, so it accepts the query.
 
 On each version, one to five statements name a table in `pg_toast`, the internal schema that pgtk-catalog leaves out.
 
@@ -42,12 +51,16 @@ up to PostgreSQL 18, have backslashes in strings, and the tests take these for p
 
 ## psql scripts
 
-pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source.
+pgtk-psql is compared with the lexers of psql itself, which are also built from PostgreSQL's source. Both
+read 225 of the 226 scripts of PostgreSQL 17.9 and about 150 short ones written for the purpose. The last script
+isn't UTF-8. All but 7 agree on PostgreSQL 17 to 19, 8 differ on 15 and 16, and 32 on 14. Each of these has
+a command that this version of psql doesn't know. psql drops the rest of its line, and pgtk-psql keeps the
+text so that you get an error.
 
 ## When an answer changes
 
 The counts for each file and the known differences are stored in the repository. If one changes, the tests
 fail, even when the new answer is better, so every change in behaviour is reviewed.
 
-The [parser benchmark](../benchmarks/latest/) uses the same suite, and runs for each release of
+The [parser benchmark](../benchmarks/latest/) times 43,122 statements from the same scripts, and runs for each release of
 pgtk-sql.

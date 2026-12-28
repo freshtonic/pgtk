@@ -39,17 +39,11 @@ longer parse.
 
 Open:
 
-- `FROM current_user AS x (...)` and its family stay rejected on purpose.
-  pgtk-sql lexes `CURRENT_DATE`, `CURRENT_USER`, `SESSION_USER`, `LOCALTIME`,
-  `CURRENT_CATALOG` and `CURRENT_SCHEMA` as identifiers, so a windowless
-  position reads one as a relation name, not as the special expression
-  gram.y builds, and a column definition list after it does not parse.
-  `USER` is the one hard keyword of the family, so `FROM USER` does parse.
-  `JSON_OBJECTAGG` and `JSON_ARRAYAGG` stay rejected in these positions
-  too: their nodes carry a `FILTER` and an `OVER` that a windowless
-  position does not have, and either word could start an alias or an
-  operator class. An aggregate there fails PostgreSQL's own parse analysis
-  anyway.
+- `JSON_OBJECTAGG` and `JSON_ARRAYAGG` stay rejected in the windowless
+  positions, such as `FROM`: their nodes carry a `FILTER` and an `OVER` that
+  a windowless position does not have, and either word could start an alias or
+  an operator class. An aggregate there fails PostgreSQL's own parse analysis
+  anyway. `FROM current_user AS x (...)` and its family parse now.
 
 - Promoting shared-pool types that carry Annotations (`SelectItem`,
   `QualifiedRef`, `PositionalParam`, `QueryBody`, `InsertStmt`, `UpdateStmt`)

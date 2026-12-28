@@ -1,7 +1,7 @@
 name: Benchmarks
 
 # The parser benchmark (packages/pgtk-sql-bench, issue #69): pgtk-sql, its flat AST, PostgreSQL,
-# pg_query and sqlparser on the whole regression corpus. It runs on each pgtk-sql release and by
+# pg_query and sqlparser on the regression corpus. It runs on each pgtk-sql release and by
 # hand, and publishes the report to GitHub Pages, on the gh-pages branch:
 #
 #   /benchmarks/latest/            the report of the latest pgtk-sql release

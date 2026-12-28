@@ -325,14 +325,21 @@ Each target version (ADR 0009) has its own version baseline in
 use the same frozen 17.9 corpus. The oracle is the raw parser of the pinned
 release of that version, from `pgtk-oracle/pins.tsv`:
 
-| Feature | Oracle | Expected version gaps | Gaps proved by a build |
-|---|---|---|---|
-| `pg14` | `REL_14_24` | 0 | not yet (#10) |
-| `pg15` | `REL_15_19` | 0 | yes (after `c928d997`) |
-| `pg16` | `REL_16_15` | 0 | not yet (#10) |
-| `pg17` | `REL_17_11` | 0 | yes |
-| `pg18` | `REL_18_6` | 0 | yes (after `c928d997`) |
-| `pg19` | `REL_19_0` | 0 | yes (#142) |
+| Feature | Oracle | Checked | Oracle accepts | Expected version gaps |
+|---|---|--:|--:|--:|
+| `pg14` | `REL_14_24` | 44,164 | 42,992 | 0 |
+| `pg15` | `REL_15_19` | 44,164 | 43,365 | 0 |
+| `pg16` | `REL_16_15` | 44,164 | 43,621 | 0 |
+| `pg17` | `REL_17_11` | 44,164 | 43,991 | 0 |
+| `pg18` | `REL_18_6` | 44,164 | 43,992 | 0 |
+| `pg19` | `REL_19_0` | 44,164 | 43,992 | 0 |
+
+The release gate builds each version and runs the differential, so it proves all six
+lists before a release.
+
+The suite does not use every form of the grammar. Zero gaps means that a build agrees
+with its oracle on these statements, and not on all SQL. "Known gaps" in the README of
+pgtk-sql lists forms outside the corpus that pgtk-sql rejects and PostgreSQL accepts.
 
 A version baseline records:
 
@@ -488,10 +495,7 @@ PGTK_SEED_GAPS_FROM=pg17 cargo test -p pgtk-oracle --no-default-features \
 
 For #10 the `pg17` baseline comes from a full regeneration. The other five
 come from this test, with the gaps seeded from `pg17`. Their oracle outcomes
-are exact: the minimum-version corpus test of each build reads them. Their
-gap lists are proved only where the table above says so: the `pg15` and
-`pg18` builds ran the differential over the new statement set after
-`c928d997`. The release gate (`scripts/release-gate pgNN`) runs the
+are exact: the minimum-version corpus test of each build reads them. The release gate (`scripts/release-gate pgNN`) runs the
 differential test of each version and fails on a stale or missing gap. Then
 run `regenerate_version_baseline` with that version and review the diff.
 
@@ -531,16 +535,13 @@ Every other included fixture has zero skips.
 `baselines/postgresql-17.9-accepted-legacy-gaps.json` assigns those aggregate
 skips stable statement identities: fixture, zero-based statement index, and
 absolute source byte range. It also freezes their current strict-statement
-outcome so that a resolved legacy gap cannot silently regress. Seventeen now
-pass the generated parser and formatter comparison. The remaining permanent
-gap is `join.sql` statement 171 (`16727:16787`), whose strict parse diagnostic
-is `RCA4100` with statement-relative region and primary anchor `29:31`.
+outcome so that a resolved legacy gap cannot silently regress. All 18 now pass
+the generated parser and formatter comparison.
 
 The fast baseline test validates the ledger's provenance, ordering, unique
 identities, ranges, legacy parse-error classification, and per-file counts
 against both pinned baseline artifacts. The Linux differential test then
-re-derives PostgreSQL acceptance and compares every current outcome, including
-the permanent gap's exact diagnostic contract:
+re-derives PostgreSQL acceptance and compares every current outcome:
 
 ```sh
 cargo test --locked -p pgtk-sql --test differential_baseline

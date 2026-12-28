@@ -220,12 +220,12 @@ and `copy-data` are gone too. pgtk-psql keeps psqlscan.l's parenthesis and
 
 | Feature | Documents | Agree | `unknown-command` |
 |---|---|---|---|
-| `pg14` | 364 | 332 | 32 |
-| `pg15` | 364 | 356 | 8 |
-| `pg16` | 364 | 356 | 8 |
-| `pg17` | 364 | 357 | 7 |
-| `pg18` | 373 | 366 | 7 |
-| `pg19` | 373 | 366 | 7 |
+| `pg14` | 372 | 340 | 32 |
+| `pg15` | 372 | 364 | 8 |
+| `pg16` | 372 | 364 | 8 |
+| `pg17` | 372 | 365 | 7 |
+| `pg18` | 381 | 374 | 7 |
+| `pg19` | 381 | 374 | 7 |
 
 Before freshtonic/pgtk#42, 104 or 105 documents of each version were
 `unmodelled-meta-command` gaps and 182 documents agreed at `pg17`. Before

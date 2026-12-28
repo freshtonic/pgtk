@@ -1,5 +1,5 @@
 <!-- lead -->
-A PostgreSQL parser in pure Rust. It accepts and rejects exactly the statements that PostgreSQL's own parser does, for the version you choose from 14 to 19.
+A PostgreSQL parser in pure Rust. It follows the grammar of the PostgreSQL version you choose, from 14 to 19, and is tested against PostgreSQL's own parser.
 <!-- install -->
 cargo add pgtk-sql --features spans
 <!-- start -->
@@ -41,18 +41,19 @@ ON <mark class="m3">s.sku = o.sku</mark>
 <div><pre class="rust"><code>{{include:packages/pgtk-site/src/bin/oldest_version.rs:sample}}</code></pre>
 <pre class="out"><code>{{include:site/output/oldest_version.txt}}</code></pre></div></div>
 <!-- features -->
-<div><h3>Same answers as PostgreSQL</h3><p>44,164 statements from PostgreSQL's regression suite get the same accept or reject answer, on each of the six versions.</p></div>
+<div><h3>Same answers as PostgreSQL</h3><p>All 44,164 statements that the tests check from PostgreSQL 17's regression suite get the same accept or reject answer, on each of the six versions.</p></div>
 <div><h3>PostgreSQL 14 to 19</h3><p>A Cargo feature selects the version. A statement can also tell you the oldest version that accepts it.</p></div>
 <div><h3>Source positions</h3><p>With the <code>spans</code> feature, every node knows where it came from in the text.</p></div>
 <div><h3>Visitors</h3><p>Find or change every node of a type without writing the code that walks the tree.</p></div>
 <div><h3>Formatting</h3><p>Print a tree as SQL, with a line width and indent that you choose.</p></div>
-<div><h3>Random statements</h3><p>Derive typed statements for fuzz tests with <code>arbitrary</code>. PostgreSQL's parser accepts more than 99.9% of them.</p></div>
+<div><h3>Random statements</h3><p>Derive typed statements for fuzz tests with <code>arbitrary</code>. PostgreSQL's parser accepts about 99.8% of them.</p></div>
 <!-- limits_intro -->
 <p>pgtk-sql tells you whether PostgreSQL can parse a statement. To find out whether its tables and types exist, use <a href="../pgtk-analyze/index.html">pgtk-analyze</a>.</p>
 <!-- limits -->
+<li>It rejects some statements that PostgreSQL accepts and the regression suite doesn't cover, such as <code>EXPLAIN ANALYZE SELECT 1</code>. The <a href="../docs/limitations.html#the-parser">limitations</a> list the ones we know of.</li>
 <li>Each build parses one PostgreSQL version. Two crates that ask for different versions can't be in the same build.</li>
 <li>The first build generates the grammar, which takes about a minute. <a href="../docs/getting-started.html#make-the-first-build-faster">Two settings in your workspace</a> bring that down to about 7 seconds.</li>
-<li>PostgreSQL's C parser is faster. In the <a href="../benchmarks/latest/">latest benchmark</a>, pgtk-sql took 109 ms for the regression suite and PostgreSQL took 72 ms. pg_query.rs took 332 ms with its Rust tree, and 57 ms without.</li>
+<li>PostgreSQL's C parser is faster. In the <a href="../benchmarks/pgtk-sql-v0.7.0/">benchmark of pgtk-sql 0.7.0</a>, pgtk-sql took 102 ms for 43,122 statements of the regression suite and PostgreSQL took 64 ms. pg_query.rs took 335 ms with its Rust tree, and 61 ms without.</li>
 <li>It can't return a query with its constants replaced. pg_query.rs can.</li>
 <li>The API can still change between minor versions.</li>
 <!-- links -->

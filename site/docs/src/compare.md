@@ -1,12 +1,13 @@
 # Compare SQL parsers
 
 pg_query.rs and sqlparser-rs are the other two common ways to parse PostgreSQL's SQL in Rust. This
-page compares pgtk-sql 0.6 with [pg_query.rs](https://github.com/pganalyze/pg_query.rs) 18.1 and
+page compares pgtk-sql 0.7 with [pg_query.rs](https://github.com/pganalyze/pg_query.rs) 18.1 and
 [sqlparser-rs](https://github.com/apache/datafusion-sqlparser-rs) 0.64.
 
 | | pgtk-sql | pg_query.rs | sqlparser-rs |
 |---|---|---|---|
 | How it parses | Rust, generated from its syntax tree types | PostgreSQL's own C parser | Rust, written by hand |
+| Accepts what PostgreSQL accepts | All of the regression suite, with [some gaps](limitations.md#the-parser) outside it | Yes, it's the same parser | 91.8% of the regression suite |
 | PostgreSQL versions | 14 to 19, one for each build | One for each release of the crate, now 18 | No specific version |
 | Other databases | No | No | Many dialects |
 | Needs a C compiler | No | Yes | No |
@@ -32,25 +33,26 @@ would reject. The README also describes its source locations as a work in progre
 
 ## When pgtk-sql is the better choice
 
-Choose it if you need PostgreSQL's exact answer without C, or for a version other than the newest.
+Choose it if you want PostgreSQL's grammar without C, or for a version other than the newest. It rejects
+[some statements that PostgreSQL accepts](limitations.md#the-parser), so check that list first.
 Because each part of the grammar has its own type, a `match` on the tree covers every form that
-PostgreSQL accepts. If you also need to know whether tables and columns exist, pgtk-analyze uses the
+pgtk-sql accepts. If you also need to know whether tables and columns exist, pgtk-analyze uses the
 same tree.
 
 ## Speed and coverage
 
 These figures come from the
-[benchmark report for pgtk-sql 0.5.0](../benchmarks/pgtk-sql-v0.5.0/), which parses the 43,122
-statements of PostgreSQL's regression suite that PostgreSQL 18 accepts:
+[benchmark report for pgtk-sql 0.7.0](../benchmarks/pgtk-sql-v0.7.0/), which parses the 43,122
+statements of its corpus, from PostgreSQL 17's regression suite, that PostgreSQL 18 accepts:
 
 | Parser | Statements accepted | Time |
 |---|--:|--:|
-| PostgreSQL's parser, called from Rust | 100% | 72 ms |
-| pg_query.rs, without building a Rust tree | 100% | 57 ms |
-| pg_query.rs | 100% | 332 ms |
-| pgtk-sql | 100% | 109 ms |
-| sqlparser-rs | 91.8% | 224 ms for the statements it accepts |
+| PostgreSQL's parser, called from Rust | 100% | 64 ms |
+| pg_query.rs, without building a Rust tree | 100% | 61 ms |
+| pg_query.rs | 100% | 335 ms |
+| pgtk-sql | 100% | 102 ms |
+| sqlparser-rs | 91.8% | 214 ms for the statements it accepts |
 
-On the statements that all of them accept, pgtk-sql took 99 ms and sqlparser-rs took 224 ms. The
+On the statements that all of them accept, pgtk-sql took 92 ms and sqlparser-rs took 214 ms. The
 regression suite tests unusual syntax on purpose, so everyday SQL is likely to be accepted more often
 than these percentages suggest.
