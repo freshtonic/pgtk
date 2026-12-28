@@ -16,7 +16,8 @@ let settings = Settings::new(&catalog, TargetVersion::Pg17, names)?;
 
 ## Other settings
 
-These start at PostgreSQL's defaults, so set one only when your connections change it:
+These start at PostgreSQL's defaults, so set one only when your connections change it. Two
+start as unknown: `role`, and `date_order`, because each server gets its own default when it is created:
 
 | Field of `Settings` | Default | PostgreSQL setting |
 |---|---|---|
@@ -25,6 +26,7 @@ These start at PostgreSQL's defaults, so set one only when your connections chan
 | `restrict_nonsystem_views` | `false` | `restrict_nonsystem_relation_kind`, when it contains `view` |
 | `role` | none | The current role. See [row-level security](#row-level-security). |
 | `row_security` | `true` | `row_security` |
+| `date_order` | `None` | The second part of `DateStyle`, such as `MDY`. Only a [check of the values](errors.md#check-the-values) reads it, and `None` means that it isn't known. |
 
 ## Row-level security
 

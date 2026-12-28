@@ -60,7 +60,7 @@ Rust.
 - Assigns collations as `parse_collate.c` does and reports collation
   mismatches at the points where PostgreSQL reports them.
 - Checks the text of literals such as `'abc'::int` when you ask for it: `BuiltinLiterals` has
-  the rules of the most common types, and `LiteralValidator` lets you add your own.
+  the rules of the most common types, dates and times included, and `LiteralValidator` lets you add your own.
 - Answers EXECUTE, FETCH and SHOW of a custom parameter from the Session the
   caller supplies, and reports what a Statement would add to that Session or
   remove from it.

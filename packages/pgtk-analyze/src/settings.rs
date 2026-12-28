@@ -17,6 +17,18 @@ pub struct TargetVersionError {
     pub grammar: TargetVersion,
 }
 
+/// The order of the fields of a date such as `01/02/2025`: the second part of
+/// PostgreSQL's `DateStyle`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DateOrder {
+    /// The month comes first. It is January 2.
+    Mdy,
+    /// The day comes first. It is February 1.
+    Dmy,
+    /// The year comes first, when it can. `01/02/03` is February 3, 2001.
+    Ymd,
+}
+
 /// Session state supplied by the caller for every Analysis.
 #[derive(Clone, Debug)]
 pub struct Settings {
@@ -67,6 +79,14 @@ pub struct Settings {
     ///
     /// It has no effect without a [`role`](Self::role).
     pub row_security: bool,
+    /// The order of the fields of a date, from PostgreSQL's `DateStyle`. Only a
+    /// Literal Validator reads it.
+    ///
+    /// It is `None` by default, which means that it is not known: `initdb`
+    /// takes the order from the locale of the system. Then
+    /// [`BuiltinLiterals`](crate::BuiltinLiterals) does not check a date that is
+    /// good in one order and wrong in another, such as `31/12/2025`.
+    pub date_order: Option<DateOrder>,
 }
 
 impl Settings {
@@ -113,6 +133,7 @@ impl Settings {
             restrict_nonsystem_views: false,
             role: None,
             row_security: true,
+            date_order: None,
         })
     }
 

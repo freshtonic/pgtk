@@ -99,6 +99,7 @@ impl AnalyzerSubject {
         settings.restrict_nonsystem_views = session.restrict_nonsystem_views;
         settings.role = catalog.role_named(&session.role);
         settings.row_security = session.row_security;
+        settings.date_order = session.date_order;
         Analyzer::new(catalog, settings)
     }
 }

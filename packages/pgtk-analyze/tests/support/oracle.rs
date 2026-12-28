@@ -6,6 +6,7 @@
 //! [`Server`] is one server the harness started. [`Oracle`] is one session
 //! in its `regression` database.
 
+use pgtk_analyze::DateOrder;
 use pgtk_analyze::LiteralError;
 use pgtk_catalog::Loaded;
 use postgres::error::{ErrorPosition, SqlState};
@@ -60,6 +61,7 @@ pub struct SessionSettings {
     /// `current_user`, which `SET ROLE` changes.
     pub role: String,
     pub row_security: bool,
+    pub date_order: Option<DateOrder>,
 }
 
 impl Default for SessionSettings {
@@ -70,6 +72,7 @@ impl Default for SessionSettings {
             restrict_nonsystem_views: false,
             role: USER.to_owned(),
             row_security: true,
+            date_order: None,
         }
     }
 }
@@ -253,7 +256,8 @@ impl Oracle {
                     coalesce(current_setting('restrict_nonsystem_relation_kind', true), '')
                         LIKE '%view%',
                     current_user::text,
-                    current_setting('row_security')::bool",
+                    current_setting('row_security')::bool,
+                    current_setting('DateStyle')",
             &[],
         )?;
         Ok(SessionSettings {
@@ -262,6 +266,13 @@ impl Oracle {
             restrict_nonsystem_views: row.get(2),
             role: row.get(3),
             row_security: row.get(4),
+            // `Postgres, MDY`.
+            date_order: match row.get::<_, &str>(5).rsplit(' ').next() {
+                Some("MDY") => Some(DateOrder::Mdy),
+                Some("DMY") => Some(DateOrder::Dmy),
+                Some("YMD") => Some(DateOrder::Ymd),
+                _ => None,
+            },
         })
     }
 

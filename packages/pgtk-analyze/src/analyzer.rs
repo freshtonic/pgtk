@@ -55,7 +55,7 @@ use crate::analysis::RecordField;
 use crate::analysis::{
     Analysis, ExprType, FunctionResolution, ResultColumn, ResultDescriptor, TargetEntry,
 };
-use crate::coerce::Coercer;
+use crate::coerce::{Coercer, LiteralCheck};
 use crate::consts::{LiteralKind, make_const};
 use crate::diagnostic::{AnalyzeError, Diagnostic, NO_LOCATION, Result, unsupported};
 use crate::func::{Decoration, FuncResolver, ObjectName, Projection, ResolvedFunc};
@@ -314,6 +314,9 @@ impl<'c> Analyzer<'c> {
         let statement = parse_definition(sql)
             .ok_or_else(|| unsupported("view definition does not parse", None))?;
         let mut walker = self.walker(sql, &statement, &crate::session::EMPTY_SESSION);
+        // The server accepted these literals. It prints a date with the
+        // `DateStyle` of the session that loaded the Catalog.
+        walker.resolver.coercer.literals = None;
         walker.statement()?;
         walker.view_shape()
     }
@@ -352,9 +355,11 @@ impl<'c> Analyzer<'c> {
         session: &'a Session,
     ) -> Walker<'a, 'a> {
         let mut coercer = Coercer::new(self.catalog);
-        coercer.literals = self
-            .literal_validator
-            .map(|validator| (validator, self.settings.target_version()));
+        coercer.literals = self.literal_validator.map(|validator| LiteralCheck {
+            validator,
+            target_version: self.settings.target_version(),
+            date_order: self.settings.date_order,
+        });
         let resolver = FuncResolver {
             coercer,
             search_path: &self.settings.search_path,
