@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.3.0...pgtk-psql-v0.3.1) - 2026-12-28
+
+### Added
+
+- *(pgtk-analyze)* answer as older servers do, and compare with PostgreSQL 14 to 19 ([#230](https://github.com/freshtonic/pgtk/pull/230))
+
+### Other
+
+- *(pgtk-analyze)* run the scripts of the corpus as psql does ([#238](https://github.com/freshtonic/pgtk/pull/238))
+
 ## [0.3.0](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.2.3...pgtk-psql-v0.3.0) - 2026-12-27
 
 ### Added

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.6.0...pgtk-sql-v0.7.0) - 2026-12-28
+
+### Added
+
+- *(pgtk-sql)* [**breaking**] report the errors that PostgreSQL's grammar raises itself ([#237](https://github.com/freshtonic/pgtk/pull/237))
+- *(pgtk-analyze)* answer as older servers do, and compare with PostgreSQL 14 to 19 ([#230](https://github.com/freshtonic/pgtk/pull/230))
+
+### Other
+
+- pgtk-proto and fingerprints are on crates.io ([#241](https://github.com/freshtonic/pgtk/pull/241))
+
 ## [0.6.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.5.0...pgtk-sql-v0.6.0) - 2026-12-27
 
 ### Added
