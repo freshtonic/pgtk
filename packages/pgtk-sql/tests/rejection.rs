@@ -335,3 +335,25 @@ fn aggregated_arguments_after_a_variadic_argument() {
         "DROP AGGREGATE a(VARIADIC int ORDER BY SETOF c.d%TYPE)",
     ]);
 }
+
+/// gram.y `insertSelectOptions` reports a second `ORDER BY` at its first
+/// expression, and the parentheses around the expression do not count.
+#[test]
+fn second_order_by() {
+    assert_agrees(&[
+        "(TABLE a ORDER BY 1) ORDER BY b",
+        "(TABLE a ORDER BY 1) ORDER BY CURRENT_USER NULLS FIRST",
+        "(TABLE a ORDER BY 1) ORDER BY 1 + 2 DESC, 3",
+        "(TABLE a ORDER BY 1) ORDER BY ((b))",
+        "(TABLE a ORDER BY 1) ORDER BY (b) + 1",
+        "(TABLE a ORDER BY 1) ORDER BY (f(1, 2))",
+        "(TABLE a ORDER BY 1) ORDER BY (1, 2)",
+        "(TABLE a ORDER BY 1) ORDER BY ((1, 2))",
+        "(TABLE a ORDER BY 1) ORDER BY (SELECT 1)",
+        "(TABLE a ORDER BY 1) ORDER BY ((SELECT 1))",
+        "(TABLE a ORDER BY 1) ORDER BY ((SELECT 1) + 1)",
+        "(TABLE a ORDER BY 1) ORDER BY ((SELECT 1) UNION SELECT 2)",
+        "(TABLE a LIMIT 1) LIMIT ((SELECT 1))",
+        "(TABLE a OFFSET 1) OFFSET (1) ROWS",
+    ]);
+}
