@@ -1,4 +1,5 @@
 #include "postgres.h"
+#include "common/keywords.h"
 #include "parser/parser.h"
 #include "nodes/pg_list.h"
 #include "nodes/nodes.h"
@@ -138,3 +139,10 @@ char *pgo_node_to_string(const char *sql) {
 }
 
 void pgo_free(void *p) { free(p); }
+
+/* The keyword with the index `n` in kwlist.h, or NULL after the last one. The
+ * string is static. */
+const char *pgo_keyword(int n) {
+    if (n < 0 || n >= ScanKeywords.num_keywords) return NULL;
+    return GetScanKeyword(n, &ScanKeywords);
+}
