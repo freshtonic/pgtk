@@ -86,9 +86,11 @@ recursa::ast_node! {
     ///
     /// Covers INSERT/UPDATE/DELETE/TRUNCATE/USAGE/EXECUTE/CONNECT/TEMPORARY/TEMP/
     /// MAINTAIN/TRIGGER and any role-name-as-privilege in the role-membership form.
+    /// A `ColId` is no `RoleSpec`: `GRANT left TO a` is a syntax error, and
+    /// `GRANT a TO left` is not (issue #261).
     #[derive(Debug)]
     pub struct NamedPriv {
-        pub name: crate::tokens::NonReservedWord,
+        pub name: crate::tokens::ColId,
         pub cols: Option<PrivColumnList>,
     }
 }
