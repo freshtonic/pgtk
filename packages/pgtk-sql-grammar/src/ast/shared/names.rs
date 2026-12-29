@@ -63,11 +63,11 @@ recursa::ast_node! {
     /// keywords, which `NonReservedWord` does not admit.
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub enum RoleSpec {
-        #[tok(CURRENT_ROLE)]
+        #[token(CURRENT_ROLE)]
         CurrentRole,
-        #[tok(CURRENT_USER)]
+        #[token(CURRENT_USER)]
         CurrentUser,
-        #[tok(SESSION_USER)]
+        #[token(SESSION_USER)]
         SessionUser,
         Name(RoleName),
     }
@@ -218,7 +218,7 @@ recursa::ast_node! {
     /// after a dot is `attr_name`, a `ColLabel` (any keyword class).
     #[derive(Debug, PartialEq, Eq, Hash)]
     pub struct QualifiedNamePart {
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: crate::tokens::ColLabel,
     }
 }
@@ -441,7 +441,7 @@ impl<'input> AnyColumnName<'input> {
 recursa::ast_node! {
     /// `. ColId` — one more part of a [`ParameterName`].
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(DOT, this)]
+    #[prefix(DOT)]
     pub struct ParameterNamePart(#[deref] pub crate::tokens::ColId);
 }
 
@@ -476,7 +476,7 @@ recursa::ast_node! {
     /// form, so each `Alter*Stmt` re-models its own rename branch.
     #[derive(Debug)]
     pub struct RenameTo {
-        #[tok(RENAME, TO, this)]
+        #[prefix(RENAME TO)]
         pub new_name: crate::tokens::ColId,
     }
 }
@@ -489,7 +489,7 @@ recursa::ast_node! {
     /// branch.
     #[derive(Debug)]
     pub struct OwnerTo {
-        #[tok(OWNER, TO, this)]
+        #[prefix(OWNER TO)]
         pub new_owner: RoleSpec,
     }
 }
@@ -502,7 +502,7 @@ recursa::ast_node! {
     /// form, so each `Alter*Stmt` re-models its own set-schema branch.
     #[derive(Debug)]
     pub struct SetSchemaClause {
-        #[tok(SET, SCHEMA, this)]
+        #[prefix(SET SCHEMA)]
         pub new_schema: crate::tokens::ColId,
     }
 }
@@ -532,169 +532,169 @@ recursa::ast_node! {
     pub enum OperatorName {
         // Multi-char tokens whose spelling is purely operator chars. Each is
         // a single logos token kind so their peek regexes are disjoint.
-        #[tok(STARLTE)]
+        #[token(STARLTE)]
         StarLte,
-        #[tok(STARGTE)]
+        #[token(STARGTE)]
         StarGte,
-        #[tok(STARNEQ)]
+        #[token(STARNEQ)]
         StarNeq,
-        #[tok(STARLT)]
+        #[token(STARLT)]
         StarLt,
-        #[tok(STARGT)]
+        #[token(STARGT)]
         StarGt,
-        #[tok(STAREQ)]
+        #[token(STAREQ)]
         StarEq,
-        #[tok(TRIPLEEQ)]
+        #[token(TRIPLEEQ)]
         TripleEq,
-        #[tok(BANGEQEQ)]
+        #[token(BANGEQEQ)]
         BangEqEq,
-        #[tok(BANGEQMINUS)]
+        #[token(BANGEQMINUS)]
         BangEqMinus,
-        #[tok(BANGEQ)]
+        #[token(BANGEQ)]
         BangEq,
-        #[tok(LTLTLT)]
+        #[token(LTLTLT)]
         LtLtLt,
-        #[tok(LTLTEQ)]
+        #[token(LTLTEQ)]
         LtLtEq,
-        #[tok(LTLTPIPE)]
+        #[token(LTLTPIPE)]
         LtLtPipe,
-        #[tok(LTMINUSGT)]
+        #[token(LTMINUSGT)]
         LtMinusGt,
-        #[tok(LTLT)]
+        #[token(LTLT)]
         LtLt,
-        #[tok(LTCARET)]
+        #[token(LTCARET)]
         LtCaret,
-        #[tok(LTAT)]
+        #[token(LTAT)]
         LtAt,
-        #[tok(GTGTGT)]
+        #[token(GTGTGT)]
         GtGtGt,
-        #[tok(GTGTEQ)]
+        #[token(GTGTEQ)]
         GtGtEq,
-        #[tok(GTGT)]
+        #[token(GTGT)]
         GtGt,
-        #[tok(GTCARET)]
+        #[token(GTCARET)]
         GtCaret,
-        #[tok(HASHARROWARROW)]
+        #[token(HASHARROWARROW)]
         HashArrowArrow,
-        #[tok(HASHARROW)]
+        #[token(HASHARROW)]
         HashArrow,
-        #[tok(HASHHASH)]
+        #[token(HASHHASH)]
         HashHash,
-        #[tok(HASHMINUS)]
+        #[token(HASHMINUS)]
         HashMinus,
-        #[tok(ARROWARROW)]
+        #[token(ARROWARROW)]
         ArrowArrow,
-        #[tok(ARROW)]
+        #[token(ARROW)]
         Arrow,
-        #[tok(MINUSPIPEMINUS)]
+        #[token(MINUSPIPEMINUS)]
         MinusPipeMinus,
-        #[tok(PIPEGTGT)]
+        #[token(PIPEGTGT)]
         PipeGtGt,
-        #[tok(PIPEAMPGT)]
+        #[token(PIPEAMPGT)]
         PipeAmpGt,
-        #[tok(PIPEPIPESLASH)]
+        #[token(PIPEPIPESLASH)]
         PipePipeSlash,
-        #[tok(CONCAT)]
+        #[token(CONCAT)]
         Concat,
-        #[tok(PIPESLASH)]
+        #[token(PIPESLASH)]
         PipeSlash,
-        #[tok(QUESTIONPIPEPIPE)]
+        #[token(QUESTIONPIPEPIPE)]
         QuestionPipePipe,
-        #[tok(QUESTIONDASHPIPE)]
+        #[token(QUESTIONDASHPIPE)]
         QuestionDashPipe,
-        #[tok(QUESTIONPIPE)]
+        #[token(QUESTIONPIPE)]
         QuestionPipe,
-        #[tok(QUESTIONAMP)]
+        #[token(QUESTIONAMP)]
         QuestionAmp,
-        #[tok(QUESTIONHASH)]
+        #[token(QUESTIONHASH)]
         QuestionHash,
-        #[tok(QUESTIONDASH)]
+        #[token(QUESTIONDASH)]
         QuestionDash,
-        #[tok(ATATAT)]
+        #[token(ATATAT)]
         AtAtAt,
-        #[tok(ATMINUSAT)]
+        #[token(ATMINUSAT)]
         AtMinusAt,
-        #[tok(ATHASHAT)]
+        #[token(ATHASHAT)]
         AtHashAt,
-        #[tok(ATPLUSAT)]
+        #[token(ATPLUSAT)]
         AtPlusAt,
-        #[tok(ATAT)]
+        #[token(ATAT)]
         AtAt,
-        #[tok(ATQUESTION)]
+        #[token(ATQUESTION)]
         AtQuestion,
-        #[tok(ATGT)]
+        #[token(ATGT)]
         AtGt,
-        #[tok(AMPLTPIPE)]
+        #[token(AMPLTPIPE)]
         AmpLtPipe,
-        #[tok(AMPAMP)]
+        #[token(AMPAMP)]
         AmpAmp,
-        #[tok(AMPLT)]
+        #[token(AMPLT)]
         AmpLt,
-        #[tok(AMPGT)]
+        #[token(AMPGT)]
         AmpGt,
-        #[tok(TILDELEQTILDE)]
+        #[token(TILDELEQTILDE)]
         TildeLeqTilde,
-        #[tok(TILDEGEQTILDE)]
+        #[token(TILDEGEQTILDE)]
         TildeGeqTilde,
-        #[tok(TILDELTTILDE)]
+        #[token(TILDELTTILDE)]
         TildeLtTilde,
-        #[tok(TILDEGTTILDE)]
+        #[token(TILDEGTTILDE)]
         TildeGtTilde,
-        #[tok(BANGTILDETILDESTAR)]
+        #[token(BANGTILDETILDESTAR)]
         BangTildeTildeStar,
-        #[tok(TILDETILDESTAR)]
+        #[token(TILDETILDESTAR)]
         TildeTildeStar,
-        #[tok(BANGTILDETILDE)]
+        #[token(BANGTILDETILDE)]
         BangTildeTilde,
-        #[tok(TILDETILDE)]
+        #[token(TILDETILDE)]
         TildeTilde,
-        #[tok(BANGTILDESTAR)]
+        #[token(BANGTILDESTAR)]
         BangTildeStar,
-        #[tok(TILDESTAR)]
+        #[token(TILDESTAR)]
         TildeStar,
-        #[tok(BANGTILDE)]
+        #[token(BANGTILDE)]
         BangTilde,
-        #[tok(TILDEEQ)]
+        #[token(TILDEEQ)]
         TildeEq,
-        #[tok(CARETAT)]
+        #[token(CARETAT)]
         CaretAt,
         // Single-char punct tokens (the `MathOp` set plus the bare operator
         // characters PG treats as operator chars).
-        #[tok(LTE)]
+        #[token(LTE)]
         Lte,
-        #[tok(GTE)]
+        #[token(GTE)]
         Gte,
-        #[tok(NEQ)]
+        #[token(NEQ)]
         Neq,
-        #[tok(PLUS)]
+        #[token(PLUS)]
         Plus,
-        #[tok(MINUS)]
+        #[token(MINUS)]
         Minus,
-        #[tok(STAR)]
+        #[token(STAR)]
         Star,
-        #[tok(SLASH)]
+        #[token(SLASH)]
         Slash,
-        #[tok(PERCENT)]
+        #[token(PERCENT)]
         Percent,
-        #[tok(CARET)]
+        #[token(CARET)]
         Caret,
-        #[tok(LT)]
+        #[token(LT)]
         Lt,
-        #[tok(GT)]
+        #[token(GT)]
         Gt,
-        #[tok(EQ)]
+        #[token(EQ)]
         Eq,
-        #[tok(TILDE)]
+        #[token(TILDE)]
         Tilde,
-        #[tok(ATSIGN)]
+        #[token(ATSIGN)]
         At,
-        #[tok(POUND)]
+        #[token(POUND)]
         Pound,
-        #[tok(AMP)]
+        #[token(AMP)]
         Amp,
-        #[tok(PIPE)]
+        #[token(PIPE)]
         Pipe,
-        #[tok(QUESTION)]
+        #[token(QUESTION)]
         Question,
         // Multi-char catch-all. Listed last because each of the specific punct
         // tokens above wins at the lexer level (logos longest-match-wins with
@@ -740,7 +740,7 @@ recursa::ast_node! {
     /// One `Ident.` segment of a qualified operator name's schema prefix.
     #[derive(Debug)]
     pub struct QualifiedOperatorPrefix {
-        #[tok(this, DOT)]
+        #[suffix(DOT)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -759,7 +759,7 @@ recursa::ast_node! {
     /// specific match and `Type` would otherwise have to reject it.
     #[derive(Debug)]
     pub enum OperatorArgType {
-        #[tok(NONE)]
+        #[token(NONE)]
         None,
         Type(CastType),
     }
@@ -802,21 +802,22 @@ recursa::ast_node! {
     )]
     pub enum OperatorArgtypes {
         /// `(NONE, right)`.
-        Prefix(#[tok(LPAREN, NONE, COMMA, this, RPAREN)] CastType),
+        Prefix(#[prefix(LPAREN NONE COMMA)] #[suffix(RPAREN)] CastType),
         /// `(left, right)` or `(left, NONE)`.
         Pair(OperatorArgPair),
         /// `(type)`, an arm of gram.y whose action always refuses it.
-        Single(#[tok(LPAREN, this, RPAREN)] CastType),
+        Single(#[prefix(LPAREN)] #[suffix(RPAREN)] CastType),
     }
 }
 
 recursa::ast_node! {
     /// `(Typename, Typename)` or `(Typename, NONE)` of gram.y `oper_argtypes`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct OperatorArgPair {
         pub left_type: CastType,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub right_type: OperatorArgType,
     }
 }
@@ -887,8 +888,8 @@ recursa::ast_node! {
     /// Variant ordering: the forms part on the `(` after `ONLY`.
     #[derive(Debug)]
     pub enum OnlyRelation {
-        Parens(#[tok(ONLY, this)] ParenthesizedQualifiedName),
-        Plain(#[tok(ONLY, this)] QualifiedName),
+        Parens(#[prefix(ONLY)] ParenthesizedQualifiedName),
+        Plain(#[prefix(ONLY)] QualifiedName),
     }
 }
 
@@ -896,7 +897,8 @@ recursa::ast_node! {
     /// `'(' qualified_name ')'` after `ONLY`.
     #[derive(Debug, derive_more :: Deref)]
     pub struct ParenthesizedQualifiedName {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         #[deref]
         pub name: QualifiedName,
     }

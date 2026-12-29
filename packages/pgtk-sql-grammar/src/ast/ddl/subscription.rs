@@ -14,7 +14,7 @@ recursa::ast_node! {
     /// `CONNECTION sconst` clause on CREATE SUBSCRIPTION.
     #[derive(Debug)]
     pub struct SubscriptionConnectionClause {
-        #[tok(CONNECTION, this)]
+        #[prefix(CONNECTION)]
         pub conninfo: Sconst,
     }
 }
@@ -24,7 +24,7 @@ recursa::ast_node! {
     /// `PUBLICATION name_list`. Each name is an identifier (publication
     /// names are not qualified).
     #[derive(Debug)]
-    #[tok(PUBLICATION, this)]
+    #[prefix(PUBLICATION)]
     pub struct SubscriptionPublicationClause {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -38,7 +38,7 @@ recursa::ast_node! {
     /// existing statements", commit 8185bb534).
     #[derive(Debug)]
     pub struct SubscriptionServerClause {
-        #[tok(SERVER, this)]
+        #[prefix(SERVER)]
         pub server: crate::tokens::ColId,
     }
 }
@@ -62,7 +62,7 @@ recursa::ast_node! {
     /// `CreateSubscriptionStmt`. The `SERVER` form is 19 only.
     #[derive(Debug)]
     pub struct CreateSubscriptionStmt {
-        #[tok(CREATE, SUBSCRIPTION, this)]
+        #[prefix(CREATE SUBSCRIPTION)]
         pub name: crate::tokens::ColId,
         pub source: SubscriptionSource,
         pub publication_clause: SubscriptionPublicationClause,
@@ -75,7 +75,7 @@ recursa::ast_node! {
     ///
     /// Postgres' `DropSubscriptionStmt` rule takes a single `name`, not a list.
     #[derive(Debug)]
-    #[tok(DROP, SUBSCRIPTION, this)]
+    #[prefix(DROP SUBSCRIPTION)]
     pub struct DropSubscriptionStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -90,7 +90,7 @@ recursa::ast_node! {
     ///
     /// pgtk-sql reuses [`SubscriptionConnectionClause`] for this branch.
     #[derive(Debug)]
-    #[tok(REFRESH, PUBLICATION, this)]
+    #[prefix(REFRESH PUBLICATION)]
     pub struct AlterSubscriptionRefresh {
         pub with: Option<WithDefinition>,
     }
@@ -100,7 +100,7 @@ recursa::ast_node! {
     /// `ADD PUBLICATION name_list [WITH (def_list)]` — Postgres'
     /// `ALTER SUBSCRIPTION ... ADD PUBLICATION ...` form.
     #[derive(Debug)]
-    #[tok(ADD, PUBLICATION, this)]
+    #[prefix(ADD PUBLICATION)]
     pub struct AlterSubscriptionAddPublication {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -112,7 +112,7 @@ recursa::ast_node! {
     /// `DROP PUBLICATION name_list [WITH (def_list)]` — Postgres'
     /// `ALTER SUBSCRIPTION ... DROP PUBLICATION ...` form.
     #[derive(Debug)]
-    #[tok(DROP, PUBLICATION, this)]
+    #[prefix(DROP PUBLICATION)]
     pub struct AlterSubscriptionDropPublication {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -126,7 +126,7 @@ recursa::ast_node! {
     /// `SET CONNECTION sconst` (kept separate variant) and from
     /// `SET (def_list)` (modelled via [`SetDefinitionClause`]).
     #[derive(Debug)]
-    #[tok(SET, PUBLICATION, this)]
+    #[prefix(SET PUBLICATION)]
     pub struct AlterSubscriptionSetPublication {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -141,7 +141,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SKIP (def_list)` — Postgres' `ALTER SUBSCRIPTION ... SKIP definition`.
     #[derive(Debug)]
-    #[tok(SKIP, LPAREN, this, RPAREN)]
+    #[prefix(SKIP LPAREN)]
+    #[suffix(RPAREN)]
     pub struct AlterSubscriptionSkip {
         #[sep(COMMA)]
         pub items: one_or_many!(DefElem),
@@ -174,16 +175,16 @@ recursa::ast_node! {
         /// Added in 19: `ALTER SUBSCRIPTION name REFRESH SEQUENCES` (gram.y
         /// b73d13c:11104, commit f0b3573c3).
         #[config(since = pg19)]
-        #[tok(REFRESH, SEQUENCES)]
+        #[token(REFRESH SEQUENCES)]
         RefreshSequences,
         AddPublication(AlterSubscriptionAddPublication),
         DropPublication(AlterSubscriptionDropPublication),
         /// Added in 15: research, PostgreSQL 15, "Changes to existing statements".
         #[config(since = pg15)]
         Skip(AlterSubscriptionSkip),
-        #[tok(ENABLE)]
+        #[token(ENABLE)]
         Enable,
-        #[tok(DISABLE)]
+        #[token(DISABLE)]
         Disable,
         SetPublication(AlterSubscriptionSetPublication),
         SetDef(SetDefinitionClause),
@@ -195,7 +196,7 @@ recursa::ast_node! {
     /// plus the subscription branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
     pub struct AlterSubscriptionStmt {
-        #[tok(ALTER, SUBSCRIPTION, this)]
+        #[prefix(ALTER SUBSCRIPTION)]
         pub name: crate::tokens::ColId,
         pub action: AlterSubscriptionAction,
     }

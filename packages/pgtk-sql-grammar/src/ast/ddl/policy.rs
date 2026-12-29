@@ -16,15 +16,15 @@ recursa::ast_node! {
     /// Variant ordering: all distinct first tokens, so order is for clarity.
     #[derive(Debug)]
     pub enum RowSecurityCmd {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
-        #[tok(SELECT)]
+        #[token(SELECT)]
         Select,
-        #[tok(INSERT)]
+        #[token(INSERT)]
         Insert,
-        #[tok(UPDATE)]
+        #[token(UPDATE)]
         Update,
-        #[tok(DELETE)]
+        #[token(DELETE)]
         Delete,
     }
 }
@@ -47,7 +47,7 @@ recursa::ast_node! {
     )]
     #[derive(Debug)]
     pub struct PolicyPermissiveClause {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub kind: crate::tokens::literal::IdentOnly,
     }
 }
@@ -56,7 +56,7 @@ recursa::ast_node! {
     /// `FOR row_security_cmd` clause on CREATE/ALTER POLICY.
     #[derive(Debug)]
     pub struct PolicyForClause {
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub cmd: RowSecurityCmd,
     }
 }
@@ -68,7 +68,7 @@ recursa::ast_node! {
     /// words with their own `RoleSpec` variants.
     #[derive(Debug)]
     pub struct PolicyToClause {
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub roles: RoleList,
     }
 }
@@ -77,7 +77,8 @@ recursa::ast_node! {
     /// `USING (a_expr)` clause on CREATE/ALTER POLICY.
     #[derive(Debug)]
     pub struct PolicyUsingClause {
-        #[tok(USING, LPAREN, this, RPAREN)]
+        #[prefix(USING LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: boxed!(Expr),
     }
 }
@@ -86,7 +87,8 @@ recursa::ast_node! {
     /// `WITH CHECK (a_expr)` clause on CREATE/ALTER POLICY.
     #[derive(Debug)]
     pub struct PolicyWithCheckClause {
-        #[tok(WITH, CHECK, LPAREN, this, RPAREN)]
+        #[prefix(WITH CHECK LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: boxed!(Expr),
     }
 }
@@ -97,9 +99,9 @@ recursa::ast_node! {
     /// Postgres' `CreatePolicyStmt`.
     #[derive(Debug)]
     pub struct CreatePolicyStmt {
-        #[tok(CREATE, POLICY, this)]
+        #[prefix(CREATE POLICY)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
         pub permissive: Option<PolicyPermissiveClause>,
         pub for_cmd: Option<PolicyForClause>,
@@ -112,11 +114,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP POLICY [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, POLICY, this)]
+    #[prefix(DROP POLICY)]
     pub struct DropPolicyStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: crate::ast::shared::names::AnyName,
         pub behavior: Option<DropBehavior>,
     }
@@ -157,9 +159,9 @@ recursa::ast_node! {
     /// and the `ALTER POLICY ... RENAME TO ...` arm of `RenameStmt`.
     #[derive(Debug)]
     pub struct AlterPolicyNamed {
-        #[tok(ALTER, POLICY, this)]
+        #[prefix(ALTER POLICY)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
         pub action: AlterPolicyAction,
     }
@@ -170,9 +172,9 @@ recursa::ast_node! {
     /// the `RenameStmt` arm takes `IF EXISTS`.
     #[derive(Debug)]
     pub struct AlterPolicyIfExists {
-        #[tok(ALTER, POLICY, IF, EXISTS, this)]
+        #[prefix(ALTER POLICY IF EXISTS)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
         pub rename: RenameTo,
     }

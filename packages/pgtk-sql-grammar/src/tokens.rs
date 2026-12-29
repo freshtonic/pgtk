@@ -1158,7 +1158,7 @@ recursa::tokens! {
     // merged kind when the token is immediately followed by a trigger, the
     // way `base_yylex` rewrites the token stream so that `gram.y` stays
     // LALR(1). Nodes keep writing
-    // `#[tok(NOT, BETWEEN)]`; lowering substitutes the merged kind where a
+    // `#[prefix(NOT BETWEEN)]`; lowering substitutes the merged kind where a
     // trigger can follow.
     lookahead {
         // `parser.c`: `case NULLS_P:` -> `NULLS_LA` before FIRST, LAST
@@ -2273,7 +2273,7 @@ pub mod literal {
             /// the text and the gate records no version: a plain `cfg`, not
             /// `config(since)`.
             #[cfg(feature = "since-pg16")]
-            #[tok(FORMAT_LA)]
+            #[token(FORMAT_LA)]
             Format,
             Text(
                 #[lex(

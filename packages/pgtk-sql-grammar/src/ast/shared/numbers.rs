@@ -5,9 +5,9 @@ recursa::ast_node! {
     /// Leading `+` or `-` sign on a number.
     #[derive(Debug)]
     pub enum NumericSignToken {
-        #[tok(MINUS)]
+        #[token(MINUS)]
         Neg,
-        #[tok(PLUS)]
+        #[token(PLUS)]
         Pos,
     }
 }

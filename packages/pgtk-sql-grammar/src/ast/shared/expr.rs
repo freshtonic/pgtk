@@ -71,7 +71,8 @@ recursa::ast_node! {
     /// `IN (expr, ...)` or `IN (subquery)` postfix suffix.
     #[derive(Debug, derive_more :: Deref)]
     pub struct InList(
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         #[deref]
         pub InContent,
     );
@@ -84,7 +85,8 @@ recursa::ast_node! {
     /// `expr_list` of [`TypePrecision`], it takes one unsigned integer that
     /// fits in `int32` (issue #88).
     #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct IconstPrecision {
         #[deref]
         pub value: literal::IntegerLit,
@@ -96,7 +98,8 @@ recursa::ast_node! {
     /// `(Point,4326)`. PostgreSQL refuses a modifier that is no constant and no
     /// identifier when it analyzes the statement, not when it parses it.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct TypePrecision {
         #[sep(COMMA)]
         #[deref]
@@ -112,21 +115,21 @@ recursa::ast_node! {
     /// error (issue #88).
     #[derive(Debug)]
     pub enum NumericType {
-        #[tok(INT)]
+        #[token(INT)]
         Int,
-        #[tok(INTEGER)]
+        #[token(INTEGER)]
         Integer,
-        #[tok(SMALLINT)]
+        #[token(SMALLINT)]
         Smallint,
-        #[tok(BIGINT)]
+        #[token(BIGINT)]
         Bigint,
-        #[tok(REAL)]
+        #[token(REAL)]
         Real,
         Float(FloatType),
-        #[tok(DOUBLE, PRECISION)]
+        #[token(DOUBLE PRECISION)]
         DoublePrecision,
         Decimal(DecimalType),
-        #[tok(BOOLEAN)]
+        #[token(BOOLEAN)]
         Boolean,
     }
 }
@@ -134,7 +137,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `FLOAT_P opt_float`.
     #[derive(Debug, PartialEq, Eq)]
-    #[tok(FLOAT, this)]
+    #[prefix(FLOAT)]
     pub struct FloatType {
         pub precision: Option<FloatPrecision>,
     }
@@ -161,7 +164,8 @@ recursa::ast_node! {
         cite = "REL_17_11 gram.y 14483, opt_float",
     )]
     #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct FloatPrecision {
         #[deref]
         pub value: literal::IntegerLit,
@@ -182,11 +186,11 @@ recursa::ast_node! {
     /// The three spellings of gram.y's `numeric` type.
     #[derive(Debug, PartialEq, Eq)]
     pub enum DecimalTypeName {
-        #[tok(DECIMAL)]
+        #[token(DECIMAL)]
         Decimal,
-        #[tok(DEC)]
+        #[token(DEC)]
         Dec,
-        #[tok(NUMERIC)]
+        #[token(NUMERIC)]
         Numeric,
     }
 }
@@ -195,7 +199,7 @@ recursa::ast_node! {
     /// gram.y `Bit` and `ConstBit`: `BIT opt_varying ['(' expr_list ')']`
     /// (REL_17_11 14498-14553).
     #[derive(Debug)]
-    #[tok(BIT, this)]
+    #[prefix(BIT)]
     pub struct BitType {
         #[presence(VARYING)]
         pub varying: bool,
@@ -220,27 +224,27 @@ recursa::ast_node! {
     /// Variant ordering: the longer spellings first.
     #[derive(Debug, PartialEq, Eq)]
     pub enum CharacterTypeName {
-        #[tok(NATIONAL, CHARACTER, VARYING)]
+        #[token(NATIONAL CHARACTER VARYING)]
         NationalCharacterVarying,
-        #[tok(NATIONAL, CHARACTER)]
+        #[token(NATIONAL CHARACTER)]
         NationalCharacter,
-        #[tok(NATIONAL, CHAR, VARYING)]
+        #[token(NATIONAL CHAR VARYING)]
         NationalCharVarying,
-        #[tok(NATIONAL, CHAR)]
+        #[token(NATIONAL CHAR)]
         NationalChar,
-        #[tok(CHARACTER, VARYING)]
+        #[token(CHARACTER VARYING)]
         CharacterVarying,
-        #[tok(CHARACTER)]
+        #[token(CHARACTER)]
         Character,
-        #[tok(CHAR, VARYING)]
+        #[token(CHAR VARYING)]
         CharVarying,
-        #[tok(CHAR)]
+        #[token(CHAR)]
         Char,
-        #[tok(NCHAR, VARYING)]
+        #[token(NCHAR VARYING)]
         NcharVarying,
-        #[tok(NCHAR)]
+        #[token(NCHAR)]
         Nchar,
-        #[tok(VARCHAR)]
+        #[token(VARCHAR)]
         Varchar,
     }
 }
@@ -263,7 +267,7 @@ recursa::ast_node! {
     /// One `'.' attr_name` of gram.y `attrs` inside a [`TypeNameIdent`].
     #[derive(Debug, PartialEq, Eq)]
     pub struct TypeNameAttr {
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: crate::tokens::ColLabel,
     }
 }
@@ -297,21 +301,21 @@ recursa::ast_node! {
     /// via longest match (e.g., `NOT TRUE` is longer than `TRUE`).
     #[derive(Debug)]
     pub enum BoolTestKind {
-        #[tok(NOT, TRUE)]
+        #[token(NOT TRUE)]
         IsNotTrue,
-        #[tok(NOT, FALSE)]
+        #[token(NOT FALSE)]
         IsNotFalse,
-        #[tok(NOT, UNKNOWN)]
+        #[token(NOT UNKNOWN)]
         IsNotUnknown,
-        #[tok(NOT, NULL)]
+        #[token(NOT NULL)]
         IsNotNull,
-        #[tok(TRUE)]
+        #[token(TRUE)]
         IsTrue,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         IsFalse,
-        #[tok(UNKNOWN)]
+        #[token(UNKNOWN)]
         IsUnknown,
-        #[tok(NULL)]
+        #[token(NULL)]
         IsNull,
     }
 }
@@ -321,13 +325,13 @@ recursa::ast_node! {
     /// Used by `expr IS [NOT] [NFx] NORMALIZED` and `NORMALIZE(expr, NFx)`.
     #[derive(Debug)]
     pub enum UnicodeNormalForm {
-        #[tok(NFKC)]
+        #[token(NFKC)]
         Nfkc,
-        #[tok(NFKD)]
+        #[token(NFKD)]
         Nfkd,
-        #[tok(NFC)]
+        #[token(NFC)]
         Nfc,
-        #[tok(NFD)]
+        #[token(NFD)]
         Nfd,
     }
 }
@@ -343,10 +347,10 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum IsNormalizedTail {
         NotForm(IsNotFormNormalizedTail),
-        #[tok(NOT, NORMALIZED)]
+        #[token(NOT NORMALIZED)]
         Not,
         Form(IsFormNormalizedTail),
-        #[tok(NORMALIZED)]
+        #[token(NORMALIZED)]
         Plain,
     }
 }
@@ -354,7 +358,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct IsFormNormalizedTail {
-        #[tok(this, NORMALIZED)]
+        #[suffix(NORMALIZED)]
         pub form: UnicodeNormalForm,
     }
 }
@@ -362,7 +366,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct IsNotFormNormalizedTail {
-        #[tok(NOT, this, NORMALIZED)]
+        #[prefix(NOT)]
+        #[suffix(NORMALIZED)]
         pub form: UnicodeNormalForm,
     }
 }
@@ -515,7 +520,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Window specification: `OVER window_name` or `OVER (inline_spec)`.
     #[derive(Debug)]
-    #[tok(OVER, this)]
+    #[prefix(OVER)]
     pub struct WindowSpec {
         pub body: WindowSpecBody,
     }
@@ -529,7 +534,7 @@ recursa::ast_node! {
     /// trivial.
     #[derive(Debug)]
     pub enum WindowSpecBody {
-        Inline(#[tok(LPAREN, this, RPAREN)] InlineWindowSpec),
+        Inline(#[prefix(LPAREN)] #[suffix(RPAREN)] InlineWindowSpec),
         Named(crate::tokens::ColId),
     }
 }
@@ -555,7 +560,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// PARTITION BY in window: `PARTITION BY expr, ...`
     #[derive(Debug)]
-    #[tok(PARTITION, BY, this)]
+    #[prefix(PARTITION BY)]
     pub struct WindowPartitionBy {
         /// `ORDER` is reserved, so a `ColId`-qualified `QualifiedRef` cannot begin
         /// an expression with it and the overlap no longer contains it.
@@ -569,11 +574,11 @@ recursa::ast_node! {
     /// Frame unit: `ROWS | RANGE | GROUPS`.
     #[derive(Debug)]
     pub enum WindowFrameUnit {
-        #[tok(ROWS)]
+        #[token(ROWS)]
         Rows,
-        #[tok(RANGE)]
+        #[token(RANGE)]
         Range,
-        #[tok(GROUPS)]
+        #[token(GROUPS)]
         Groups,
     }
 }
@@ -623,7 +628,7 @@ recursa::ast_node! {
     /// `unit BETWEEN start AND end [EXCLUDE ...]`
     #[derive(Debug)]
     pub struct WindowFrameBetween {
-        #[tok(BETWEEN, this)]
+        #[prefix(BETWEEN)]
         pub extent: WindowFrameBetweenExtent,
         pub exclude: Option<WindowFrameExclude>,
     }
@@ -646,14 +651,14 @@ recursa::ast_node! {
         /// refuses it when it is reduced. Its end takes every bound, because
         /// the action reports the start before it reads the end.
         FromUnboundedFollowing(
-            #[tok(UNBOUNDED, FOLLOWING, AND, this)] WindowFrameEndAfterUnboundedFollowing,
+            #[prefix(UNBOUNDED FOLLOWING AND)] WindowFrameEndAfterUnboundedFollowing,
         ),
         /// `UNBOUNDED PRECEDING AND end`.
-        FromUnboundedPreceding(#[tok(UNBOUNDED, PRECEDING, AND, this)] WindowFrameEnd),
+        FromUnboundedPreceding(#[prefix(UNBOUNDED PRECEDING AND)] WindowFrameEnd),
         /// `offset PRECEDING AND end`.
         FromPreceding(WindowFrameFromPreceding),
         /// `CURRENT ROW AND end`, where the end is no `offset PRECEDING`.
-        FromCurrentRow(#[tok(CURRENT, ROW, AND, this)] WindowFrameEndAfterCurrentRow),
+        FromCurrentRow(#[prefix(CURRENT ROW AND)] WindowFrameEndAfterCurrentRow),
         /// `offset FOLLOWING AND end`, where the end follows too.
         FromFollowing(WindowFrameFromFollowing),
     }
@@ -664,7 +669,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct WindowFrameFromPreceding {
         pub start: WindowFramePreceding,
-        #[tok(AND, this)]
+        #[prefix(AND)]
         pub end: WindowFrameEnd,
     }
 }
@@ -674,7 +679,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct WindowFrameFromFollowing {
         pub start: WindowFrameFollowing,
-        #[tok(AND, this)]
+        #[prefix(AND)]
         pub end: WindowFrameEndAfterFollowing,
     }
 }
@@ -699,11 +704,11 @@ recursa::ast_node! {
         cite = "gram.y REL_17_11 16364, frame_extent: BETWEEN frame_bound AND frame_bound",
     )]
     pub enum WindowFrameEnd {
-        #[tok(CURRENT, ROW)]
+        #[token(CURRENT ROW)]
         CurrentRow,
-        #[tok(UNBOUNDED, PRECEDING)]
+        #[token(UNBOUNDED PRECEDING)]
         UnboundedPreceding,
-        #[tok(UNBOUNDED, FOLLOWING)]
+        #[token(UNBOUNDED FOLLOWING)]
         UnboundedFollowing,
         Preceding(WindowFramePreceding),
         Following(WindowFrameFollowing),
@@ -716,11 +721,11 @@ recursa::ast_node! {
     /// first, so this end refuses none of them.
     #[derive(Debug)]
     pub enum WindowFrameEndAfterUnboundedFollowing {
-        #[tok(CURRENT, ROW)]
+        #[token(CURRENT ROW)]
         CurrentRow,
-        #[tok(UNBOUNDED, PRECEDING)]
+        #[token(UNBOUNDED PRECEDING)]
         UnboundedPreceding,
-        #[tok(UNBOUNDED, FOLLOWING)]
+        #[token(UNBOUNDED FOLLOWING)]
         UnboundedFollowing,
         Preceding(WindowFramePreceding),
         Following(WindowFrameFollowing),
@@ -740,11 +745,11 @@ recursa::ast_node! {
         cite = "gram.y REL_17_11 16364, frame_extent: BETWEEN frame_bound AND frame_bound",
     )]
     pub enum WindowFrameEndAfterCurrentRow {
-        #[tok(CURRENT, ROW)]
+        #[token(CURRENT ROW)]
         CurrentRow,
-        #[tok(UNBOUNDED, PRECEDING)]
+        #[token(UNBOUNDED PRECEDING)]
         UnboundedPreceding,
-        #[tok(UNBOUNDED, FOLLOWING)]
+        #[token(UNBOUNDED FOLLOWING)]
         UnboundedFollowing,
         Following(WindowFrameFollowing),
     }
@@ -762,9 +767,9 @@ recursa::ast_node! {
         cite = "gram.y REL_17_11 16364, frame_extent: BETWEEN frame_bound AND frame_bound",
     )]
     pub enum WindowFrameEndAfterFollowing {
-        #[tok(UNBOUNDED, PRECEDING)]
+        #[token(UNBOUNDED PRECEDING)]
         UnboundedPreceding,
-        #[tok(UNBOUNDED, FOLLOWING)]
+        #[token(UNBOUNDED FOLLOWING)]
         UnboundedFollowing,
         Following(WindowFrameFollowing),
     }
@@ -792,11 +797,11 @@ recursa::ast_node! {
         cite = "gram.y REL_17_11 16335, frame_extent: frame_bound",
     )]
     pub enum WindowFrameSingleBound {
-        #[tok(CURRENT, ROW)]
+        #[token(CURRENT ROW)]
         CurrentRow,
-        #[tok(UNBOUNDED, PRECEDING)]
+        #[token(UNBOUNDED PRECEDING)]
         UnboundedPreceding,
-        #[tok(UNBOUNDED, FOLLOWING)]
+        #[token(UNBOUNDED FOLLOWING)]
         UnboundedFollowing,
         Preceding(WindowFramePreceding),
     }
@@ -806,7 +811,7 @@ recursa::ast_node! {
     /// gram.y `frame_bound: a_expr PRECEDING`.
     #[derive(Debug)]
     pub struct WindowFramePreceding {
-        #[tok(this, PRECEDING)]
+        #[suffix(PRECEDING)]
         pub offset: boxed!(Expr),
     }
 }
@@ -815,7 +820,7 @@ recursa::ast_node! {
     /// gram.y `frame_bound: a_expr FOLLOWING`.
     #[derive(Debug)]
     pub struct WindowFrameFollowing {
-        #[tok(this, FOLLOWING)]
+        #[suffix(FOLLOWING)]
         pub offset: boxed!(Expr),
     }
 }
@@ -824,7 +829,7 @@ recursa::ast_node! {
     /// `EXCLUDE { CURRENT ROW | GROUP | TIES | NO OTHERS }` frame exclusion.
     #[derive(Debug)]
     pub struct WindowFrameExclude {
-        #[tok(EXCLUDE, this)]
+        #[prefix(EXCLUDE)]
         pub target: WindowFrameExcludeTarget,
     }
 }
@@ -832,13 +837,13 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum WindowFrameExcludeTarget {
-        #[tok(CURRENT, ROW)]
+        #[token(CURRENT ROW)]
         CurrentRow,
-        #[tok(GROUP)]
+        #[token(GROUP)]
         Group,
-        #[tok(TIES)]
+        #[token(TIES)]
         Ties,
-        #[tok(NO, OTHERS)]
+        #[token(NO OTHERS)]
         NoOthers,
     }
 }
@@ -863,9 +868,9 @@ recursa::ast_node! {
     /// no ambiguity.
     #[derive(Debug)]
     pub enum NamedArgOp {
-        #[tok(FATARROW)]
+        #[token(FATARROW)]
         FatArrow,
-        #[tok(COLONEQUALS)]
+        #[token(COLONEQUALS)]
         ColonEquals,
     }
 }
@@ -884,7 +889,7 @@ recursa::ast_node! {
     /// The `VARIADIC func_arg_expr` at either legal variadic site.
     #[derive(Debug)]
     pub struct FunctionVariadicArgument {
-        #[tok(VARIADIC, this)]
+        #[prefix(VARIADIC)]
         pub argument: FuncArg,
     }
 }
@@ -923,7 +928,7 @@ recursa::ast_node! {
     pub struct FunctionTrailingVariadicArguments {
         #[sep(COMMA)]
         pub args: one_or_many!(FuncArg),
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub variadic: FunctionVariadicArgument,
         pub order_by: Option<boxed!(crate::ast::dml::select::OrderByClause)>,
     }
@@ -948,7 +953,7 @@ recursa::ast_node! {
     /// `ALL` followed by a required ordinary argument list and optional order.
     #[derive(Debug)]
     pub struct FunctionAllArguments {
-        #[tok(ALL, this)]
+        #[prefix(ALL)]
         pub args: FunctionArgumentList,
         pub order_by: Option<boxed!(crate::ast::dml::select::OrderByClause)>,
     }
@@ -959,7 +964,7 @@ recursa::ast_node! {
     /// aggregate order.
     #[derive(Debug)]
     pub struct FunctionDistinctArguments {
-        #[tok(DISTINCT, this)]
+        #[prefix(DISTINCT)]
         pub args: FunctionArgumentList,
         pub order_by: Option<boxed!(crate::ast::dml::select::OrderByClause)>,
     }
@@ -979,19 +984,24 @@ recursa::ast_node! {
     /// `f(DISTINCT *)` have no variant.
     #[derive(Debug)]
     pub enum FunctionCallApplication {
-        #[tok(LPAREN, RPAREN)]
+        #[token(LPAREN RPAREN)]
         Empty,
-        #[tok(LPAREN, STAR, RPAREN)]
+        #[token(LPAREN STAR RPAREN)]
         Star,
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         All(FunctionAllArguments),
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         Distinct(FunctionDistinctArguments),
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         LeadingVariadic(FunctionLeadingVariadicArguments),
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         TrailingVariadic(FunctionTrailingVariadicArguments),
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         Args(FunctionOrdinaryArguments),
     }
 }
@@ -1049,9 +1059,10 @@ impl<'input> FuncCallName<'input> {
 recursa::ast_node! {
     /// `WITHIN GROUP (ORDER BY ...)` clause for ordered-set aggregate functions.
     #[derive(Debug)]
-    #[tok(WITHIN, GROUP, this)]
+    #[prefix(WITHIN GROUP)]
     pub struct WithinGroupClause {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         #[pretty(break_before = soft)]
         pub order_by: boxed!(crate::ast::dml::select::OrderByClause),
     }
@@ -1060,9 +1071,10 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FILTER (WHERE condition)` clause for filtered aggregates.
     #[derive(Debug)]
-    #[tok(FILTER, this)]
+    #[prefix(FILTER)]
     pub struct FilterClause {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         #[pretty(break_before = soft)]
         pub body: boxed!(crate::ast::dml::select::WhereClause),
     }
@@ -1085,7 +1097,7 @@ recursa::ast_node! {
     /// takes every keyword: `pg_catalog.left(...)`, `s.select()`.
     #[derive(Debug)]
     pub struct FuncCallNamePart {
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: crate::tokens::ColLabel,
     }
 }
@@ -1120,9 +1132,9 @@ recursa::ast_node! {
     /// Added in 19 (research PostgreSQL 19, "Queries and expressions").
     #[derive(Debug)]
     pub enum NullTreatment {
-        #[tok(IGNORE, NULLS)]
+        #[token(IGNORE NULLS)]
         Ignore,
-        #[tok(RESPECT, NULLS)]
+        #[token(RESPECT NULLS)]
         Respect,
     }
 }
@@ -1138,7 +1150,8 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[validate(crate::ast::validation::typed_literal_arguments)]
     pub struct FunctionTypedLiteralTail {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub args: FunctionOrdinaryArguments,
         pub value: Sconst,
     }
@@ -1203,9 +1216,10 @@ recursa::ast_node! {
     /// gram.y's `expr_list ',' a_expr`, so that the row is the first value
     /// and a non-empty list of the rest.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ImplicitRow {
-        #[tok(this, COMMA)]
+        #[suffix(COMMA)]
         pub first: boxed!(Expr),
         #[sep(COMMA)]
         pub rest: one_or_many!(Expr),
@@ -1228,7 +1242,7 @@ recursa::ast_node! {
     /// Terminal dot-star indirection.
     #[derive(Debug)]
     pub enum ParenthesizedDotStar {
-        #[tok(DOT, STAR)]
+        #[token(DOT STAR)]
         Value,
     }
 }
@@ -1256,7 +1270,8 @@ recursa::ast_node! {
     /// grammar" (gram.y 12658-12661), and [`Expr::SubSelect`] mirrors that.
     #[derive(Debug)]
     pub struct ParenthesizedExpr {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: ParenthesizedValue,
         /// gram.y `opt_indirection`, with a `.*` as the last element only
         /// (`check_indirection`, REL_17_11 gram.y 18779; issue #55).
@@ -1289,7 +1304,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum SubscriptColon {
-        #[tok(COLON)]
+        #[token(COLON)]
         Value,
     }
 }
@@ -1331,7 +1346,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Shared payload for both an index and a slice.
     #[derive(Debug)]
-    #[tok(LBRACKET, this, RBRACKET)]
+    #[prefix(LBRACKET)]
+    #[suffix(RBRACKET)]
     pub struct BracketSubscript {
         pub content: BracketSubscriptValue,
     }
@@ -1341,7 +1357,7 @@ recursa::ast_node! {
     /// `.field` accessor in an indirection chain.
     #[derive(Debug)]
     pub struct IndirectionField {
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: literal::AliasName,
     }
 }
@@ -1371,107 +1387,107 @@ recursa::ast_node! {
     /// comparisons.
     #[derive(Debug)]
     pub enum QuantifiedCmpOperator {
-        #[tok(STARLTE)]
+        #[token(STARLTE)]
         StarLte,
-        #[tok(STARGTE)]
+        #[token(STARGTE)]
         StarGte,
-        #[tok(STARNEQ)]
+        #[token(STARNEQ)]
         StarNeq,
-        #[tok(STARLT)]
+        #[token(STARLT)]
         StarLt,
-        #[tok(STARGT)]
+        #[token(STARGT)]
         StarGt,
-        #[tok(STAREQ)]
+        #[token(STAREQ)]
         StarEq,
-        #[tok(TRIPLEEQ)]
+        #[token(TRIPLEEQ)]
         TripleEq,
-        #[tok(BANGEQEQ)]
+        #[token(BANGEQEQ)]
         BangEqEq,
-        #[tok(BANGEQ)]
+        #[token(BANGEQ)]
         BangEq,
-        #[tok(LTLTLT)]
+        #[token(LTLTLT)]
         LtLtLt,
-        #[tok(LTLTEQ)]
+        #[token(LTLTEQ)]
         LtLtEq,
-        #[tok(LTLTPIPE)]
+        #[token(LTLTPIPE)]
         LtLtPipe,
-        #[tok(LTLT)]
+        #[token(LTLT)]
         LtLt,
-        #[tok(LTCARET)]
+        #[token(LTCARET)]
         LtCaret,
-        #[tok(GTGTGT)]
+        #[token(GTGTGT)]
         GtGtGt,
-        #[tok(GTGTEQ)]
+        #[token(GTGTEQ)]
         GtGtEq,
-        #[tok(GTGT)]
+        #[token(GTGT)]
         GtGt,
-        #[tok(GTCARET)]
+        #[token(GTCARET)]
         GtCaret,
-        #[tok(HASHHASH)]
+        #[token(HASHHASH)]
         HashHash,
-        #[tok(MINUSPIPEMINUS)]
+        #[token(MINUSPIPEMINUS)]
         MinusPipeMinus,
-        #[tok(PIPEGTGT)]
+        #[token(PIPEGTGT)]
         PipeGtGt,
-        #[tok(PIPEAMPGT)]
+        #[token(PIPEAMPGT)]
         PipeAmpGt,
-        #[tok(QUESTIONPIPEPIPE)]
+        #[token(QUESTIONPIPEPIPE)]
         QuestionPipePipe,
-        #[tok(QUESTIONDASHPIPE)]
+        #[token(QUESTIONDASHPIPE)]
         QuestionDashPipe,
-        #[tok(QUESTIONHASH)]
+        #[token(QUESTIONHASH)]
         QuestionHash,
-        #[tok(QUESTIONDASH)]
+        #[token(QUESTIONDASH)]
         QuestionDash,
-        #[tok(ATATAT)]
+        #[token(ATATAT)]
         AtAtAt,
-        #[tok(ATAT)]
+        #[token(ATAT)]
         AtAt,
-        #[tok(ATQUESTION)]
+        #[token(ATQUESTION)]
         AtQuestion,
-        #[tok(AMPLTPIPE)]
+        #[token(AMPLTPIPE)]
         AmpLtPipe,
-        #[tok(AMPLT)]
+        #[token(AMPLT)]
         AmpLt,
-        #[tok(AMPGT)]
+        #[token(AMPGT)]
         AmpGt,
-        #[tok(TILDELEQTILDE)]
+        #[token(TILDELEQTILDE)]
         TildeLeqTilde,
-        #[tok(TILDEGEQTILDE)]
+        #[token(TILDEGEQTILDE)]
         TildeGeqTilde,
-        #[tok(TILDELTTILDE)]
+        #[token(TILDELTTILDE)]
         TildeLtTilde,
-        #[tok(TILDEGTTILDE)]
+        #[token(TILDEGTTILDE)]
         TildeGtTilde,
-        #[tok(BANGTILDETILDESTAR)]
+        #[token(BANGTILDETILDESTAR)]
         BangTildeTildeStar,
-        #[tok(TILDETILDESTAR)]
+        #[token(TILDETILDESTAR)]
         TildeTildeStar,
-        #[tok(BANGTILDETILDE)]
+        #[token(BANGTILDETILDE)]
         BangTildeTilde,
-        #[tok(TILDETILDE)]
+        #[token(TILDETILDE)]
         TildeTilde,
-        #[tok(BANGTILDESTAR)]
+        #[token(BANGTILDESTAR)]
         BangTildeStar,
-        #[tok(TILDESTAR)]
+        #[token(TILDESTAR)]
         TildeStar,
-        #[tok(BANGTILDE)]
+        #[token(BANGTILDE)]
         BangTilde,
-        #[tok(TILDEEQ)]
+        #[token(TILDEEQ)]
         TildeEq,
-        #[tok(LTE)]
+        #[token(LTE)]
         Lte,
-        #[tok(GTE)]
+        #[token(GTE)]
         Gte,
-        #[tok(NEQ)]
+        #[token(NEQ)]
         Neq,
-        #[tok(LT)]
+        #[token(LT)]
         Lt,
-        #[tok(GT)]
+        #[token(GT)]
         Gt,
-        #[tok(EQ)]
+        #[token(EQ)]
         Eq,
-        #[tok(TILDE)]
+        #[token(TILDE)]
         Tilde,
     }
 }
@@ -1480,13 +1496,13 @@ recursa::ast_node! {
     /// `subquery_Op`'s `LIKE | NOT_LA LIKE | ILIKE | NOT_LA ILIKE`.
     #[derive(Debug)]
     pub enum QuantifiedLikeOperator {
-        #[tok(NOT, LIKE)]
+        #[token(NOT LIKE)]
         NotLike,
-        #[tok(NOT, ILIKE)]
+        #[token(NOT ILIKE)]
         NotIlike,
-        #[tok(LIKE)]
+        #[token(LIKE)]
         Like,
-        #[tok(ILIKE)]
+        #[token(ILIKE)]
         Ilike,
     }
 }
@@ -1497,119 +1513,119 @@ recursa::ast_node! {
     /// defines only as infix. The variants have the names of the characters.
     #[derive(Debug)]
     pub enum PrefixOperator {
-        #[tok(CONCAT)]
+        #[token(CONCAT)]
         PipePipe,
-        #[tok(CARETAT)]
+        #[token(CARETAT)]
         CaretAt,
-        #[tok(STARLTE)]
+        #[token(STARLTE)]
         StarLtEq,
-        #[tok(STARGTE)]
+        #[token(STARGTE)]
         StarGtEq,
-        #[tok(STARNEQ)]
+        #[token(STARNEQ)]
         StarLtGt,
-        #[tok(STARLT)]
+        #[token(STARLT)]
         StarLt,
-        #[tok(STARGT)]
+        #[token(STARGT)]
         StarGt,
-        #[tok(STAREQ)]
+        #[token(STAREQ)]
         StarEq,
-        #[tok(TRIPLEEQ)]
+        #[token(TRIPLEEQ)]
         EqEqEq,
-        #[tok(BANGEQEQ)]
+        #[token(BANGEQEQ)]
         BangEqEq,
-        #[tok(LTLTLT)]
+        #[token(LTLTLT)]
         LtLtLt,
-        #[tok(LTLTEQ)]
+        #[token(LTLTEQ)]
         LtLtEq,
-        #[tok(LTLTPIPE)]
+        #[token(LTLTPIPE)]
         LtLtPipe,
-        #[tok(LTMINUSGT)]
+        #[token(LTMINUSGT)]
         LtMinusGt,
-        #[tok(LTLT)]
+        #[token(LTLT)]
         LtLt,
-        #[tok(LTCARET)]
+        #[token(LTCARET)]
         LtCaret,
-        #[tok(LTAT)]
+        #[token(LTAT)]
         LtAt,
-        #[tok(GTGTGT)]
+        #[token(GTGTGT)]
         GtGtGt,
-        #[tok(GTGTEQ)]
+        #[token(GTGTEQ)]
         GtGtEq,
-        #[tok(GTGT)]
+        #[token(GTGT)]
         GtGt,
-        #[tok(GTCARET)]
+        #[token(GTCARET)]
         GtCaret,
-        #[tok(MINUSPIPEMINUS)]
+        #[token(MINUSPIPEMINUS)]
         MinusPipeMinus,
-        #[tok(PIPEGTGT)]
+        #[token(PIPEGTGT)]
         PipeGtGt,
-        #[tok(PIPEAMPGT)]
+        #[token(PIPEAMPGT)]
         PipeAmpGt,
-        #[tok(PIPE)]
+        #[token(PIPE)]
         Pipe,
-        #[tok(HASHARROWARROW)]
+        #[token(HASHARROWARROW)]
         HashGtGt,
-        #[tok(HASHARROW)]
+        #[token(HASHARROW)]
         HashGt,
-        #[tok(HASHHASH)]
+        #[token(HASHHASH)]
         HashHash,
-        #[tok(HASHMINUS)]
+        #[token(HASHMINUS)]
         HashMinus,
-        #[tok(ARROWARROW)]
+        #[token(ARROWARROW)]
         MinusGtGt,
-        #[tok(ARROW)]
+        #[token(ARROW)]
         MinusGt,
-        #[tok(QUESTIONPIPEPIPE)]
+        #[token(QUESTIONPIPEPIPE)]
         QuestionPipePipe,
-        #[tok(QUESTIONDASHPIPE)]
+        #[token(QUESTIONDASHPIPE)]
         QuestionMinusPipe,
-        #[tok(QUESTIONAMP)]
+        #[token(QUESTIONAMP)]
         QuestionAmp,
-        #[tok(QUESTIONHASH)]
+        #[token(QUESTIONHASH)]
         QuestionHash,
-        #[tok(QUESTION)]
+        #[token(QUESTION)]
         Question,
-        #[tok(ATATAT)]
+        #[token(ATATAT)]
         AtAtAt,
-        #[tok(ATPLUSAT)]
+        #[token(ATPLUSAT)]
         AtPlusAt,
-        #[tok(ATQUESTION)]
+        #[token(ATQUESTION)]
         AtQuestion,
-        #[tok(ATGT)]
+        #[token(ATGT)]
         AtGt,
-        #[tok(AMPLTPIPE)]
+        #[token(AMPLTPIPE)]
         AmpLtPipe,
-        #[tok(AMPAMP)]
+        #[token(AMPAMP)]
         AmpAmp,
-        #[tok(AMPLT)]
+        #[token(AMPLT)]
         AmpLt,
-        #[tok(AMPGT)]
+        #[token(AMPGT)]
         AmpGt,
-        #[tok(AMP)]
+        #[token(AMP)]
         Amp,
-        #[tok(TILDELEQTILDE)]
+        #[token(TILDELEQTILDE)]
         TildeLtEqTilde,
-        #[tok(TILDEGEQTILDE)]
+        #[token(TILDEGEQTILDE)]
         TildeGtEqTilde,
-        #[tok(TILDELTTILDE)]
+        #[token(TILDELTTILDE)]
         TildeLtTilde,
-        #[tok(TILDEGTTILDE)]
+        #[token(TILDEGTTILDE)]
         TildeGtTilde,
-        #[tok(BANGTILDETILDESTAR)]
+        #[token(BANGTILDETILDESTAR)]
         BangTildeTildeStar,
-        #[tok(TILDETILDESTAR)]
+        #[token(TILDETILDESTAR)]
         TildeTildeStar,
-        #[tok(BANGTILDETILDE)]
+        #[token(BANGTILDETILDE)]
         BangTildeTilde,
-        #[tok(TILDETILDE)]
+        #[token(TILDETILDE)]
         TildeTilde,
-        #[tok(BANGTILDESTAR)]
+        #[token(BANGTILDESTAR)]
         BangTildeStar,
-        #[tok(TILDESTAR)]
+        #[token(TILDESTAR)]
         TildeStar,
-        #[tok(BANGTILDE)]
+        #[token(BANGTILDE)]
         BangTilde,
-        #[tok(TILDEEQ)]
+        #[token(TILDEEQ)]
         TildeEq,
     }
 }
@@ -1620,19 +1636,19 @@ recursa::ast_node! {
     /// PostgreSQL defines only as prefix.
     #[derive(Debug)]
     pub enum InfixOperator {
-        #[tok(BANGEQMINUS)]
+        #[token(BANGEQMINUS)]
         BangEqMinus,
-        #[tok(PIPEPIPESLASH)]
+        #[token(PIPEPIPESLASH)]
         PipePipeSlash,
-        #[tok(PIPESLASH)]
+        #[token(PIPESLASH)]
         PipeSlash,
-        #[tok(ATMINUSAT)]
+        #[token(ATMINUSAT)]
         AtMinusAt,
-        #[tok(ATHASHAT)]
+        #[token(ATHASHAT)]
         AtHashAt,
-        #[tok(ATPLUSAT)]
+        #[token(ATPLUSAT)]
         AtPlusAt,
-        #[tok(ATSIGN)]
+        #[token(ATSIGN)]
         At,
     }
 }
@@ -1644,23 +1660,23 @@ recursa::ast_node! {
     /// `%left Op OPERATOR`).
     #[derive(Debug)]
     pub enum QuantifiedOpOperator {
-        #[tok(CONCAT)]
+        #[token(CONCAT)]
         Concat,
-        #[tok(CARETAT)]
+        #[token(CARETAT)]
         CaretAt,
-        #[tok(BANGEQMINUS)]
+        #[token(BANGEQMINUS)]
         BangEqMinus,
-        #[tok(PIPEPIPESLASH)]
+        #[token(PIPEPIPESLASH)]
         PipePipeSlash,
-        #[tok(PIPESLASH)]
+        #[token(PIPESLASH)]
         PipeSlash,
-        #[tok(ATMINUSAT)]
+        #[token(ATMINUSAT)]
         AtMinusAt,
-        #[tok(ATHASHAT)]
+        #[token(ATHASHAT)]
         AtHashAt,
-        #[tok(ATPLUSAT)]
+        #[token(ATPLUSAT)]
         AtPlusAt,
-        #[tok(ATSIGN)]
+        #[token(ATSIGN)]
         At,
         Custom(literal::CustomOp),
         Decorated(DecoratedOperator),
@@ -1672,39 +1688,39 @@ recursa::ast_node! {
     /// spellings PostgreSQL's scanner returns as `Op`.
     #[derive(Debug)]
     pub enum QuantifiedAddOperator {
-        #[tok(LTMINUSGT)]
+        #[token(LTMINUSGT)]
         LtMinusGt,
-        #[tok(LTAT)]
+        #[token(LTAT)]
         LtAt,
-        #[tok(HASHARROWARROW)]
+        #[token(HASHARROWARROW)]
         HashArrowArrow,
-        #[tok(HASHARROW)]
+        #[token(HASHARROW)]
         HashArrow,
-        #[tok(HASHMINUS)]
+        #[token(HASHMINUS)]
         HashMinus,
-        #[tok(ARROWARROW)]
+        #[token(ARROWARROW)]
         ArrowArrow,
-        #[tok(ARROW)]
+        #[token(ARROW)]
         Arrow,
-        #[tok(QUESTIONPIPE)]
+        #[token(QUESTIONPIPE)]
         QuestionPipe,
-        #[tok(QUESTIONAMP)]
+        #[token(QUESTIONAMP)]
         QuestionAmp,
-        #[tok(ATGT)]
+        #[token(ATGT)]
         AtGt,
-        #[tok(AMPAMP)]
+        #[token(AMPAMP)]
         AmpAmp,
-        #[tok(PLUS)]
+        #[token(PLUS)]
         Plus,
-        #[tok(MINUS)]
+        #[token(MINUS)]
         Minus,
-        #[tok(POUND)]
+        #[token(POUND)]
         Pound,
-        #[tok(AMP)]
+        #[token(AMP)]
         Amp,
-        #[tok(PIPE)]
+        #[token(PIPE)]
         Pipe,
-        #[tok(QUESTION)]
+        #[token(QUESTION)]
         Question,
     }
 }
@@ -1713,11 +1729,11 @@ recursa::ast_node! {
     /// `subquery_Op`'s `*`, `/` and `%`.
     #[derive(Debug)]
     pub enum QuantifiedMulOperator {
-        #[tok(STAR)]
+        #[token(STAR)]
         Star,
-        #[tok(SLASH)]
+        #[token(SLASH)]
         Slash,
-        #[tok(PERCENT)]
+        #[token(PERCENT)]
         Percent,
     }
 }
@@ -1726,7 +1742,7 @@ recursa::ast_node! {
     /// `subquery_Op`'s `^`.
     #[derive(Debug)]
     pub enum QuantifiedPowOperator {
-        #[tok(CARET)]
+        #[token(CARET)]
         Caret,
     }
 }
@@ -1740,7 +1756,8 @@ recursa::ast_node! {
     /// `a_expr qual_Op a_expr` take each `a_expr` (REL_17_11 gram.y 14844,
     /// 14846): `SELECT 1 OPERATOR(+) '2'` (issue #89).
     #[derive(Debug)]
-    #[tok(OPERATOR, LPAREN, this, RPAREN)]
+    #[prefix(OPERATOR LPAREN)]
+    #[suffix(RPAREN)]
     pub struct DecoratedOperator {
         pub name: crate::ast::shared::names::QualifiedOperatorName,
     }
@@ -1757,11 +1774,11 @@ recursa::ast_node! {
     /// `ANY`, `SOME`, or `ALL` following a comparison operator.
     #[derive(Debug)]
     pub enum QuantifiedComparisonKind {
-        #[tok(ANY)]
+        #[token(ANY)]
         Any,
-        #[tok(SOME)]
+        #[token(SOME)]
         Some,
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
     }
 }
@@ -1781,7 +1798,8 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct QuantifiedComparisonTail {
         pub kind: QuantifiedComparisonKind,
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub operand: QuantifiedComparisonOperand,
     }
 }
@@ -1850,7 +1868,8 @@ recursa::ast_node! {
     /// EXISTS subquery: `EXISTS (SELECT ...)`
     #[derive(Debug)]
     pub struct ExistsExpr {
-        #[tok(EXISTS, LPAREN, this, RPAREN)]
+        #[prefix(EXISTS LPAREN)]
+        #[suffix(RPAREN)]
         pub subquery: boxed!(Subquery),
     }
 }
@@ -1874,7 +1893,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// One bracketed sub-list inside a multi-dimensional `ARRAY[...]` literal.
     #[derive(Debug)]
-    #[tok(LBRACKET, this, RBRACKET)]
+    #[prefix(LBRACKET)]
+    #[suffix(RBRACKET)]
     pub struct NestedArrayElements {
         pub elements: Option<ArrayElements>,
     }
@@ -1889,7 +1909,8 @@ recursa::ast_node! {
     /// keeps the opening bracket visible to FIRST-k analysis, exactly as the
     /// nested `NestedArrayElements` list above already relies on.
     #[derive(Debug)]
-    #[tok(ARRAY, LBRACKET, this, RBRACKET)]
+    #[prefix(ARRAY LBRACKET)]
+    #[suffix(RBRACKET)]
     pub struct ArrayBracket {
         pub elements: Option<ArrayElements>,
     }
@@ -1899,7 +1920,8 @@ recursa::ast_node! {
     /// ARRAY subquery constructor: `ARRAY(subquery)`
     #[derive(Debug)]
     pub struct ArraySubquery {
-        #[tok(ARRAY, LPAREN, this, RPAREN)]
+        #[prefix(ARRAY LPAREN)]
+        #[suffix(RPAREN)]
         pub subquery: boxed!(Subquery),
     }
 }
@@ -1924,7 +1946,8 @@ recursa::ast_node! {
     /// `type_function_name`: it can be a bare column reference, never an
     /// ordinary function name, and the call form needs its own production.
     #[derive(Debug)]
-    #[tok(GROUPING, LPAREN, this, RPAREN)]
+    #[prefix(GROUPING LPAREN)]
+    #[suffix(RPAREN)]
     pub struct GroupingCall {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -1940,7 +1963,8 @@ recursa::ast_node! {
     /// `coalesce(...)` is only ever this production. `expr_list` has neither
     /// `*`, `DISTINCT`, `VARIADIC` nor named arguments, and cannot be empty.
     #[derive(Debug)]
-    #[tok(COALESCE, LPAREN, this, RPAREN)]
+    #[prefix(COALESCE LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CoalesceExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -1952,7 +1976,8 @@ recursa::ast_node! {
     /// '(' expr_list ')'`, PostgreSQL's `MinMaxExpr` with `IS_GREATEST`.
     /// `GREATEST` is a `COL_NAME` keyword, as [`CoalesceExpr`] describes.
     #[derive(Debug)]
-    #[tok(GREATEST, LPAREN, this, RPAREN)]
+    #[prefix(GREATEST LPAREN)]
+    #[suffix(RPAREN)]
     pub struct GreatestExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -1964,7 +1989,8 @@ recursa::ast_node! {
     /// expr_list ')'`, PostgreSQL's `MinMaxExpr` with `IS_LEAST`. `LEAST` is a
     /// `COL_NAME` keyword, as [`CoalesceExpr`] describes.
     #[derive(Debug)]
-    #[tok(LEAST, LPAREN, this, RPAREN)]
+    #[prefix(LEAST LPAREN)]
+    #[suffix(RPAREN)]
     pub struct LeastExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -1977,10 +2003,11 @@ recursa::ast_node! {
     /// `AEXPR_NULLIF`. It takes exactly two arguments. `NULLIF` is a
     /// `COL_NAME` keyword, as [`CoalesceExpr`] describes.
     #[derive(Debug)]
-    #[tok(NULLIF, LPAREN, this, RPAREN)]
+    #[prefix(NULLIF LPAREN)]
+    #[suffix(RPAREN)]
     pub struct NullIfExpr {
         pub left: boxed!(Expr),
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub right: boxed!(Expr),
     }
 }
@@ -1991,7 +2018,8 @@ recursa::ast_node! {
     /// `IS_XMLCONCAT`. `XMLCONCAT` is a `COL_NAME` keyword, as
     /// [`CoalesceExpr`] describes.
     #[derive(Debug)]
-    #[tok(XMLCONCAT, LPAREN, this, RPAREN)]
+    #[prefix(XMLCONCAT LPAREN)]
+    #[suffix(RPAREN)]
     pub struct XmlConcatExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -2008,10 +2036,11 @@ recursa::ast_node! {
     /// reference. `NORMALIZE` is a `COL_NAME` keyword, as [`CoalesceExpr`]
     /// describes. The form enum is the one `IS [NOT] [form] NORMALIZED` uses.
     #[derive(Debug)]
-    #[tok(NORMALIZE, LPAREN, this, RPAREN)]
+    #[prefix(NORMALIZE LPAREN)]
+    #[suffix(RPAREN)]
     pub struct NormalizeExpr {
         pub arg: boxed!(Expr),
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub form: Option<UnicodeNormalForm>,
     }
 }
@@ -2024,7 +2053,8 @@ recursa::ast_node! {
     /// here. The `ROW` keyword still leads the node, so the empty form does not
     /// hide the opening parenthesis from FIRST-k analysis.
     #[derive(Debug)]
-    #[tok(ROW, LPAREN, this, RPAREN)]
+    #[prefix(ROW LPAREN)]
+    #[suffix(RPAREN)]
     pub struct RowExpr {
         #[sep(COMMA)]
         pub values: Option<one_or_many!(Expr)>,
@@ -2035,9 +2065,9 @@ recursa::ast_node! {
     /// `WHEN cond THEN result` arm of a CASE expression.
     #[derive(Debug)]
     pub struct CaseWhenArm {
-        #[tok(WHEN, this)]
+        #[prefix(WHEN)]
         pub condition: boxed!(Expr),
-        #[tok(THEN, this)]
+        #[prefix(THEN)]
         pub result: boxed!(Expr),
     }
 }
@@ -2046,7 +2076,7 @@ recursa::ast_node! {
     /// `ELSE result` clause of a CASE expression.
     #[derive(Debug)]
     pub struct CaseElse {
-        #[tok(ELSE, this)]
+        #[prefix(ELSE)]
         pub result: boxed!(Expr),
     }
 }
@@ -2099,7 +2129,8 @@ recursa::ast_node! {
     /// CASE expression with its common `CASE` / `END` delimiters factored out.
     #[derive(Debug)]
     pub struct CaseExpr {
-        #[tok(CASE, this, END)]
+        #[prefix(CASE)]
+        #[suffix(END)]
         pub body: CaseBody,
     }
 }
@@ -2123,7 +2154,8 @@ recursa::ast_node! {
     /// `[N]` array bound.
     #[derive(Debug, PartialEq, Eq)]
     pub struct ArraySuffixSized {
-        #[tok(LBRACKET, this, RBRACKET)]
+        #[prefix(LBRACKET)]
+        #[suffix(RBRACKET)]
         pub bounds: literal::IntegerLit,
     }
 }
@@ -2132,7 +2164,7 @@ recursa::ast_node! {
     /// `[]` array suffix (unbounded).
     #[derive(Debug, PartialEq, Eq)]
     pub enum ArraySuffixEmpty {
-        #[tok(LBRACKET, RBRACKET)]
+        #[token(LBRACKET RBRACKET)]
         Value,
     }
 }
@@ -2208,7 +2240,7 @@ recursa::ast_node! {
         // `Generic` takes. Every version has the type, so this gate only moves
         // the word and records no version: a plain `cfg`, not `config(since)`.
         #[cfg(feature = "since-pg17")]
-        #[tok(JSON)]
+        #[token(JSON)]
         Json,
     }
 }
@@ -2226,9 +2258,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug, PartialEq, Eq)]
     pub enum DateTimeCastTypeName {
-        #[tok(TIMESTAMP)]
+        #[token(TIMESTAMP)]
         Timestamp,
-        #[tok(TIME)]
+        #[token(TIME)]
         Time,
     }
 }
@@ -2236,7 +2268,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `INTERVAL`, optionally with either a full-type precision or a field range.
     #[derive(Debug, PartialEq, Eq)]
-    #[tok(INTERVAL, this)]
+    #[prefix(INTERVAL)]
     pub struct IntervalCastType {
         pub modifier: Option<IntervalCastTypeModifier>,
     }
@@ -2265,13 +2297,13 @@ recursa::ast_node! {
     /// of a dotted name.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TypeNameKeyword {
-        #[tok(BOOL)]
+        #[token(BOOL)]
         Bool,
-        #[tok(TEXT)]
+        #[token(TEXT)]
         Text,
-        #[tok(SERIAL)]
+        #[token(SERIAL)]
         Serial,
-        #[tok(UNKNOWN)]
+        #[token(UNKNOWN)]
         Unknown,
     }
 }
@@ -2291,13 +2323,13 @@ recursa::ast_node! {
     /// to gram.y they are ordinary `type_function_name`s.
     #[derive(Debug, PartialEq, Eq)]
     pub enum GenericTypeName {
-        #[tok(BOOL)]
+        #[token(BOOL)]
         Bool,
-        #[tok(TEXT)]
+        #[token(TEXT)]
         Text,
-        #[tok(SERIAL)]
+        #[token(SERIAL)]
         Serial,
-        #[tok(UNKNOWN)]
+        #[token(UNKNOWN)]
         Unknown,
         /// `text.a`: one of these words as a schema name.
         Qualified(KeywordQualifiedTypeName),
@@ -2309,7 +2341,7 @@ recursa::ast_node! {
     /// `ARRAY` or `ARRAY[N]` post-type-name array suffix
     /// (PG gram.y: `SimpleTypename ARRAY | SimpleTypename ARRAY '[' Iconst ']'`).
     #[derive(Debug, PartialEq, Eq)]
-    #[tok(ARRAY, this)]
+    #[prefix(ARRAY)]
     pub struct ArrayKwSuffix {
         pub bound: Option<ArraySuffixSized>,
     }
@@ -2319,7 +2351,7 @@ recursa::ast_node! {
     /// NOT IN list: `expr NOT IN (val, ...)` suffix.
     #[derive(Debug)]
     pub struct NotInSuffix {
-        #[tok(NOT, IN, this)]
+        #[prefix(NOT IN)]
         pub list: InList,
     }
 }
@@ -2389,7 +2421,7 @@ recursa::ast_node! {
     /// token.
     #[derive(Debug)]
     pub struct JsonTypeCastFunc {
-        #[tok(JSON, this)]
+        #[prefix(JSON)]
         pub value: Sconst,
     }
 }
@@ -2419,9 +2451,9 @@ recursa::ast_node! {
     /// `WITH TIME ZONE` or `WITHOUT TIME ZONE` suffix for `TIMESTAMP`/`TIME`.
     #[derive(Debug, PartialEq, Eq)]
     pub enum TimeZoneQualifier {
-        #[tok(WITH, TIME, ZONE)]
+        #[token(WITH TIME ZONE)]
         With,
-        #[tok(WITHOUT, TIME, ZONE)]
+        #[token(WITHOUT TIME ZONE)]
         Without,
     }
 }
@@ -2429,7 +2461,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TIMESTAMP [WITH|WITHOUT TIME ZONE] 'string'`.
     #[derive(Debug)]
-    #[tok(TIMESTAMP, this)]
+    #[prefix(TIMESTAMP)]
     pub struct TimestampLit {
         /// Optional precision, e.g., `timestamp(6)`.
         pub precision: Option<IconstPrecision>,
@@ -2441,7 +2473,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TIME [WITH|WITHOUT TIME ZONE] 'string'`.
     #[derive(Debug)]
-    #[tok(TIME, this)]
+    #[prefix(TIME)]
     pub struct TimeLit {
         /// Optional precision, e.g., `time(2)`.
         pub precision: Option<IconstPrecision>,
@@ -2455,7 +2487,7 @@ recursa::ast_node! {
     /// precision. Used in interval qualifiers like `SECOND(2)` or
     /// `DAY TO SECOND(2)`.
     #[derive(Debug, PartialEq, Eq)]
-    #[tok(SECOND, this)]
+    #[prefix(SECOND)]
     pub struct SecondWithPrecision {
         pub precision: Option<IconstPrecision>,
     }
@@ -2470,26 +2502,26 @@ recursa::ast_node! {
     /// allows optional `(p)` precision.
     #[derive(Debug, PartialEq, Eq)]
     pub enum IntervalQualifier {
-        #[tok(YEAR, TO, MONTH)]
+        #[token(YEAR TO MONTH)]
         YearToMonth,
-        #[tok(DAY, TO, HOUR)]
+        #[token(DAY TO HOUR)]
         DayToHour,
-        #[tok(DAY, TO, MINUTE)]
+        #[token(DAY TO MINUTE)]
         DayToMinute,
-        DayToSecond(#[tok(DAY, TO, this)] SecondWithPrecision),
-        #[tok(HOUR, TO, MINUTE)]
+        DayToSecond(#[prefix(DAY TO)] SecondWithPrecision),
+        #[token(HOUR TO MINUTE)]
         HourToMinute,
-        HourToSecond(#[tok(HOUR, TO, this)] SecondWithPrecision),
-        MinuteToSecond(#[tok(MINUTE, TO, this)] SecondWithPrecision),
-        #[tok(YEAR)]
+        HourToSecond(#[prefix(HOUR TO)] SecondWithPrecision),
+        MinuteToSecond(#[prefix(MINUTE TO)] SecondWithPrecision),
+        #[token(YEAR)]
         Year,
-        #[tok(MONTH)]
+        #[token(MONTH)]
         Month,
-        #[tok(DAY)]
+        #[token(DAY)]
         Day,
-        #[tok(HOUR)]
+        #[token(HOUR)]
         Hour,
-        #[tok(MINUTE)]
+        #[token(MINUTE)]
         Minute,
         Second(SecondWithPrecision),
     }
@@ -2539,7 +2571,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum IntervalKeyword {
-        #[tok(INTERVAL)]
+        #[token(INTERVAL)]
         Value,
     }
 }
@@ -2568,7 +2600,7 @@ recursa::ast_node! {
     /// `AS alias` suffix on an XML named argument.
     #[derive(Debug)]
     pub struct XmlNamedArgAlias {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: literal::AliasName,
     }
 }
@@ -2579,7 +2611,8 @@ recursa::ast_node! {
     /// (REL_17_11 gram.y 15882-15893 and 16128). It is no expression, so
     /// `SELECT xmlattributes(1)` is a syntax error (issue #59).
     #[derive(Debug)]
-    #[tok(XMLATTRIBUTES, LPAREN, this, RPAREN)]
+    #[prefix(XMLATTRIBUTES LPAREN)]
+    #[suffix(RPAREN)]
     pub struct XmlAttributes {
         #[sep(COMMA)]
         pub args: one_or_many!(XmlNamedArg),
@@ -2590,7 +2623,7 @@ recursa::ast_node! {
     /// Optional `, xmlattributes(...) [, content_exprs]` tail of `xmlelement`.
     #[derive(Debug)]
     pub struct XmlElementAttrsTail {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub attrs: XmlAttributes,
         pub content: Option<XmlElementContentTail>,
     }
@@ -2599,7 +2632,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Optional `, content_exprs` tail of `xmlelement`.
     #[derive(Debug)]
-    #[tok(COMMA, this)]
+    #[prefix(COMMA)]
     pub struct XmlElementContentTail {
         #[sep(COMMA)]
         pub exprs: one_or_many!(Expr),
@@ -2620,7 +2653,7 @@ recursa::ast_node! {
     /// Inner contents of an `xmlelement(...)` call.
     #[derive(Debug)]
     pub struct XmlElementInner {
-        #[tok(NAME, this)]
+        #[prefix(NAME)]
         pub element_name: literal::AliasName,
         pub tail: Option<XmlElementTail>,
     }
@@ -2630,7 +2663,8 @@ recursa::ast_node! {
     /// `xmlelement(NAME ident [, xmlattributes(...)] [, content_exprs])`.
     #[derive(Debug)]
     pub struct XmlElement {
-        #[tok(XMLELEMENT, LPAREN, this, RPAREN)]
+        #[prefix(XMLELEMENT LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: XmlElementInner,
     }
 }
@@ -2638,7 +2672,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `xmlforest(expr [AS alias], ...)`.
     #[derive(Debug)]
-    #[tok(XMLFOREST, LPAREN, this, RPAREN)]
+    #[prefix(XMLFOREST LPAREN)]
+    #[suffix(RPAREN)]
     pub struct XmlForest {
         #[sep(COMMA)]
         pub args: one_or_many!(XmlNamedArg),
@@ -2649,7 +2684,8 @@ recursa::ast_node! {
     /// `xmlpi(NAME ident [, content])`.
     #[derive(Debug)]
     pub struct XmlPi {
-        #[tok(XMLPI, LPAREN, this, RPAREN)]
+        #[prefix(XMLPI LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: XmlPiInner,
     }
 }
@@ -2658,7 +2694,7 @@ recursa::ast_node! {
     /// Inner contents of an `xmlpi(...)` call.
     #[derive(Debug)]
     pub struct XmlPiInner {
-        #[tok(NAME, this)]
+        #[prefix(NAME)]
         pub target: literal::AliasName,
         pub content: Option<XmlPiContentTail>,
     }
@@ -2668,7 +2704,7 @@ recursa::ast_node! {
     /// Optional `, content_expr` tail of `xmlpi`.
     #[derive(Debug)]
     pub struct XmlPiContentTail {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub expr: boxed!(Expr),
     }
 }
@@ -2682,9 +2718,9 @@ recursa::ast_node! {
     /// `DOCUMENT` / `CONTENT` — the XML value category in `XMLSERIALIZE` / `XMLPARSE`.
     #[derive(Debug)]
     pub enum XmlDocOrContent {
-        #[tok(DOCUMENT)]
+        #[token(DOCUMENT)]
         Document,
-        #[tok(CONTENT)]
+        #[token(CONTENT)]
         Content,
     }
 }
@@ -2698,9 +2734,9 @@ recursa::ast_node! {
     /// Variant ordering: `NoIndent` (`NO INDENT`, two tokens) before `Indent`.
     #[derive(Debug)]
     pub enum XmlIndentOption {
-        #[tok(NO, INDENT)]
+        #[token(NO INDENT)]
         NoIndent,
-        #[tok(INDENT)]
+        #[token(INDENT)]
         Indent,
     }
 }
@@ -2713,7 +2749,7 @@ recursa::ast_node! {
         pub value: boxed!(Expr),
         /// gram.y `AS SimpleTypename`, with no array decoration (REL_17_11
         /// 15930; issue #51).
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub ty: CastTypeHead,
         // Added in 16: see `XmlIndentOption`.
         #[config(since = pg16)]
@@ -2725,7 +2761,8 @@ recursa::ast_node! {
     /// `XMLSERIALIZE ( {DOCUMENT|CONTENT} ‹expr› AS ‹type› [[NO] INDENT] )`.
     #[derive(Debug)]
     pub struct XmlSerialize {
-        #[tok(XMLSERIALIZE, LPAREN, this, RPAREN)]
+        #[prefix(XMLSERIALIZE LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: XmlSerializeInner,
     }
 }
@@ -2744,9 +2781,9 @@ recursa::ast_node! {
     /// gram.y `xml_whitespace_option`. `STRIP WHITESPACE` is the default.
     #[derive(Debug)]
     pub enum XmlWhitespaceOption {
-        #[tok(PRESERVE, WHITESPACE)]
+        #[token(PRESERVE WHITESPACE)]
         Preserve,
-        #[tok(STRIP, WHITESPACE)]
+        #[token(STRIP WHITESPACE)]
         Strip,
     }
 }
@@ -2755,7 +2792,8 @@ recursa::ast_node! {
     /// `XMLPARSE ( {DOCUMENT|CONTENT} ‹expr› [{PRESERVE|STRIP} WHITESPACE] )`.
     #[derive(Debug)]
     pub struct XmlParse {
-        #[tok(XMLPARSE, LPAREN, this, RPAREN)]
+        #[prefix(XMLPARSE LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: XmlParseInner,
     }
 }
@@ -2766,7 +2804,7 @@ recursa::ast_node! {
     /// Variant ordering: `NoValue` (`NO VALUE`) before the catch-all `Expr`.
     #[derive(Debug)]
     pub enum XmlVersionValue {
-        #[tok(NO, VALUE)]
+        #[token(NO VALUE)]
         NoValue,
         Expr(boxed!(Expr)),
     }
@@ -2776,7 +2814,7 @@ recursa::ast_node! {
     /// `VERSION {…}` clause of `XMLROOT`.
     #[derive(Debug)]
     pub struct XmlRootVersion {
-        #[tok(VERSION, this)]
+        #[prefix(VERSION)]
         pub value: XmlVersionValue,
     }
 }
@@ -2787,11 +2825,11 @@ recursa::ast_node! {
     /// Variant ordering: `NoValue` (`NO VALUE`) before bare `No`.
     #[derive(Debug)]
     pub enum XmlStandaloneValue {
-        #[tok(YES)]
+        #[token(YES)]
         Yes,
-        #[tok(NO, VALUE)]
+        #[token(NO VALUE)]
         NoValue,
-        #[tok(NO)]
+        #[token(NO)]
         No,
     }
 }
@@ -2800,7 +2838,7 @@ recursa::ast_node! {
     /// `, STANDALONE {…}` clause of `XMLROOT`.
     #[derive(Debug)]
     pub struct XmlRootStandalone {
-        #[tok(COMMA, STANDALONE, this)]
+        #[prefix(COMMA STANDALONE)]
         pub value: XmlStandaloneValue,
     }
 }
@@ -2810,7 +2848,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct XmlRootInner {
         pub value: boxed!(Expr),
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub version: XmlRootVersion,
         pub standalone: Option<XmlRootStandalone>,
     }
@@ -2820,7 +2858,8 @@ recursa::ast_node! {
     /// `XMLROOT ( ‹xml› , VERSION {…} [, STANDALONE {…}] )`.
     #[derive(Debug)]
     pub struct XmlRoot {
-        #[tok(XMLROOT, LPAREN, this, RPAREN)]
+        #[prefix(XMLROOT LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: XmlRootInner,
     }
 }
@@ -2829,9 +2868,9 @@ recursa::ast_node! {
     /// `BY REF` / `BY VALUE` qualifier of an `XMLEXISTS` / `XMLTABLE` PASSING clause.
     #[derive(Debug)]
     pub enum XmlRefOrValue {
-        #[tok(REF)]
+        #[token(REF)]
         Ref,
-        #[tok(VALUE)]
+        #[token(VALUE)]
         Value,
     }
 }
@@ -2840,7 +2879,7 @@ recursa::ast_node! {
     /// `BY {REF|VALUE}` qualifier.
     #[derive(Debug)]
     pub struct XmlPassingBy {
-        #[tok(BY, this)]
+        #[prefix(BY)]
         pub which: XmlRefOrValue,
     }
 }
@@ -2863,7 +2902,7 @@ recursa::ast_node! {
     /// Required `PASSING` clause of `XMLEXISTS`.
     #[derive(Debug)]
     pub struct XmlExistsPassing {
-        #[tok(PASSING, this)]
+        #[prefix(PASSING)]
         pub document: XmlExistsDocument,
         pub by_after: Option<XmlPassingBy>,
     }
@@ -2890,7 +2929,8 @@ recursa::ast_node! {
     /// `XMLEXISTS ( ‹xpath› PASSING [BY {REF|VALUE}] ‹doc› [BY {REF|VALUE}] )`.
     #[derive(Debug)]
     pub struct XmlExists {
-        #[tok(XMLEXISTS, LPAREN, this, RPAREN)]
+        #[prefix(XMLEXISTS LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: XmlExistsInner,
     }
 }
@@ -2899,7 +2939,7 @@ recursa::ast_node! {
     /// The tail of an `IS DOCUMENT` predicate: `[NOT] DOCUMENT`.
     #[derive(Debug)]
     pub struct IsDocumentTail {
-        #[tok(this, DOCUMENT)]
+        #[suffix(DOCUMENT)]
         #[presence(NOT)]
         pub not: bool,
     }
@@ -2914,11 +2954,11 @@ recursa::ast_node! {
     /// Trim direction: `LEADING | TRAILING | BOTH`.
     #[derive(Debug)]
     pub enum TrimDir {
-        #[tok(LEADING)]
+        #[token(LEADING)]
         Leading,
-        #[tok(TRAILING)]
+        #[token(TRAILING)]
         Trailing,
-        #[tok(BOTH)]
+        #[token(BOTH)]
         Both,
     }
 }
@@ -2961,7 +3001,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FROM expr_list` tail of `TRIM(...)`.
     #[derive(Debug)]
-    #[tok(FROM, this)]
+    #[prefix(FROM)]
     pub struct TrimFromArgs {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -2973,13 +3013,13 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct TrimWithChars {
         pub chars: boxed!(Expr),
-        /// `this_each` states the element-wise attachment this site already
+        /// `prefix_each` states the element-wise attachment this site already
         /// lowers to: `FROM` wraps every value, so `FROM a FROM b` is accepted
         /// where gram.y `trim_list: a_expr FROM expr_list` (REL_17_11 gram.y
         /// 16710) reads it once. Every real `TRIM` form is single-element, so
         /// the site is latent; #59 section C records that and leaves the
         /// container repair open.
-        #[tok(FROM, this_each)]
+        #[prefix_each(FROM)]
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
     }
@@ -3018,7 +3058,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct TrimMoreArg {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub value: boxed!(Expr),
     }
 }
@@ -3027,7 +3067,8 @@ recursa::ast_node! {
     /// `TRIM([LEADING|TRAILING|BOTH] [chars] FROM source)`.
     #[derive(Debug)]
     pub struct TrimCall {
-        #[tok(TRIM, LPAREN, this, RPAREN)]
+        #[prefix(TRIM LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: TrimInner,
     }
 }
@@ -3036,7 +3077,7 @@ recursa::ast_node! {
     /// `FOR len` suffix in `SUBSTRING(... FROM ... FOR ...)` / `OVERLAY(...)`.
     #[derive(Debug)]
     pub struct ForCount {
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub count: boxed!(Expr),
     }
 }
@@ -3045,7 +3086,7 @@ recursa::ast_node! {
     /// `FROM start [FOR len]` form for SUBSTRING.
     #[derive(Debug)]
     pub struct SubstringFromFor {
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub start: boxed!(Expr),
         pub for_count: Option<ForCount>,
     }
@@ -3055,9 +3096,9 @@ recursa::ast_node! {
     /// `SIMILAR pattern ESCAPE escape` form for SUBSTRING.
     #[derive(Debug)]
     pub struct SubstringSimilar {
-        #[tok(SIMILAR, this)]
+        #[prefix(SIMILAR)]
         pub pattern: boxed!(Expr),
-        #[tok(ESCAPE, this)]
+        #[prefix(ESCAPE)]
         pub escape: boxed!(Expr),
     }
 }
@@ -3066,9 +3107,9 @@ recursa::ast_node! {
     /// `FOR len [FROM start]` form for SUBSTRING.
     #[derive(Debug)]
     pub struct SubstringForFrom {
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub count: boxed!(Expr),
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub start: Option<boxed!(Expr)>,
     }
 }
@@ -3114,7 +3155,8 @@ recursa::ast_node! {
     /// `COLLATION FOR (expr)` — SQL-standard collation introspection.
     #[derive(Debug)]
     pub struct CollationForCall {
-        #[tok(COLLATION, FOR, LPAREN, this, RPAREN)]
+        #[prefix(COLLATION FOR LPAREN)]
+        #[suffix(RPAREN)]
         pub arg: boxed!(Expr),
     }
 }
@@ -3126,7 +3168,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CastAsInner {
         pub value: boxed!(Expr),
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub target: CastType,
     }
 }
@@ -3138,7 +3180,8 @@ recursa::ast_node! {
     /// [`CoalesceExpr`] describes.
     #[derive(Debug)]
     pub struct TreatCall {
-        #[tok(TREAT, LPAREN, this, RPAREN)]
+        #[prefix(TREAT LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: CastAsInner,
     }
 }
@@ -3147,7 +3190,8 @@ recursa::ast_node! {
     /// `CAST(expr AS type)` — SQL-standard cast form.
     #[derive(Debug)]
     pub struct CastCall {
-        #[tok(CAST, LPAREN, this, RPAREN)]
+        #[prefix(CAST LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: CastAsInner,
     }
 }
@@ -3157,7 +3201,8 @@ recursa::ast_node! {
     /// `SUBSTRING(source SIMILAR pattern ESCAPE escape)` /
     /// `SUBSTRING([arg, ...])`.
     #[derive(Debug)]
-    #[tok(SUBSTRING, LPAREN, this, RPAREN)]
+    #[prefix(SUBSTRING LPAREN)]
+    #[suffix(RPAREN)]
     pub struct SubstringCall {
         #[pretty(indent, break_before = soft, break_after = soft)]
         pub inner: Option<SubstringInner>,
@@ -3182,7 +3227,7 @@ recursa::ast_node! {
         // delimiter here. The haystack is a `b_expr` too, so `NOT`, `IS`
         // and the other boolean forms need parentheses there (issue #60).
         pub needle: boxed!(BExpr),
-        #[tok(IN, this)]
+        #[prefix(IN)]
         pub haystack: boxed!(BExpr),
     }
 }
@@ -3191,7 +3236,8 @@ recursa::ast_node! {
     /// `POSITION(needle IN haystack)`.
     #[derive(Debug)]
     pub struct PositionCall {
-        #[tok(POSITION, LPAREN, this, RPAREN)]
+        #[prefix(POSITION LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: PositionInner,
     }
 }
@@ -3211,9 +3257,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct OverlayPlacing {
         pub source: boxed!(Expr),
-        #[tok(PLACING, this)]
+        #[prefix(PLACING)]
         pub new: boxed!(Expr),
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub start: boxed!(Expr),
         pub for_count: Option<ForCount>,
     }
@@ -3222,7 +3268,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `OVERLAY(source PLACING new FROM start [FOR len])` / `OVERLAY([arg, ...])`.
     #[derive(Debug)]
-    #[tok(OVERLAY, LPAREN, this, RPAREN)]
+    #[prefix(OVERLAY LPAREN)]
+    #[suffix(RPAREN)]
     pub struct OverlayCall {
         #[pretty(indent, break_before = soft, break_after = soft)]
         pub inner: Option<OverlayInner>,
@@ -3250,7 +3297,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct ExtractInner {
         pub field: ExtractField,
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub source: boxed!(Expr),
     }
 }
@@ -3259,7 +3306,8 @@ recursa::ast_node! {
     /// `EXTRACT(field FROM source)` — Postgres-specific function syntax.
     #[derive(Debug)]
     pub struct ExtractCall {
-        #[tok(EXTRACT, LPAREN, this, RPAREN)]
+        #[prefix(EXTRACT LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: ExtractInner,
     }
 }
@@ -3312,7 +3360,7 @@ recursa::ast_node! {
     #[classify(via = escape_char)]
     #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
     pub struct UescapeSuffix {
-        #[tok(UESCAPE, this)]
+        #[prefix(UESCAPE)]
         pub escape_char: UescapeString,
     }
 }
@@ -3367,7 +3415,7 @@ recursa::ast_node! {
     )]
     #[derive(Debug)]
     pub struct JsonEncoding {
-        #[tok(ENCODING, this)]
+        #[prefix(ENCODING)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -3379,7 +3427,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FORMAT JSON [ENCODING ‹name›]` — SQL/JSON input/output format specifier.
     #[derive(Debug)]
-    #[tok(FORMAT, JSON, this)]
+    #[prefix(FORMAT JSON)]
     pub struct JsonFormat {
         pub encoding: Option<JsonEncoding>,
     }
@@ -3393,7 +3441,7 @@ recursa::ast_node! {
     /// `RETURNING ‹data_type› [FORMAT JSON [ENCODING ...]]` — output type clause.
     #[derive(Debug)]
     pub struct JsonReturning {
-        #[tok(RETURNING, this)]
+        #[prefix(RETURNING)]
         pub ty: CastType,
         pub format: Option<JsonFormat>,
     }
@@ -3407,9 +3455,9 @@ recursa::ast_node! {
     /// `WITH` / `WITHOUT` lead-in of a `UNIQUE KEYS` constraint.
     #[derive(Debug)]
     pub enum WithOrWithout {
-        #[tok(WITH)]
+        #[token(WITH)]
         With,
-        #[tok(WITHOUT)]
+        #[token(WITHOUT)]
         Without,
     }
 }
@@ -3429,7 +3477,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[parse(prec = UNBOUNDED)]
     pub struct JsonUniqueKeys {
-        #[tok(this, UNIQUE)]
+        #[suffix(UNIQUE)]
         pub with_or_without: WithOrWithout,
         /// Whether the optional `KEYS` noise word occurred, preserved for
         /// round-trip rendering.
@@ -3446,9 +3494,9 @@ recursa::ast_node! {
     /// `NULL` / `ABSENT` lead-in of an `ON NULL` clause.
     #[derive(Debug)]
     pub enum NullOrAbsent {
-        #[tok(NULL)]
+        #[token(NULL)]
         Null,
-        #[tok(ABSENT)]
+        #[token(ABSENT)]
         Absent,
     }
 }
@@ -3462,7 +3510,7 @@ recursa::ast_node! {
     /// `JSON_ARRAY()`.
     #[derive(Debug)]
     pub struct JsonOnNull {
-        #[tok(this, ON, NULL)]
+        #[suffix(ON NULL)]
         pub which: NullOrAbsent,
     }
 }
@@ -3487,7 +3535,8 @@ recursa::ast_node! {
     /// `JSON ( ‹expr› [FORMAT JSON ...] [{WITH|WITHOUT} UNIQUE [KEYS]] )`.
     #[derive(Debug)]
     pub struct JsonConstructor {
-        #[tok(JSON, LPAREN, this, RPAREN)]
+        #[prefix(JSON LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: JsonConstructorInner,
     }
 }
@@ -3499,7 +3548,7 @@ recursa::ast_node! {
     /// `MERGE_ACTION ( )`: gram.y `func_expr_common_subexpr: MERGE_ACTION '('
     /// ')'`, which takes no arguments.
     #[derive(Debug)]
-    #[tok(MERGE_ACTION, LPAREN, RPAREN)]
+    #[token(MERGE_ACTION LPAREN RPAREN)]
     pub struct MergeActionCall;
 }
 
@@ -3510,7 +3559,8 @@ recursa::ast_node! {
     /// `JSON_SCALAR ( ‹expr› )`.
     #[derive(Debug)]
     pub struct JsonScalar {
-        #[tok(JSON_SCALAR, LPAREN, this, RPAREN)]
+        #[prefix(JSON_SCALAR LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: boxed!(Expr),
     }
 }
@@ -3535,7 +3585,8 @@ recursa::ast_node! {
     /// `JSON_SERIALIZE ( ‹expr› [FORMAT JSON ...] [RETURNING ‹type› ...] )`.
     #[derive(Debug)]
     pub struct JsonSerialize {
-        #[tok(JSON_SERIALIZE, LPAREN, this, RPAREN)]
+        #[prefix(JSON_SERIALIZE LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: JsonSerializeInner,
     }
 }
@@ -3566,7 +3617,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct JsonValueKeyValue {
         pub key: boxed!(CExpr),
-        #[tok(VALUE, this)]
+        #[prefix(VALUE)]
         pub value: boxed!(Expr),
         pub format: Option<JsonFormat>,
     }
@@ -3581,7 +3632,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct JsonColonKeyValue {
         pub key: boxed!(Expr),
-        #[tok(COLON, this)]
+        #[prefix(COLON)]
         pub value: boxed!(Expr),
         pub format: Option<JsonFormat>,
     }
@@ -3662,13 +3713,13 @@ recursa::ast_node! {
     /// expression, the way gram.y does.
     #[derive(Debug)]
     pub enum JsonObject {
-        Legacy(#[tok(JSON_OBJECT, LPAREN, this, RPAREN)] JsonObjectLegacyArgs),
+        Legacy(#[prefix(JSON_OBJECT LPAREN)] #[suffix(RPAREN)] JsonObjectLegacyArgs),
         #[config(since = pg16)]
-        Entries(#[tok(JSON_OBJECT, LPAREN, this, RPAREN)] JsonObjectArgs),
+        Entries(#[prefix(JSON_OBJECT LPAREN)] #[suffix(RPAREN)] JsonObjectArgs),
         #[config(since = pg16)]
-        Returning(#[tok(JSON_OBJECT, LPAREN, this, RPAREN)] JsonReturning),
+        Returning(#[prefix(JSON_OBJECT LPAREN)] #[suffix(RPAREN)] JsonReturning),
         #[config(since = pg16)]
-        #[tok(JSON_OBJECT, LPAREN, RPAREN)]
+        #[token(JSON_OBJECT LPAREN RPAREN)]
         Empty,
     }
 }
@@ -3766,7 +3817,8 @@ recursa::ast_node! {
     /// `JSON_ARRAY ( ... )` — element-list or query form.
     #[derive(Debug)]
     pub struct JsonArray {
-        #[tok(JSON_ARRAY, LPAREN, this, RPAREN)]
+        #[prefix(JSON_ARRAY LPAREN)]
+        #[suffix(RPAREN)]
         pub args: JsonArrayArgs,
     }
 }
@@ -3789,7 +3841,7 @@ recursa::ast_node! {
     pub struct JsonPassingArg {
         pub value: boxed!(Expr),
         pub format: Option<JsonFormat>,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: literal::AliasName,
     }
 }
@@ -3800,7 +3852,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `PASSING ‹value› AS ‹name› [, ...]` — jsonpath variable bindings.
     #[derive(Debug)]
-    #[tok(PASSING, this)]
+    #[prefix(PASSING)]
     pub struct JsonPassing {
         #[sep(COMMA)]
         pub args: one_or_many!(JsonPassingArg),
@@ -3814,7 +3866,7 @@ recursa::ast_node! {
     /// `DEFAULT ‹expr›` — the default-value form of an `ON EMPTY`/`ON ERROR` behavior.
     #[derive(Debug)]
     pub struct JsonDefault {
-        #[tok(DEFAULT, this)]
+        #[prefix(DEFAULT)]
         pub value: boxed!(Expr),
     }
 }
@@ -3832,21 +3884,21 @@ recursa::ast_node! {
     /// before bare `Empty` so longest-match-wins picks them.
     #[derive(Debug)]
     pub enum JsonBehavior {
-        #[tok(EMPTY, ARRAY)]
+        #[token(EMPTY ARRAY)]
         EmptyArray,
-        #[tok(EMPTY, OBJECT)]
+        #[token(EMPTY OBJECT)]
         EmptyObject,
-        #[tok(EMPTY)]
+        #[token(EMPTY)]
         Empty,
-        #[tok(ERROR)]
+        #[token(ERROR)]
         Error,
-        #[tok(NULL)]
+        #[token(NULL)]
         Null,
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
-        #[tok(UNKNOWN)]
+        #[token(UNKNOWN)]
         Unknown,
         Default(JsonDefault),
     }
@@ -3859,7 +3911,7 @@ recursa::ast_node! {
     /// `‹behavior› ON EMPTY`.
     #[derive(Debug)]
     pub struct JsonOnEmpty {
-        #[tok(this, ON, EMPTY)]
+        #[suffix(ON EMPTY)]
         pub behavior: JsonBehavior,
     }
 }
@@ -3873,7 +3925,7 @@ recursa::ast_node! {
     /// `ON EMPTY` (issue #59).
     #[derive(Debug)]
     pub struct JsonOnError {
-        #[tok(this, ON, ERROR)]
+        #[suffix(ON ERROR)]
         pub behavior: JsonBehavior,
     }
 }
@@ -3912,9 +3964,9 @@ recursa::ast_node! {
     /// `CONDITIONAL` / `UNCONDITIONAL` modifier of a `WITH ... WRAPPER` clause.
     #[derive(Debug)]
     pub enum WrapperBehavior {
-        #[tok(CONDITIONAL)]
+        #[token(CONDITIONAL)]
         Conditional,
-        #[tok(UNCONDITIONAL)]
+        #[token(UNCONDITIONAL)]
         Unconditional,
     }
 }
@@ -3929,8 +3981,8 @@ recursa::ast_node! {
     /// and `UNCONDITIONAL` follow `WITH` only.
     #[derive(Debug)]
     pub enum JsonWrapper {
-        With(#[tok(WITH, this)] JsonWrapperWith),
-        Without(#[tok(WITHOUT, this)] JsonWrapperArray),
+        With(#[prefix(WITH)] JsonWrapperWith),
+        Without(#[prefix(WITHOUT)] JsonWrapperArray),
     }
 }
 
@@ -3951,7 +4003,7 @@ recursa::ast_node! {
     /// `[ARRAY] WRAPPER`.
     #[derive(Debug)]
     pub struct JsonWrapperArray {
-        #[tok(this, WRAPPER)]
+        #[suffix(WRAPPER)]
         #[presence(ARRAY)]
         pub array: bool,
     }
@@ -3964,7 +4016,7 @@ recursa::ast_node! {
     /// `ON SCALAR STRING` suffix of a `JSON_QUERY` quotes clause.
     #[derive(Debug)]
     pub enum JsonQuotesOnScalar {
-        #[tok(ON, SCALAR, STRING)]
+        #[token(ON SCALAR STRING)]
         Value,
     }
 }
@@ -3976,9 +4028,9 @@ recursa::ast_node! {
     /// `KEEP` / `OMIT` lead-in of a `JSON_QUERY` quotes clause.
     #[derive(Debug)]
     pub enum KeepOrOmit {
-        #[tok(KEEP)]
+        #[token(KEEP)]
         Keep,
-        #[tok(OMIT)]
+        #[token(OMIT)]
         Omit,
     }
 }
@@ -4003,7 +4055,7 @@ recursa::ast_node! {
     /// Required `QUOTES` keyword in a `JSON_QUERY` quotes clause.
     #[derive(Debug)]
     pub enum JsonQuotesKeyword {
-        #[tok(QUOTES)]
+        #[token(QUOTES)]
         Value,
     }
 }
@@ -4017,7 +4069,7 @@ recursa::ast_node! {
     pub struct JsonExistsInner {
         pub context: boxed!(Expr),
         pub context_format: Option<JsonFormat>,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub path: boxed!(Expr),
         pub passing: Option<JsonPassing>,
         pub on_error: Option<JsonOnError>,
@@ -4031,7 +4083,8 @@ recursa::ast_node! {
     /// `JSON_EXISTS ( ... )` — tests whether a jsonpath matches.
     #[derive(Debug)]
     pub struct JsonExists {
-        #[tok(JSON_EXISTS, LPAREN, this, RPAREN)]
+        #[prefix(JSON_EXISTS LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: JsonExistsInner,
     }
 }
@@ -4045,7 +4098,7 @@ recursa::ast_node! {
     pub struct JsonValueInner {
         pub context: boxed!(Expr),
         pub context_format: Option<JsonFormat>,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub path: boxed!(Expr),
         pub passing: Option<JsonPassing>,
         pub returning: Option<JsonReturning>,
@@ -4061,7 +4114,8 @@ recursa::ast_node! {
     /// `JSON_VALUE ( ... )` — extracts a scalar SQL value via a jsonpath.
     #[derive(Debug)]
     pub struct JsonValue {
-        #[tok(JSON_VALUE, LPAREN, this, RPAREN)]
+        #[prefix(JSON_VALUE LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: JsonValueInner,
     }
 }
@@ -4075,7 +4129,7 @@ recursa::ast_node! {
     pub struct JsonQueryInner {
         pub context: boxed!(Expr),
         pub context_format: Option<JsonFormat>,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub path: boxed!(Expr),
         pub passing: Option<JsonPassing>,
         pub returning: Option<JsonReturning>,
@@ -4093,7 +4147,8 @@ recursa::ast_node! {
     /// `JSON_QUERY ( ... )` — extracts a JSON value via a jsonpath.
     #[derive(Debug)]
     pub struct JsonQuery {
-        #[tok(JSON_QUERY, LPAREN, this, RPAREN)]
+        #[prefix(JSON_QUERY LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: JsonQueryInner,
     }
 }
@@ -4128,7 +4183,8 @@ recursa::ast_node! {
     /// `JSON_OBJECTAGG ( ‹key› {: | VALUE} ‹value› ... ) [FILTER (...)] [OVER (...)]`.
     #[derive(Debug)]
     pub struct JsonObjectAgg {
-        #[tok(JSON_OBJECTAGG, LPAREN, this, RPAREN)]
+        #[prefix(JSON_OBJECTAGG LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: JsonObjectAggInner,
         pub filter: Option<FilterClause>,
         pub window: Option<boxed!(WindowSpec)>,
@@ -4159,7 +4215,8 @@ recursa::ast_node! {
     /// `JSON_ARRAYAGG ( ‹value› [ORDER BY ...] ... ) [FILTER (...)] [OVER (...)]`.
     #[derive(Debug)]
     pub struct JsonArrayAgg {
-        #[tok(JSON_ARRAYAGG, LPAREN, this, RPAREN)]
+        #[prefix(JSON_ARRAYAGG LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: JsonArrayAggInner,
         pub filter: Option<FilterClause>,
         pub window: Option<boxed!(WindowSpec)>,
@@ -4176,8 +4233,8 @@ recursa::ast_node! {
     /// after the parse.
     #[derive(Debug)]
     pub enum JsonAggregateFunc {
-        ObjectAgg(#[tok(JSON_OBJECTAGG, LPAREN, this, RPAREN)] JsonObjectAggInner),
-        ArrayAgg(#[tok(JSON_ARRAYAGG, LPAREN, this, RPAREN)] JsonArrayAggInner),
+        ObjectAgg(#[prefix(JSON_OBJECTAGG LPAREN)] #[suffix(RPAREN)] JsonObjectAggInner),
+        ArrayAgg(#[prefix(JSON_ARRAYAGG LPAREN)] #[suffix(RPAREN)] JsonArrayAggInner),
     }
 }
 
@@ -4191,13 +4248,13 @@ recursa::ast_node! {
     /// The JSON item type tested by an `IS JSON` predicate.
     #[derive(Debug)]
     pub enum JsonTypeKind {
-        #[tok(VALUE)]
+        #[token(VALUE)]
         Value,
-        #[tok(SCALAR)]
+        #[token(SCALAR)]
         Scalar,
-        #[tok(ARRAY)]
+        #[token(ARRAY)]
         Array,
-        #[tok(OBJECT)]
+        #[token(OBJECT)]
         Object,
     }
 }
@@ -4218,7 +4275,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[parse(prec = UNBOUNDED)]
     pub struct IsJsonTail {
-        #[tok(this, JSON)]
+        #[suffix(JSON)]
         #[presence(NOT)]
         pub not: bool,
         pub type_kind: Option<JsonTypeKind>,
@@ -4236,9 +4293,9 @@ recursa::ast_node! {
     /// PostgreSQL tests the two bounds in either order.
     #[derive(Debug)]
     pub enum BetweenModifier {
-        #[tok(SYMMETRIC)]
+        #[token(SYMMETRIC)]
         Symmetric,
-        #[tok(ASYMMETRIC)]
+        #[token(ASYMMETRIC)]
         Asymmetric,
     }
 }
@@ -4302,46 +4359,46 @@ recursa::ast_node! {
         /// the `NOT_LA` twin sits at `BETWEEN`'s level as a token, so the override
         /// is what keeps both spellings at `NOT`'s own level.
         #[parse(prec = NOT)]
-        Not(#[tok(NOT, this)] boxed!(Self)),
+        Not(#[prefix(NOT)] boxed!(Self)),
         /// gram.y:14817 `'-' a_expr %prec UMINUS`.
         #[parse(prec = UMINUS)]
-        Neg(#[tok(MINUS, this)] boxed!(Self)),
+        Neg(#[prefix(MINUS)] boxed!(Self)),
         /// Unary plus: `+expr` — identity operator on numeric types.
         /// gram.y:14815 `'+' a_expr %prec UMINUS`.
         #[parse(prec = UMINUS)]
-        Pos(#[tok(PLUS, this)] boxed!(Self)),
+        Pos(#[prefix(PLUS)] boxed!(Self)),
         /// Unary geometric "center point": `@@ expr`. Postgres uses `@@` as
         /// a prefix operator on box / polygon / etc. (in addition to the
         /// text-search infix form).
         #[parse(prec = Op)]
-        GeomCenter(#[tok(ATAT, this)] boxed!(Self)),
+        GeomCenter(#[prefix(ATAT)] boxed!(Self)),
         /// Bitwise NOT: `~ expr` (e.g. inet / bit / int bitwise complement).
         /// Must come before any infix `~` variant so the prefix form wins when
         /// `~` appears at the start of an operand.
         #[parse(prec = Op)]
-        BitNot(#[tok(TILDE, this)] boxed!(Self)),
+        BitNot(#[prefix(TILDE)] boxed!(Self)),
         /// Geometric path/lseg length: `@-@ expr`. Must come before `Abs` (`@`)
         /// since `@-@` is longer.
         #[parse(prec = Op)]
-        PathLength(#[tok(ATMINUSAT, this)] boxed!(Self)),
+        PathLength(#[prefix(ATMINUSAT)] boxed!(Self)),
         /// User-defined prefix: `@#@ expr` (e.g. factorial).
         #[parse(prec = Op)]
-        AtHashAtPrefix(#[tok(ATHASHAT, this)] boxed!(Self)),
+        AtHashAtPrefix(#[prefix(ATHASHAT)] boxed!(Self)),
         /// Geometric point-count: `# path` — number of points in a path.
         #[parse(prec = Op)]
-        PointCount(#[tok(POUND, this)] boxed!(Self)),
+        PointCount(#[prefix(POUND)] boxed!(Self)),
         /// Absolute value: `@ expr` (Postgres unary `@` operator).
         #[parse(prec = Op)]
-        Abs(#[tok(ATSIGN, this)] boxed!(Self)),
+        Abs(#[prefix(ATSIGN)] boxed!(Self)),
         /// User-defined prefix: `!=- expr`.
         #[parse(prec = Op)]
-        BangEqMinusPrefix(#[tok(BANGEQMINUS, this)] boxed!(Self)),
+        BangEqMinusPrefix(#[prefix(BANGEQMINUS)] boxed!(Self)),
         /// Square root: `|/ expr` (Postgres unary `|/` operator).
         #[parse(prec = Op)]
-        Sqrt(#[tok(PIPESLASH, this)] boxed!(Self)),
+        Sqrt(#[prefix(PIPESLASH)] boxed!(Self)),
         /// Cube root: `||/ expr` (Postgres unary `||/` operator).
         #[parse(prec = Op)]
-        Cbrt(#[tok(PIPEPIPESLASH, this)] boxed!(Self)),
+        Cbrt(#[prefix(PIPEPIPESLASH)] boxed!(Self)),
 
         /// Catch-all prefix: any user-defined prefix operator not matched by a
         /// specific token. Declared LAST among prefixes.
@@ -4377,12 +4434,12 @@ recursa::ast_node! {
 
         // --- Postfix ---
         /// Postgres-style cast: `expr::type`
-        Cast(boxed!(Self), #[tok(COLONCOLON, this)] boxed!(CastType)),
+        Cast(boxed!(Self), #[prefix(COLONCOLON)] boxed!(CastType)),
         /// gram.y:14783 `a_expr COLLATE any_name`: the collation may be
         /// schema-qualified (`x COLLATE pg_catalog."C"`). `any_name` is `ColId
         /// attrs`, which is `QualifiedName`. It binds tighter than comparisons
         /// and looser than the `::` cast.
-        Collate(boxed!(Self), #[tok(COLLATE, this)] crate::ast::shared::names::AnyName),
+        Collate(boxed!(Self), #[prefix(COLLATE)] crate::ast::shared::names::AnyName),
         /// `lhs operator {ANY|SOME|ALL} (expr-or-query)`: gram.y `a_expr
         /// subquery_Op sub_type '(' a_expr ')' %prec Op` and its
         /// `select_with_parens` twin. gram.y decides the shift before the
@@ -4424,12 +4481,12 @@ recursa::ast_node! {
         #[parse(prec = IS)]
         IsNotDistinctFrom(
             boxed!(Self),
-            #[tok(IS, NOT, DISTINCT, FROM, this)] boxed!(Self),
+            #[prefix(IS NOT DISTINCT FROM)] boxed!(Self),
         ),
         /// `expr IS DISTINCT FROM expr`.
         /// gram.y:15068 `a_expr IS DISTINCT FROM a_expr %prec IS`.
         #[parse(prec = IS)]
-        IsDistinctFrom(boxed!(Self), #[tok(IS, DISTINCT, FROM, this)] boxed!(Self)),
+        IsDistinctFrom(boxed!(Self), #[prefix(IS DISTINCT FROM)] boxed!(Self)),
         /// `expr IS [NOT] JSON [{VALUE|SCALAR|ARRAY|OBJECT}] [{WITH|WITHOUT}
         /// UNIQUE [KEYS]]` — the SQL/JSON type predicate. Declared before
         /// `BoolTest` (both lead with `IS`); `BoolTest` rejects `JSON` as a
@@ -4437,20 +4494,20 @@ recursa::ast_node! {
         // Added in 16: research, PostgreSQL 16, "Queries and expressions"
         // (REL_16_15 gram.y `a_expr IS json_predicate_type_constraint`).
         #[config(since = pg16)]
-        IsJson(boxed!(Self), #[tok(IS, this)] IsJsonTail),
+        IsJson(boxed!(Self), #[prefix(IS)] IsJsonTail),
         /// `expr IS [NOT] [NFC|NFD|NFKC|NFKD] NORMALIZED` — the Unicode
         /// normalisation predicate (gram.y rules 15198/15205/15212/15220).
         /// Declared before `BoolTest` (both lead with `IS`); `BoolTest` rejects
         /// `NORMALIZED`/`NFx` as a `BoolTestKind`, so order is not load-bearing.
-        IsNormalized(boxed!(Self), #[tok(IS, this)] IsNormalizedTail),
+        IsNormalized(boxed!(Self), #[prefix(IS)] IsNormalizedTail),
         /// `expr IS [NOT] DOCUMENT` — the XML document predicate.
-        IsDocument(boxed!(Self), #[tok(IS, this)] IsDocumentTail),
+        IsDocument(boxed!(Self), #[prefix(IS)] IsDocumentTail),
         /// Boolean test: `expr IS [NOT] TRUE/FALSE/UNKNOWN/NULL`
-        BoolTest(boxed!(Self), #[tok(IS, this)] BoolTestKind),
+        BoolTest(boxed!(Self), #[prefix(IS)] BoolTestKind),
         /// Postgres `expr NOTNULL` postfix null test (synonym for `IS NOT NULL`).
-        Notnull(#[tok(this, NOTNULL)] boxed!(Self)),
+        Notnull(#[suffix(NOTNULL)] boxed!(Self)),
         /// Postgres `expr ISNULL` postfix null test (synonym for `IS NULL`).
-        Isnull(#[tok(this, ISNULL)] boxed!(Self)),
+        Isnull(#[suffix(ISNULL)] boxed!(Self)),
         /// `expr AT LOCAL` — convert to session timezone. Listed before
         /// `AtTimeZone` so `AT LOCAL` wins (distinct second token `LOCAL` vs `TIME`).
         /// gram.y:14799 `a_expr AT LOCAL %prec AT`.
@@ -4458,11 +4515,11 @@ recursa::ast_node! {
         // Added in 17: research, PostgreSQL 17, "Queries and expressions"
         // (REL_17_11 gram.y 14798).
         #[config(since = pg17)]
-        AtLocal(#[tok(this, AT, LOCAL)] boxed!(Self)),
+        AtLocal(#[suffix(AT LOCAL)] boxed!(Self)),
         /// `expr AT TIME ZONE zone_expr` — convert to specified timezone.
         /// gram.y:14792 `a_expr AT TIME ZONE a_expr %prec AT`.
         #[parse(prec = AT)]
-        AtTimeZone(boxed!(Self), #[tok(AT, TIME, ZONE, this)] boxed!(Self)),
+        AtTimeZone(boxed!(Self), #[prefix(AT TIME ZONE)] boxed!(Self)),
         /// NOT IN list: `expr NOT IN (val, ...)`
         /// gram.y:15129 `a_expr NOT_LA IN_P in_expr %prec NOT_LA`: the suffix is
         /// its own Node, so the rule has no terminal to take a level from.
@@ -4489,119 +4546,119 @@ recursa::ast_node! {
         /// gram.y:14900 `a_expr NOT_LA ILIKE a_expr %prec NOT_LA` and gram.y:14905
         /// with `ESCAPE`.
         #[parse(prec = NOT_LA)]
-        NotIlike(boxed!(Self), #[tok(NOT, ILIKE, this)] boxed!(Self)),
+        NotIlike(boxed!(Self), #[prefix(NOT ILIKE)] boxed!(Self)),
         /// `expr NOT ILIKE pattern ESCAPE char`.
         #[parse(prec = NOT_LA)]
         NotIlikeEscape(
             boxed!(Self),
-            #[tok(NOT, ILIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] boxed!(Self),
+            #[prefix(NOT ILIKE)] boxed!(Self),
+            #[prefix(ESCAPE)] boxed!(Self),
         ),
         /// `expr NOT SIMILAR TO pattern`. Declared before `NotLike` so the longer
         /// `NOT SIMILAR TO` form wins longest-match-wins disambiguation.
         /// gram.y:14933 `a_expr NOT_LA SIMILAR TO a_expr %prec NOT_LA` and
         /// gram.y:14942 with `ESCAPE`: the rule ends in `TO`, which has no level.
         #[parse(prec = NOT_LA)]
-        NotSimilarTo(boxed!(Self), #[tok(NOT, SIMILAR, TO, this)] boxed!(Self)),
+        NotSimilarTo(boxed!(Self), #[prefix(NOT SIMILAR TO)] boxed!(Self)),
         /// `expr NOT SIMILAR TO pattern ESCAPE char`.
         #[parse(prec = NOT_LA)]
         NotSimilarToEscape(
             boxed!(Self),
-            #[tok(NOT, SIMILAR, TO, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] boxed!(Self),
+            #[prefix(NOT SIMILAR TO)] boxed!(Self),
+            #[prefix(ESCAPE)] boxed!(Self),
         ),
         /// `expr NOT LIKE pattern`. Must come before the `Not` prefix atom so
         /// longest-match-wins prefers the postfix form.
         /// gram.y:14872 `a_expr NOT_LA LIKE a_expr %prec NOT_LA` and gram.y:14877
         /// with `ESCAPE`.
         #[parse(prec = NOT_LA)]
-        NotLike(boxed!(Self), #[tok(NOT, LIKE, this)] boxed!(Self)),
+        NotLike(boxed!(Self), #[prefix(NOT LIKE)] boxed!(Self)),
         /// `expr NOT LIKE pattern ESCAPE char`.
         #[parse(prec = NOT_LA)]
         NotLikeEscape(
             boxed!(Self),
-            #[tok(NOT, LIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] boxed!(Self),
+            #[prefix(NOT LIKE)] boxed!(Self),
+            #[prefix(ESCAPE)] boxed!(Self),
         ),
         /// `expr SIMILAR TO pattern` — SQL standard similar-to pattern match.
         /// gram.y:14915 `a_expr SIMILAR TO a_expr %prec SIMILAR` and gram.y:14924
         /// with `ESCAPE`: the rule ends in `TO`, which has no level.
         #[parse(prec = SIMILAR)]
-        SimilarTo(boxed!(Self), #[tok(SIMILAR, TO, this)] boxed!(Self)),
+        SimilarTo(boxed!(Self), #[prefix(SIMILAR TO)] boxed!(Self)),
         /// `expr SIMILAR TO pattern ESCAPE char`.
         #[parse(prec = SIMILAR)]
         SimilarToEscape(
             boxed!(Self),
-            #[tok(SIMILAR, TO, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] boxed!(Self),
+            #[prefix(SIMILAR TO)] boxed!(Self),
+            #[prefix(ESCAPE)] boxed!(Self),
         ),
         /// `expr ILIKE pattern`
         /// gram.y:14891 `a_expr ILIKE a_expr ESCAPE a_expr %prec ILIKE`.
         #[parse(prec = ILIKE)]
-        Ilike(boxed!(Self), #[tok(ILIKE, this)] boxed!(Self)),
+        Ilike(boxed!(Self), #[prefix(ILIKE)] boxed!(Self)),
         /// `expr ILIKE pattern ESCAPE char`.
         #[parse(prec = ILIKE)]
         IlikeEscape(
             boxed!(Self),
-            #[tok(ILIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] boxed!(Self),
+            #[prefix(ILIKE)] boxed!(Self),
+            #[prefix(ESCAPE)] boxed!(Self),
         ),
         /// `expr LIKE pattern`
         /// gram.y:14863 `a_expr LIKE a_expr ESCAPE a_expr %prec LIKE`.
         #[parse(prec = LIKE)]
-        Like(boxed!(Self), #[tok(LIKE, this)] boxed!(Self)),
+        Like(boxed!(Self), #[prefix(LIKE)] boxed!(Self)),
         /// `expr LIKE pattern ESCAPE char`.
         #[parse(prec = LIKE)]
         LikeEscape(
             boxed!(Self),
-            #[tok(LIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] boxed!(Self),
+            #[prefix(LIKE)] boxed!(Self),
+            #[prefix(ESCAPE)] boxed!(Self),
         ),
         // --- Locale-aware text comparison operators (4-char before 3-char) ---
         /// `expr ~<=~ expr` — locale-aware less-or-equal.
-        TildeLeqTilde(boxed!(Self), #[tok(TILDELEQTILDE, this)] boxed!(Self)),
+        TildeLeqTilde(boxed!(Self), #[prefix(TILDELEQTILDE)] boxed!(Self)),
         /// `expr ~>=~ expr` — locale-aware greater-or-equal.
-        TildeGeqTilde(boxed!(Self), #[tok(TILDEGEQTILDE, this)] boxed!(Self)),
+        TildeGeqTilde(boxed!(Self), #[prefix(TILDEGEQTILDE)] boxed!(Self)),
         /// `expr ~<~ expr` — locale-aware less-than.
-        TildeLtTilde(boxed!(Self), #[tok(TILDELTTILDE, this)] boxed!(Self)),
+        TildeLtTilde(boxed!(Self), #[prefix(TILDELTTILDE)] boxed!(Self)),
         /// `expr ~>~ expr` — locale-aware greater-than.
-        TildeGtTilde(boxed!(Self), #[tok(TILDEGTTILDE, this)] boxed!(Self)),
+        TildeGtTilde(boxed!(Self), #[prefix(TILDEGTTILDE)] boxed!(Self)),
         /// `expr !~* pattern` — POSIX case-insensitive negated regex match.
-        RegexNotIMatch(boxed!(Self), #[tok(BANGTILDESTAR, this)] boxed!(Self)),
+        RegexNotIMatch(boxed!(Self), #[prefix(BANGTILDESTAR)] boxed!(Self)),
         /// `expr ~* pattern` — POSIX case-insensitive regex match.
-        RegexIMatch(boxed!(Self), #[tok(TILDESTAR, this)] boxed!(Self)),
+        RegexIMatch(boxed!(Self), #[prefix(TILDESTAR)] boxed!(Self)),
         /// `expr !~ pattern` — POSIX negated regex match.
-        RegexNotMatch(boxed!(Self), #[tok(BANGTILDE, this)] boxed!(Self)),
+        RegexNotMatch(boxed!(Self), #[prefix(BANGTILDE)] boxed!(Self)),
         /// `expr ~= expr` — geometric "same as" operator. Declared before `RegexMatch`
         /// so the longer `~=` wins longest-match.
-        GeomSame(boxed!(Self), #[tok(TILDEEQ, this)] boxed!(Self)),
+        GeomSame(boxed!(Self), #[prefix(TILDEEQ)] boxed!(Self)),
         /// `expr ~ pattern` — POSIX regex match.
-        RegexMatch(boxed!(Self), #[tok(TILDE, this)] boxed!(Self)),
+        RegexMatch(boxed!(Self), #[prefix(TILDE)] boxed!(Self)),
         /// `expr !~~* pattern` — operator-form `NOT ILIKE` (gram.y 14897).
         /// Declared before `LikeOpINeg` (`!~~`) so the longer `!~~*` wins.
-        LikeOpINeg(boxed!(Self), #[tok(BANGTILDETILDESTAR, this)] boxed!(Self)),
+        LikeOpINeg(boxed!(Self), #[prefix(BANGTILDETILDESTAR)] boxed!(Self)),
         /// `expr ~~* pattern` — operator-form `ILIKE` (gram.y 14888).
         /// Declared before `LikeOpI` would be (no `~~*` longer prefix).
-        LikeOpI(boxed!(Self), #[tok(TILDETILDESTAR, this)] boxed!(Self)),
+        LikeOpI(boxed!(Self), #[prefix(TILDETILDESTAR)] boxed!(Self)),
         /// `expr !~~ pattern` — operator-form `NOT LIKE` (gram.y 14874).
-        LikeOpNeg(boxed!(Self), #[tok(BANGTILDETILDE, this)] boxed!(Self)),
+        LikeOpNeg(boxed!(Self), #[prefix(BANGTILDETILDE)] boxed!(Self)),
         /// `expr ~~ pattern` — operator-form `LIKE` (gram.y 14860).
-        LikeOp(boxed!(Self), #[tok(TILDETILDE, this)] boxed!(Self)),
+        LikeOp(boxed!(Self), #[prefix(TILDETILDE)] boxed!(Self)),
         /// `(start, end) OVERLAPS (start, end)` — SQL time-period overlap test.
         /// gram.y `a_expr: row OVERLAPS row` (REL_17_11 gram.y 14997): each
         /// operand is a [`Row`], not an expression.
         #[validate(crate::ast::validation::overlaps)]
-        Overlaps(boxed!(Row), #[tok(OVERLAPS, this)] boxed!(Row)),
+        Overlaps(boxed!(Row), #[prefix(OVERLAPS)] boxed!(Row)),
         /// Record comparison operators: `expr *= expr`, `*<>`, `*<`, `*<=`,
         /// `*>`, `*>=` — compare ROW/composite values field by field.
-        RecordLte(boxed!(Self), #[tok(STARLTE, this)] boxed!(Self)),
-        RecordGte(boxed!(Self), #[tok(STARGTE, this)] boxed!(Self)),
-        RecordNeq(boxed!(Self), #[tok(STARNEQ, this)] boxed!(Self)),
-        RecordLt(boxed!(Self), #[tok(STARLT, this)] boxed!(Self)),
-        RecordGt(boxed!(Self), #[tok(STARGT, this)] boxed!(Self)),
-        RecordEq(boxed!(Self), #[tok(STAREQ, this)] boxed!(Self)),
+        RecordLte(boxed!(Self), #[prefix(STARLTE)] boxed!(Self)),
+        RecordGte(boxed!(Self), #[prefix(STARGTE)] boxed!(Self)),
+        RecordNeq(boxed!(Self), #[prefix(STARNEQ)] boxed!(Self)),
+        RecordLt(boxed!(Self), #[prefix(STARLT)] boxed!(Self)),
+        RecordGt(boxed!(Self), #[prefix(STARGT)] boxed!(Self)),
+        RecordEq(boxed!(Self), #[prefix(STAREQ)] boxed!(Self)),
         /// IN list: `expr IN (val, ...)`
-        InExpr(boxed!(Self), #[tok(IN, this)] InList),
+        InExpr(boxed!(Self), #[prefix(IN)] InList),
         /// `expr NOT BETWEEN [SYMMETRIC | ASYMMETRIC] low AND high`. The low
         /// operand is the restricted expression `BExpr`, which is how gram.y
         /// stops it before the `AND` that closes the clause; [`BetweenLow`]
@@ -4613,8 +4670,8 @@ recursa::ast_node! {
         #[parse(prec = NOT_LA)]
         NotBetweenExpr(
             boxed!(Self),
-            #[tok(NOT, BETWEEN, this)] BetweenLow,
-            #[tok(AND, this)] boxed!(Self),
+            #[prefix(NOT BETWEEN)] BetweenLow,
+            #[prefix(AND)] boxed!(Self),
         ),
         /// `expr BETWEEN [SYMMETRIC | ASYMMETRIC] low AND high`. The low
         /// operand is the restricted expression `BExpr`, as in `NotBetweenExpr`.
@@ -4624,8 +4681,8 @@ recursa::ast_node! {
         #[parse(prec = BETWEEN)]
         BetweenExpr(
             boxed!(Self),
-            #[tok(BETWEEN, this)] BetweenLow,
-            #[tok(AND, this)] boxed!(Self),
+            #[prefix(BETWEEN)] BetweenLow,
+            #[prefix(AND)] boxed!(Self),
         ),
 
         // --- Infix ---
@@ -4637,44 +4694,44 @@ recursa::ast_node! {
         // spelling PostgreSQL's scanner returns as `Op`, so they all sit at
         // gram.y's single `Op` level (gram.y:889).
         /// JSON path as text: `expr #>> path`
-        JsonPathText(boxed!(Self), #[tok(HASHARROWARROW, this)] boxed!(Self)),
+        JsonPathText(boxed!(Self), #[prefix(HASHARROWARROW)] boxed!(Self)),
         /// JSON path: `expr #> path`
-        JsonPath(boxed!(Self), #[tok(HASHARROW, this)] boxed!(Self)),
+        JsonPath(boxed!(Self), #[prefix(HASHARROW)] boxed!(Self)),
         /// JSON field as text: `expr ->> field`
-        JsonFieldText(boxed!(Self), #[tok(ARROWARROW, this)] boxed!(Self)),
+        JsonFieldText(boxed!(Self), #[prefix(ARROWARROW)] boxed!(Self)),
         /// JSON field: `expr -> field`
-        JsonField(boxed!(Self), #[tok(ARROW, this)] boxed!(Self)),
+        JsonField(boxed!(Self), #[prefix(ARROW)] boxed!(Self)),
         /// Geometric parallel: `a ?|| b`. Must precede `JsonAnyKey` (`?|`)
         /// so the 3-char token wins over the 2-char token.
-        Parallel(boxed!(Self), #[tok(QUESTIONPIPEPIPE, this)] boxed!(Self)),
+        Parallel(boxed!(Self), #[prefix(QUESTIONPIPEPIPE)] boxed!(Self)),
         /// JSON any-key-exists: `expr ?| keys`
-        JsonAnyKey(boxed!(Self), #[tok(QUESTIONPIPE, this)] boxed!(Self)),
+        JsonAnyKey(boxed!(Self), #[prefix(QUESTIONPIPE)] boxed!(Self)),
         /// JSON all-keys-exist: `expr ?& keys`
-        JsonAllKeys(boxed!(Self), #[tok(QUESTIONAMP, this)] boxed!(Self)),
+        JsonAllKeys(boxed!(Self), #[prefix(QUESTIONAMP)] boxed!(Self)),
         /// Geometric intersect: `a ?# b`. Must precede `JsonKey` (`?`).
-        Intersect(boxed!(Self), #[tok(QUESTIONHASH, this)] boxed!(Self)),
+        Intersect(boxed!(Self), #[prefix(QUESTIONHASH)] boxed!(Self)),
         /// Geometric perpendicular: `a ?-| b`. Must precede `Horizontal` (`?-`)
         /// so the 3-char token wins over the 2-char token.
-        Perpendicular(boxed!(Self), #[tok(QUESTIONDASHPIPE, this)] boxed!(Self)),
+        Perpendicular(boxed!(Self), #[prefix(QUESTIONDASHPIPE)] boxed!(Self)),
         /// Geometric horizontal: `a ?- b`. Must precede `JsonKey` (`?`).
-        Horizontal(boxed!(Self), #[tok(QUESTIONDASH, this)] boxed!(Self)),
+        Horizontal(boxed!(Self), #[prefix(QUESTIONDASH)] boxed!(Self)),
         /// Geometric "is horizontal" prefix: `?- s` — tests whether the
         /// LSEG/LINE `s` is horizontal. PG's geometry.sql uses this in WHERE.
         #[parse(prec = Op)]
-        IsHorizontal(#[tok(QUESTIONDASH, this)] boxed!(Self)),
+        IsHorizontal(#[prefix(QUESTIONDASH)] boxed!(Self)),
         /// Geometric "is vertical" prefix: `?| s`.
         #[parse(prec = Op)]
-        IsVertical(#[tok(QUESTIONPIPE, this)] boxed!(Self)),
+        IsVertical(#[prefix(QUESTIONPIPE)] boxed!(Self)),
         /// Geometric "below": `a <^ b`.
-        Below(boxed!(Self), #[tok(LTCARET, this)] boxed!(Self)),
+        Below(boxed!(Self), #[prefix(LTCARET)] boxed!(Self)),
         /// Geometric "above": `a >^ b`.
-        Above(boxed!(Self), #[tok(GTCARET, this)] boxed!(Self)),
+        Above(boxed!(Self), #[prefix(GTCARET)] boxed!(Self)),
         /// JSON key-exists: `expr ? key`
-        JsonKey(boxed!(Self), #[tok(QUESTION, this)] boxed!(Self)),
+        JsonKey(boxed!(Self), #[prefix(QUESTION)] boxed!(Self)),
         /// JSONB contains: `expr @> expr`
-        JsonContains(boxed!(Self), #[tok(ATGT, this)] boxed!(Self)),
+        JsonContains(boxed!(Self), #[prefix(ATGT)] boxed!(Self)),
         /// JSONB contained-by: `expr <@ expr`
-        JsonContainedBy(boxed!(Self), #[tok(LTAT, this)] boxed!(Self)),
+        JsonContainedBy(boxed!(Self), #[prefix(LTAT)] boxed!(Self)),
 
         // --- Postgres text-search / jsonpath / range / geometric 3-char operators ---
         //
@@ -4685,81 +4742,81 @@ recursa::ast_node! {
         // mirrors the lexical declaration and makes the precedence table easier
         // to compare with it.
         /// Text-search / jsonb path match: `expr @@@ expr`.
-        TsMatch3(boxed!(Self), #[tok(ATATAT, this)] boxed!(Self)),
+        TsMatch3(boxed!(Self), #[prefix(ATATAT)] boxed!(Self)),
         /// User-defined triple-less-than: `a <<< b`. Before `StrictlyLeft` (`<<`).
-        TripleLt(boxed!(Self), #[tok(LTLTLT, this)] boxed!(Self)),
+        TripleLt(boxed!(Self), #[prefix(LTLTLT)] boxed!(Self)),
         /// Geometric strictly-below: `a <<| b`. Before `StrictlyLeft` (`<<`).
-        StrictlyBelow(boxed!(Self), #[tok(LTLTPIPE, this)] boxed!(Self)),
+        StrictlyBelow(boxed!(Self), #[prefix(LTLTPIPE)] boxed!(Self)),
         /// Inet is-subset-or-equal: `a <<= b`. Before `StrictlyLeft` (`<<`).
-        SubsetEq(boxed!(Self), #[tok(LTLTEQ, this)] boxed!(Self)),
+        SubsetEq(boxed!(Self), #[prefix(LTLTEQ)] boxed!(Self)),
         /// Distance: `a <-> b`. Before any `<` variant.
-        Distance(boxed!(Self), #[tok(LTMINUSGT, this)] boxed!(Self)),
+        Distance(boxed!(Self), #[prefix(LTMINUSGT)] boxed!(Self)),
         /// User-defined triple-greater-than: `a >>> b`. Before `StrictlyRight` (`>>`).
-        TripleGt(boxed!(Self), #[tok(GTGTGT, this)] boxed!(Self)),
+        TripleGt(boxed!(Self), #[prefix(GTGTGT)] boxed!(Self)),
         /// Inet is-superset-or-equal: `a >>= b`. Before `StrictlyRight` (`>>`).
-        SupersetEq(boxed!(Self), #[tok(GTGTEQ, this)] boxed!(Self)),
+        SupersetEq(boxed!(Self), #[prefix(GTGTEQ)] boxed!(Self)),
         /// Range adjacent: `a -|- b`. Before `Sub` (`-`).
-        Adjacent(boxed!(Self), #[tok(MINUSPIPEMINUS, this)] boxed!(Self)),
+        Adjacent(boxed!(Self), #[prefix(MINUSPIPEMINUS)] boxed!(Self)),
         /// Geometric strictly-above: `a |>> b`. Before `Concat` (`||`).
-        StrictlyAbove(boxed!(Self), #[tok(PIPEGTGT, this)] boxed!(Self)),
+        StrictlyAbove(boxed!(Self), #[prefix(PIPEGTGT)] boxed!(Self)),
         /// Geometric no-extend-below: `a |&> b`. Before `Concat` (`||`).
-        NoExtendBelow(boxed!(Self), #[tok(PIPEAMPGT, this)] boxed!(Self)),
+        NoExtendBelow(boxed!(Self), #[prefix(PIPEAMPGT)] boxed!(Self)),
         /// Geometric no-extend-above: `a &<| b`. Before `NoExtendRight` (`&<`).
-        NoExtendAbove(boxed!(Self), #[tok(AMPLTPIPE, this)] boxed!(Self)),
+        NoExtendAbove(boxed!(Self), #[prefix(AMPLTPIPE)] boxed!(Self)),
 
         // --- 2-char operators ---
         /// Text-search / jsonb path match: `expr @@ expr`.
-        TsMatch(boxed!(Self), #[tok(ATAT, this)] boxed!(Self)),
+        TsMatch(boxed!(Self), #[prefix(ATAT)] boxed!(Self)),
         /// Jsonpath exists: `expr @? path`.
-        JsonPathExists(boxed!(Self), #[tok(ATQUESTION, this)] boxed!(Self)),
+        JsonPathExists(boxed!(Self), #[prefix(ATQUESTION)] boxed!(Self)),
         /// Range / array overlap: `a && b`.
-        Overlap(boxed!(Self), #[tok(AMPAMP, this)] boxed!(Self)),
+        Overlap(boxed!(Self), #[prefix(AMPAMP)] boxed!(Self)),
         /// Range does-not-extend-right: `a &< b`.
-        NoExtendRight(boxed!(Self), #[tok(AMPLT, this)] boxed!(Self)),
+        NoExtendRight(boxed!(Self), #[prefix(AMPLT)] boxed!(Self)),
         /// Range does-not-extend-left: `a &> b`.
-        NoExtendLeft(boxed!(Self), #[tok(AMPGT, this)] boxed!(Self)),
+        NoExtendLeft(boxed!(Self), #[prefix(AMPGT)] boxed!(Self)),
         /// Range strictly-left-of: `a << b`.
-        StrictlyLeft(boxed!(Self), #[tok(LTLT, this)] boxed!(Self)),
+        StrictlyLeft(boxed!(Self), #[prefix(LTLT)] boxed!(Self)),
         /// Range strictly-right-of: `a >> b`.
-        StrictlyRight(boxed!(Self), #[tok(GTGT, this)] boxed!(Self)),
+        StrictlyRight(boxed!(Self), #[prefix(GTGT)] boxed!(Self)),
 
         // --- User-defined / custom infix operators ---
         /// `expr === expr` — user-defined triple-equal. Must come before `Eq` (`=`).
-        TripleEq(boxed!(Self), #[tok(TRIPLEEQ, this)] boxed!(Self)),
+        TripleEq(boxed!(Self), #[prefix(TRIPLEEQ)] boxed!(Self)),
         /// `expr !== expr` — user-defined not-equal. Must come before `BangEq` (`!=`).
-        BangEqEq(boxed!(Self), #[tok(BANGEQEQ, this)] boxed!(Self)),
+        BangEqEq(boxed!(Self), #[prefix(BANGEQEQ)] boxed!(Self)),
         /// `expr ## expr` — geometric closest-point / path intersection.
         /// Must come before `BitXor` (`#`).
-        GeomClosest(boxed!(Self), #[tok(HASHHASH, this)] boxed!(Self)),
+        GeomClosest(boxed!(Self), #[prefix(HASHHASH)] boxed!(Self)),
 
         Or(
             boxed!(Self),
-            #[tok(OR, this)]
+            #[prefix(OR)]
             #[pretty(indent, break_before = soft)]
             boxed!(Self),
         ),
         And(
             boxed!(Self),
-            #[tok(AND, this)]
+            #[prefix(AND)]
             #[pretty(indent, break_before = soft)]
             boxed!(Self),
         ),
-        BangEq(boxed!(Self), #[tok(BANGEQ, this)] boxed!(Self)),
-        Neq(boxed!(Self), #[tok(NEQ, this)] boxed!(Self)),
-        Lte(boxed!(Self), #[tok(LTE, this)] boxed!(Self)),
-        Gte(boxed!(Self), #[tok(GTE, this)] boxed!(Self)),
-        Eq(boxed!(Self), #[tok(EQ, this)] boxed!(Self)),
+        BangEq(boxed!(Self), #[prefix(BANGEQ)] boxed!(Self)),
+        Neq(boxed!(Self), #[prefix(NEQ)] boxed!(Self)),
+        Lte(boxed!(Self), #[prefix(LTE)] boxed!(Self)),
+        Gte(boxed!(Self), #[prefix(GTE)] boxed!(Self)),
+        Eq(boxed!(Self), #[prefix(EQ)] boxed!(Self)),
 
         /// Text starts-with: `expr ^@ expr` (PostgreSQL `starts_with` operator).
         /// `^@` is a single token (see `punct::CaretAt`); declared before
         /// `CustomInfix` so it wins the declaration-order tiebreak. bp=8 matches
         /// Postgres's generic `Op` precedence.
-        StartsWith(boxed!(Self), #[tok(CARETAT, this)] boxed!(Self)),
+        StartsWith(boxed!(Self), #[prefix(CARETAT)] boxed!(Self)),
         /// JSONB delete-path: `expr #- path` (PostgreSQL jsonb delete-at-path
         /// operator). `#-` is a single token (see `punct::HashMinus`); declared
         /// before `CustomInfix` so it wins the declaration-order tiebreak. bp=10
         /// matches the neighbouring `#>`/`#>>` JSON path operators.
-        JsonDeletePath(boxed!(Self), #[tok(HASHMINUS, this)] boxed!(Self)),
+        JsonDeletePath(boxed!(Self), #[prefix(HASHMINUS)] boxed!(Self)),
 
         /// Catch-all infix: any user-defined operator not matched by a specific
         /// token above. Declared BEFORE single-char operators so 2+ char custom
@@ -4798,28 +4855,28 @@ recursa::ast_node! {
             boxed!(Self),
         ),
 
-        Lt(boxed!(Self), #[tok(LT, this)] boxed!(Self)),
-        Gt(boxed!(Self), #[tok(GT, this)] boxed!(Self)),
+        Lt(boxed!(Self), #[prefix(LT)] boxed!(Self)),
+        Gt(boxed!(Self), #[prefix(GT)] boxed!(Self)),
         /// String concatenation: `expr || expr`. PostgreSQL scans `||` as a
         /// generic `Op`, below additive operators in the precedence hierarchy.
-        Concat(boxed!(Self), #[tok(CONCAT, this)] boxed!(Self)),
+        Concat(boxed!(Self), #[prefix(CONCAT)] boxed!(Self)),
         /// Bitwise OR: `expr | expr`. Must come after `Concat` (`||`) so the
         /// longer token matches first at the punctuation level.
-        BitOr(boxed!(Self), #[tok(PIPE, this)] boxed!(Self)),
+        BitOr(boxed!(Self), #[prefix(PIPE)] boxed!(Self)),
         /// Bitwise AND: `expr & expr`.
-        BitAnd(boxed!(Self), #[tok(AMP, this)] boxed!(Self)),
+        BitAnd(boxed!(Self), #[prefix(AMP)] boxed!(Self)),
         /// Bitwise XOR: `expr # expr` (Postgres bit-string / integer operator).
-        BitXor(boxed!(Self), #[tok(POUND, this)] boxed!(Self)),
-        Add(boxed!(Self), #[tok(PLUS, this)] boxed!(Self)),
-        Sub(boxed!(Self), #[tok(MINUS, this)] boxed!(Self)),
+        BitXor(boxed!(Self), #[prefix(POUND)] boxed!(Self)),
+        Add(boxed!(Self), #[prefix(PLUS)] boxed!(Self)),
+        Sub(boxed!(Self), #[prefix(MINUS)] boxed!(Self)),
         /// Multiplication: `expr * expr`
-        Mul(boxed!(Self), #[tok(STAR, this)] boxed!(Self)),
+        Mul(boxed!(Self), #[prefix(STAR)] boxed!(Self)),
         /// Division: `expr / expr`
-        Div(boxed!(Self), #[tok(SLASH, this)] boxed!(Self)),
+        Div(boxed!(Self), #[prefix(SLASH)] boxed!(Self)),
         /// Modulo: `expr % expr`
-        Mod(boxed!(Self), #[tok(PERCENT, this)] boxed!(Self)),
+        Mod(boxed!(Self), #[prefix(PERCENT)] boxed!(Self)),
         /// Exponentiation: `expr ^ expr` (Postgres numeric power operator).
-        Pow(boxed!(Self), #[tok(CARET, this)] boxed!(Self)),
+        Pow(boxed!(Self), #[prefix(CARET)] boxed!(Self)),
 
         // --- Atoms ---
         /// EXISTS subquery: `EXISTS (SELECT ...)`
@@ -4953,7 +5010,7 @@ recursa::ast_node! {
         JsonArrayAgg(boxed!(JsonArrayAgg)),
         /// Function call: `func(args)` -- must come before ColumnRef
         Func(boxed!(FuncCall)),
-        #[tok(USER)]
+        #[token(USER)]
         /// `USER` — the reserved-keyword spelling of `CURRENT_USER` as a
         /// zero-arg function reference. PG's gram.y `func_expr_common_subexpr`
         /// includes `USER { … }` as a synonym for `CURRENT_USER`. pgtk-sql keeps
@@ -5021,16 +5078,16 @@ recursa::ast_node! {
         /// String literal sequence: `'hello'` or `'first' 'second' ...` —
         /// Postgres concatenates adjacent string literals into one.
         StringLit(StringLitSeq0),
-        #[tok(TRUE)]
+        #[token(TRUE)]
         /// Boolean true
         BoolTrue,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         /// Boolean false
         BoolFalse,
-        #[tok(NULL)]
+        #[token(NULL)]
         /// NULL
         Null,
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         /// `DEFAULT` — placeholder usable in INSERT/UPDATE value positions.
         Default,
         /// Positional parameter reference: `$1`, `$2`, etc. Used in function bodies
@@ -5405,7 +5462,8 @@ recursa::ast_node! {
     /// 15670, 15678, 15686).
     #[derive(Debug)]
     pub struct SqlValueFuncPrecision {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub value: literal::IntegerLit,
     }
 }
@@ -5415,13 +5473,13 @@ recursa::ast_node! {
     /// bare and once with `'(' Iconst ')'`.
     #[derive(Debug)]
     pub enum PrecisionSqlValueFuncName {
-        #[tok(CURRENT_TIME)]
+        #[token(CURRENT_TIME)]
         CurrentTime,
-        #[tok(CURRENT_TIMESTAMP)]
+        #[token(CURRENT_TIMESTAMP)]
         CurrentTimestamp,
-        #[tok(LOCALTIME)]
+        #[token(LOCALTIME)]
         LocalTime,
-        #[tok(LOCALTIMESTAMP)]
+        #[token(LOCALTIMESTAMP)]
         LocalTimestamp,
     }
 }
@@ -5450,21 +5508,21 @@ recursa::ast_node! {
     /// Variant ordering: each variant leads with its own keyword.
     #[derive(Debug)]
     pub enum SqlValueFunction {
-        #[tok(CURRENT_CATALOG)]
+        #[token(CURRENT_CATALOG)]
         CurrentCatalog,
-        #[tok(CURRENT_DATE)]
+        #[token(CURRENT_DATE)]
         CurrentDate,
-        #[tok(CURRENT_ROLE)]
+        #[token(CURRENT_ROLE)]
         CurrentRole,
-        #[tok(CURRENT_SCHEMA)]
+        #[token(CURRENT_SCHEMA)]
         CurrentSchema,
-        #[tok(CURRENT_USER)]
+        #[token(CURRENT_USER)]
         CurrentUser,
-        #[tok(SESSION_USER)]
+        #[token(SESSION_USER)]
         SessionUser,
         // Added in 16: see the `SYSTEM_USER` keyword entry.
         #[config(since = pg16)]
-        #[tok(SYSTEM_USER)]
+        #[token(SYSTEM_USER)]
         SystemUser,
         Precision(PrecisionSqlValueFunc),
     }

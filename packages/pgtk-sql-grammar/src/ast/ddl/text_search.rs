@@ -13,7 +13,7 @@ recursa::ast_node! {
     /// name (def_list)`.
     #[derive(Debug)]
     pub struct CreateTextSearchStmt {
-        #[tok(CREATE, TEXT, SEARCH, this)]
+        #[prefix(CREATE TEXT SEARCH)]
         pub kind: TextSearchObjectKind,
         pub name: crate::ast::shared::names::AnyName,
         pub definition: DefList,
@@ -24,13 +24,13 @@ recursa::ast_node! {
     /// The object kind after `DROP TEXT SEARCH`.
     #[derive(Debug)]
     pub enum TextSearchObjectKind {
-        #[tok(CONFIGURATION)]
+        #[token(CONFIGURATION)]
         Configuration,
-        #[tok(DICTIONARY)]
+        #[token(DICTIONARY)]
         Dictionary,
-        #[tok(PARSER)]
+        #[token(PARSER)]
         Parser,
-        #[tok(TEMPLATE)]
+        #[token(TEMPLATE)]
         Template,
     }
 }
@@ -40,7 +40,7 @@ recursa::ast_node! {
     /// [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     pub struct DropTextSearchStmt {
-        #[tok(DROP, TEXT, SEARCH, this)]
+        #[prefix(DROP TEXT SEARCH)]
         pub kind: TextSearchObjectKind,
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -53,7 +53,7 @@ recursa::ast_node! {
     /// ... { ADD | ALTER | DROP } MAPPING FOR ...`. Tokens are plain `name`s
     /// (Postgres' `ColId`), not dotted `any_name`s.
     #[derive(Debug)]
-    #[tok(FOR, this)]
+    #[prefix(FOR)]
     pub struct TextSearchTokenList {
         #[sep(COMMA)]
         pub tokens: one_or_many!(crate::tokens::ColId),
@@ -81,7 +81,7 @@ recursa::ast_node! {
     /// `TextSearchTokenList` / `TextSearchWithDicts`) so the LR production mirrors
     /// gram.y's `ADD MAPPING FOR name_list WITH any_name_list` sequence directly.
     #[derive(Debug)]
-    #[tok(ADD, MAPPING, FOR, this)]
+    #[prefix(ADD MAPPING FOR)]
     pub struct TSConfigAddMapping {
         #[sep(COMMA)]
         pub tokens: one_or_many!(crate::tokens::ColId),
@@ -96,7 +96,7 @@ recursa::ast_node! {
     /// shared by the two `ALTER MAPPING REPLACE ...` forms.
     #[derive(Debug)]
     pub struct TSConfigReplaceClause {
-        #[tok(REPLACE, this)]
+        #[prefix(REPLACE)]
         pub old_dict: crate::ast::shared::names::AnyName,
         /// gram.y `any_with` (`WITH | WITH_LA`).
         pub with: crate::ast::shared::flags::AnyWith,
@@ -150,7 +150,7 @@ recursa::ast_node! {
     /// `ALTER MAPPING ...` action on `ALTER TEXT SEARCH CONFIGURATION`.
     #[derive(Debug)]
     pub struct TSConfigAlterMapping {
-        #[tok(ALTER, MAPPING, this)]
+        #[prefix(ALTER MAPPING)]
         pub kind: TSConfigAlterMappingKind,
     }
 }
@@ -159,7 +159,7 @@ recursa::ast_node! {
     /// `DROP MAPPING [IF EXISTS] FOR name_list` — Postgres'
     /// `ALTER_TSCONFIG_DROP_MAPPING` branch (with optional `IF EXISTS`).
     #[derive(Debug)]
-    #[tok(DROP, MAPPING, this)]
+    #[prefix(DROP MAPPING)]
     pub struct TSConfigDropMapping {
         pub if_exists: Option<IfExists>,
         pub tokens: TextSearchTokenList,
@@ -191,7 +191,7 @@ recursa::ast_node! {
     /// `ALTER TEXT SEARCH CONFIGURATION ...`.
     #[derive(Debug)]
     pub struct AlterTSConfigurationBody {
-        #[tok(CONFIGURATION, this)]
+        #[prefix(CONFIGURATION)]
         pub name: crate::ast::shared::names::AnyName,
         pub action: AlterTSConfigurationAction,
     }
@@ -219,7 +219,7 @@ recursa::ast_node! {
     /// `ALTER TEXT SEARCH DICTIONARY ...`.
     #[derive(Debug)]
     pub struct AlterTSDictionaryBody {
-        #[tok(DICTIONARY, this)]
+        #[prefix(DICTIONARY)]
         pub name: crate::ast::shared::names::AnyName,
         pub action: AlterTSDictionaryAction,
     }
@@ -244,7 +244,7 @@ recursa::ast_node! {
     /// `PARSER name action` — body of `ALTER TEXT SEARCH PARSER ...`.
     #[derive(Debug)]
     pub struct AlterTSParserBody {
-        #[tok(PARSER, this)]
+        #[prefix(PARSER)]
         pub name: crate::ast::shared::names::AnyName,
         pub action: AlterTSRenameSchemaAction,
     }
@@ -254,7 +254,7 @@ recursa::ast_node! {
     /// `TEMPLATE name action` — body of `ALTER TEXT SEARCH TEMPLATE ...`.
     #[derive(Debug)]
     pub struct AlterTSTemplateBody {
-        #[tok(TEMPLATE, this)]
+        #[prefix(TEMPLATE)]
         pub name: crate::ast::shared::names::AnyName,
         pub action: AlterTSRenameSchemaAction,
     }
@@ -280,7 +280,7 @@ recursa::ast_node! {
     /// `RenameStmt` / `AlterOwnerStmt` / `AlterObjectSchemaStmt`.
     #[derive(Debug)]
     pub struct AlterTextSearchStmt {
-        #[tok(ALTER, TEXT, SEARCH, this)]
+        #[prefix(ALTER TEXT SEARCH)]
         pub body: AlterTextSearchBody,
     }
 }

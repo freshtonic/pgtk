@@ -7,7 +7,7 @@ This is `DELETE`, with the attributes that control its layout left out:
 
 ```rust,ignore
 pub struct DeleteStmt {
-    #[tok(DELETE, FROM, this)]
+    #[prefix(DELETE FROM)]
     pub relation: RelationExpr,
     pub alias: Option<boxed!(DeleteTableAlias)>,
     pub using_clause: Option<boxed!(DeleteUsingClause)>,

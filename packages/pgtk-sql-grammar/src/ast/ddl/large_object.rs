@@ -14,7 +14,7 @@ recursa::ast_node! {
     /// other actions.
     #[derive(Debug)]
     pub struct AlterLargeObjectStmt {
-        #[tok(ALTER, LARGE, OBJECT, this)]
+        #[prefix(ALTER LARGE OBJECT)]
         pub oid: NumericOnly,
         pub owner_to: OwnerTo,
     }

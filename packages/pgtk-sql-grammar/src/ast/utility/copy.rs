@@ -21,7 +21,7 @@ recursa::ast_node! {
     /// after `COPY`, before the table form's optional `BINARY` keyword.
     #[derive(Debug)]
     pub struct CopyStmt {
-        #[tok(COPY, this)]
+        #[prefix(COPY)]
         pub body: CopyBody,
     }
 }
@@ -97,7 +97,7 @@ recursa::ast_node! {
     /// [WHERE expr]`.
     #[derive(Debug)]
     pub struct CopyFromTail {
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub file: CopyFileName,
         pub delimiter: Option<CopyUsingDelimiters>,
         /// gram.y `opt_with`: the noise word before `copy_options`, present
@@ -115,7 +115,7 @@ recursa::ast_node! {
     /// `TO [PROGRAM] target [USING DELIMITERS 'c'] [WITH] [options...]`.
     #[derive(Debug)]
     pub struct CopyToTail {
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub file: CopyFileName,
         pub delimiter: Option<CopyUsingDelimiters>,
         /// gram.y `opt_with`.
@@ -204,7 +204,7 @@ recursa::ast_node! {
     /// `PROGRAM 'command'`.
     #[derive(Debug)]
     pub struct CopyProgram {
-        #[tok(PROGRAM, this)]
+        #[prefix(PROGRAM)]
         pub command: crate::ast::shared::expr::Sconst,
     }
 }
@@ -214,7 +214,7 @@ recursa::ast_node! {
     /// `BINARY name [(cols)] {FROM|TO} ...`.
     #[derive(Debug)]
     pub struct CopyBinaryTableBody {
-        #[tok(BINARY, this)]
+        #[prefix(BINARY)]
         pub inner: CopyTableBody,
     }
 }
@@ -223,9 +223,10 @@ recursa::ast_node! {
     /// Query-form COPY body: `(PreparableStmt) TO [PROGRAM] target [WITH] [options]`.
     #[derive(Debug)]
     pub struct CopyQueryBody {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub query: boxed!(PreparableStmt),
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub file: CopyFileName,
         /// gram.y `opt_with`: the noise word before `copy_options`, present
         /// even when the `copy_opt_list` after it is empty.
@@ -239,7 +240,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `(col [, ...])` column list on the table-form COPY statement.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CopyColumnList {
         #[sep(COMMA)]
         pub cols: one_or_many!(crate::tokens::ColId),
@@ -259,9 +261,9 @@ recursa::ast_node! {
     /// actions.
     #[derive(Debug)]
     pub enum CopyTarget {
-        #[tok(STDIN)]
+        #[token(STDIN)]
         Stdin,
-        #[tok(STDOUT)]
+        #[token(STDOUT)]
         Stdout,
         File(crate::ast::shared::expr::Sconst),
     }
@@ -272,7 +274,7 @@ recursa::ast_node! {
     /// production. `USING` is optional.
     #[derive(Debug)]
     pub struct CopyUsingDelimiters {
-        #[tok(optional(USING), DELIMITERS, this)]
+        #[prefix(optional(USING) DELIMITERS)]
         pub value: Sconst,
     }
 }
@@ -294,7 +296,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesised, comma-separated generic options: `(name [arg] [, ...])`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CopyGenericOptions {
         #[sep(COMMA)]
         pub list: one_or_many!(CopyGenericOption),
@@ -305,7 +308,8 @@ recursa::ast_node! {
     /// Parenthesized list used as a generic COPY option argument: gram.y
     /// `copy_generic_opt_arg_list`.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CopyGenericOptionArgList(
         #[sep(COMMA)]
         #[deref]
@@ -318,11 +322,11 @@ recursa::ast_node! {
     /// `NonReservedWord_or_Sconst`. `OFF` is a `NonReservedWord`.
     #[derive(Debug)]
     pub enum BooleanOrString {
-        #[tok(ON)]
+        #[token(ON)]
         On,
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
         String(Sconst),
         Name(crate::tokens::NonReservedWord),
@@ -349,7 +353,7 @@ recursa::ast_node! {
         /// "Changes to existing statements", `COPY ... (FORMAT json)`).
         /// REL_18_6 gram.y 3572-3577 has only the `ColLabel` arm.
         #[config(since = pg19)]
-        #[tok(FORMAT_LA)]
+        #[token(FORMAT_LA)]
         Format,
         /// gram.y `ColLabel`, so unreserved keywords (e.g. `format`, `freeze`,
         /// `header`) and identifiers are both accepted.
@@ -373,9 +377,9 @@ recursa::ast_node! {
         // Added in 17: research, PostgreSQL 17, "Changes to existing statements"
         // (REL_17_11 gram.y 3539 `copy_generic_opt_arg`).
         #[config(since = pg17)]
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
-        #[tok(STAR)]
+        #[token(STAR)]
         Star,
         ParenList(CopyGenericOptionArgList),
         Number(NumericOnly),
@@ -418,18 +422,18 @@ recursa::ast_node! {
         Quote(CopyQuoteOpt),
         Escape(CopyEscapeOpt),
         Encoding(CopyEncodingOpt),
-        #[tok(BINARY)]
+        #[token(BINARY)]
         Binary,
-        #[tok(FREEZE)]
+        #[token(FREEZE)]
         Freeze,
-        #[tok(CSV)]
+        #[token(CSV)]
         Csv,
         /// Added in 19: `copy_opt_item: JSON` (gram.y b73d13c:3567; research
         /// PostgreSQL 19, "Changes to existing statements", commit 7dadd38cd).
         #[config(since = pg19)]
-        #[tok(JSON)]
+        #[token(JSON)]
         Json,
-        #[tok(HEADER)]
+        #[token(HEADER)]
         Header,
     }
 }
@@ -438,7 +442,7 @@ recursa::ast_node! {
     /// `DELIMITER [AS] 'c'` — legacy delimiter option.
     #[derive(Debug)]
     pub struct CopyDelimiterOpt {
-        #[tok(DELIMITER, optional(AS), this)]
+        #[prefix(DELIMITER optional(AS))]
         pub value: Sconst,
     }
 }
@@ -447,7 +451,7 @@ recursa::ast_node! {
     /// `NULL [AS] 'str'` — legacy null-marker option.
     #[derive(Debug)]
     pub struct CopyNullOpt {
-        #[tok(NULL, optional(AS), this)]
+        #[prefix(NULL optional(AS))]
         pub value: Sconst,
     }
 }
@@ -456,7 +460,7 @@ recursa::ast_node! {
     /// `QUOTE [AS] 'c'` — legacy CSV-quote option.
     #[derive(Debug)]
     pub struct CopyQuoteOpt {
-        #[tok(QUOTE, optional(AS), this)]
+        #[prefix(QUOTE optional(AS))]
         pub value: Sconst,
     }
 }
@@ -465,7 +469,7 @@ recursa::ast_node! {
     /// `ESCAPE [AS] 'c'` — legacy CSV-escape option.
     #[derive(Debug)]
     pub struct CopyEscapeOpt {
-        #[tok(ESCAPE, optional(AS), this)]
+        #[prefix(ESCAPE optional(AS))]
         pub value: Sconst,
     }
 }
@@ -474,7 +478,7 @@ recursa::ast_node! {
     /// `ENCODING 'name'` — legacy encoding option.
     #[derive(Debug)]
     pub struct CopyEncodingOpt {
-        #[tok(ENCODING, this)]
+        #[prefix(ENCODING)]
         pub value: Sconst,
     }
 }
@@ -483,7 +487,7 @@ recursa::ast_node! {
     /// `FORCE QUOTE { * | columnList }` — legacy force-quote option.
     #[derive(Debug)]
     pub struct CopyForceQuoteOpt {
-        #[tok(FORCE, QUOTE, this)]
+        #[prefix(FORCE QUOTE)]
         pub target: CopyForceTarget,
     }
 }
@@ -492,7 +496,7 @@ recursa::ast_node! {
     /// `FORCE NOT NULL { * | columnList }` — legacy force-not-null option.
     #[derive(Debug)]
     pub struct CopyForceNotNullOpt {
-        #[tok(FORCE, NOT, NULL, this)]
+        #[prefix(FORCE NOT NULL)]
         pub target: CopyForceNullTarget,
     }
 }
@@ -501,7 +505,7 @@ recursa::ast_node! {
     /// `FORCE NULL { * | columnList }` — legacy force-null option.
     #[derive(Debug)]
     pub struct CopyForceNullOpt {
-        #[tok(FORCE, NULL, this)]
+        #[prefix(FORCE NULL)]
         pub target: CopyForceNullTarget,
     }
 }
@@ -513,7 +517,7 @@ recursa::ast_node! {
     /// (REL_16_15 gram.y 3409, 3413).
     #[derive(Debug)]
     pub enum CopyForceTarget {
-        #[tok(STAR)]
+        #[token(STAR)]
         Star,
         Columns(#[sep(COMMA)] one_or_many!(crate::tokens::ColId)),
     }
@@ -531,7 +535,7 @@ recursa::ast_node! {
         /// `FORCE NULL_P '*'`). REL_16_15 gram.y 3417, 3421 take only a
         /// `columnList`.
         #[config(since = pg17)]
-        #[tok(STAR)]
+        #[token(STAR)]
         Star,
         Columns(#[sep(COMMA)] one_or_many!(crate::tokens::ColId)),
     }
@@ -542,7 +546,7 @@ recursa::ast_node! {
     /// accepts it.
     #[derive(Debug)]
     pub struct CopyWhereClause {
-        #[tok(WHERE, this)]
+        #[prefix(WHERE)]
         pub condition: Expr,
     }
 }

@@ -14,11 +14,11 @@ recursa::ast_node! {
     /// when `INSTEAD` is followed by `OF`.
     #[derive(Debug)]
     pub enum TriggerActionTime {
-        #[tok(INSTEAD, OF)]
+        #[token(INSTEAD OF)]
         InsteadOf,
-        #[tok(BEFORE)]
+        #[token(BEFORE)]
         Before,
-        #[tok(AFTER)]
+        #[token(AFTER)]
         After,
     }
 }
@@ -26,7 +26,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `UPDATE OF col[, col …]` — column list following an UPDATE trigger event.
     #[derive(Debug)]
-    #[tok(OF, this)]
+    #[prefix(OF)]
     pub struct TriggerUpdateOfColumns {
         #[sep(COMMA)]
         pub columns: one_or_many!(crate::tokens::ColId),
@@ -36,7 +36,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `UPDATE [OF cols]` — UPDATE trigger event with optional column list.
     #[derive(Debug)]
-    #[tok(UPDATE, this)]
+    #[prefix(UPDATE)]
     pub struct TriggerUpdateEvent {
         pub of: Option<TriggerUpdateOfColumns>,
     }
@@ -76,12 +76,12 @@ recursa::ast_node! {
         cite = "REL_17_11 gram.y 5972, TriggerEvents",
     )]
     pub enum TriggerOneEvent {
-        #[tok(INSERT)]
+        #[token(INSERT)]
         Insert,
-        #[tok(DELETE)]
+        #[token(DELETE)]
         Delete,
         Update(TriggerUpdateEvent),
-        #[tok(TRUNCATE)]
+        #[token(TRUNCATE)]
         Truncate,
     }
 }
@@ -104,9 +104,9 @@ recursa::ast_node! {
     /// `ROW | STATEMENT` — granularity selector after `FOR [EACH]`.
     #[derive(Debug)]
     pub enum TriggerForType {
-        #[tok(ROW)]
+        #[token(ROW)]
         Row,
-        #[tok(STATEMENT)]
+        #[token(STATEMENT)]
         Statement,
     }
 }
@@ -117,7 +117,7 @@ recursa::ast_node! {
     /// formatter round-trips source verbatim.
     #[derive(Debug)]
     pub struct TriggerForSpec {
-        #[tok(FOR, optional(EACH), this)]
+        #[prefix(FOR optional(EACH))]
         pub kind: TriggerForType,
     }
 }
@@ -126,7 +126,8 @@ recursa::ast_node! {
     /// `WHEN (expr)` — Postgres' `TriggerWhen` clause.
     #[derive(Debug)]
     pub struct TriggerWhenClause {
-        #[tok(WHEN, LPAREN, this, RPAREN)]
+        #[prefix(WHEN LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: boxed!(Expr),
     }
 }
@@ -135,9 +136,9 @@ recursa::ast_node! {
     /// `NEW | OLD` — Postgres' `TransitionOldOrNew`.
     #[derive(Debug)]
     pub enum TransitionOldOrNew {
-        #[tok(OLD)]
+        #[token(OLD)]
         Old,
-        #[tok(NEW)]
+        #[token(NEW)]
         New,
     }
 }
@@ -147,9 +148,9 @@ recursa::ast_node! {
     /// gram.y though semantically only TABLE makes sense for transition tables.
     #[derive(Debug)]
     pub enum TransitionRowOrTable {
-        #[tok(TABLE)]
+        #[token(TABLE)]
         Table,
-        #[tok(ROW)]
+        #[token(ROW)]
         Row,
     }
 }
@@ -160,7 +161,7 @@ recursa::ast_node! {
     pub struct TriggerTransition {
         pub old_or_new: TransitionOldOrNew,
         pub row_or_table: TransitionRowOrTable,
-        #[tok(optional(AS), this)]
+        #[prefix(optional(AS))]
         pub name: crate::tokens::ColId,
     }
 }
@@ -168,7 +169,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `REFERENCING transition+` — one or more transition-table clauses.
     #[derive(Debug)]
-    #[tok(REFERENCING, this)]
+    #[prefix(REFERENCING)]
     pub struct TriggerReferencing {
         pub transitions: one_or_many!(TriggerTransition),
     }
@@ -178,9 +179,9 @@ recursa::ast_node! {
     /// `FUNCTION | PROCEDURE` — Postgres' `FUNCTION_or_PROCEDURE`.
     #[derive(Debug)]
     pub enum FunctionOrProcedure {
-        #[tok(FUNCTION)]
+        #[token(FUNCTION)]
         Function,
-        #[tok(PROCEDURE)]
+        #[token(PROCEDURE)]
         Procedure,
     }
 }
@@ -203,7 +204,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `(arg, …)` argument list passed to the trigger's EXECUTE FUNCTION/PROCEDURE.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct TriggerExecArgs {
         pub args: Option<TriggerFuncArgList>,
     }
@@ -233,7 +235,7 @@ recursa::ast_node! {
     /// action clause.
     #[derive(Debug)]
     pub struct TriggerExecuteClause {
-        #[tok(EXECUTE, this)]
+        #[prefix(EXECUTE)]
         pub kind: FunctionOrProcedure,
         /// gram.y `func_name`.
         pub func_name: crate::ast::shared::expr::FuncCallName,
@@ -248,13 +250,14 @@ recursa::ast_node! {
     /// (non-constraint form).
     #[derive(Debug)]
     pub struct CreateTriggerStmt {
-        #[tok(CREATE, this, TRIGGER)]
-        #[presence(OR, REPLACE)]
+        #[prefix(CREATE)]
+        #[suffix(TRIGGER)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
         pub name: crate::tokens::ColId,
         pub timing: TriggerActionTime,
         pub events: TriggerEventList,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
         pub referencing: Option<TriggerReferencing>,
         pub for_spec: Option<TriggerForSpec>,
@@ -270,7 +273,7 @@ recursa::ast_node! {
     /// dependency is added (`DEPENDS ...`) or removed (`NO DEPENDS ...`).
     #[derive(Debug)]
     pub struct DependsOnExtension {
-        #[tok(this, DEPENDS, ON, EXTENSION)]
+        #[suffix(DEPENDS ON EXTENSION)]
         #[presence(NO)]
         pub no: bool,
         pub name: crate::tokens::ColId,
@@ -297,9 +300,9 @@ recursa::ast_node! {
     /// SET SCHEMA / ENABLE branch on triggers in gram.y.
     #[derive(Debug)]
     pub struct AlterTriggerStmt {
-        #[tok(ALTER, TRIGGER, this)]
+        #[prefix(ALTER TRIGGER)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
         pub action: AlterTriggerAction,
     }
@@ -310,7 +313,7 @@ recursa::ast_node! {
     /// table on a constraint trigger).
     #[derive(Debug)]
     pub struct ConstrFromTable {
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub table: QualifiedName,
     }
 }
@@ -398,33 +401,33 @@ recursa::ast_node! {
     ))]
     pub enum ConstraintTriggerAttr {
         /// Refused: see the declared rejections of this enum.
-        #[tok(NOT, VALID)]
+        #[token(NOT VALID)]
         NotValid,
         /// Refused, as `NOT VALID`.
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         NoInherit,
         /// Refused. The word is a keyword only from 18.
         #[cfg(feature = "since-pg18")]
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
         /// `ENFORCED` in 18, which `processCASbits` refuses.
         #[config(since = pg18, before = pg19)]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         RefusedEnforced,
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
         /// Added in 19: `CREATE CONSTRAINT TRIGGER ... ENFORCED` is accepted
         /// and has no effect (docs/research/postgres-14-19-sql-syntax-changes.md,
         /// PostgreSQL 19, "Changes to existing statements"; commit
         /// 87251e11496; b73d13c gram.y 6126 and 6164-6166).
         #[config(since = pg19)]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
     }
 }
@@ -442,10 +445,11 @@ recursa::ast_node! {
     /// the plain-trigger arm, [`CreateTriggerStmt`], keeps `OR REPLACE`.
     #[derive(Debug)]
     pub struct CreateConstraintTriggerStmt {
-        #[tok(CREATE, CONSTRAINT, TRIGGER, this, AFTER)]
+        #[prefix(CREATE CONSTRAINT TRIGGER)]
+        #[suffix(AFTER)]
         pub name: crate::tokens::ColId,
         pub events: TriggerEventList,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
         pub from_table: Option<ConstrFromTable>,
         pub constraint_attrs: zero_or_many!(ConstraintTriggerAttr),
@@ -459,7 +463,7 @@ recursa::ast_node! {
     /// Mandatory row-level marker on a constraint trigger.
     #[derive(Debug)]
     pub enum ForEachRow {
-        #[tok(FOR, EACH, ROW)]
+        #[token(FOR EACH ROW)]
         Value,
     }
 }
@@ -467,11 +471,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP TRIGGER [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, TRIGGER, this)]
+    #[prefix(DROP TRIGGER)]
     pub struct DropTriggerStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: crate::ast::shared::names::AnyName,
         pub behavior: Option<DropBehavior>,
     }
@@ -480,7 +484,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// One or more event-trigger filter values enclosed in parentheses.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct EventTriggerValueList {
         #[sep(COMMA)]
         pub values: one_or_many!(crate::ast::shared::expr::Sconst),
@@ -493,7 +498,7 @@ recursa::ast_node! {
     /// values are `Sconst` (single-quoted strings).
     #[derive(Debug)]
     pub struct EventTriggerWhenItem {
-        #[tok(this, IN)]
+        #[suffix(IN)]
         pub tag: crate::tokens::ColId,
         pub values: EventTriggerValueList,
     }
@@ -502,7 +507,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WHEN item AND item AND …` — Postgres' `event_trigger_when_list`.
     #[derive(Debug)]
-    #[tok(WHEN, this)]
+    #[prefix(WHEN)]
     pub struct EventTriggerWhenClause {
         #[sep(AND)]
         pub items: one_or_many!(EventTriggerWhenItem),
@@ -514,19 +519,19 @@ recursa::ast_node! {
     /// EXECUTE {FUNCTION|PROCEDURE} func_name()` — Postgres' `CreateEventTrigStmt`.
     #[derive(Debug)]
     pub struct CreateEventTriggerStmt {
-        #[tok(CREATE, EVENT, TRIGGER, this)]
+        #[prefix(CREATE EVENT TRIGGER)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         /// The event name (e.g. `sql_drop`, `ddl_command_start`) is a `ColLabel`
         /// in gram.y — any identifier-or-keyword.
         pub event_name: literal::AliasName,
         pub when_filters: Option<EventTriggerWhenClause>,
-        #[tok(EXECUTE, this)]
+        #[prefix(EXECUTE)]
         pub kind: FunctionOrProcedure,
         /// gram.y `func_name '(' ')'` (REL_17_11 gram.y 6147): an event
         /// trigger function takes no arguments, so the parentheses are
         /// always empty (issue #54).
-        #[tok(this, LPAREN, RPAREN)]
+        #[suffix(LPAREN RPAREN)]
         pub func_name: crate::ast::shared::expr::FuncCallName,
     }
 }
@@ -534,7 +539,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP EVENT TRIGGER [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, EVENT, TRIGGER, this)]
+    #[prefix(DROP EVENT TRIGGER)]
     pub struct DropEventTriggerStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -551,13 +556,13 @@ recursa::ast_node! {
     /// first. `DISABLE` is keyword-disjoint, so its position is for clarity only.
     #[derive(Debug)]
     pub enum EnableTrigger {
-        #[tok(ENABLE, REPLICA)]
+        #[token(ENABLE REPLICA)]
         EnableReplica,
-        #[tok(ENABLE, ALWAYS)]
+        #[token(ENABLE ALWAYS)]
         EnableAlways,
-        #[tok(ENABLE)]
+        #[token(ENABLE)]
         Enable,
-        #[tok(DISABLE)]
+        #[token(DISABLE)]
         Disable,
     }
 }
@@ -582,7 +587,7 @@ recursa::ast_node! {
     /// the event-trigger branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
     pub struct AlterEventTriggerStmt {
-        #[tok(ALTER, EVENT, TRIGGER, this)]
+        #[prefix(ALTER EVENT TRIGGER)]
         pub name: crate::tokens::ColId,
         pub action: AlterEventTriggerAction,
     }

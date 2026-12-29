@@ -13,7 +13,7 @@ recursa::ast_node! {
     /// no array decoration, so `AS int[]` is a syntax error (issue #51).
     #[derive(Debug)]
     pub struct SeqAsOption {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub type_name: CastTypeHead,
     }
 }
@@ -22,7 +22,7 @@ recursa::ast_node! {
     /// `INCREMENT [BY] N` sequence option.
     #[derive(Debug)]
     pub struct SeqIncrementOption {
-        #[tok(INCREMENT, optional(BY), this)]
+        #[prefix(INCREMENT optional(BY))]
         pub value: NumericOnly,
     }
 }
@@ -31,7 +31,7 @@ recursa::ast_node! {
     /// `MINVALUE N` sequence option.
     #[derive(Debug)]
     pub struct SeqMinValueOption {
-        #[tok(MINVALUE, this)]
+        #[prefix(MINVALUE)]
         pub value: NumericOnly,
     }
 }
@@ -40,7 +40,7 @@ recursa::ast_node! {
     /// `MAXVALUE N` sequence option.
     #[derive(Debug)]
     pub struct SeqMaxValueOption {
-        #[tok(MAXVALUE, this)]
+        #[prefix(MAXVALUE)]
         pub value: NumericOnly,
     }
 }
@@ -49,7 +49,7 @@ recursa::ast_node! {
     /// `START [WITH] N` sequence option.
     #[derive(Debug)]
     pub struct SeqStartOption {
-        #[tok(START, optional(WITH), this)]
+        #[prefix(START optional(WITH))]
         pub value: NumericOnly,
     }
 }
@@ -58,7 +58,7 @@ recursa::ast_node! {
     /// `CACHE N` sequence option.
     #[derive(Debug)]
     pub struct SeqCacheOption {
-        #[tok(CACHE, this)]
+        #[prefix(CACHE)]
         pub value: NumericOnly,
     }
 }
@@ -79,7 +79,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SeqOwnedByOption {
-        #[tok(OWNED, BY, this)]
+        #[prefix(OWNED BY)]
         pub target: OwnedByTarget,
     }
 }
@@ -89,9 +89,9 @@ recursa::ast_node! {
     /// `RESTART` keyword is a soft keyword so it remains reclaimable as an
     /// identifier in non-sequence positions.
     #[derive(Debug)]
-    #[tok(RESTART, this)]
+    #[prefix(RESTART)]
     pub struct SeqRestartOption {
-        #[tok(optional(WITH), this)]
+        #[prefix(optional(WITH))]
         pub with: Option<NumericOnly>,
     }
 }
@@ -101,7 +101,7 @@ recursa::ast_node! {
     /// underlying sequence relation's `relname` during pg_dump restores.
     #[derive(Debug)]
     pub struct SeqSequenceNameOption {
-        #[tok(SEQUENCE, NAME, this)]
+        #[prefix(SEQUENCE NAME)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -114,11 +114,11 @@ recursa::ast_node! {
     /// token with so longest-match-wins picks the longer spelling.
     #[derive(Debug)]
     pub enum SeqOption {
-        #[tok(NO, CYCLE)]
+        #[token(NO CYCLE)]
         NoCycle,
-        #[tok(NO, MINVALUE)]
+        #[token(NO MINVALUE)]
         NoMinvalue,
-        #[tok(NO, MAXVALUE)]
+        #[token(NO MAXVALUE)]
         NoMaxvalue,
         As(SeqAsOption),
         Increment(SeqIncrementOption),
@@ -129,26 +129,26 @@ recursa::ast_node! {
         OwnedBy(SeqOwnedByOption),
         Restart(SeqRestartOption),
         SequenceName(SeqSequenceNameOption),
-        #[tok(CYCLE)]
+        #[token(CYCLE)]
         Cycle,
         /// Added in 15: REL_15_19 gram.y `SeqOptElem: ... | LOGGED` (4741).
         /// The research lists it under PostgreSQL 17, "Changes to existing
         /// statements" (commit f7567f9e53d, back-patched to 15 and 16).
         /// REL_14_24 gram.y `SeqOptElem` has no `LOGGED` or `UNLOGGED`.
         #[config(since = pg15)]
-        #[tok(LOGGED)]
+        #[token(LOGGED)]
         Logged,
         /// Added in 15: REL_15_19 gram.y `SeqOptElem: ... | UNLOGGED` (4781).
         /// Same commit and research entry as [`SeqOption::Logged`].
         #[config(since = pg15)]
-        #[tok(UNLOGGED)]
+        #[token(UNLOGGED)]
         Unlogged,
     }
 }
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     pub struct CreateSequenceStmt {
         /// Optional temporary persistence modifier: `TEMP`, `TEMPORARY`, or
         /// `UNLOGGED`. Postgres' `OptTemp` covers all three between `CREATE` and
@@ -165,7 +165,7 @@ recursa::ast_node! {
     /// Required `SEQUENCE` keyword after the optional persistence modifier.
     #[derive(Debug)]
     pub enum SequenceKeyword {
-        #[tok(SEQUENCE)]
+        #[token(SEQUENCE)]
         Sequence,
     }
 }
@@ -176,19 +176,19 @@ recursa::ast_node! {
     /// nothing, and PostgreSQL warns that `GLOBAL` is deprecated.
     #[derive(Debug)]
     pub enum CreatePersistence {
-        #[tok(TEMPORARY)]
+        #[token(TEMPORARY)]
         Temporary,
-        #[tok(TEMP)]
+        #[token(TEMP)]
         Temp,
-        #[tok(LOCAL, TEMPORARY)]
+        #[token(LOCAL TEMPORARY)]
         LocalTemporary,
-        #[tok(LOCAL, TEMP)]
+        #[token(LOCAL TEMP)]
         LocalTemp,
-        #[tok(GLOBAL, TEMPORARY)]
+        #[token(GLOBAL TEMPORARY)]
         GlobalTemporary,
-        #[tok(GLOBAL, TEMP)]
+        #[token(GLOBAL TEMP)]
         GlobalTemp,
-        #[tok(UNLOGGED)]
+        #[token(UNLOGGED)]
         Unlogged,
     }
 }
@@ -196,7 +196,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP SEQUENCE [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, SEQUENCE, this)]
+    #[prefix(DROP SEQUENCE)]
     pub struct DropSequenceStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -246,7 +246,7 @@ recursa::ast_node! {
     /// ALTER TABLE's `alter_table_cmds`,
     /// and `RenameStmt` / `AlterObjectSchemaStmt` branches for sequences.
     #[derive(Debug)]
-    #[tok(ALTER, SEQUENCE, this)]
+    #[prefix(ALTER SEQUENCE)]
     pub struct AlterSequenceStmt {
         pub if_exists: Option<IfExists>,
         pub name: QualifiedName,

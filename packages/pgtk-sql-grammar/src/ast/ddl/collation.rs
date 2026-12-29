@@ -25,14 +25,14 @@ recursa::ast_node! {
     /// `FROM existing_collation_name` — copy an existing collation.
     #[derive(Debug)]
     pub struct CollationFromClause {
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[tok(CREATE, COLLATION, this)]
+    #[prefix(CREATE COLLATION)]
     pub struct CreateCollationStmt {
         pub if_not_exists: Option<IfNotExists>,
         pub name: crate::ast::shared::names::AnyName,
@@ -43,7 +43,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP COLLATION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, COLLATION, this)]
+    #[prefix(DROP COLLATION)]
     pub struct DropCollationStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -55,7 +55,7 @@ recursa::ast_node! {
     /// `REFRESH VERSION` — Postgres' `AlterCollationStmt` action.
     #[derive(Debug)]
     pub enum CollationRefreshVersion {
-        #[tok(REFRESH, VERSION)]
+        #[token(REFRESH VERSION)]
         Value,
     }
 }
@@ -82,7 +82,7 @@ recursa::ast_node! {
     /// `AlterOwnerStmt` / `AlterObjectSchemaStmt`.
     #[derive(Debug)]
     pub struct AlterCollationStmt {
-        #[tok(ALTER, COLLATION, this)]
+        #[prefix(ALTER COLLATION)]
         pub name: crate::ast::shared::names::AnyName,
         pub action: AlterCollationAction,
     }

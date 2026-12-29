@@ -173,7 +173,7 @@ recursa::ast_node! {
         /// (psqlscan.l's `paren_depth` and `begin_depth`). That depends on the
         /// tokens before the `;`, so every `;` is this item, and
         /// [`crate::Rendered::boundaries`] tells which ones end the buffer.
-        #[tok(SEMI)]
+        #[token(SEMI)]
         Semi,
         /// `\g`, `\gx`, `\gset`, `\gdesc`, `\gexec`, `\crosstabview` and
         /// `\watch` — client syntax the server never sees, so rendering
@@ -805,17 +805,17 @@ recursa::ast_node! {
         /// Any other run of operator and delimiter characters. The excluded
         /// characters are exactly those that can begin a longer token above.
         Punct(#[lex(pattern = r#"[^\s\-/:;'"$\\A-Za-z0-9_\u{0080}-\u{10FFFF}]+"#)] PunctText),
-        #[tok(COLONCOLON)]
+        #[token(COLONCOLON)]
         Cast,
-        #[tok(COLONEQUALS)]
+        #[token(COLONEQUALS)]
         ColonEquals,
-        #[tok(COLON)]
+        #[token(COLON)]
         Colon,
-        #[tok(MINUS)]
+        #[token(MINUS)]
         Minus,
-        #[tok(SLASH)]
+        #[token(SLASH)]
         Slash,
-        #[tok(DOLLAR)]
+        #[token(DOLLAR)]
         Dollar,
     }
 }

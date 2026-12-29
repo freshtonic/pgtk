@@ -32,7 +32,7 @@ recursa::ast_node! {
     /// identifiers and keywords are allowed in this position.
     #[derive(Debug)]
     pub struct UsingMethod {
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub method: crate::tokens::ColId,
     }
 }
@@ -41,7 +41,8 @@ recursa::ast_node! {
     /// Parenthesized opclass option list: `(name [= value], ...)`. gram.y:3026
     /// `reloptions: '(' reloption_list ')'`, and the list is never empty.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct OpclassOptions(
         #[sep(COMMA)]
         #[deref]
@@ -85,7 +86,7 @@ recursa::ast_node! {
     /// `.name` suffix on a qualified storage parameter name.
     #[derive(Debug)]
     pub struct StorageParamQualifiedTail {
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: literal::AliasName,
     }
 }
@@ -109,7 +110,7 @@ recursa::ast_node! {
     /// ColLabel '=' def_arg`.
     #[derive(Debug)]
     pub struct StorageParamValue {
-        #[tok(EQ, this)]
+        #[prefix(EQ)]
         pub value: crate::ast::ddl::role::DefArg,
     }
 }
@@ -117,7 +118,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WITH (name = value, ...)` storage parameters clause.
     #[derive(Debug)]
-    #[tok(WITH, LPAREN, this, RPAREN)]
+    #[prefix(WITH LPAREN)]
+    #[suffix(RPAREN)]
     pub struct WithStorage {
         #[sep(COMMA)]
         pub params: one_or_many!(StorageParam),
@@ -127,7 +129,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `INCLUDE (col, ...)` covering-index clause.
     #[derive(Debug)]
-    #[tok(INCLUDE, LPAREN, this, RPAREN)]
+    #[prefix(INCLUDE LPAREN)]
+    #[suffix(RPAREN)]
     pub struct IncludeClause {
         /// gram.y `opt_include: INCLUDE '(' index_including_params ')'`, a
         /// list of `index_elem` (REL_17_11 gram.y 8223-8228), so a bare
@@ -148,7 +151,7 @@ recursa::ast_node! {
     /// can lead with the same word and part on the `(` after it.
     #[derive(Debug)]
     pub enum IndexTarget {
-        Expr(#[tok(LPAREN, this, RPAREN)] boxed!(Expr)),
+        Expr(#[prefix(LPAREN)] #[suffix(RPAREN)] boxed!(Expr)),
         /// gram.y `func_expr_windowless`'s `func_expr_common_subexpr` half,
         /// as in `ON CONFLICT (coalesce(key, 0))`: `COALESCE`, `CAST`, `TRIM`,
         /// the XML and SQL/JSON functions and the rest. It holds an [`Expr`].
@@ -171,7 +174,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct IndexCollate {
         /// gram.y:8231 `opt_collate: COLLATE any_name`.
-        #[tok(COLLATE, this)]
+        #[prefix(COLLATE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -194,7 +197,8 @@ recursa::ast_node! {
     /// `'(' index_params ')'`, which is not empty (issue #56). The delimiters
     /// wrap the whole list rather than each element.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct IndexElementList(
         #[sep(COMMA)]
         #[deref]
@@ -216,7 +220,8 @@ recursa::ast_node! {
     /// The index name is optional (Postgres allows it to be omitted).
     #[derive(Debug)]
     pub struct CreateIndexStmt {
-        #[tok(CREATE, this, INDEX)]
+        #[prefix(CREATE)]
+        #[suffix(INDEX)]
         #[presence(UNIQUE)]
         pub unique: bool,
         #[presence(CONCURRENTLY)]
@@ -227,7 +232,7 @@ recursa::ast_node! {
         pub name: Option<IndexName>,
         /// gram.y `ON relation_expr`. `ONLY` restricts the index to the named
         /// table without descending into its partitions.
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub relation: crate::ast::shared::names::RelationExpr,
         pub using: Option<boxed!(UsingMethod)>,
         pub columns: IndexElementList,
@@ -258,7 +263,7 @@ recursa::ast_node! {
     /// `IF NOT EXISTS name`.
     #[derive(Debug)]
     pub struct IndexIfNotExistsName {
-        #[tok(IF, NOT, EXISTS, this)]
+        #[prefix(IF NOT EXISTS)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -288,9 +293,9 @@ recursa::ast_node! {
     /// `Distinct` (`NULLS DISTINCT`, shorter).
     #[derive(Debug)]
     pub enum NullsDistinctClause {
-        #[tok(NULLS, NOT, DISTINCT)]
+        #[token(NULLS NOT DISTINCT)]
         NotDistinct,
-        #[tok(NULLS, DISTINCT)]
+        #[token(NULLS DISTINCT)]
         Distinct,
     }
 }
@@ -302,7 +307,7 @@ recursa::ast_node! {
     /// DROP INDEX [CONCURRENTLY] [IF EXISTS] name [, name ...] [CASCADE | RESTRICT]
     /// ```
     #[derive(Debug)]
-    #[tok(DROP, INDEX, this)]
+    #[prefix(DROP INDEX)]
     pub struct DropIndexStmt {
         #[presence(CONCURRENTLY)]
         pub concurrently: bool,
@@ -324,7 +329,8 @@ recursa::ast_node! {
     /// parameters. Differs from `WithStorage` (`WITH (...)` on CREATE) only in
     /// the leading keyword.
     #[derive(Debug)]
-    #[tok(SET, LPAREN, this, RPAREN)]
+    #[prefix(SET LPAREN)]
+    #[suffix(RPAREN)]
     pub struct SetReloptions {
         #[sep(COMMA)]
         pub params: one_or_many!(crate::ast::ddl::index::StorageParam),
@@ -339,7 +345,8 @@ recursa::ast_node! {
     /// in RESET too (PG ignores the value semantically). Modeled via the same
     /// `StorageParam` type used by `WITH (...)`.
     #[derive(Debug)]
-    #[tok(RESET, LPAREN, this, RPAREN)]
+    #[prefix(RESET LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ResetReloptions {
         #[sep(COMMA)]
         pub params: one_or_many!(crate::ast::ddl::index::StorageParam),
@@ -351,7 +358,7 @@ recursa::ast_node! {
     /// single ALTER INDEX form that takes a partition operation).
     #[derive(Debug)]
     pub struct AttachPartitionClause {
-        #[tok(ATTACH, PARTITION, this)]
+        #[prefix(ATTACH PARTITION)]
         pub name: QualifiedName,
     }
 }
@@ -380,7 +387,7 @@ recursa::ast_node! {
     /// `SET STATISTICS …` tail of an ALTER COLUMN command.
     #[derive(Debug)]
     pub struct AlterColumnStatisticsAction {
-        #[tok(SET, STATISTICS, this)]
+        #[prefix(SET STATISTICS)]
         pub value: SetStatisticsValue,
     }
 }
@@ -432,7 +439,7 @@ recursa::ast_node! {
     /// tablespace, optionally filtered by owner role(s).
     #[derive(Debug)]
     pub struct AllInTablespaceBody {
-        #[tok(ALL, IN, TABLESPACE, this)]
+        #[prefix(ALL IN TABLESPACE)]
         pub source: crate::tokens::ColId,
         pub owned_by: Option<OwnedByRoles>,
         pub set_tablespace: SetTablespaceClause,
@@ -446,7 +453,7 @@ recursa::ast_node! {
     /// action.
     #[derive(Debug)]
     pub struct OwnedByRoles {
-        #[tok(OWNED, BY, this)]
+        #[prefix(OWNED BY)]
         pub roles: RoleList,
     }
 }
@@ -471,7 +478,7 @@ recursa::ast_node! {
     /// `IF EXISTS name action`.
     #[derive(Debug)]
     pub struct AlterIndexIfExists {
-        #[tok(IF, EXISTS, this)]
+        #[prefix(IF EXISTS)]
         pub name: QualifiedName,
         pub action: AlterIndexIfExistsAction,
     }
@@ -494,7 +501,7 @@ recursa::ast_node! {
     /// `RenameStmt` / `AlterObjectDependsStmt` (single form).
     #[derive(Debug)]
     pub struct AlterIndexStmt {
-        #[tok(ALTER, INDEX, this)]
+        #[prefix(ALTER INDEX)]
         pub body: AlterIndexBody,
     }
 }

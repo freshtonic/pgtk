@@ -38,11 +38,11 @@ This is `MERGE`, from the source of pgtk-sql:
 ```rust,ignore
 recursa::ast_node! {
     pub struct MergeStmt {
-        #[tok(MERGE, INTO, this)]
+        #[prefix(MERGE INTO)]
         pub target: boxed!(MergeTarget),
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub source: boxed!(TableRef),
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub condition: boxed!(Expr),
         /// PostgreSQL's `merge_when_list` is one-or-more.
         pub when_clauses: one_or_many!(WhenClause),

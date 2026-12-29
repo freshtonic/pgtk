@@ -10,9 +10,9 @@ recursa::ast_node! {
     /// Materialization option: `MATERIALIZED` or `NOT MATERIALIZED`.
     #[derive(Debug)]
     pub enum MaterializedOption {
-        #[tok(NOT, MATERIALIZED)]
+        #[token(NOT MATERIALIZED)]
         NotMaterialized,
-        #[tok(MATERIALIZED)]
+        #[token(MATERIALIZED)]
         Materialized,
     }
 }
@@ -21,7 +21,7 @@ recursa::ast_node! {
     /// Required `AS` separator between a CTE name and its optional materialization mode.
     #[derive(Debug)]
     pub enum CteAs {
-        #[tok(AS)]
+        #[token(AS)]
         Value,
     }
 }
@@ -30,9 +30,9 @@ recursa::ast_node! {
     /// SEARCH direction: DEPTH or BREADTH
     #[derive(Debug)]
     pub enum SearchDirection {
-        #[tok(DEPTH)]
+        #[token(DEPTH)]
         Depth,
-        #[tok(BREADTH)]
+        #[token(BREADTH)]
         Breadth,
     }
 }
@@ -40,7 +40,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FIRST BY col, ...` list in a recursive CTE SEARCH clause.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(FIRST, BY, this)]
+    #[prefix(FIRST BY)]
     pub struct SearchColumnList(
         /// gram.y `columnList`: one or more `ColId`.
         #[sep(COMMA)]
@@ -53,10 +53,10 @@ recursa::ast_node! {
     /// SEARCH clause: `SEARCH DEPTH|BREADTH FIRST BY col, ... SET col`
     #[derive(Debug)]
     pub struct SearchClause {
-        #[tok(SEARCH, this)]
+        #[prefix(SEARCH)]
         pub direction: SearchDirection,
         pub columns: SearchColumnList,
-        #[tok(SET, this)]
+        #[prefix(SET)]
         pub set_column: crate::tokens::ColId,
     }
 }
@@ -64,13 +64,13 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// CYCLE clause: `CYCLE col, ... SET col [TO val DEFAULT val] USING col`
     #[derive(Debug)]
-    #[tok(CYCLE, this)]
+    #[prefix(CYCLE)]
     pub struct CycleClause {
         #[sep(COMMA)]
         pub columns: one_or_many!(crate::tokens::ColId),
-        #[tok(SET, this)]
+        #[prefix(SET)]
         pub set_column: CycleSetColumn,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub using_column: crate::tokens::ColId,
     }
 }
@@ -91,9 +91,9 @@ recursa::ast_node! {
     /// are syntax errors (issue #87).
     #[derive(Debug)]
     pub struct CycleToDefault {
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub to_value: CycleMarkValue,
-        #[tok(DEFAULT, this)]
+        #[prefix(DEFAULT)]
         pub default_value: CycleMarkValue,
     }
 }
@@ -151,7 +151,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Optional parenthesized output-column list on a CTE definition.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CteColumnList(
         /// gram.y `opt_name_list`: a `name_list` of `ColId` (REL_17_11 gram.y 11908, 17164).
         #[sep(COMMA)]
@@ -169,7 +170,8 @@ recursa::ast_node! {
         pub columns: Option<CteColumnList>,
         pub r#as: CteAs,
         pub materialized: Option<MaterializedOption>,
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub query: boxed!(crate::ast::tcl::prepared::PreparableStmt),
         pub search: Option<SearchClause>,
         pub cycle: Option<CycleClause>,

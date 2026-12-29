@@ -6,7 +6,7 @@ recursa::ast_node! {
     /// Table alias with explicit AS keyword: `AS alias`.
     #[derive(Debug)]
     pub struct DeleteAsAlias {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -52,7 +52,7 @@ recursa::ast_node! {
     /// `USING` leads the whole from-list, so it is declared on the struct;
     /// gram.y's `using_clause: USING from_list` makes the list non-empty.
     #[derive(Debug)]
-    #[tok(USING, this)]
+    #[prefix(USING)]
     pub struct DeleteUsingClause {
         #[sep(COMMA)]
         pub tables: one_or_many!(crate::ast::dml::select::TableRef),
@@ -70,7 +70,7 @@ recursa::ast_node! {
     #[pretty(group = consistent)]
     pub struct DeleteStmt {
         /// gram.y `DELETE FROM relation_expr_opt_alias`.
-        #[tok(DELETE, FROM, this)]
+        #[prefix(DELETE FROM)]
         pub relation: crate::ast::shared::names::RelationExpr,
         pub alias: Option<boxed!(DeleteTableAlias)>,
         #[pretty(break_before = soft)]

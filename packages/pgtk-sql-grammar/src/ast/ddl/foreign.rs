@@ -27,7 +27,8 @@ recursa::ast_node! {
     /// `LIMIT TO (table[, ...])` — restrict the imported tables to the named
     /// set: gram.y `'(' relation_expr_list ')'`.
     #[derive(Debug)]
-    #[tok(LIMIT, TO, LPAREN, this, RPAREN)]
+    #[prefix(LIMIT TO LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ImportLimitTo {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::ast::shared::names::RelationExpr),
@@ -37,7 +38,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `EXCEPT (table[, ...])` — exclude the named tables from the import.
     #[derive(Debug)]
-    #[tok(EXCEPT, LPAREN, this, RPAREN)]
+    #[prefix(EXCEPT LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ImportExcept {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::ast::shared::names::RelationExpr),
@@ -49,12 +51,12 @@ recursa::ast_node! {
     /// server INTO local [OPTIONS (...)]` — Postgres' `ImportForeignSchemaStmt`.
     #[derive(Debug)]
     pub struct ImportForeignSchemaStmt {
-        #[tok(IMPORT, FOREIGN, SCHEMA, this)]
+        #[prefix(IMPORT FOREIGN SCHEMA)]
         pub remote: crate::tokens::ColId,
         pub qualification: Option<ImportQualification>,
-        #[tok(FROM, SERVER, this)]
+        #[prefix(FROM SERVER)]
         pub server_name: crate::tokens::ColId,
-        #[tok(INTO, this)]
+        #[prefix(INTO)]
         pub local: crate::tokens::ColId,
         pub options: Option<crate::ast::ddl::table::CreateGenericOptions>,
     }
@@ -64,7 +66,7 @@ recursa::ast_node! {
     /// `TYPE sconst` clause on CREATE SERVER — Postgres' `opt_type`.
     #[derive(Debug)]
     pub struct ServerTypeClause {
-        #[tok(TYPE, this)]
+        #[prefix(TYPE)]
         pub value: Sconst,
     }
 }
@@ -73,7 +75,7 @@ recursa::ast_node! {
     /// `VERSION { sconst | NULL }` — Postgres' `foreign_server_version`.
     #[derive(Debug)]
     pub enum ServerVersionValue {
-        #[tok(NULL)]
+        #[token(NULL)]
         Null,
         String(Sconst),
     }
@@ -83,7 +85,7 @@ recursa::ast_node! {
     /// `VERSION value` clause on CREATE/ALTER SERVER.
     #[derive(Debug)]
     pub struct ServerVersionClause {
-        #[tok(VERSION, this)]
+        #[prefix(VERSION)]
         pub value: ServerVersionValue,
     }
 }
@@ -93,7 +95,7 @@ recursa::ast_node! {
     /// CREATE FOREIGN DATA WRAPPER's own header.
     #[derive(Debug)]
     pub struct ForeignDataWrapperRef {
-        #[tok(FOREIGN, DATA, WRAPPER, this)]
+        #[prefix(FOREIGN DATA WRAPPER)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -103,7 +105,7 @@ recursa::ast_node! {
     /// [VERSION { sconst | NULL }] FOREIGN DATA WRAPPER fdw
     /// [OPTIONS (...)]` — Postgres' `CreateForeignServerStmt`.
     #[derive(Debug)]
-    #[tok(CREATE, SERVER, this)]
+    #[prefix(CREATE SERVER)]
     pub struct CreateServerStmt {
         pub if_not_exists: Option<IfNotExists>,
         pub name: crate::tokens::ColId,
@@ -117,7 +119,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP SERVER [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, SERVER, this)]
+    #[prefix(DROP SERVER)]
     pub struct DropServerStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -160,7 +162,7 @@ recursa::ast_node! {
     /// `alter_generic_option_elem`.
     #[derive(Debug)]
     pub struct AlterGenericOptionSet {
-        #[tok(SET, this)]
+        #[prefix(SET)]
         pub option: crate::ast::ddl::table::GenericOption,
     }
 }
@@ -170,7 +172,7 @@ recursa::ast_node! {
     /// `alter_generic_option_elem`.
     #[derive(Debug)]
     pub struct AlterGenericOptionAdd {
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub option: crate::ast::ddl::table::GenericOption,
     }
 }
@@ -181,7 +183,7 @@ recursa::ast_node! {
     /// option name (a `ColLabel`), with no value.
     #[derive(Debug)]
     pub struct AlterGenericOptionDrop {
-        #[tok(DROP, this)]
+        #[prefix(DROP)]
         pub name: literal::AliasName,
     }
 }
@@ -192,7 +194,8 @@ recursa::ast_node! {
     /// [`CreateGenericOptions`]; differs only in that each element may
     /// carry an `ADD` / `SET` / `DROP` prefix.
     #[derive(Debug)]
-    #[tok(OPTIONS, LPAREN, this, RPAREN)]
+    #[prefix(OPTIONS LPAREN)]
+    #[suffix(RPAREN)]
     pub struct AlterGenericOptions {
         #[sep(COMMA)]
         pub list: one_or_many!(AlterGenericOption),
@@ -240,7 +243,7 @@ recursa::ast_node! {
     /// is a syntax error (issue #56).
     #[derive(Debug)]
     pub struct AlterServerStmt {
-        #[tok(ALTER, SERVER, this)]
+        #[prefix(ALTER SERVER)]
         pub name: crate::tokens::ColId,
         pub action: AlterServerAction,
     }
@@ -308,7 +311,7 @@ recursa::ast_node! {
     /// gram.y 5371-5389; issue #56).
     #[derive(Debug)]
     pub struct AlterFdwBody {
-        #[tok(DATA, WRAPPER, this)]
+        #[prefix(DATA WRAPPER)]
         pub name: crate::tokens::ColId,
         pub action: AlterFdwAction,
     }
@@ -360,7 +363,7 @@ recursa::ast_node! {
     /// grammar fidelity — the same shape used by `AlterTableSingle` for
     /// regular tables.
     #[derive(Debug)]
-    #[tok(TABLE, this)]
+    #[prefix(TABLE)]
     pub struct AlterForeignTableBody {
         pub if_exists: Option<IfExists>,
         pub relation: crate::ast::shared::names::RelationExpr,
@@ -386,7 +389,7 @@ recursa::ast_node! {
     /// `ALTER FOREIGN TABLE ...` (Postgres' `AlterForeignTableStmt`).
     #[derive(Debug)]
     pub struct AlterForeignStmt {
-        #[tok(ALTER, FOREIGN, this)]
+        #[prefix(ALTER FOREIGN)]
         pub body: AlterForeignBody,
     }
 }
@@ -399,14 +402,14 @@ recursa::ast_node! {
     /// picks the `NO`-prefixed spelling first.
     #[derive(Debug)]
     pub enum FdwOption {
-        #[tok(NO, HANDLER)]
+        #[token(NO HANDLER)]
         NoHandler,
-        #[tok(NO, VALIDATOR)]
+        #[token(NO VALIDATOR)]
         NoValidator,
         /// Added in 19: `fdw_option: NO CONNECTION` (gram.y b73d13c:5547;
         /// research PostgreSQL 19, "Changes to existing statements").
         #[config(since = pg19)]
-        #[tok(NO, CONNECTION)]
+        #[token(NO CONNECTION)]
         NoConnection,
         Handler(FdwHandlerOption),
         Validator(FdwValidatorOption),
@@ -423,7 +426,7 @@ recursa::ast_node! {
     /// added in 19 (commit 8185bb534).
     #[derive(Debug)]
     pub struct FdwConnectionOption {
-        #[tok(CONNECTION, this)]
+        #[prefix(CONNECTION)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -432,7 +435,7 @@ recursa::ast_node! {
     /// `HANDLER handler_name` — Postgres' `fdw_option` HANDLER branch.
     #[derive(Debug)]
     pub struct FdwHandlerOption {
-        #[tok(HANDLER, this)]
+        #[prefix(HANDLER)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -441,7 +444,7 @@ recursa::ast_node! {
     /// `VALIDATOR handler_name` — Postgres' `fdw_option` VALIDATOR branch.
     #[derive(Debug)]
     pub struct FdwValidatorOption {
-        #[tok(VALIDATOR, this)]
+        #[prefix(VALIDATOR)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -456,7 +459,7 @@ recursa::ast_node! {
     /// (OPTIONS or end-of-statement).
     #[derive(Debug)]
     pub struct CreateFdwBody {
-        #[tok(DATA, WRAPPER, this)]
+        #[prefix(DATA WRAPPER)]
         pub name: crate::tokens::ColId,
         pub fdw_options: zero_or_many!(FdwOption),
         pub options: Option<CreateGenericOptions>,
@@ -467,7 +470,7 @@ recursa::ast_node! {
     /// `SERVER name` reference on CREATE FOREIGN TABLE.
     #[derive(Debug)]
     pub struct ForeignTableServerClause {
-        #[tok(SERVER, this)]
+        #[prefix(SERVER)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -489,7 +492,8 @@ recursa::ast_node! {
     /// table. The legacy grammar used `Seq0`, so the empty `()` form remains
     /// accepted (notably before an `INHERITS` clause).
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ForeignTableColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -505,7 +509,7 @@ recursa::ast_node! {
     /// `Some` for a syntactically valid statement).
     #[derive(Debug)]
     pub struct ForeignTablePartitionBody {
-        #[tok(PARTITION, OF, this)]
+        #[prefix(PARTITION OF)]
         pub parent: QualifiedName,
         pub column_options: Option<ForeignTablePartitionColumnOptions>,
         /// gram.y `PartitionBoundSpec`: `FOR VALUES ...` or `DEFAULT`, one of
@@ -522,7 +526,8 @@ recursa::ast_node! {
     /// gram.y `OptTypedTableElementList: '(' TypedTableElementList ')'`: with
     /// the parentheses, the list is not empty (issue #56).
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ForeignTablePartitionColumnOptions(
         #[sep(COMMA)]
         #[deref]
@@ -548,7 +553,7 @@ recursa::ast_node! {
     /// `TABLE [IF NOT EXISTS] name body` — the body of
     /// `CREATE FOREIGN TABLE ...` after the `CREATE FOREIGN` head.
     #[derive(Debug)]
-    #[tok(TABLE, this)]
+    #[prefix(TABLE)]
     pub struct CreateForeignTableBodyStmt {
         pub if_not_exists: Option<IfNotExists>,
         pub name: QualifiedName,
@@ -573,7 +578,7 @@ recursa::ast_node! {
     /// `CREATE FOREIGN DATA WRAPPER ...` and `CREATE FOREIGN TABLE ...`.
     #[derive(Debug)]
     pub struct CreateForeignStmt {
-        #[tok(CREATE, FOREIGN, this)]
+        #[prefix(CREATE FOREIGN)]
         pub body: CreateForeignBody,
     }
 }
@@ -585,8 +590,8 @@ recursa::ast_node! {
     /// name takes no dot (issue #50).
     #[derive(Debug)]
     pub enum ForeignObjectKind {
-        DataWrapper(#[tok(DATA, WRAPPER, this)] DropForeignDataWrapperNames),
-        Table(#[tok(TABLE, this)] DropForeignTableNames),
+        DataWrapper(#[prefix(DATA WRAPPER)] DropForeignDataWrapperNames),
+        Table(#[prefix(TABLE)] DropForeignTableNames),
     }
 }
 
@@ -613,7 +618,7 @@ recursa::ast_node! {
     /// [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     pub struct DropForeignStmt {
-        #[tok(DROP, FOREIGN, this)]
+        #[prefix(DROP FOREIGN)]
         pub kind: ForeignObjectKind,
         pub behavior: Option<DropBehavior>,
     }

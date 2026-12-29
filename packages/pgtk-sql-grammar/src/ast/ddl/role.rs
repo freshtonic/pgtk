@@ -20,9 +20,9 @@ recursa::ast_node! {
     /// wins longest-match disambiguation.
     #[derive(Debug)]
     pub enum TempModifier {
-        #[tok(TEMPORARY)]
+        #[token(TEMPORARY)]
         Temporary,
-        #[tok(TEMP)]
+        #[token(TEMP)]
         Temp,
     }
 }
@@ -45,15 +45,15 @@ recursa::ast_node! {
     /// last. It takes each identifier and each type name.
     #[derive(Debug)]
     pub enum DefArg {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
-        #[tok(NONE)]
+        #[token(NONE)]
         None,
-        #[tok(ANY)]
+        #[token(ANY)]
         Any,
         /// Each other `reserved_keyword`, as in `sfunc = select`.
         Reserved(ReservedKeyword),
@@ -76,155 +76,155 @@ recursa::ast_node! {
     /// `ANY`, `DEFAULT`, `FALSE` and `TRUE`.
     #[derive(Debug, PartialEq, Eq)]
     pub enum ReservedKeyword {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
-        #[tok(ANALYSE)]
+        #[token(ANALYSE)]
         Analyse,
-        #[tok(ANALYZE)]
+        #[token(ANALYZE)]
         Analyze,
-        #[tok(AND)]
+        #[token(AND)]
         And,
-        #[tok(ARRAY)]
+        #[token(ARRAY)]
         Array,
-        #[tok(AS)]
+        #[token(AS)]
         As,
-        #[tok(ASC)]
+        #[token(ASC)]
         Asc,
-        #[tok(ASYMMETRIC)]
+        #[token(ASYMMETRIC)]
         Asymmetric,
-        #[tok(BOTH)]
+        #[token(BOTH)]
         Both,
-        #[tok(CASE)]
+        #[token(CASE)]
         Case,
-        #[tok(CAST)]
+        #[token(CAST)]
         Cast,
-        #[tok(CHECK)]
+        #[token(CHECK)]
         Check,
-        #[tok(COLLATE)]
+        #[token(COLLATE)]
         Collate,
-        #[tok(COLUMN)]
+        #[token(COLUMN)]
         Column,
-        #[tok(CONSTRAINT)]
+        #[token(CONSTRAINT)]
         Constraint,
-        #[tok(CREATE)]
+        #[token(CREATE)]
         Create,
-        #[tok(CURRENT_CATALOG)]
+        #[token(CURRENT_CATALOG)]
         CurrentCatalog,
-        #[tok(CURRENT_DATE)]
+        #[token(CURRENT_DATE)]
         CurrentDate,
-        #[tok(CURRENT_ROLE)]
+        #[token(CURRENT_ROLE)]
         CurrentRole,
-        #[tok(CURRENT_TIME)]
+        #[token(CURRENT_TIME)]
         CurrentTime,
-        #[tok(CURRENT_TIMESTAMP)]
+        #[token(CURRENT_TIMESTAMP)]
         CurrentTimestamp,
-        #[tok(CURRENT_USER)]
+        #[token(CURRENT_USER)]
         CurrentUser,
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
-        #[tok(DESC)]
+        #[token(DESC)]
         Desc,
-        #[tok(DISTINCT)]
+        #[token(DISTINCT)]
         Distinct,
-        #[tok(DO)]
+        #[token(DO)]
         Do,
-        #[tok(ELSE)]
+        #[token(ELSE)]
         Else,
-        #[tok(END)]
+        #[token(END)]
         End,
-        #[tok(EXCEPT)]
+        #[token(EXCEPT)]
         Except,
-        #[tok(FETCH)]
+        #[token(FETCH)]
         Fetch,
-        #[tok(FOR)]
+        #[token(FOR)]
         For,
-        #[tok(FOREIGN)]
+        #[token(FOREIGN)]
         Foreign,
-        #[tok(FROM)]
+        #[token(FROM)]
         From,
-        #[tok(GRANT)]
+        #[token(GRANT)]
         Grant,
-        #[tok(GROUP)]
+        #[token(GROUP)]
         Group,
-        #[tok(HAVING)]
+        #[token(HAVING)]
         Having,
-        #[tok(IN)]
+        #[token(IN)]
         In,
-        #[tok(INITIALLY)]
+        #[token(INITIALLY)]
         Initially,
-        #[tok(INTERSECT)]
+        #[token(INTERSECT)]
         Intersect,
-        #[tok(INTO)]
+        #[token(INTO)]
         Into,
-        #[tok(LATERAL)]
+        #[token(LATERAL)]
         Lateral,
-        #[tok(LEADING)]
+        #[token(LEADING)]
         Leading,
-        #[tok(LIMIT)]
+        #[token(LIMIT)]
         Limit,
-        #[tok(LOCALTIME)]
+        #[token(LOCALTIME)]
         Localtime,
-        #[tok(LOCALTIMESTAMP)]
+        #[token(LOCALTIMESTAMP)]
         Localtimestamp,
-        #[tok(NOT)]
+        #[token(NOT)]
         Not,
-        #[tok(NULL)]
+        #[token(NULL)]
         Null,
-        #[tok(OFFSET)]
+        #[token(OFFSET)]
         Offset,
-        #[tok(ON)]
+        #[token(ON)]
         On,
-        #[tok(ONLY)]
+        #[token(ONLY)]
         Only,
-        #[tok(OR)]
+        #[token(OR)]
         Or,
-        #[tok(ORDER)]
+        #[token(ORDER)]
         Order,
-        #[tok(PLACING)]
+        #[token(PLACING)]
         Placing,
-        #[tok(PRIMARY)]
+        #[token(PRIMARY)]
         Primary,
-        #[tok(REFERENCES)]
+        #[token(REFERENCES)]
         References,
-        #[tok(RETURNING)]
+        #[token(RETURNING)]
         Returning,
-        #[tok(SELECT)]
+        #[token(SELECT)]
         Select,
-        #[tok(SESSION_USER)]
+        #[token(SESSION_USER)]
         SessionUser,
-        #[tok(SOME)]
+        #[token(SOME)]
         Some,
-        #[tok(SYMMETRIC)]
+        #[token(SYMMETRIC)]
         Symmetric,
         // Added in 16: REL_16_15 kwlist.h. REL_15_19 has no such keyword.
         #[config(since = pg16)]
-        #[tok(SYSTEM_USER)]
+        #[token(SYSTEM_USER)]
         SystemUser,
-        #[tok(TABLE)]
+        #[token(TABLE)]
         Table,
-        #[tok(THEN)]
+        #[token(THEN)]
         Then,
-        #[tok(TO)]
+        #[token(TO)]
         To,
-        #[tok(TRAILING)]
+        #[token(TRAILING)]
         Trailing,
-        #[tok(UNION)]
+        #[token(UNION)]
         Union,
-        #[tok(UNIQUE)]
+        #[token(UNIQUE)]
         Unique,
-        #[tok(USER)]
+        #[token(USER)]
         User,
-        #[tok(USING)]
+        #[token(USING)]
         Using,
-        #[tok(VARIADIC)]
+        #[token(VARIADIC)]
         Variadic,
-        #[tok(WHEN)]
+        #[token(WHEN)]
         When,
-        #[tok(WHERE)]
+        #[token(WHERE)]
         Where,
-        #[tok(WINDOW)]
+        #[token(WINDOW)]
         Window,
-        #[tok(WITH)]
+        #[token(WITH)]
         With,
     }
 }
@@ -235,7 +235,7 @@ recursa::ast_node! {
     /// One-variant enum so the AST has a typed node where the literal sits.
     #[derive(Debug)]
     pub struct DefElemValue {
-        #[tok(EQ, this)]
+        #[prefix(EQ)]
         pub arg: DefArg,
     }
 }
@@ -256,7 +256,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A parenthesised `def_list`: `(name [= value], ...)`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct DefList {
         #[sep(COMMA)]
         pub items: one_or_many!(DefElem),
@@ -268,7 +269,7 @@ recursa::ast_node! {
     /// `AlterOptRoleElem` PASSWORD branch.
     #[derive(Debug)]
     pub enum PasswordValue {
-        #[tok(NULL)]
+        #[token(NULL)]
         Null,
         /// An `Sconst`: plain, `E'…'` or `U&'…'`.
         String(Sconst),
@@ -294,9 +295,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum PasswordOption {
         /// `PASSWORD { Sconst | NULL }`.
-        Plain(#[tok(PASSWORD, this)] PasswordValue),
+        Plain(#[prefix(PASSWORD)] PasswordValue),
         /// `ENCRYPTED PASSWORD Sconst`.
-        Encrypted(#[tok(ENCRYPTED, PASSWORD, this)] Sconst),
+        Encrypted(#[prefix(ENCRYPTED PASSWORD)] Sconst),
     }
 }
 
@@ -304,7 +305,7 @@ recursa::ast_node! {
     /// `CONNECTION LIMIT signed_iconst` — role-attribute connection limit.
     #[derive(Debug)]
     pub struct ConnectionLimitOption {
-        #[tok(CONNECTION, LIMIT, this)]
+        #[prefix(CONNECTION LIMIT)]
         pub value: SignedIconst,
     }
 }
@@ -313,7 +314,7 @@ recursa::ast_node! {
     /// `VALID UNTIL sconst` — role-attribute expiry.
     #[derive(Debug)]
     pub struct ValidUntilOption {
-        #[tok(VALID, UNTIL, this)]
+        #[prefix(VALID UNTIL)]
         pub value: Sconst,
     }
 }
@@ -324,9 +325,9 @@ recursa::ast_node! {
     /// Variant ordering: keyword kind discriminates first; both are single-token.
     #[derive(Debug)]
     pub enum InRoleOrGroup {
-        #[tok(ROLE)]
+        #[token(ROLE)]
         Role,
-        #[tok(GROUP)]
+        #[token(GROUP)]
         Group,
     }
 }
@@ -336,7 +337,7 @@ recursa::ast_node! {
     /// `IN_P ROLE`/`IN_P GROUP_P` branch.
     #[derive(Debug)]
     pub struct InRoleOption {
-        #[tok(IN, this)]
+        #[prefix(IN)]
         pub kind: InRoleOrGroup,
         pub roles: RoleList,
     }
@@ -346,7 +347,7 @@ recursa::ast_node! {
     /// `SYSID iconst` — legacy noise option preserved for backward compat.
     #[derive(Debug)]
     pub struct SysIdOption {
-        #[tok(SYSID, this)]
+        #[prefix(SYSID)]
         pub value: literal::IntegerLit,
     }
 }
@@ -356,7 +357,7 @@ recursa::ast_node! {
     /// admin members).
     #[derive(Debug)]
     pub struct AdminOption {
-        #[tok(ADMIN, this)]
+        #[prefix(ADMIN)]
         pub roles: RoleList,
     }
 }
@@ -366,7 +367,7 @@ recursa::ast_node! {
     /// child members).
     #[derive(Debug)]
     pub struct RoleMembersOption {
-        #[tok(ROLE, this)]
+        #[prefix(ROLE)]
         pub roles: RoleList,
     }
 }
@@ -377,7 +378,7 @@ recursa::ast_node! {
     /// `AlterOptRoleElem`'s undocumented `USER role_list` branch.
     #[derive(Debug)]
     pub struct UserMembersOption {
-        #[tok(USER, this)]
+        #[prefix(USER)]
         pub roles: RoleList,
     }
 }
@@ -403,33 +404,33 @@ recursa::ast_node! {
         Role(RoleMembersOption),
         User(UserMembersOption),
         // Single-keyword forms — soft keywords for the role-attribute names.
-        #[tok(SUPERUSER)]
+        #[token(SUPERUSER)]
         Superuser,
-        #[tok(NOSUPERUSER)]
+        #[token(NOSUPERUSER)]
         NoSuperuser,
-        #[tok(CREATEDB)]
+        #[token(CREATEDB)]
         CreateDb,
-        #[tok(NOCREATEDB)]
+        #[token(NOCREATEDB)]
         NoCreateDb,
-        #[tok(CREATEROLE)]
+        #[token(CREATEROLE)]
         CreateRole,
-        #[tok(NOCREATEROLE)]
+        #[token(NOCREATEROLE)]
         NoCreateRole,
-        #[tok(INHERIT)]
+        #[token(INHERIT)]
         Inherit,
-        #[tok(NOINHERIT)]
+        #[token(NOINHERIT)]
         NoInherit,
-        #[tok(LOGIN)]
+        #[token(LOGIN)]
         Login,
-        #[tok(NOLOGIN)]
+        #[token(NOLOGIN)]
         NoLogin,
-        #[tok(REPLICATION)]
+        #[token(REPLICATION)]
         Replication,
-        #[tok(NOREPLICATION)]
+        #[token(NOREPLICATION)]
         NoReplication,
-        #[tok(BYPASSRLS)]
+        #[token(BYPASSRLS)]
         BypassRls,
-        #[tok(NOBYPASSRLS)]
+        #[token(NOBYPASSRLS)]
         NoBypassRls,
     }
 }
@@ -437,7 +438,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateGroupStmt {
-        #[tok(CREATE, GROUP, this)]
+        #[prefix(CREATE GROUP)]
         pub name: RoleId,
         /// gram.y `CREATE GROUP RoleId opt_with OptRoleList`: one
         /// optional `WITH` before the whole list, so `WITH LOGIN WITH
@@ -451,7 +452,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP GROUP [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
-    #[tok(DROP, GROUP, this)]
+    #[prefix(DROP GROUP)]
     pub struct DropGroupStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -461,7 +462,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateRoleStmt {
-        #[tok(CREATE, ROLE, this)]
+        #[prefix(CREATE ROLE)]
         pub name: RoleId,
         /// gram.y `CREATE ROLE RoleId opt_with OptRoleList`: one
         /// optional `WITH` before the whole list, so `WITH LOGIN WITH
@@ -475,7 +476,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP ROLE [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
-    #[tok(DROP, ROLE, this)]
+    #[prefix(DROP ROLE)]
     pub struct DropRoleStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -485,7 +486,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateUserStmt {
-        #[tok(CREATE, USER, this)]
+        #[prefix(CREATE USER)]
         pub name: RoleId,
         /// gram.y `CREATE USER RoleId opt_with OptRoleList`: one
         /// optional `WITH` before the whole list, so `WITH LOGIN WITH
@@ -499,7 +500,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP USER [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
-    #[tok(DROP, USER, this)]
+    #[prefix(DROP USER)]
     pub struct DropUserStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -528,33 +529,33 @@ recursa::ast_node! {
         Password(PasswordOption),
         User(UserMembersOption),
         // Single-keyword forms — soft keywords for the role-attribute names.
-        #[tok(SUPERUSER)]
+        #[token(SUPERUSER)]
         Superuser,
-        #[tok(NOSUPERUSER)]
+        #[token(NOSUPERUSER)]
         NoSuperuser,
-        #[tok(CREATEDB)]
+        #[token(CREATEDB)]
         CreateDb,
-        #[tok(NOCREATEDB)]
+        #[token(NOCREATEDB)]
         NoCreateDb,
-        #[tok(CREATEROLE)]
+        #[token(CREATEROLE)]
         CreateRole,
-        #[tok(NOCREATEROLE)]
+        #[token(NOCREATEROLE)]
         NoCreateRole,
-        #[tok(INHERIT)]
+        #[token(INHERIT)]
         Inherit,
-        #[tok(NOINHERIT)]
+        #[token(NOINHERIT)]
         NoInherit,
-        #[tok(LOGIN)]
+        #[token(LOGIN)]
         Login,
-        #[tok(NOLOGIN)]
+        #[token(NOLOGIN)]
         NoLogin,
-        #[tok(REPLICATION)]
+        #[token(REPLICATION)]
         Replication,
-        #[tok(NOREPLICATION)]
+        #[token(NOREPLICATION)]
         NoReplication,
-        #[tok(BYPASSRLS)]
+        #[token(BYPASSRLS)]
         BypassRls,
-        #[tok(NOBYPASSRLS)]
+        #[token(NOBYPASSRLS)]
         NoBypassRls,
     }
 }
@@ -565,7 +566,7 @@ recursa::ast_node! {
     /// `ALL` takes only a SET or a RESET (issue #53).
     #[derive(Debug)]
     pub struct AlterRoleAll {
-        #[tok(ALL, this)]
+        #[prefix(ALL)]
         pub set_reset: AlterRoleSetReset,
     }
 }
@@ -575,7 +576,7 @@ recursa::ast_node! {
     /// `AlterRoleSetStmt`. Scopes a SET/RESET to a particular database.
     #[derive(Debug)]
     pub struct InDatabaseClause {
-        #[tok(IN, DATABASE, this)]
+        #[prefix(IN DATABASE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -615,7 +616,7 @@ recursa::ast_node! {
     /// may be empty (gram.y's `AlterOptRoleList` is right-recursive with an
     /// `/* EMPTY */` base case).
     #[derive(Debug)]
-    #[tok(WITH, this)]
+    #[prefix(WITH)]
     pub struct AlterRoleWithOptions {
         pub options: zero_or_many!(AlterRoleOption),
     }
@@ -658,9 +659,9 @@ recursa::ast_node! {
     /// Variant ordering: `ADD` and `DROP` are keyword-disjoint.
     #[derive(Debug)]
     pub enum AddDrop {
-        #[tok(ADD)]
+        #[token(ADD)]
         Add,
-        #[tok(DROP)]
+        #[token(DROP)]
         Drop,
     }
 }
@@ -670,7 +671,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct AlterGroupUsers {
         pub add_drop: AddDrop,
-        #[tok(USER, this)]
+        #[prefix(USER)]
         pub roles: RoleList,
     }
 }
@@ -684,7 +685,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct AlterRoleRename {
         pub name: RoleId,
-        #[tok(RENAME, TO, this)]
+        #[prefix(RENAME TO)]
         pub new_name: RoleId,
     }
 }
@@ -716,7 +717,7 @@ recursa::ast_node! {
     /// role_list`) plus the `RENAME TO` branch from `RenameStmt`.
     #[derive(Debug)]
     pub struct AlterGroupStmt {
-        #[tok(ALTER, GROUP, this)]
+        #[prefix(ALTER GROUP)]
         pub body: AlterGroupBody,
     }
 }
@@ -752,7 +753,7 @@ recursa::ast_node! {
     /// the `RENAME TO` branch from `RenameStmt`.
     #[derive(Debug)]
     pub struct AlterRoleStmt {
-        #[tok(ALTER, ROLE, this)]
+        #[prefix(ALTER ROLE)]
         pub body: AlterRoleBody,
     }
 }
@@ -771,7 +772,7 @@ recursa::ast_node! {
     /// plain `Ident` — keyword-disjoint, so order is for clarity.
     #[derive(Debug)]
     pub enum UserMappingFor {
-        #[tok(USER)]
+        #[token(USER)]
         User,
         Role(RoleSpec),
     }
@@ -781,12 +782,12 @@ recursa::ast_node! {
     /// `CREATE USER MAPPING [IF NOT EXISTS] FOR auth_ident SERVER name
     /// [OPTIONS (...)]` — Postgres' `CreateUserMappingStmt`.
     #[derive(Debug)]
-    #[tok(CREATE, USER, MAPPING, this)]
+    #[prefix(CREATE USER MAPPING)]
     pub struct CreateUserMappingStmt {
         pub if_not_exists: Option<IfNotExists>,
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub auth_ident: UserMappingFor,
-        #[tok(SERVER, this)]
+        #[prefix(SERVER)]
         pub server_name: crate::tokens::ColId,
         pub options: Option<CreateGenericOptions>,
     }
@@ -798,9 +799,9 @@ recursa::ast_node! {
     /// in gram.y.
     #[derive(Debug)]
     pub struct AlterUserMappingStmt {
-        #[tok(ALTER, USER, MAPPING, FOR, this)]
+        #[prefix(ALTER USER MAPPING FOR)]
         pub auth_ident: UserMappingFor,
-        #[tok(SERVER, this)]
+        #[prefix(SERVER)]
         pub server_name: crate::tokens::ColId,
         pub options: AlterGenericOptions,
     }
@@ -813,12 +814,12 @@ recursa::ast_node! {
     /// option, even if it's only pro forma; but the SQL standard doesn't
     /// show one.").
     #[derive(Debug)]
-    #[tok(DROP, USER, MAPPING, this)]
+    #[prefix(DROP USER MAPPING)]
     pub struct DropUserMappingStmt {
         pub if_exists: Option<IfExists>,
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub auth_ident: UserMappingFor,
-        #[tok(SERVER, this)]
+        #[prefix(SERVER)]
         pub server_name: crate::tokens::ColId,
     }
 }
@@ -834,7 +835,7 @@ recursa::ast_node! {
     /// MAPPING` lead before the bare `ALTER USER` variant.
     #[derive(Debug)]
     pub struct AlterUserStmt {
-        #[tok(ALTER, USER, this)]
+        #[prefix(ALTER USER)]
         pub body: AlterRoleBody,
     }
 }

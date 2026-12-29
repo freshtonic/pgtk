@@ -9,7 +9,7 @@ recursa::ast_node! {
         /// PostgreSQL 19, "Changes to existing statements").
         #[config(since = pg19)]
         Options(CheckpointWithOptions),
-        #[tok(CHECKPOINT)]
+        #[token(CHECKPOINT)]
         Value,
     }
 }
@@ -19,7 +19,7 @@ recursa::ast_node! {
     /// `CHECKPOINT (option [, ...])`, added in 19 (b73d13c:2100).
     #[derive(Debug)]
     pub struct CheckpointWithOptions {
-        #[tok(CHECKPOINT, this)]
+        #[prefix(CHECKPOINT)]
         pub options: crate::ast::utility::explain::UtilityOptionList,
     }
 }

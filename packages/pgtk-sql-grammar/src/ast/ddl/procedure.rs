@@ -23,11 +23,11 @@ recursa::ast_node! {
     /// func_name`, where `func_name: type_function_name | ColId indirection`
     /// — accepting schema-qualified names like `testns.bar`).
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     pub struct CreateProcedureStmt {
-        #[presence(OR, REPLACE)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
-        #[tok(PROCEDURE, this)]
+        #[prefix(PROCEDURE)]
         pub name: crate::ast::shared::expr::FuncCallName,
         pub args: FunctionParameters,
         pub options: zero_or_many!(FuncOption),
@@ -42,9 +42,9 @@ recursa::ast_node! {
     /// Per gram.y `RemoveFuncStmt`: the target is a `function_with_argtypes_list`
     /// (one or more `name [(args)]` entries separated by commas).
     #[derive(Debug)]
-    #[tok(DROP, PROCEDURE, this)]
+    #[prefix(DROP PROCEDURE)]
     pub struct DropProcedureStmt {
-        #[presence(IF, EXISTS)]
+        #[presence(IF EXISTS)]
         pub if_exists: bool,
         #[sep(COMMA)]
         /// gram.y `function_with_argtypes_list`: one or more targets.
@@ -62,7 +62,7 @@ recursa::ast_node! {
     /// It is the node a function table in `FROM` holds.
     #[derive(Debug)]
     pub struct CallStmt {
-        #[tok(CALL, this)]
+        #[prefix(CALL)]
         pub call: crate::ast::shared::expr::FunctionApplicationExpr,
     }
 }
@@ -80,7 +80,7 @@ recursa::ast_node! {
     /// option items that don't apply to procedures.
     #[derive(Debug)]
     pub struct AlterProcedureStmt {
-        #[tok(ALTER, PROCEDURE, this)]
+        #[prefix(ALTER PROCEDURE)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
         pub action: AlterFuncAction,
     }

@@ -7,7 +7,7 @@ recursa::ast_node! {
     /// every `simple_select`.
     #[derive(Debug)]
     pub struct TableStmt {
-        #[tok(TABLE, this)]
+        #[prefix(TABLE)]
         pub relation: crate::ast::shared::names::RelationExpr,
     }
 }
@@ -17,9 +17,9 @@ recursa::ast_node! {
     /// `DISTINCT` is the default and changes nothing; `ALL` keeps duplicates.
     #[derive(Debug)]
     pub enum SetQuantifier {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
-        #[tok(DISTINCT)]
+        #[token(DISTINCT)]
         Distinct,
     }
 }
@@ -28,7 +28,7 @@ recursa::ast_node! {
     /// `UNION [ALL | DISTINCT]`. The keyword is on the node and not on the
     /// optional field, so the operator is never empty.
     #[derive(Debug)]
-    #[tok(UNION, this)]
+    #[prefix(UNION)]
     pub struct UnionOp {
         pub quantifier: Option<SetQuantifier>,
     }
@@ -37,7 +37,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `EXCEPT [ALL | DISTINCT]`.
     #[derive(Debug)]
-    #[tok(EXCEPT, this)]
+    #[prefix(EXCEPT)]
     pub struct ExceptOp {
         pub quantifier: Option<SetQuantifier>,
     }
@@ -46,7 +46,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `INTERSECT [ALL | DISTINCT]`.
     #[derive(Debug)]
-    #[tok(INTERSECT, this)]
+    #[prefix(INTERSECT)]
     pub struct IntersectOp {
         pub quantifier: Option<SetQuantifier>,
     }
@@ -133,7 +133,8 @@ recursa::ast_node! {
     /// (gram.y:12658): spelling the parenthesized query once is what stops the
     /// two from carrying duplicate copies of every production below them.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct SelectWithParens {
         /// A query too wide for the line starts on the line after `(`, one
         /// level in, and `)` is on its own line.

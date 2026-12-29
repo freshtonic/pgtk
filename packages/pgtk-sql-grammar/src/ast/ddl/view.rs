@@ -35,9 +35,9 @@ recursa::ast_node! {
     /// (REL_17_11 gram.y 11206-11243; REL_14_24 gram.y `ViewStmt`), so the
     /// recursive form is its own body (issues #55 and #57).
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     pub struct CreateViewStmt {
-        #[presence(OR, REPLACE)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
         /// gram.y `OptTemp`. PostgreSQL refuses `UNLOGGED` when it executes the
         /// statement, not when it parses it.
@@ -62,12 +62,12 @@ recursa::ast_node! {
     /// `RECURSIVE VIEW name (cols) [WITH (options)] AS query`.
     #[derive(Debug)]
     pub struct RecursiveViewBody {
-        #[tok(RECURSIVE, VIEW, this)]
+        #[prefix(RECURSIVE VIEW)]
         pub name: QualifiedName,
         pub columns: CreateViewColumnList,
         /// Optional `WITH (option [= value], ...)` view options.
         pub with_options: Option<crate::ast::ddl::index::WithStorage>,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub query: Subquery,
     }
 }
@@ -76,13 +76,13 @@ recursa::ast_node! {
     /// `VIEW name [(cols)] [WITH (options)] AS query [WITH CHECK OPTION]`.
     #[derive(Debug)]
     pub struct PlainViewBody {
-        #[tok(VIEW, this)]
+        #[prefix(VIEW)]
         pub name: QualifiedName,
         pub columns: Option<CreateViewColumnList>,
         /// Optional `WITH (option [= value], ...)` view options such as
         /// `security_invoker`, `security_barrier`, `check_option`.
         pub with_options: Option<crate::ast::ddl::index::WithStorage>,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub query: Subquery,
         /// Optional `WITH [CASCADED|LOCAL] CHECK OPTION` trailer, used with
         /// updatable views to cascade predicate checks to underlying rows.
@@ -124,7 +124,8 @@ impl<'input> CreateViewStmt<'input> {
 recursa::ast_node! {
     /// Optional parenthesized, nonempty CREATE VIEW output-column list.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CreateViewColumnList(
         /// gram.y `opt_column_list`: a `columnList` of `ColId` (REL_17_11 gram.y 4312-4322).
         #[sep(COMMA)]
@@ -136,7 +137,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WITH [CASCADED | LOCAL] CHECK OPTION` trailer on CREATE VIEW.
     #[derive(Debug)]
-    #[tok(WITH, this, CHECK, OPTION)]
+    #[prefix(WITH)]
+    #[suffix(CHECK OPTION)]
     pub struct ViewCheckOption {
         pub mode: Option<ViewCheckMode>,
     }
@@ -145,9 +147,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum ViewCheckMode {
-        #[tok(CASCADED)]
+        #[token(CASCADED)]
         Cascaded,
-        #[tok(LOCAL)]
+        #[token(LOCAL)]
         Local,
     }
 }
@@ -159,9 +161,9 @@ recursa::ast_node! {
     /// DROP VIEW [IF EXISTS] name [, name ...] [CASCADE | RESTRICT]
     /// ```
     #[derive(Debug)]
-    #[tok(DROP, VIEW, this)]
+    #[prefix(DROP VIEW)]
     pub struct DropViewStmt {
-        #[presence(IF, EXISTS)]
+        #[presence(IF EXISTS)]
         pub if_exists: bool,
         #[sep(COMMA)]
         /// gram.y `any_name_list`: one or more names.
@@ -179,9 +181,9 @@ recursa::ast_node! {
     /// a view column. Used by ALTER VIEW / ALTER MATERIALIZED VIEW.
     #[derive(Debug)]
     pub struct RenameColumnClause {
-        #[tok(RENAME, optional(COLUMN), this)]
+        #[prefix(RENAME optional(COLUMN))]
         pub old_name: crate::tokens::ColId,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub new_name: crate::tokens::ColId,
     }
 }
@@ -210,7 +212,7 @@ recursa::ast_node! {
     /// branches that begin with `ALTER VIEW …`, plus the view branches of
     /// `RenameStmt` / `AlterObjectSchemaStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
-    #[tok(ALTER, VIEW, this)]
+    #[prefix(ALTER VIEW)]
     pub struct AlterViewStmt {
         pub if_exists: Option<IfExists>,
         pub name: QualifiedName,

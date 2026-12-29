@@ -14,8 +14,8 @@ recursa::ast_node! {
     /// #56). The rule is the same in each target version.
     #[derive(Debug)]
     pub enum TransformElements {
-        FromTo(TransformFromElement, #[tok(COMMA, this)] TransformToElement),
-        ToFrom(TransformToElement, #[tok(COMMA, this)] TransformFromElement),
+        FromTo(TransformFromElement, #[prefix(COMMA)] TransformToElement),
+        ToFrom(TransformToElement, #[prefix(COMMA)] TransformFromElement),
         From(TransformFromElement),
         To(TransformToElement),
     }
@@ -24,7 +24,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct TransformFromElement {
-        #[tok(FROM, SQL, WITH, FUNCTION, this)]
+        #[prefix(FROM SQL WITH FUNCTION)]
         pub func: crate::ast::ddl::function::DropFunctionTarget,
     }
 }
@@ -32,7 +32,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct TransformToElement {
-        #[tok(TO, SQL, WITH, FUNCTION, this)]
+        #[prefix(TO SQL WITH FUNCTION)]
         pub func: crate::ast::ddl::function::DropFunctionTarget,
     }
 }
@@ -40,7 +40,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized `CREATE TRANSFORM` element list.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct TransformElementList(#[deref] pub TransformElements);
 }
 
@@ -52,13 +53,14 @@ recursa::ast_node! {
     /// empty lists at semantic-analysis time.
     #[derive(Debug)]
     pub struct CreateTransformStmt {
-        #[tok(CREATE, this, TRANSFORM, FOR)]
-        #[presence(OR, REPLACE)]
+        #[prefix(CREATE)]
+        #[suffix(TRANSFORM FOR)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
         pub type_name: crate::ast::shared::expr::CastType,
         /// gram.y `LANGUAGE name` (REL_17_11 gram.y 9136): a `ColId`, never
         /// a string (issue #52).
-        #[tok(LANGUAGE, this)]
+        #[prefix(LANGUAGE)]
         pub lang_name: crate::tokens::ColId,
         pub elements: TransformElementList,
     }
@@ -67,14 +69,14 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP TRANSFORM [IF EXISTS] FOR Typename LANGUAGE name [CASCADE|RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, TRANSFORM, this)]
+    #[prefix(DROP TRANSFORM)]
     pub struct DropTransformStmt {
         pub if_exists: Option<IfExists>,
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub type_name: crate::ast::shared::expr::CastType,
         /// gram.y `LANGUAGE name` (REL_17_11 gram.y 9168): a `ColId`, never
         /// a string (issue #52).
-        #[tok(LANGUAGE, this)]
+        #[prefix(LANGUAGE)]
         pub lang_name: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
     }

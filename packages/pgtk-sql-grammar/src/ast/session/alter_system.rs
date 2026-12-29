@@ -9,7 +9,7 @@ recursa::ast_node! {
     /// `... RESET TRANSACTION ISOLATION LEVEL` are syntax errors.
     #[derive(Debug)]
     pub struct AlterSystemReset {
-        #[tok(RESET, this)]
+        #[prefix(RESET)]
         pub target: crate::ast::session::set_reset::GenericReset,
     }
 }
@@ -44,7 +44,7 @@ recursa::ast_node! {
     /// `generic_set` moves, with the `NULL` value that 19 adds.
     #[derive(Debug)]
     pub struct AlterSystemStmt {
-        #[tok(ALTER, SYSTEM, this)]
+        #[prefix(ALTER SYSTEM)]
         pub action: AlterSystemAction,
     }
 }

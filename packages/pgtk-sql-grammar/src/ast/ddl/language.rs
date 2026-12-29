@@ -11,7 +11,7 @@ recursa::ast_node! {
     /// `INLINE name` — optional inline handler in `CREATE LANGUAGE`.
     #[derive(Debug)]
     pub struct LanguageInlineHandler {
-        #[tok(INLINE, this)]
+        #[prefix(INLINE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -23,7 +23,7 @@ recursa::ast_node! {
     /// `VALIDATOR name` so the longer match wins on a leading `NO`.
     #[derive(Debug)]
     pub enum LanguageValidatorClause {
-        #[tok(NO, VALIDATOR)]
+        #[token(NO VALIDATOR)]
         None,
         Some(LanguageValidator),
     }
@@ -33,7 +33,7 @@ recursa::ast_node! {
     /// `VALIDATOR name` — the populated validator branch.
     #[derive(Debug)]
     pub struct LanguageValidator {
-        #[tok(VALIDATOR, this)]
+        #[prefix(VALIDATOR)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -43,7 +43,7 @@ recursa::ast_node! {
     /// populated CREATE LANGUAGE handler clause.
     #[derive(Debug)]
     pub struct LanguageHandlerClause {
-        #[tok(HANDLER, this)]
+        #[prefix(HANDLER)]
         pub name: crate::ast::shared::names::AnyName,
         pub inline: Option<LanguageInlineHandler>,
         pub validator: Option<LanguageValidatorClause>,
@@ -57,10 +57,10 @@ recursa::ast_node! {
     /// `CREATE EXTENSION` by PG; structurally it is still a CREATE LANGUAGE.
     #[derive(Debug)]
     pub struct CreateLanguageStmt {
-        #[tok(CREATE, this)]
-        #[presence(OR, REPLACE)]
+        #[prefix(CREATE)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
-        #[tok(this, optional(PROCEDURAL), LANGUAGE)]
+        #[suffix(optional(PROCEDURAL) LANGUAGE)]
         #[presence(TRUSTED)]
         pub trusted: bool,
         pub name: crate::tokens::ColId,
@@ -71,7 +71,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP [PROCEDURAL] LANGUAGE [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, optional(PROCEDURAL), LANGUAGE, this)]
+    #[prefix(DROP optional(PROCEDURAL) LANGUAGE)]
     pub struct DropLanguageStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -98,7 +98,7 @@ recursa::ast_node! {
     /// and `AlterOwnerStmt` branches for procedural languages.
     #[derive(Debug)]
     pub struct AlterLanguageStmt {
-        #[tok(ALTER, optional(PROCEDURAL), LANGUAGE, this)]
+        #[prefix(ALTER optional(PROCEDURAL) LANGUAGE)]
         pub name: crate::tokens::ColId,
         pub action: AlterLanguageAction,
     }

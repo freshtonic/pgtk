@@ -4,9 +4,9 @@ recursa::ast_node! {
     /// `FROM` or `IN` cursor-source keyword in FETCH/MOVE.
     #[derive(Debug)]
     pub enum FetchSource {
-        #[tok(FROM)]
+        #[token(FROM)]
         From,
-        #[tok(IN)]
+        #[token(IN)]
         In,
     }
 }
@@ -17,7 +17,7 @@ recursa::ast_node! {
     /// leading sign (e.g. `ABSOLUTE -1`) is accepted.
     #[derive(Debug)]
     pub struct FetchAbsolute {
-        #[tok(ABSOLUTE, this)]
+        #[prefix(ABSOLUTE)]
         pub count: crate::ast::shared::numbers::SignedIconst,
     }
 }
@@ -26,7 +26,7 @@ recursa::ast_node! {
     /// `RELATIVE n` form. `n` is a `SignedIconst` (see [`FetchAbsolute`]).
     #[derive(Debug)]
     pub struct FetchRelative {
-        #[tok(RELATIVE, this)]
+        #[prefix(RELATIVE)]
         pub count: crate::ast::shared::numbers::SignedIconst,
     }
 }
@@ -34,7 +34,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FORWARD [n|ALL]` form.
     #[derive(Debug)]
-    #[tok(FORWARD, this)]
+    #[prefix(FORWARD)]
     pub struct FetchForward {
         pub count: Option<FetchCountOrAll>,
     }
@@ -43,7 +43,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `BACKWARD [n|ALL]` form.
     #[derive(Debug)]
-    #[tok(BACKWARD, this)]
+    #[prefix(BACKWARD)]
     pub struct FetchBackward {
         pub count: Option<FetchCountOrAll>,
     }
@@ -58,7 +58,7 @@ recursa::ast_node! {
     /// `FORWARD -1` and `BACKWARD +2` are accepted.
     #[derive(Debug)]
     pub enum FetchCountOrAll {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         Count(crate::ast::shared::numbers::SignedIconst),
     }
@@ -79,15 +79,15 @@ recursa::ast_node! {
         Relative(FetchRelative),
         Forward(FetchForward),
         Backward(FetchBackward),
-        #[tok(NEXT)]
+        #[token(NEXT)]
         Next,
-        #[tok(PRIOR)]
+        #[token(PRIOR)]
         Prior,
-        #[tok(FIRST)]
+        #[token(FIRST)]
         First,
-        #[tok(LAST)]
+        #[token(LAST)]
         Last,
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         Count(crate::ast::shared::numbers::SignedIconst),
     }
@@ -98,7 +98,7 @@ recursa::ast_node! {
     /// FETCH [direction] [FROM|IN] cursor_name
     /// ```
     #[derive(Debug)]
-    #[tok(FETCH, this)]
+    #[prefix(FETCH)]
     pub struct FetchStmt {
         pub direction: Option<FetchDirection>,
         pub source: Option<FetchSource>,
@@ -114,7 +114,7 @@ recursa::ast_node! {
     /// reserved word is not swallowed as a cursor name.
     #[derive(Debug)]
     pub enum CloseTarget {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         Cursor(crate::tokens::ColId),
     }
@@ -126,7 +126,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     pub struct CloseStmt {
-        #[tok(CLOSE, this)]
+        #[prefix(CLOSE)]
         pub target: CloseTarget,
     }
 }
@@ -136,7 +136,7 @@ recursa::ast_node! {
     /// MOVE [direction] [FROM|IN] cursor_name
     /// ```
     #[derive(Debug)]
-    #[tok(MOVE, this)]
+    #[prefix(MOVE)]
     pub struct MoveStmt {
         pub direction: Option<FetchDirection>,
         pub source: Option<FetchSource>,

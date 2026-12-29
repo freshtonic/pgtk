@@ -87,9 +87,10 @@ recursa::ast_node! {
     /// `CAST (source AS target)` comment object (gram.y `COMMENT ON CAST '('
     /// Typename AS Typename ')'`).
     #[derive(Debug)]
-    #[tok(CAST, this)]
+    #[prefix(CAST)]
     pub struct CommentCastObject {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub signature: crate::ast::ddl::cast::CastSignature,
     }
 }
@@ -99,9 +100,9 @@ recursa::ast_node! {
     /// TRANSFORM FOR Typename LANGUAGE name`).
     #[derive(Debug)]
     pub struct CommentTransformObject {
-        #[tok(TRANSFORM, FOR, this)]
+        #[prefix(TRANSFORM FOR)]
         pub type_name: crate::ast::shared::expr::CastType,
-        #[tok(LANGUAGE, this)]
+        #[prefix(LANGUAGE)]
         pub lang_name: crate::tokens::ColId,
     }
 }
@@ -111,9 +112,9 @@ recursa::ast_node! {
     /// `COMMENT ON OPERATOR CLASS any_name USING name`).
     #[derive(Debug)]
     pub struct CommentOperatorClassObject {
-        #[tok(OPERATOR, CLASS, this)]
+        #[prefix(OPERATOR CLASS)]
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
     }
 }
@@ -123,9 +124,9 @@ recursa::ast_node! {
     /// `COMMENT ON OPERATOR FAMILY any_name USING name`).
     #[derive(Debug)]
     pub struct CommentOperatorFamilyObject {
-        #[tok(OPERATOR, FAMILY, this)]
+        #[prefix(OPERATOR FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
     }
 }
@@ -136,7 +137,7 @@ recursa::ast_node! {
     /// lexes as an `FCONST`, so this is `NumericOnly` (issue #88).
     #[derive(Debug)]
     pub struct CommentLargeObjectObject {
-        #[tok(LARGE, OBJECT, this)]
+        #[prefix(LARGE OBJECT)]
         pub oid: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -145,7 +146,7 @@ recursa::ast_node! {
     /// `OPERATOR op(args)` comment object — Postgres' `operator_with_argtypes`.
     #[derive(Debug)]
     pub struct CommentOperatorObject {
-        #[tok(OPERATOR, this)]
+        #[prefix(OPERATOR)]
         pub target: crate::ast::shared::names::OperatorWithArgtypes,
     }
 }
@@ -154,7 +155,7 @@ recursa::ast_node! {
     /// `TABLE name` comment object.
     #[derive(Debug)]
     pub struct CommentTableObject {
-        #[tok(TABLE, this)]
+        #[prefix(TABLE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -163,7 +164,7 @@ recursa::ast_node! {
     /// `SEQUENCE name` comment object.
     #[derive(Debug)]
     pub struct CommentSequenceObject {
-        #[tok(SEQUENCE, this)]
+        #[prefix(SEQUENCE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -172,7 +173,7 @@ recursa::ast_node! {
     /// `VIEW name` comment object.
     #[derive(Debug)]
     pub struct CommentViewObject {
-        #[tok(VIEW, this)]
+        #[prefix(VIEW)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -181,7 +182,7 @@ recursa::ast_node! {
     /// `INDEX name` comment object.
     #[derive(Debug)]
     pub struct CommentIndexObject {
-        #[tok(INDEX, this)]
+        #[prefix(INDEX)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -190,7 +191,7 @@ recursa::ast_node! {
     /// `COLLATION name` comment object.
     #[derive(Debug)]
     pub struct CommentCollationObject {
-        #[tok(COLLATION, this)]
+        #[prefix(COLLATION)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -199,7 +200,7 @@ recursa::ast_node! {
     /// `CONVERSION name` comment object.
     #[derive(Debug)]
     pub struct CommentConversionObject {
-        #[tok(CONVERSION, this)]
+        #[prefix(CONVERSION)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -208,7 +209,7 @@ recursa::ast_node! {
     /// `STATISTICS name` comment object.
     #[derive(Debug)]
     pub struct CommentStatisticsObject {
-        #[tok(STATISTICS, this)]
+        #[prefix(STATISTICS)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -217,7 +218,7 @@ recursa::ast_node! {
     /// `COLUMN any_name` comment object.
     #[derive(Debug)]
     pub struct CommentColumnObject {
-        #[tok(COLUMN, this)]
+        #[prefix(COLUMN)]
         pub name: crate::ast::shared::names::AnyColumnName,
     }
 }
@@ -226,7 +227,7 @@ recursa::ast_node! {
     /// `MATERIALIZED VIEW name` comment object.
     #[derive(Debug)]
     pub struct CommentMatViewObject {
-        #[tok(MATERIALIZED, VIEW, this)]
+        #[prefix(MATERIALIZED VIEW)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -235,7 +236,7 @@ recursa::ast_node! {
     /// `FOREIGN TABLE name` comment object.
     #[derive(Debug)]
     pub struct CommentForeignTableObject {
-        #[tok(FOREIGN, TABLE, this)]
+        #[prefix(FOREIGN TABLE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -244,7 +245,7 @@ recursa::ast_node! {
     /// `TEXT SEARCH PARSER name` comment object.
     #[derive(Debug)]
     pub struct CommentTsParserObject {
-        #[tok(TEXT, SEARCH, PARSER, this)]
+        #[prefix(TEXT SEARCH PARSER)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -253,7 +254,7 @@ recursa::ast_node! {
     /// `TEXT SEARCH DICTIONARY name` comment object.
     #[derive(Debug)]
     pub struct CommentTsDictionaryObject {
-        #[tok(TEXT, SEARCH, DICTIONARY, this)]
+        #[prefix(TEXT SEARCH DICTIONARY)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -262,7 +263,7 @@ recursa::ast_node! {
     /// `TEXT SEARCH TEMPLATE name` comment object.
     #[derive(Debug)]
     pub struct CommentTsTemplateObject {
-        #[tok(TEXT, SEARCH, TEMPLATE, this)]
+        #[prefix(TEXT SEARCH TEMPLATE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -271,7 +272,7 @@ recursa::ast_node! {
     /// `TEXT SEARCH CONFIGURATION name` comment object.
     #[derive(Debug)]
     pub struct CommentTsConfigObject {
-        #[tok(TEXT, SEARCH, CONFIGURATION, this)]
+        #[prefix(TEXT SEARCH CONFIGURATION)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -280,7 +281,7 @@ recursa::ast_node! {
     /// `DATABASE name` comment object.
     #[derive(Debug)]
     pub struct CommentDatabaseObject {
-        #[tok(DATABASE, this)]
+        #[prefix(DATABASE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -290,7 +291,7 @@ recursa::ast_node! {
     /// where `name` is a `ColId` (issue #261).
     #[derive(Debug)]
     pub struct CommentRoleObject {
-        #[tok(ROLE, this)]
+        #[prefix(ROLE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -299,7 +300,7 @@ recursa::ast_node! {
     /// `SUBSCRIPTION name` comment object.
     #[derive(Debug)]
     pub struct CommentSubscriptionObject {
-        #[tok(SUBSCRIPTION, this)]
+        #[prefix(SUBSCRIPTION)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -308,7 +309,7 @@ recursa::ast_node! {
     /// `TABLESPACE name` comment object.
     #[derive(Debug)]
     pub struct CommentTablespaceObject {
-        #[tok(TABLESPACE, this)]
+        #[prefix(TABLESPACE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -317,7 +318,7 @@ recursa::ast_node! {
     /// `EXTENSION name` comment object.
     #[derive(Debug)]
     pub struct CommentExtensionObject {
-        #[tok(EXTENSION, this)]
+        #[prefix(EXTENSION)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -326,7 +327,7 @@ recursa::ast_node! {
     /// `PUBLICATION name` comment object.
     #[derive(Debug)]
     pub struct CommentPublicationObject {
-        #[tok(PUBLICATION, this)]
+        #[prefix(PUBLICATION)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -335,7 +336,7 @@ recursa::ast_node! {
     /// `SCHEMA name` comment object.
     #[derive(Debug)]
     pub struct CommentSchemaObject {
-        #[tok(SCHEMA, this)]
+        #[prefix(SCHEMA)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -344,7 +345,7 @@ recursa::ast_node! {
     /// `SERVER name` comment object.
     #[derive(Debug)]
     pub struct CommentServerObject {
-        #[tok(SERVER, this)]
+        #[prefix(SERVER)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -353,7 +354,7 @@ recursa::ast_node! {
     /// `LANGUAGE name` comment object.
     #[derive(Debug)]
     pub struct CommentLanguageObject {
-        #[tok(LANGUAGE, this)]
+        #[prefix(LANGUAGE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -362,7 +363,7 @@ recursa::ast_node! {
     /// `PROCEDURAL LANGUAGE name` comment object.
     #[derive(Debug)]
     pub struct CommentProceduralLanguageObject {
-        #[tok(PROCEDURAL, LANGUAGE, this)]
+        #[prefix(PROCEDURAL LANGUAGE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -371,7 +372,7 @@ recursa::ast_node! {
     /// `ACCESS METHOD name` comment object.
     #[derive(Debug)]
     pub struct CommentAccessMethodObject {
-        #[tok(ACCESS, METHOD, this)]
+        #[prefix(ACCESS METHOD)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -380,7 +381,7 @@ recursa::ast_node! {
     /// `EVENT TRIGGER name` comment object.
     #[derive(Debug)]
     pub struct CommentEventTriggerObject {
-        #[tok(EVENT, TRIGGER, this)]
+        #[prefix(EVENT TRIGGER)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -389,7 +390,7 @@ recursa::ast_node! {
     /// `FOREIGN DATA WRAPPER name` comment object.
     #[derive(Debug)]
     pub struct CommentForeignDataWrapperObject {
-        #[tok(FOREIGN, DATA, WRAPPER, this)]
+        #[prefix(FOREIGN DATA WRAPPER)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -398,7 +399,7 @@ recursa::ast_node! {
     /// `TYPE Typename` comment object.
     #[derive(Debug)]
     pub struct CommentTypeObject {
-        #[tok(TYPE, this)]
+        #[prefix(TYPE)]
         pub type_name: crate::ast::shared::expr::CastType,
     }
 }
@@ -407,7 +408,7 @@ recursa::ast_node! {
     /// `DOMAIN Typename` comment object.
     #[derive(Debug)]
     pub struct CommentDomainObject {
-        #[tok(DOMAIN, this)]
+        #[prefix(DOMAIN)]
         pub type_name: crate::ast::shared::expr::CastType,
     }
 }
@@ -416,9 +417,9 @@ recursa::ast_node! {
     /// `POLICY name ON table` comment object.
     #[derive(Debug)]
     pub struct CommentPolicyObject {
-        #[tok(POLICY, this)]
+        #[prefix(POLICY)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: crate::ast::shared::names::AnyName,
     }
 }
@@ -427,9 +428,9 @@ recursa::ast_node! {
     /// `RULE name ON table` comment object.
     #[derive(Debug)]
     pub struct CommentRuleObject {
-        #[tok(RULE, this)]
+        #[prefix(RULE)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: crate::ast::shared::names::AnyName,
     }
 }
@@ -438,9 +439,9 @@ recursa::ast_node! {
     /// `TRIGGER name ON table` comment object.
     #[derive(Debug)]
     pub struct CommentTriggerObject {
-        #[tok(TRIGGER, this)]
+        #[prefix(TRIGGER)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: crate::ast::shared::names::AnyName,
     }
 }
@@ -449,7 +450,8 @@ recursa::ast_node! {
     /// `CONSTRAINT name ON [DOMAIN] any_name` — the constraint object forms.
     #[derive(Debug)]
     pub struct CommentConstraintObject {
-        #[tok(CONSTRAINT, this, ON)]
+        #[prefix(CONSTRAINT)]
+        #[suffix(ON)]
         pub name: crate::tokens::ColId,
         #[presence(DOMAIN)]
         pub domain: bool,
@@ -461,7 +463,7 @@ recursa::ast_node! {
     /// `FUNCTION function_with_argtypes` comment object.
     #[derive(Debug)]
     pub struct CommentFunctionObject {
-        #[tok(FUNCTION, this)]
+        #[prefix(FUNCTION)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
     }
 }
@@ -470,7 +472,7 @@ recursa::ast_node! {
     /// `PROCEDURE function_with_argtypes` comment object.
     #[derive(Debug)]
     pub struct CommentProcedureObject {
-        #[tok(PROCEDURE, this)]
+        #[prefix(PROCEDURE)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
     }
 }
@@ -479,7 +481,7 @@ recursa::ast_node! {
     /// `ROUTINE function_with_argtypes` comment object.
     #[derive(Debug)]
     pub struct CommentRoutineObject {
-        #[tok(ROUTINE, this)]
+        #[prefix(ROUTINE)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
     }
 }
@@ -489,7 +491,7 @@ recursa::ast_node! {
     /// name is `func_name` and whose signature is `aggr_args`.
     #[derive(Debug)]
     pub struct CommentAggregateObject {
-        #[tok(AGGREGATE, this)]
+        #[prefix(AGGREGATE)]
         pub name: crate::ast::shared::expr::FuncCallName,
         pub args: CreateAggregateArgs,
     }
@@ -500,7 +502,7 @@ recursa::ast_node! {
     /// string literal or the keyword `NULL` (drop the comment/label).
     #[derive(Debug)]
     pub enum CommentText {
-        #[tok(NULL)]
+        #[token(NULL)]
         Null,
         Text(crate::ast::shared::expr::Sconst),
     }
@@ -512,9 +514,9 @@ recursa::ast_node! {
     /// `COMMENT ON object IS { 'text' | NULL }`
     #[derive(Debug)]
     pub struct CommentStmt {
-        #[tok(COMMENT, ON, this)]
+        #[prefix(COMMENT ON)]
         pub object: CommentObject,
-        #[tok(IS, this)]
+        #[prefix(IS)]
         pub text: CommentText,
     }
 }
@@ -588,7 +590,7 @@ recursa::ast_node! {
     /// `opt_provider`.
     #[derive(Debug)]
     pub struct SecurityLabelProvider {
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub name: SecurityLabelProviderName,
     }
 }
@@ -599,12 +601,12 @@ recursa::ast_node! {
     /// The object kinds are those of gram.y `SecLabelStmt`
     /// ([`SecurityLabelObject`]).
     #[derive(Debug)]
-    #[tok(SECURITY, LABEL, this)]
+    #[prefix(SECURITY LABEL)]
     pub struct SecurityLabelStmt {
         pub provider: Option<SecurityLabelProvider>,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub object: SecurityLabelObject,
-        #[tok(IS, this)]
+        #[prefix(IS)]
         pub text: CommentText,
     }
 }

@@ -9,7 +9,7 @@ recursa::ast_node! {
     /// `WITH (option [, ...])` — gram.y `opt_wait_with_clause` (b73d13c:16646).
     #[derive(Debug)]
     pub struct WaitWithClause {
-        #[tok(WITH, this)]
+        #[prefix(WITH)]
         pub options: UtilityOptionList,
     }
 }
@@ -17,7 +17,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WAIT FOR LSN 'lsn' [WITH (option [, ...])]` — gram.y `WaitStmt`.
     #[derive(Debug)]
-    #[tok(WAIT, FOR, LSN, this)]
+    #[prefix(WAIT FOR LSN)]
     pub struct WaitStmt {
         /// gram.y `Sconst`.
         pub lsn: Sconst,

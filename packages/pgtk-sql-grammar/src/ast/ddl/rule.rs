@@ -13,13 +13,13 @@ recursa::ast_node! {
     /// `SELECT | INSERT | UPDATE | DELETE`.
     #[derive(Debug)]
     pub enum RuleEvent {
-        #[tok(SELECT)]
+        #[token(SELECT)]
         Select,
-        #[tok(INSERT)]
+        #[token(INSERT)]
         Insert,
-        #[tok(UPDATE)]
+        #[token(UPDATE)]
         Update,
-        #[tok(DELETE)]
+        #[token(DELETE)]
         Delete,
     }
 }
@@ -29,9 +29,9 @@ recursa::ast_node! {
     /// when absent the rule fires alongside the original command (`ALSO`).
     #[derive(Debug)]
     pub enum RuleInsteadAlso {
-        #[tok(INSTEAD)]
+        #[token(INSTEAD)]
         Instead,
-        #[tok(ALSO)]
+        #[token(ALSO)]
         Also,
     }
 }
@@ -40,7 +40,7 @@ recursa::ast_node! {
     /// `WHERE expr` clause on a rule. Postgres allows any `a_expr`.
     #[derive(Debug)]
     pub struct RuleWhereClause {
-        #[tok(WHERE, this)]
+        #[prefix(WHERE)]
         pub expr: boxed!(Expr),
     }
 }
@@ -104,7 +104,7 @@ recursa::ast_node! {
     /// statement-leading keyword) so disambiguation is unambiguous.
     #[derive(Debug)]
     pub enum RuleActions {
-        #[tok(NOTHING)]
+        #[token(NOTHING)]
         Nothing,
         /// `'(' stmt; stmt; … ')'`.
         Multi(RuleActionList),
@@ -117,7 +117,8 @@ recursa::ast_node! {
     /// one can be empty (`RuleActionStmtOrEmpty`), so `(; SELECT 1;; NOTIFY x;)`
     /// has two actions ([`RuleActionList::actions`]).
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct RuleActionList {
         /// Each action that a `;` ends.
         #[pretty(break_after = hard)]
@@ -130,7 +131,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `[action] ;` in a [`RuleActionList`].
     #[derive(Debug)]
-    #[tok(this, SEMI)]
+    #[suffix(SEMI)]
     #[pretty(group = none)]
     pub struct EndedRuleAction {
         pub action: Option<RuleActionStmt>,
@@ -152,7 +153,7 @@ recursa::ast_node! {
     /// attaching it to the optional modifier would make `DO` optional, while
     /// attaching it to `actions` would place it after the modifier.
     #[derive(Debug)]
-    #[tok(DO, this)]
+    #[prefix(DO)]
     pub struct RuleDoClause {
         pub instead_also: Option<RuleInsteadAlso>,
         pub actions: RuleActions,
@@ -164,13 +165,14 @@ recursa::ast_node! {
     /// DO [INSTEAD|ALSO] RuleActionList` — Postgres' `RuleStmt`.
     #[derive(Debug)]
     pub struct CreateRuleStmt {
-        #[tok(CREATE, this, RULE)]
-        #[presence(OR, REPLACE)]
+        #[prefix(CREATE)]
+        #[suffix(RULE)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
         pub name: crate::tokens::ColId,
-        #[tok(AS, ON, this)]
+        #[prefix(AS ON)]
         pub event: RuleEvent,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub table: QualifiedName,
         pub where_clause: Option<RuleWhereClause>,
         pub do_clause: RuleDoClause,
@@ -180,11 +182,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP RULE [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, RULE, this)]
+    #[prefix(DROP RULE)]
     pub struct DropRuleStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: crate::ast::shared::names::AnyName,
         pub behavior: Option<DropBehavior>,
     }
@@ -196,9 +198,9 @@ recursa::ast_node! {
     /// actions in gram.y, so RENAME is the only branch.
     #[derive(Debug)]
     pub struct AlterRuleStmt {
-        #[tok(ALTER, RULE, this)]
+        #[prefix(ALTER RULE)]
         pub name: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
         pub rename_to: RenameTo,
     }

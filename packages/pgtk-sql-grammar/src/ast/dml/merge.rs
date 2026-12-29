@@ -19,7 +19,7 @@ recursa::ast_node! {
     /// `AND cond` qualifier on a WHEN clause.
     #[derive(Debug)]
     pub struct AndCondition {
-        #[tok(AND, this)]
+        #[prefix(AND)]
         pub condition: Expr,
     }
 }
@@ -27,7 +27,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `UPDATE SET set_clause_list`: gram.y:12518 `merge_update`.
     #[derive(Debug)]
-    #[tok(UPDATE, SET, this)]
+    #[prefix(UPDATE SET)]
     pub struct UpdateAction {
         #[sep(COMMA)]
         pub assignments: one_or_many!(SetAssignment),
@@ -41,9 +41,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum MatchedAction {
         Update(UpdateAction),
-        #[tok(DELETE)]
+        #[token(DELETE)]
         Delete,
-        #[tok(DO, NOTHING)]
+        #[token(DO NOTHING)]
         DoNothing,
     }
 }
@@ -54,7 +54,8 @@ recursa::ast_node! {
     /// syntax error in a `MERGE`, where the same text is an `INSERT`
     /// statement's `values_clause`.
     #[derive(Debug)]
-    #[tok(VALUES, LPAREN, this, RPAREN)]
+    #[prefix(VALUES LPAREN)]
+    #[suffix(RPAREN)]
     pub struct MergeValuesClause {
         #[sep(COMMA)]
         pub values: one_or_many!(Expr),
@@ -68,7 +69,8 @@ recursa::ast_node! {
     /// `f.x` are targets, and a reserved or a `type_func_name` keyword is no
     /// column name.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct MergeInsertColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -87,9 +89,9 @@ recursa::ast_node! {
     pub enum InsertAction {
         /// `INSERT DEFAULT VALUES`, which takes no column list and no
         /// `OVERRIDING`.
-        #[tok(INSERT, DEFAULT, VALUES)]
+        #[token(INSERT DEFAULT VALUES)]
         Default,
-        Values(#[tok(INSERT, this)] MergeInsertValues),
+        Values(#[prefix(INSERT)] MergeInsertValues),
     }
 }
 
@@ -110,7 +112,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum NotMatchedAction {
         Insert(InsertAction),
-        #[tok(DO, NOTHING)]
+        #[token(DO NOTHING)]
         DoNothing,
     }
 }
@@ -123,12 +125,12 @@ recursa::ast_node! {
     /// Variant ordering: the two lead with `WHEN MATCHED` and `WHEN NOT`.
     #[derive(Debug)]
     pub enum MatchedKind {
-        #[tok(WHEN, MATCHED)]
+        #[token(WHEN MATCHED)]
         Matched,
         // Added in 17: research, PostgreSQL 17, "Changes to existing statements"
         // (REL_17_11 gram.y 12503 `merge_when_tgt_matched`).
         #[config(since = pg17)]
-        #[tok(WHEN, NOT, MATCHED, BY, SOURCE)]
+        #[token(WHEN NOT MATCHED BY SOURCE)]
         NotMatchedBySource,
     }
 }
@@ -138,14 +140,14 @@ recursa::ast_node! {
     /// MATCHED BY TARGET`: the clauses whose row is absent from the target.
     /// `BY TARGET` is the spelled-out default.
     #[derive(Debug)]
-    #[config_attr(since = pg17, tok(WHEN, NOT, MATCHED, this))]
-    #[config_attr(before = pg17, tok(WHEN, NOT, MATCHED))]
+    #[config_attr(since = pg17, prefix(WHEN NOT MATCHED))]
+    #[config_attr(before = pg17, token(WHEN NOT MATCHED))]
     pub struct NotMatchedKind {
         // Added in 17: research, PostgreSQL 17, "Changes to existing
         // statements" (REL_17_11 gram.y 12508 `merge_when_tgt_not_matched`).
         // REL_16_15 gram.y 12289 has only `WHEN NOT MATCHED`.
         #[config(since = pg17)]
-        #[presence(BY, TARGET)]
+        #[presence(BY TARGET)]
         pub by_target: bool,
     }
 }
@@ -157,7 +159,7 @@ recursa::ast_node! {
     pub struct WhenMatched {
         pub kind: MatchedKind,
         pub and: Option<AndCondition>,
-        #[tok(THEN, this)]
+        #[prefix(THEN)]
         pub action: MatchedAction,
     }
 }
@@ -169,7 +171,7 @@ recursa::ast_node! {
     pub struct WhenNotMatched {
         pub kind: NotMatchedKind,
         pub and: Option<AndCondition>,
-        #[tok(THEN, this)]
+        #[prefix(THEN)]
         pub action: NotMatchedAction,
     }
 }
@@ -195,7 +197,7 @@ recursa::ast_node! {
     /// relation_expr AS ColId`.
     #[derive(Debug)]
     pub struct MergeAsAlias {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -231,11 +233,11 @@ recursa::ast_node! {
     /// MERGE statement.
     #[derive(Debug)]
     pub struct MergeStmt {
-        #[tok(MERGE, INTO, this)]
+        #[prefix(MERGE INTO)]
         pub target: boxed!(MergeTarget),
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub source: boxed!(TableRef),
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub condition: boxed!(Expr),
         /// PostgreSQL's `merge_when_list` is one-or-more.
         pub when_clauses: one_or_many!(WhenClause),

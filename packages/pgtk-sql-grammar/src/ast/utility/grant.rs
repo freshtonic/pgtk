@@ -32,7 +32,8 @@ recursa::ast_node! {
     /// `'(' column [, …] ')'` — the optional column list on `SELECT (a, b)` and
     /// related column-level privileges (Postgres' `opt_column_list` / `columnList`).
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct PrivColumnList {
         #[sep(COMMA)]
         pub cols: one_or_many!(crate::tokens::ColId),
@@ -49,7 +50,7 @@ recursa::ast_node! {
     /// `Named` variant in `Privilege` (longest-match-wins).
     #[derive(Debug)]
     pub enum AlterSystemPriv {
-        #[tok(ALTER, SYSTEM)]
+        #[token(ALTER SYSTEM)]
         Value,
     }
 }
@@ -57,7 +58,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SELECT [(columns)]` privilege.
     #[derive(Debug)]
-    #[tok(SELECT, this)]
+    #[prefix(SELECT)]
     pub struct SelectPriv {
         pub cols: Option<PrivColumnList>,
     }
@@ -66,7 +67,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `REFERENCES [(columns)]` privilege.
     #[derive(Debug)]
-    #[tok(REFERENCES, this)]
+    #[prefix(REFERENCES)]
     pub struct ReferencesPriv {
         pub cols: Option<PrivColumnList>,
     }
@@ -75,7 +76,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CREATE [(columns)]` privilege.
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     pub struct CreatePriv {
         pub cols: Option<PrivColumnList>,
     }
@@ -119,7 +120,7 @@ recursa::ast_node! {
     /// `ALL` with no follow-up keyword or column list.
     #[derive(Debug)]
     pub enum AllBarePrivs {
-        #[tok(ALL)]
+        #[token(ALL)]
         Value,
     }
 }
@@ -128,7 +129,7 @@ recursa::ast_node! {
     /// `ALL PRIVILEGES`.
     #[derive(Debug)]
     pub enum AllPrivilegesPrivs {
-        #[tok(ALL, PRIVILEGES)]
+        #[token(ALL PRIVILEGES)]
         Value,
     }
 }
@@ -137,7 +138,7 @@ recursa::ast_node! {
     /// `ALL (columns)` — column-scoped variant of `ALL`.
     #[derive(Debug)]
     pub struct AllColsPrivs {
-        #[tok(ALL, this)]
+        #[prefix(ALL)]
         pub cols: PrivColumnList,
     }
 }
@@ -146,7 +147,7 @@ recursa::ast_node! {
     /// `ALL PRIVILEGES (columns)`.
     #[derive(Debug)]
     pub struct AllPrivilegesColsPrivs {
-        #[tok(ALL, PRIVILEGES, this)]
+        #[prefix(ALL PRIVILEGES)]
         pub cols: PrivColumnList,
     }
 }
@@ -180,7 +181,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TABLE name [, …]` — explicit-keyword table target.
     #[derive(Debug)]
-    #[tok(TABLE, this)]
+    #[prefix(TABLE)]
     pub struct TableTarget {
         #[sep(COMMA)]
         pub names: one_or_many!(QualifiedName),
@@ -190,7 +191,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SEQUENCE name [, …]`.
     #[derive(Debug)]
-    #[tok(SEQUENCE, this)]
+    #[prefix(SEQUENCE)]
     pub struct SequenceTarget {
         #[sep(COMMA)]
         pub names: one_or_many!(QualifiedName),
@@ -201,7 +202,7 @@ recursa::ast_node! {
     /// `FOREIGN DATA WRAPPER name [, …]`.
     #[derive(Debug)]
     pub struct ForeignDataWrapperTarget {
-        #[tok(FOREIGN, DATA, WRAPPER, this)]
+        #[prefix(FOREIGN DATA WRAPPER)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -210,7 +211,7 @@ recursa::ast_node! {
     /// `FOREIGN SERVER name [, …]`.
     #[derive(Debug)]
     pub struct ForeignServerTarget {
-        #[tok(FOREIGN, SERVER, this)]
+        #[prefix(FOREIGN SERVER)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -218,7 +219,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FUNCTION sig [, …]` — uses the same `(name(args))` shape as `DROP FUNCTION`.
     #[derive(Debug)]
-    #[tok(FUNCTION, this)]
+    #[prefix(FUNCTION)]
     pub struct FunctionTarget {
         #[sep(COMMA)]
         pub sigs: one_or_many!(crate::ast::ddl::function::DropFunctionTarget),
@@ -228,7 +229,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `PROCEDURE sig [, …]`.
     #[derive(Debug)]
-    #[tok(PROCEDURE, this)]
+    #[prefix(PROCEDURE)]
     pub struct ProcedureTarget {
         #[sep(COMMA)]
         pub sigs: one_or_many!(crate::ast::ddl::function::DropFunctionTarget),
@@ -238,7 +239,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ROUTINE sig [, …]`.
     #[derive(Debug)]
-    #[tok(ROUTINE, this)]
+    #[prefix(ROUTINE)]
     pub struct RoutineTarget {
         #[sep(COMMA)]
         pub sigs: one_or_many!(crate::ast::ddl::function::DropFunctionTarget),
@@ -249,7 +250,7 @@ recursa::ast_node! {
     /// `DATABASE name [, …]`.
     #[derive(Debug)]
     pub struct DatabaseTarget {
-        #[tok(DATABASE, this)]
+        #[prefix(DATABASE)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -258,7 +259,7 @@ recursa::ast_node! {
     /// `DOMAIN any_name [, …]`.
     #[derive(Debug)]
     pub struct DomainTarget {
-        #[tok(DOMAIN, this)]
+        #[prefix(DOMAIN)]
         pub names: NameList,
     }
 }
@@ -267,7 +268,7 @@ recursa::ast_node! {
     /// `LANGUAGE name [, …]`.
     #[derive(Debug)]
     pub struct LanguageTarget {
-        #[tok(LANGUAGE, this)]
+        #[prefix(LANGUAGE)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -277,7 +278,7 @@ recursa::ast_node! {
     /// (REL_17_11 gram.y 7796). An OID above `int32` lexes as an `FCONST`,
     /// so the list takes `NumericOnly`, not an integer (issue #88).
     #[derive(Debug)]
-    #[tok(LARGE, OBJECT, this)]
+    #[prefix(LARGE OBJECT)]
     pub struct LargeObjectTarget {
         #[sep(COMMA)]
         pub oids: one_or_many!(crate::ast::shared::numbers::NumericOnly),
@@ -288,7 +289,7 @@ recursa::ast_node! {
     /// `SCHEMA name [, …]`.
     #[derive(Debug)]
     pub struct SchemaTarget {
-        #[tok(SCHEMA, this)]
+        #[prefix(SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -297,7 +298,7 @@ recursa::ast_node! {
     /// `TABLESPACE name [, …]`.
     #[derive(Debug)]
     pub struct TablespaceTarget {
-        #[tok(TABLESPACE, this)]
+        #[prefix(TABLESPACE)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -306,7 +307,7 @@ recursa::ast_node! {
     /// `TYPE any_name [, …]`.
     #[derive(Debug)]
     pub struct TypeTarget {
-        #[tok(TYPE, this)]
+        #[prefix(TYPE)]
         pub names: NameList,
     }
 }
@@ -317,7 +318,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `PARAMETER name [, …]`.
     #[derive(Debug)]
-    #[tok(PARAMETER, this)]
+    #[prefix(PARAMETER)]
     pub struct ParameterTarget {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::ast::shared::names::ParameterName),
@@ -328,7 +329,7 @@ recursa::ast_node! {
     /// `ALL TABLES IN SCHEMA name [, …]`.
     #[derive(Debug)]
     pub struct AllTablesInSchemaTarget {
-        #[tok(ALL, TABLES, IN, SCHEMA, this)]
+        #[prefix(ALL TABLES IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -337,7 +338,7 @@ recursa::ast_node! {
     /// `ALL SEQUENCES IN SCHEMA name [, …]`.
     #[derive(Debug)]
     pub struct AllSequencesInSchemaTarget {
-        #[tok(ALL, SEQUENCES, IN, SCHEMA, this)]
+        #[prefix(ALL SEQUENCES IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -346,7 +347,7 @@ recursa::ast_node! {
     /// `ALL FUNCTIONS IN SCHEMA name [, …]`.
     #[derive(Debug)]
     pub struct AllFunctionsInSchemaTarget {
-        #[tok(ALL, FUNCTIONS, IN, SCHEMA, this)]
+        #[prefix(ALL FUNCTIONS IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -355,7 +356,7 @@ recursa::ast_node! {
     /// `ALL PROCEDURES IN SCHEMA name [, …]`.
     #[derive(Debug)]
     pub struct AllProceduresInSchemaTarget {
-        #[tok(ALL, PROCEDURES, IN, SCHEMA, this)]
+        #[prefix(ALL PROCEDURES IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -364,7 +365,7 @@ recursa::ast_node! {
     /// `ALL ROUTINES IN SCHEMA name [, …]`.
     #[derive(Debug)]
     pub struct AllRoutinesInSchemaTarget {
-        #[tok(ALL, ROUTINES, IN, SCHEMA, this)]
+        #[prefix(ALL ROUTINES IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -426,7 +427,7 @@ recursa::ast_node! {
     /// `GROUP role` — a grantee with explicit `GROUP` prefix.
     #[derive(Debug)]
     pub struct GroupGrantee {
-        #[tok(GROUP, this)]
+        #[prefix(GROUP)]
         pub role: RoleSpec,
     }
 }
@@ -461,7 +462,7 @@ recursa::ast_node! {
     /// `WITH GRANT OPTION` — privilege-grant trailing clause.
     #[derive(Debug)]
     pub enum WithGrantOption {
-        #[tok(WITH, GRANT, OPTION)]
+        #[token(WITH GRANT OPTION)]
         Value,
     }
 }
@@ -470,7 +471,7 @@ recursa::ast_node! {
     /// `GRANTED BY role` — optional grantor reference.
     #[derive(Debug)]
     pub struct GrantedBy {
-        #[tok(GRANTED, BY, this)]
+        #[prefix(GRANTED BY)]
         pub role: RoleSpec,
     }
 }
@@ -487,13 +488,13 @@ recursa::ast_node! {
         // nothing. `TRUE` and `FALSE` are the shapes that 16 adds (REL_15_19
         // gram.y `opt_grant_admin_option: WITH ADMIN OPTION`; REL_16_15
         // `grant_role_opt_value`, commit e3ce2de09).
-        #[tok(OPTION)]
+        #[token(OPTION)]
         Option,
         #[config(since = pg16)]
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
         #[config(since = pg16)]
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
     }
 }
@@ -514,7 +515,7 @@ recursa::ast_node! {
     /// `ColLabel` without it, so the two never overlap.
     #[derive(Debug)]
     pub enum GrantRoleOptionName {
-        #[tok(ADMIN)]
+        #[token(ADMIN)]
         Admin,
         /// Added in 16: research, PostgreSQL 16, "Changes to existing
         /// statements" (REL_16_15 gram.y 7827 `grant_role_opt: ColLabel
@@ -537,7 +538,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `, opt` — one more option of a role-grant `WITH` list.
     #[derive(Debug)]
-    #[tok(COMMA, this)]
+    #[prefix(COMMA)]
     pub struct WithRoleOptMore {
         pub opt: WithRoleOpt,
     }
@@ -570,9 +571,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct GrantPrivilegeBody {
         pub privileges: Privileges,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub target: PrivilegeTarget,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub grantees: GranteeList,
         pub grant_option: Option<WithGrantOption>,
         pub granted_by: Option<GrantedBy>,
@@ -589,7 +590,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct GrantRoleBody {
         pub granted: PrivilegeList,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub roles: RoleList,
         // A widening, not an addition (ADR 0010, `docs/minimum-version.md`):
         // `WITH ADMIN OPTION` parses in 14, so the field records nothing and
@@ -617,7 +618,7 @@ recursa::ast_node! {
     /// Postgres' `GrantStmt`/`GrantRoleStmt` unified.
     #[derive(Debug)]
     pub struct GrantStmt {
-        #[tok(GRANT, this)]
+        #[prefix(GRANT)]
         pub body: GrantBody,
     }
 }
@@ -629,7 +630,7 @@ recursa::ast_node! {
     /// element (issue #53).
     #[derive(Debug)]
     pub struct GrantPrivilegeStmt {
-        #[tok(GRANT, this)]
+        #[prefix(GRANT)]
         pub body: GrantPrivilegeBody,
     }
 }
@@ -638,9 +639,9 @@ recursa::ast_node! {
     /// `ON target FROM grantees …` — the privilege-revoke body.
     #[derive(Debug)]
     pub struct RevokePrivilegeBody {
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub target: PrivilegeTarget,
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub grantees: GranteeList,
         pub granted_by: Option<GrantedBy>,
         pub behavior: Option<DropBehavior>,
@@ -651,7 +652,7 @@ recursa::ast_node! {
     /// `FROM roles …` — the role-membership revoke body.
     #[derive(Debug)]
     pub struct RevokeRoleBody {
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub roles: RoleList,
         pub granted_by: Option<GrantedBy>,
         pub behavior: Option<DropBehavior>,
@@ -663,7 +664,7 @@ recursa::ast_node! {
     /// the privilege-revoke form.
     #[derive(Debug)]
     pub enum RevokeGrantOptionFor {
-        #[tok(GRANT, OPTION, FOR)]
+        #[token(GRANT OPTION FOR)]
         Value,
     }
 }
@@ -685,7 +686,7 @@ recursa::ast_node! {
     /// `ColId` without it, so the two never overlap.
     #[derive(Debug)]
     pub enum RevokeRoleOptionName {
-        #[tok(ADMIN)]
+        #[token(ADMIN)]
         Admin,
         /// Added in 16: see the comment above this node.
         #[config(since = pg16)]
@@ -698,7 +699,7 @@ recursa::ast_node! {
     /// an existing role grant.
     #[derive(Debug)]
     pub struct RevokeRoleOptionFor {
-        #[tok(this, OPTION, FOR)]
+        #[suffix(OPTION FOR)]
         pub name: RevokeRoleOptionName,
     }
 }
@@ -710,7 +711,7 @@ recursa::ast_node! {
     /// privilege body.
     #[derive(Debug)]
     pub struct RevokeGrantOptionForm {
-        #[tok(GRANT, OPTION, FOR, this)]
+        #[prefix(GRANT OPTION FOR)]
         pub privileges: Privileges,
         pub body: RevokePrivilegeBody,
     }
@@ -773,7 +774,7 @@ recursa::ast_node! {
     /// `REVOKE …` — Postgres' `RevokeStmt` and `RevokeRoleStmt` unified on the
     /// `REVOKE` keyword they share.
     #[derive(Debug)]
-    #[tok(REVOKE, this)]
+    #[prefix(REVOKE)]
     pub struct RevokeStmt {
         pub form: RevokeForm,
     }
@@ -791,23 +792,23 @@ recursa::ast_node! {
     /// so `PROCEDURES` has no variant (issue #58).
     #[derive(Debug)]
     pub enum DefAclTarget {
-        #[tok(TABLES)]
+        #[token(TABLES)]
         Tables,
-        #[tok(SEQUENCES)]
+        #[token(SEQUENCES)]
         Sequences,
-        #[tok(FUNCTIONS)]
+        #[token(FUNCTIONS)]
         Functions,
-        #[tok(ROUTINES)]
+        #[token(ROUTINES)]
         Routines,
-        #[tok(SCHEMAS)]
+        #[token(SCHEMAS)]
         Schemas,
-        #[tok(TYPES)]
+        #[token(TYPES)]
         Types,
         /// Added in 18: gram.y `defacl_privilege_target: LARGE_P OBJECTS_P`
         /// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 18,
         /// item 8; REL_18_6 gram.y `defacl_privilege_target`).
         #[config(since = pg18)]
-        #[tok(LARGE, OBJECTS)]
+        #[token(LARGE OBJECTS)]
         LargeObjects,
     }
 }
@@ -817,11 +818,11 @@ recursa::ast_node! {
     /// inner GRANT of ALTER DEFAULT PRIVILEGES.
     #[derive(Debug)]
     pub struct DefAclGrant {
-        #[tok(GRANT, this)]
+        #[prefix(GRANT)]
         pub privileges: Privileges,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub target: DefAclTarget,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub grantees: GranteeList,
         pub grant_option: Option<WithGrantOption>,
     }
@@ -832,13 +833,13 @@ recursa::ast_node! {
     /// [CASCADE|RESTRICT]` — the inner REVOKE of ALTER DEFAULT PRIVILEGES. Note:
     /// no `GRANTED BY` in ADP's revoke per `gram.y`'s `DefACLAction`.
     #[derive(Debug)]
-    #[tok(REVOKE, this)]
+    #[prefix(REVOKE)]
     pub struct DefAclRevoke {
         pub grant_option_for: Option<RevokeGrantOptionFor>,
         pub privileges: Privileges,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub target: DefAclTarget,
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub grantees: GranteeList,
         pub behavior: Option<DropBehavior>,
     }
@@ -857,9 +858,9 @@ recursa::ast_node! {
     /// `FOR { ROLE | USER }` — Postgres' `FOR ROLE` and its `FOR USER` synonym.
     #[derive(Debug)]
     pub enum ForRoleOrUser {
-        #[tok(ROLE)]
+        #[token(ROLE)]
         Role,
-        #[tok(USER)]
+        #[token(USER)]
         User,
     }
 }
@@ -869,7 +870,7 @@ recursa::ast_node! {
     /// the listed role(s).
     #[derive(Debug)]
     pub struct DefAclForRoleOption {
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub role_or_user: ForRoleOrUser,
         pub roles: RoleList,
     }
@@ -880,7 +881,7 @@ recursa::ast_node! {
     /// schema(s).
     #[derive(Debug)]
     pub struct DefAclInSchemaOption {
-        #[tok(IN, SCHEMA, this)]
+        #[prefix(IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
     }
 }
@@ -899,7 +900,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALTER DEFAULT PRIVILEGES [DefACLOption …] (GRANT … | REVOKE …)`.
     #[derive(Debug)]
-    #[tok(ALTER, DEFAULT, PRIVILEGES, this)]
+    #[prefix(ALTER DEFAULT PRIVILEGES)]
     pub struct AlterDefaultPrivilegesStmt {
         pub options: zero_or_many!(DefAclOption),
         pub action: DefAclAction,

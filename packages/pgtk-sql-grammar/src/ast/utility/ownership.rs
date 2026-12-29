@@ -14,9 +14,9 @@ recursa::ast_node! {
     /// REASSIGN OWNED BY role_list TO role
     #[derive(Debug)]
     pub struct ReassignStmt {
-        #[tok(REASSIGN, OWNED, BY, this)]
+        #[prefix(REASSIGN OWNED BY)]
         pub roles: RoleList,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub new_role: RoleSpec,
     }
 }
@@ -29,7 +29,7 @@ recursa::ast_node! {
     /// `DROP OWNED BY role [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     pub struct DropOwnedStmt {
-        #[tok(DROP, OWNED, BY, this)]
+        #[prefix(DROP OWNED BY)]
         pub roles: RoleList,
         pub behavior: Option<DropBehavior>,
     }

@@ -15,7 +15,7 @@ recursa::ast_node! {
     /// `USING INDEX [name]` after a table: gram.y `USING INDEX name` and
     /// `opt_usingindex` (b73d13c:1148).
     #[derive(Debug)]
-    #[tok(USING, INDEX, this)]
+    #[prefix(USING INDEX)]
     pub struct RepackUsingIndex {
         pub index: Option<crate::tokens::ColId>,
     }
@@ -39,7 +39,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum RepackTarget {
         Table(RepackTable),
-        #[tok(USING, INDEX)]
+        #[token(USING INDEX)]
         UsingIndex,
     }
 }
@@ -49,7 +49,7 @@ recursa::ast_node! {
     /// keeps its own node: 19 builds a `RepackStmt` for it, with the same
     /// syntax as 18.
     #[derive(Debug)]
-    #[tok(REPACK, this)]
+    #[prefix(REPACK)]
     pub struct RepackStmt {
         pub options: Option<UtilityOptionList>,
         pub target: Option<RepackTarget>,

@@ -15,11 +15,11 @@ ON <mark class="m3">s.sku = o.sku</mark>
 <mark class="m4">WHEN MATCHED THEN DO NOTHING</mark>
 <mark class="m5">RETURNING s.sku</mark></code></pre>
 <pre><code>pub struct MergeStmt {
-    #[tok(MERGE, INTO, this)]
+    #[prefix(MERGE INTO)]
     pub <mark class="m1">target</mark>: boxed!(MergeTarget),
-    #[tok(USING, this)]
+    #[prefix(USING)]
     pub <mark class="m2">source</mark>: boxed!(TableRef),
-    #[tok(ON, this)]
+    #[prefix(ON)]
     pub <mark class="m3">condition</mark>: boxed!(Expr),
     pub <mark class="m4">when_clauses</mark>: one_or_many!(WhenClause),
     #[config(since = pg17)]

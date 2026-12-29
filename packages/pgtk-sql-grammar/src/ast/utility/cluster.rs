@@ -10,7 +10,7 @@ recursa::ast_node! {
     /// `USING index_name` — Postgres' `cluster_index_specification`.
     #[derive(Debug)]
     pub struct ClusterUsingIndex {
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub index: crate::tokens::ColId,
     }
 }
@@ -32,7 +32,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct ClusterLegacyTarget {
         pub index: crate::tokens::ColId,
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub table: QualifiedName,
     }
 }
@@ -64,7 +64,7 @@ recursa::ast_node! {
     /// variants of [`ClusterStmt`] (issue #58).
     #[derive(Debug)]
     pub struct ClusterWithOptions {
-        #[tok(CLUSTER, this)]
+        #[prefix(CLUSTER)]
         pub options: VacuumOptions,
         // From 17, `CLUSTER (options)` takes no table: research, PostgreSQL
         // 17, "Changes to existing statements" (REL_17_11 gram.y 11739). The
@@ -82,7 +82,7 @@ recursa::ast_node! {
     /// `CLUSTER [VERBOSE] [qualified_name [USING index]]` and the pre-8.3
     /// `CLUSTER [VERBOSE] index ON qualified_name`.
     #[derive(Debug)]
-    #[tok(CLUSTER, this)]
+    #[prefix(CLUSTER)]
     pub struct ClusterWithoutOptions {
         #[presence(VERBOSE)]
         pub verbose: bool,

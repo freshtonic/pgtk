@@ -28,7 +28,7 @@ recursa::ast_node! {
     /// so the differential oracle stays valid).
     #[derive(Debug)]
     pub struct CreateOperatorStmt {
-        #[tok(CREATE, OPERATOR, this)]
+        #[prefix(CREATE OPERATOR)]
         pub name: QualifiedOperatorName,
         pub definition: DefList,
     }
@@ -42,7 +42,7 @@ recursa::ast_node! {
     /// `DROP OPERATOR [IF EXISTS] op(args) [, ...] [CASCADE | RESTRICT]` —
     /// Postgres' `RemoveOperStmt`.
     #[derive(Debug)]
-    #[tok(DROP, OPERATOR, this)]
+    #[prefix(DROP OPERATOR)]
     pub struct DropOperatorStmt {
         pub if_exists: Option<IfExists>,
         #[sep(COMMA)]
@@ -55,7 +55,7 @@ recursa::ast_node! {
     /// `FOR SEARCH` — the opclass-purpose marker for search support operators.
     #[derive(Debug)]
     pub enum OpclassPurposeSearch {
-        #[tok(FOR, SEARCH)]
+        #[token(FOR SEARCH)]
         Value,
     }
 }
@@ -65,7 +65,7 @@ recursa::ast_node! {
     /// operators, naming the operator family that owns the order semantics.
     #[derive(Debug)]
     pub struct OpclassPurposeOrderBy {
-        #[tok(FOR, ORDER, BY, this)]
+        #[prefix(FOR ORDER BY)]
         pub family_name: crate::ast::shared::names::AnyName,
     }
 }
@@ -95,7 +95,7 @@ recursa::ast_node! {
     /// 17 accept it for old-dump portability; 18 removes it.
     #[derive(Debug)]
     pub struct OpclassItemOperator {
-        #[tok(OPERATOR, this)]
+        #[prefix(OPERATOR)]
         pub number: literal::IntegerLit,
         pub name: crate::ast::shared::names::QualifiedOperatorName,
         pub argtypes: Option<crate::ast::shared::names::OperatorArgtypes>,
@@ -115,7 +115,8 @@ recursa::ast_node! {
     /// rarer four-arg form of FUNCTION opclass items.
     #[derive(Debug)]
     pub struct OpclassItemFunctionClassArgs {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub class_args: crate::ast::shared::names::TypeNameList,
         pub func: crate::ast::ddl::function::DropFunctionTarget,
     }
@@ -140,7 +141,7 @@ recursa::ast_node! {
     /// support-procedure entry in an opclass_item list.
     #[derive(Debug)]
     pub struct OpclassItemFunction {
-        #[tok(FUNCTION, this)]
+        #[prefix(FUNCTION)]
         pub number: literal::IntegerLit,
         pub body: OpclassItemFunctionBody,
     }
@@ -150,7 +151,7 @@ recursa::ast_node! {
     /// `STORAGE Typename` — the storage-type entry in an opclass_item list.
     #[derive(Debug)]
     pub struct OpclassItemStorage {
-        #[tok(STORAGE, this)]
+        #[prefix(STORAGE)]
         pub r#type: crate::ast::shared::expr::CastType,
     }
 }
@@ -173,7 +174,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `AS opclass_item [, ...]` body of `CREATE OPERATOR CLASS`.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(AS, this)]
+    #[prefix(AS)]
     pub struct CreateOpclassItemList(
         #[sep(COMMA)]
         #[deref]
@@ -186,9 +187,10 @@ recursa::ast_node! {
     /// ALTER OPERATOR FAMILY ... DROP list. (`opclass_drop` in gram.y.)
     #[derive(Debug)]
     pub struct OpclassDropOperator {
-        #[tok(OPERATOR, this)]
+        #[prefix(OPERATOR)]
         pub number: literal::IntegerLit,
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub argtypes: crate::ast::shared::names::TypeNameList,
     }
 }
@@ -198,9 +200,10 @@ recursa::ast_node! {
     /// ALTER OPERATOR FAMILY ... DROP list. (`opclass_drop` in gram.y.)
     #[derive(Debug)]
     pub struct OpclassDropFunction {
-        #[tok(FUNCTION, this)]
+        #[prefix(FUNCTION)]
         pub number: literal::IntegerLit,
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub argtypes: crate::ast::shared::names::TypeNameList,
     }
 }
@@ -223,7 +226,7 @@ recursa::ast_node! {
     /// family on `CREATE OPERATOR CLASS ... USING method [FAMILY family]`.
     #[derive(Debug)]
     pub struct CreateOpClassFamilyClause {
-        #[tok(FAMILY, this)]
+        #[prefix(FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -234,13 +237,13 @@ recursa::ast_node! {
     /// `CreateOpClassStmt`.
     #[derive(Debug)]
     pub struct CreateOperatorClassStmt {
-        #[tok(CREATE, OPERATOR, CLASS, this)]
+        #[prefix(CREATE OPERATOR CLASS)]
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(this, FOR, TYPE)]
+        #[suffix(FOR TYPE)]
         #[presence(DEFAULT)]
         pub default: bool,
         pub datatype: crate::ast::shared::expr::CastType,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
         pub family: Option<CreateOpClassFamilyClause>,
         pub items: CreateOpclassItemList,
@@ -252,9 +255,9 @@ recursa::ast_node! {
     /// `CreateOpFamilyStmt`.
     #[derive(Debug)]
     pub struct CreateOperatorFamilyStmt {
-        #[tok(CREATE, OPERATOR, FAMILY, this)]
+        #[prefix(CREATE OPERATOR FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
     }
 }
@@ -262,7 +265,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ADD opclass_item [, ...]` — the add arm of ALTER OPERATOR FAMILY.
     #[derive(Debug)]
-    #[tok(ADD, this)]
+    #[prefix(ADD)]
     pub struct AlterOperatorFamilyAdd {
         #[sep(COMMA)]
         pub items: one_or_many!(OpclassItem),
@@ -272,7 +275,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP opclass_drop [, ...]` — the drop arm of ALTER OPERATOR FAMILY.
     #[derive(Debug)]
-    #[tok(DROP, this)]
+    #[prefix(DROP)]
     pub struct AlterOperatorFamilyDrop {
         #[sep(COMMA)]
         pub items: one_or_many!(OpclassDrop),
@@ -302,9 +305,9 @@ recursa::ast_node! {
     /// `AlterOwnerStmt` / `AlterObjectSchemaStmt`.
     #[derive(Debug)]
     pub struct AlterOperatorFamilyStmt {
-        #[tok(ALTER, OPERATOR, FAMILY, this)]
+        #[prefix(ALTER OPERATOR FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
         pub action: AlterOperatorFamilyAction,
     }
@@ -334,9 +337,9 @@ recursa::ast_node! {
     /// `AlterOpFamilyStmt` (FAMILY) production.
     #[derive(Debug)]
     pub struct AlterOperatorClassStmt {
-        #[tok(ALTER, OPERATOR, CLASS, this)]
+        #[prefix(ALTER OPERATOR CLASS)]
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
         pub action: AlterOperatorClassAction,
     }
@@ -346,11 +349,11 @@ recursa::ast_node! {
     /// `DROP OPERATOR CLASS [IF EXISTS] any_name USING access_method
     /// [CASCADE | RESTRICT]` — Postgres' `DropOpClassStmt`.
     #[derive(Debug)]
-    #[tok(DROP, OPERATOR, CLASS, this)]
+    #[prefix(DROP OPERATOR CLASS)]
     pub struct DropOperatorClassStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
     }
@@ -360,11 +363,11 @@ recursa::ast_node! {
     /// `DROP OPERATOR FAMILY [IF EXISTS] any_name USING access_method
     /// [CASCADE | RESTRICT]` — Postgres' `DropOpFamilyStmt`.
     #[derive(Debug)]
-    #[tok(DROP, OPERATOR, FAMILY, this)]
+    #[prefix(DROP OPERATOR FAMILY)]
     pub struct DropOperatorFamilyStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub access_method: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
     }
@@ -380,7 +383,7 @@ recursa::ast_node! {
     /// ([`OperatorDefElem`]).
     #[derive(Debug)]
     pub struct AlterOperatorSetOptions {
-        #[tok(SET, this)]
+        #[prefix(SET)]
         pub options: OperatorDefList,
     }
 }
@@ -418,7 +421,8 @@ recursa::ast_node! {
     /// `( operator_def_list )` of `ALTER OPERATOR ... SET` — gram.y
     /// `operator_def_list` (REL_17_11 gram.y 10244).
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct OperatorDefList {
         #[sep(COMMA)]
         pub items: one_or_many!(OperatorDefElem),
@@ -448,7 +452,7 @@ recursa::ast_node! {
     /// `ALTER OPERATOR op(args) { SET (...) | SET SCHEMA name | OWNER TO role }`.
     #[derive(Debug)]
     pub struct AlterOperatorStmt {
-        #[tok(ALTER, OPERATOR, this)]
+        #[prefix(ALTER OPERATOR)]
         pub target: OperatorWithArgtypes,
         pub action: AlterOperatorAction,
     }
