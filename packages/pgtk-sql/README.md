@@ -302,17 +302,29 @@ regression suite does not use every form of `gram.y`. Outside the suite, we comp
 PostgreSQL's parser on statements that a program generated from the `gram.y` files of PostgreSQL 14
 and 19, and on each keyword in each of about 400 positions.
 
-pgtk-sql accepts some statements that PostgreSQL rejects:
+pgtk-sql accepts some statements that PostgreSQL rejects. Each entry links to the issue that tracks
+it, and applies to every version from 14 to 19 unless it names one:
 
 - `a LIKE b ESCAPE c` with another `LIKE`, `ILIKE`, `SIMILAR TO`, `IN` or `BETWEEN` after it and no
-  parentheses,
-- a keyword such as `left` that can be the name of a function or a type, but not of a table or a
-  role, as in `SELECT * FROM left` and `GRANT left TO a`,
-- a reserved word as the field of `EXTRACT`, as an option of `VACUUM`, `ANALYZE`, `CLUSTER` or
-  `REINDEX` in parentheses, or as the name after `LANGUAGE`,
-- `GRANT a TO b WITH TIME TRUE`, and
-- `CREATE DATABASE` with one of a few keywords as the name of an option, as in
-  `CREATE DATABASE a plan 1`.
+  parentheses. The same is true when the first operator is `ILIKE` or `SIMILAR TO`
+  ([#259](https://github.com/freshtonic/pgtk/issues/259)).
+- A keyword such as `left`, which can be the name of a function or a type but not of a table, as a
+  table in a `FROM` list: `SELECT * FROM left` ([#260](https://github.com/freshtonic/pgtk/issues/260)).
+- The same keywords as a role or a privilege in the list after `GRANT` or `REVOKE`, or as the role in
+  `COMMENT ON ROLE` or `SECURITY LABEL ON ROLE`: `GRANT left TO a`
+  ([#261](https://github.com/freshtonic/pgtk/issues/261)).
+- Almost any keyword as the field of `EXTRACT`. PostgreSQL takes only `year`, `month`, `day`, `hour`,
+  `minute`, `second` and names that are not keywords
+  ([#262](https://github.com/freshtonic/pgtk/issues/262)).
+- A reserved word as the name of an option of `VACUUM`, `ANALYZE`, `CLUSTER` or `REINDEX` in
+  parentheses, as the value of an option of `ANALYZE`, or as the name after `LANGUAGE` in
+  `CREATE FUNCTION` or `CREATE PROCEDURE` ([#262](https://github.com/freshtonic/pgtk/issues/262)).
+- `GRANT a TO b WITH TIME TRUE`, and the same with `ORDINALITY`, from PostgreSQL 16
+  ([#263](https://github.com/freshtonic/pgtk/issues/263)).
+- The keywords `assertion`, `catalog` and `views`, and `plan` from PostgreSQL 17, where PostgreSQL
+  takes only a name that is not a keyword: the option names of `CREATE DATABASE`, `ALTER DATABASE` and
+  the old form of `CREATE AGGREGATE`, and the value of `SET TIME ZONE`. An example is
+  `CREATE DATABASE a catalog 1` ([#264](https://github.com/freshtonic/pgtk/issues/264)).
 
 If you find another difference, [open an issue](https://github.com/freshtonic/pgtk/issues).
 
