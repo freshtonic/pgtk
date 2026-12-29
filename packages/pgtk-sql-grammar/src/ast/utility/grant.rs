@@ -551,8 +551,10 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WITH opt [, …]` — role-grant trailing options block.
     #[derive(Debug)]
-    #[tok(WITH, this)]
     pub struct WithRoleOpts {
+        /// gram.y `WITH grant_role_opt_list` (REL_17_11 7921) has no `WITH_LA`
+        /// twin, so `time` and `ordinality` can't name the first option.
+        pub with: crate::ast::shared::flags::BareWith,
         pub first: WithRoleOpt,
         /// Added in 16: REL_15_19 gram.y 7752 takes one option and no comma,
         /// so a second option is what needs 16 (REL_16_15 gram.y 7821

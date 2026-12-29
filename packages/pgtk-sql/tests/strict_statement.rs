@@ -2185,6 +2185,30 @@ fn do_takes_a_list_of_sconst_bodies_and_languages() {
     );
 }
 
+/// `base_yylex` reads `WITH` before `TIME` or `ORDINALITY` as `WITH_LA`, which
+/// `GrantRoleStmt` does not take (issue #263). Before 16 the only option is
+/// `ADMIN OPTION`.
+#[test]
+fn the_first_grant_role_option_is_not_time_or_ordinality() {
+    assert_rejects(
+        &[
+            "GRANT a TO b WITH TIME TRUE",
+            "GRANT a TO b WITH time OPTION",
+            "GRANT a TO b WITH ORDINALITY FALSE",
+            "GRANT a TO b WITH TIME TRUE, ADMIN TRUE",
+        ],
+        "GrantRoleStmt takes no WITH_LA",
+    );
+    assert_accepts(&["GRANT a TO b WITH ADMIN OPTION GRANTED BY c"]);
+    #[cfg(feature = "since-pg16")]
+    assert_accepts(&[
+        "GRANT a TO b WITH ADMIN TRUE, TIME TRUE, ORDINALITY OPTION",
+        "GRANT a TO b WITH \"time\" TRUE",
+        "GRANT a TO b WITH INHERIT FALSE GRANTED BY c",
+        "GRANT a TO b WITH select TRUE",
+    ]);
+}
+
 /// The statements that PostgreSQL rejects and that the strict differential
 /// check found accepted (issue #95), with forms near them.
 #[test]
