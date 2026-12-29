@@ -35,8 +35,8 @@ accepts and pgtk-sql rejects.
 
 It does accept a few statements that PostgreSQL rejects, such as `SELECT * FROM left`, where the name of the
 table is a keyword that needs quotes. The README of pgtk-sql has
-[the full list](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps). If you find another
-one, please [open an issue](https://github.com/freshtonic/pgtk/issues).
+[the full list](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps), with an issue for
+each one. If you find another one, please [open an issue](https://github.com/freshtonic/pgtk/issues).
 
 The first build has to generate the grammar, which takes about a minute unless you
 [change two settings](getting-started.md#make-the-first-build-faster). PostgreSQL's C parser is also
