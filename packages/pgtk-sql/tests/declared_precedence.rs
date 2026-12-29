@@ -38,7 +38,10 @@ fn shape(e: &Expr<'_>) -> String {
         }
         Expr::AtTimeZone(a, b) => format!("AtTz({},{})", shape(a), shape(b)),
         Expr::BoolTest(a, _) => format!("BoolTest({})", shape(a)),
-        Expr::Like(a, b, _) => format!("Like({},{})", shape(a), shape(b)),
+        Expr::Like(a, b) => format!("Like({},{})", shape(a), shape(b)),
+        Expr::LikeEscape(a, b, c) => {
+            format!("LikeEscape({},{},{})", shape(a), shape(b), shape(c))
+        }
         Expr::DecoratedInfix(a, _, b) => format!("Decorated({},{})", shape(a), shape(b)),
         Expr::DecoratedPrefix(_, a) => format!("DecoratedPrefix({})", shape(a)),
         Expr::ColumnRef(_) => "c".to_owned(),
@@ -72,6 +75,11 @@ fn declared_precedence_matches_gram_y() {
         ("a + b AT TIME ZONE c", "Add(c,AtTz(c,c))"),
         ("a = b IS NULL", "BoolTest(Eq(c,c))"),
         ("a LIKE b = c", "Eq(Like(c,c),c)"),
+        // gram.y:14863 `%prec LIKE`: the escape operand takes `||` and stops
+        // before `=`.
+        ("a LIKE b ESCAPE c || d", "LikeEscape(c,c,Concat(c,c))"),
+        ("a LIKE b ESCAPE c = d", "Eq(LikeEscape(c,c,c),c)"),
+        ("a = b LIKE c ESCAPE d", "Eq(c,LikeEscape(c,c,c))"),
         ("a::int + b", "Add(Cast(c),c)"),
         // gram.y:14844 `a_expr qual_Op a_expr %prec Op`: `OPERATOR(...)` sits
         // at `Op` whatever operator it names, so a decorated `=` binds
@@ -96,5 +104,40 @@ fn declared_precedence_matches_gram_y() {
     ];
     for (source, expected) in cases {
         assert_eq!(parse_shape(source), expected, "for {source}");
+    }
+}
+
+/// gram.y:837 `%nonassoc BETWEEN IN_P LIKE ILIKE SIMILAR NOT_LA`: an operator
+/// of the level can't follow another one, and `%prec LIKE` puts the rule with
+/// `ESCAPE` on that level too (issue #259).
+#[test]
+fn the_like_family_does_not_associate_after_an_escape_clause() {
+    let heads = ["LIKE", "ILIKE", "SIMILAR TO"];
+    let tails = [
+        "LIKE d",
+        "ILIKE d",
+        "SIMILAR TO d",
+        "LIKE d ESCAPE e",
+        "IN (1)",
+        "BETWEEN 1 AND 2",
+    ];
+    let accepts = |source: &str| {
+        let lexed = lex(source);
+        let mut input = lexed.input();
+        Expr::parse(&mut input).is_ok() && input.is_eof()
+    };
+    for head in heads {
+        for tail in tails {
+            for not in ["", "NOT "] {
+                for clause in ["", " ESCAPE c"] {
+                    for (left, right) in [("", ""), ("(", ")")] {
+                        let source = format!("{left}a {not}{head} b{clause}{right} {tail}");
+                        assert_eq!(accepts(&source), !left.is_empty(), "{source}");
+                        let source = format!("{left}a {head} b{clause}{right} {not}{tail}");
+                        assert_eq!(accepts(&source), !left.is_empty(), "{source}");
+                    }
+                }
+            }
+        }
     }
 }
