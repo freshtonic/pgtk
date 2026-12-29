@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 description = "psql scripts, read as psql reads them: variable interpolation, meta-commands, conditional blocks and rendering to server SQL"
 license = "MIT"
+documentation = "https://docs.rs/pgtk-psql"
 repository.workspace = true
 keywords = ["postgresql", "postgres", "psql", "sql", "parser"]
 categories = ["parser-implementations", "database"]
