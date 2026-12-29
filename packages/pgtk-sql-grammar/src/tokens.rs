@@ -1087,10 +1087,10 @@ recursa::tokens! {
         BareColLabel = bare_label,
         WindowRefName = ColId - { PARTITION, ORDER, ROWS, RANGE, GROUPS },
         // The one-word name of `ast::dml::select::NamedTableRef`, which is a
-        // relation name or a function name. `COLLATION` leads `COLLATION FOR`,
-        // and a bare `CURRENT_SCHEMA` is `SQLValueFunction`, never a relation;
-        // each keyword has its own FROM route.
-        TableFunctionName = type_function_name - { COLLATION, CURRENT_SCHEMA },
+        // relation name or a function name: the words that are both a gram.y
+        // `ColId` and a `type_function_name`. A `TYPE_FUNC_NAME` keyword is only
+        // a function name (`ast::dml::select::KeywordFuncName`, issue #260).
+        TableFunctionName = UNRESERVED,
         RelationAliasName = ColId - { SET },
         // gram.y `RevokeRoleStmt: REVOKE ColId OPTION FOR …` (REL_16_15 7805).
         // `ADMIN` is the one spelling REL_15_19 gram.y 7738 accepts, so it is
@@ -1745,8 +1745,8 @@ impl type_function_name<'_> {
 }
 
 recursa::ast_node! {
-    /// Unqualified function/table name after reserving `COLLATION FOR (...)` for
-    /// its dedicated SQL-standard table-expression production.
+    /// An unqualified name in FROM that can be a relation or a function: an
+    /// identifier or an unreserved keyword.
     #[allow(non_camel_case_types)]
     #[derive(Debug)]
     #[validate(crate::ast::validation::ident_table_function_name)]

@@ -85,6 +85,16 @@ fn constants_and_parameters_are_one_constant() {
     ]);
 }
 
+/// A keyword as the name of a function in FROM is a name, quoted or not.
+#[test]
+fn a_keyword_that_names_a_function_in_from_is_a_name() {
+    assert_same(&[&[
+        "SELECT * FROM left(a, 1)",
+        "SELECT * FROM LEFT(a, 2)",
+        "SELECT * FROM \"left\"(a, 1)",
+    ]]);
+}
+
 #[test]
 fn the_length_of_a_list_of_constants_does_not_count() {
     assert_same(&[

@@ -80,9 +80,9 @@ use crate::ast::ddl::trigger::FunctionOrProcedure;
 use crate::ast::dml::delete::DeleteAsAlias;
 use crate::ast::dml::select::{
     AsAlias, ColNameTableName, FetchFirstBody, FetchFirstClause, FetchMode, FuncTableAliasAfterAs,
-    FuncTableAliasWithAs, JoinType, LimitLockingClause, LimitOffsetClause, OffsetRows,
-    PlainTableAliasWithAs, SelectAllTargets, SignedFetchConst, TableAliasWithAs, ValuesBody,
-    WhereCurrentOf,
+    FuncTableAliasWithAs, JoinType, KeywordFuncName, LimitLockingClause, LimitOffsetClause,
+    OffsetRows, PlainTableAliasWithAs, SelectAllTargets, SignedFetchConst, TableAliasWithAs,
+    ValuesBody, WhereCurrentOf,
 };
 use crate::ast::dml::update::UpdateTableAliasWithAs;
 use crate::ast::dml::values::{QueryBody, SelectClause, SelectWithParens, SetQuantifier, Subquery};
@@ -411,6 +411,7 @@ fn folded(text: &str) -> Cow<'_, str> {
         crate::ast::dml::select::JoinType,
         crate::ast::dml::select::SelectAllTargets<'a>,
         crate::ast::dml::select::ColNameTableName,
+        crate::ast::dml::select::KeywordFuncName,
         crate::ast::dml::select::FetchFirstClause<'a>,
         crate::ast::dml::select::SignedFetchConst<'a>,
         crate::ast::dml::select::OffsetRows<'a>,
@@ -1206,6 +1207,16 @@ mark! {
         let first = walk.tokens_of(table).start;
         let name = folded(walk.tokens[first].text).into_owned();
         walk.name(table, name);
+    };
+    // A function in FROM whose name is a keyword. `current_schema` and
+    // `collation` stay keywords here, so that their fingerprints don't change.
+    KeywordFuncName => |walk, function| {
+        if !matches!(
+            function,
+            KeywordFuncName::CurrentSchema | KeywordFuncName::Collation
+        ) {
+            walk.name(function, function.as_str().to_owned());
+        }
     };
     UnicodeIdent<'_> => |walk, name| {
         if let Ok(folded) = name.folded() {

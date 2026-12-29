@@ -102,8 +102,8 @@ use pgtk_sql::ast::dml::select::{
 };
 use pgtk_sql::ast::dml::select::{
     FuncTableAlias, FuncTableAliasAfterAs, FuncTableAliasColumnList, FuncTableAliasColumns,
-    FuncTableColumnDef, KeywordFuncName, RowsFromColDef, RowsFromFunc, RowsFromRef,
-    SpecialFuncTableRef, SpecialTableFunc,
+    FuncTableColumnDef, RowsFromColDef, RowsFromFunc, RowsFromRef, SpecialFuncTableRef,
+    SpecialTableFunc,
 };
 use pgtk_sql::ast::dml::select::{
     JoinCondition, JoinSuffix, JoinType as AstJoinType, JoinedTable, LateralBody, ParenJoinGroup,
@@ -10851,10 +10851,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 }
                 SimpleTableRef::KeywordFunc(r) => {
                     let r = self.get(r);
-                    let name = match r.name {
-                        KeywordFuncName::CurrentSchema => "current_schema",
-                        KeywordFuncName::Collation => "collation",
-                    };
+                    let name = r.name.as_str();
                     let t = self.get(&r.tail);
                     let func = FromFunc {
                         call: FromFuncCall::Application(&t.application),
