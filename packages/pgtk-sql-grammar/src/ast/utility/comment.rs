@@ -286,11 +286,12 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `ROLE name` comment object.
+    /// `ROLE name` comment object: gram.y `COMMENT ON object_type_name name`,
+    /// where `name` is a `ColId` (issue #261).
     #[derive(Debug)]
     pub struct CommentRoleObject {
         #[tok(ROLE, this)]
-        pub name: crate::tokens::NonReservedWord,
+        pub name: crate::tokens::ColId,
     }
 }
 

@@ -595,6 +595,40 @@ fn assert_accepts(sources: &[&str]) {
     }
 }
 
+/// gram.y `privilege: ColId opt_column_list` and `COMMENT ON object_type_name
+/// name`: a `type_func_name_keyword` is no `ColId` (issue #261). The grantees
+/// are `RoleSpec`, which takes a `NonReservedWord`.
+#[test]
+fn a_type_func_name_keyword_is_no_granted_role() {
+    for keyword in ["authorization", "collation", "current_schema", "is", "left"] {
+        let rejected = [
+            format!("GRANT {keyword} TO a"),
+            format!("GRANT a, {keyword} TO b"),
+            format!("GRANT {keyword} ON t TO a"),
+            format!("GRANT {keyword} (c) ON t TO a"),
+            format!("REVOKE {keyword} FROM a"),
+            format!("REVOKE GRANT OPTION FOR {keyword} ON t FROM a"),
+            format!("ALTER DEFAULT PRIVILEGES GRANT {keyword} ON TABLES TO a"),
+            format!("COMMENT ON ROLE {keyword} IS 'x'"),
+            format!("SECURITY LABEL ON ROLE {keyword} IS 'x'"),
+        ];
+        assert_rejects(
+            &rejected.iter().map(String::as_str).collect::<Vec<_>>(),
+            "the keyword is no ColId",
+        );
+        let accepted = [
+            format!("GRANT a TO {keyword}"),
+            format!("GRANT \"{keyword}\" TO a"),
+            format!("REVOKE a FROM {keyword}"),
+            format!("COMMENT ON ROLE \"{keyword}\" IS 'x'"),
+            format!("DROP ROLE {keyword}"),
+        ];
+        assert_accepts(&accepted.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+    // A `col_name_keyword` is a `ColId`.
+    assert_accepts(&["GRANT between TO a", "COMMENT ON ROLE between IS 'x'"]);
+}
+
 /// gram.y `Sconst` is `SCONST` only: a bit string or a hex string is no
 /// `Sconst` (issue #52).
 #[test]
