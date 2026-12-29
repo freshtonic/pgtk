@@ -47,6 +47,23 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
+    /// `WITH` at a position where gram.y takes `WITH` alone and never
+    /// `WITH_LA`, although the name that follows can be spelled `time` or
+    /// `ordinality`.
+    ///
+    /// `WITH time` is then a syntax error, as in `GRANT a TO b WITH TIME TRUE`
+    /// (issue #263). A `#[tok(WITH, this)]` on the owner would let the
+    /// substitution pass add the `WITH_LA` form, because the name can start
+    /// with `TIME`. As the only token of a marker rule, `WITH` stays as
+    /// written: see [`AnyWith`].
+    #[derive(Debug)]
+    pub enum BareWith {
+        #[tok(WITH)]
+        Value,
+    }
+}
+
+recursa::ast_node! {
     /// `IF NOT EXISTS` modifier, shared by CREATE statements that allow it.
     #[derive(Debug)]
     pub enum IfNotExists {
