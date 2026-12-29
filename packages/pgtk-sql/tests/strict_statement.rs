@@ -3156,6 +3156,59 @@ fn a_definition_value_is_a_def_arg() {
     );
 }
 
+/// gram.y `IDENT` is a name that kwlist.h does not have. pgtk-sql must know
+/// each keyword of that list, and must not refuse a word that is a keyword of
+/// pgtk-sql alone, such as `hash` (issue #264).
+#[test]
+fn ident_is_every_name_that_is_no_postgres_keyword() {
+    let statements = |word: &str| {
+        [
+            format!("CREATE DATABASE a {word} 1"),
+            format!("CREATE DATABASE a WITH {word} = b"),
+            format!("ALTER DATABASE a WITH {word} DEFAULT"),
+            format!("CREATE AGGREGATE a ({word} = 1, basetype = int)"),
+            format!("SET TIME ZONE {word}"),
+        ]
+    };
+    for word in ["assertion", "catalog", "views", "abort"] {
+        assert_rejects(
+            &statements(word).each_ref().map(String::as_str),
+            "the word is a keyword",
+        );
+    }
+    for word in [
+        "bool",
+        "btree",
+        "excluded",
+        "hash",
+        "login",
+        "main",
+        "restricted",
+        "serial",
+        "superuser",
+        "timing",
+        "strategy",
+    ] {
+        assert_accepts(&statements(word).each_ref().map(String::as_str));
+    }
+    // `plan` is a keyword from 17.
+    #[cfg(feature = "since-pg17")]
+    assert_rejects(
+        &statements("plan").each_ref().map(String::as_str),
+        "the word is a keyword",
+    );
+    #[cfg(not(feature = "since-pg17"))]
+    assert_accepts(&statements("plan").each_ref().map(String::as_str));
+    // They are unreserved, so each is still a name.
+    for word in ["assertion", "catalog", "plan", "views"] {
+        assert_accepts(&[
+            format!("SELECT {word}, a {word} FROM {word} AS {word}").as_str(),
+            format!("SELECT {word}(1), a::{word} FROM {word}(1) {word}").as_str(),
+            format!("CREATE TABLE {word} ({word} {word})").as_str(),
+        ]);
+    }
+}
+
 /// gram.y `SUBSTRING '(' func_arg_list_opt ')'`, `OVERLAY '('
 /// func_arg_list_opt ')'`, and the forms of `substr_list` and
 /// `xml_whitespace_option`.

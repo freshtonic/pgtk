@@ -638,6 +638,15 @@ recursa::tokens! {
         CHAIN           => r"CHAIN" in UNRESERVED + bare_label,
         PREPARED        => r"PREPARED" in UNRESERVED + bare_label,
         PLANS           => r"PLANS" in UNRESERVED + bare_label,
+        // Keywords that no node spells. gram.y takes them only as names, or in
+        // a rule that raises an error (`CREATE ASSERTION`). They are here so
+        // that `IDENT` does not admit them (issue #264).
+        ASSERTION       => r"ASSERTION" in UNRESERVED + bare_label,
+        CATALOG         => r"CATALOG" in UNRESERVED + bare_label,
+        // Added in 17: REL_17_11 kwlist.h; REL_16_15 has no `plan`.
+        #[config(since = pg17)]
+        PLAN            => r"PLAN" in UNRESERVED + bare_label,
+        VIEWS           => r"VIEWS" in UNRESERVED + bare_label,
         SEQUENCES       => r"SEQUENCES" in UNRESERVED + bare_label,
         // DROP-family object-kind non-reserved keywords. Soft so they remain
         // reclaimable as identifiers outside DROP positions (all six are
@@ -1106,10 +1115,21 @@ recursa::tokens! {
         SelectBareAliasName = bare_label,
         UnquotedIdent = NonReservedWord,
         BareAliasName = AllWordKinds,
+        // The words that are keywords of pgtk-sql and not of PostgreSQL, whose
+        // kwlist.h has none of them in any version from 14 to 19. PostgreSQL
+        // reads each as `IDENT`, so every set that stands for `IDENT` holds
+        // them (issue #264).
+        NotInKwlist = {
+            BOOL, BRIN, BTREE, BYPASSRLS, COSTS, CREATEDB, CREATEROLE, EXCLUDED,
+            EXTENDED, GIN, GIST, HASH, LOGIN, MAIN, MODULUS, NOBYPASSRLS,
+            NOCREATEDB, NOCREATEROLE, NOINHERIT, NOLOGIN, NOREPLICATION,
+            NOSUPERUSER, PLAIN, REMAINDER, REPLICATION, RESTRICTED, SAFE, SERIAL,
+            SPGIST, SUMMARY, SUPERUSER, TIMING, UNSAFE,
+        },
         // gram.y `createdb_opt_name`: `IDENT` plus these keywords; the
         // two-token `CONNECTION LIMIT` is its own variant of
         // `CreateDbOptName`.
-        CreateDbOptWord = { ENCODING, LOCATION, OWNER, TABLESPACE, TEMPLATE },
+        CreateDbOptWord = NotInKwlist + { ENCODING, LOCATION, OWNER, TABLESPACE, TEMPLATE },
         // gram.y `utility_option_name`: `NonReservedWord | analyze_keyword |
         // FORMAT_LA` (`FORMAT` is unreserved, so it is already a member). The
         // `FORMAT_LA` arm is not here: an admission set stands for a gram.y
@@ -1127,7 +1147,7 @@ recursa::tokens! {
         // (`old_aggr_elem: IDENT '=' def_arg`). Admitting `ColId` there put
         // a column-name closure beside the parameter closure of the new
         // syntax, and LALR merged that state with the target list's.
-        IdentOnly = AllWordKinds - AllWordKinds,
+        IdentOnly = NotInKwlist,
         // The `U&"..."` name of `crate::tokens::UnicodeIdent`: no keyword.
         UescapedName = AllWordKinds - AllWordKinds,
     }
