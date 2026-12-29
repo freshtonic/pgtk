@@ -89,7 +89,7 @@ The design gives three results:
 
 ```toml
 [dependencies]
-pgtk-sql = "0.8"
+pgtk-sql = "0.9"
 ```
 
 Parse one statement:
@@ -250,7 +250,7 @@ target version. Select it with exactly one Cargo feature:
 | `pg19` (default) | 19.0 |
 
 ```toml
-pgtk-sql = { version = "0.8", default-features = false, features = ["pg16", "spans"] }
+pgtk-sql = { version = "0.9", default-features = false, features = ["pg16", "spans"] }
 ```
 
 The features are mutually exclusive: the build stops with an error for zero

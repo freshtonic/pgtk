@@ -2,7 +2,7 @@
 name: pgtk-sql-minimum-version
 description: Find the oldest PostgreSQL version (14 to 19) that accepts a SQL statement, with the pgtk-sql Rust crate and no server. Also find the first clause that an older server rejects, with the SQLSTATE and message that server gives. Use when the user asks which PostgreSQL version a query or migration needs, wants a CI check that SQL runs on an older server, or asks about PostgreSQL version compatibility of SQL in Rust.
 license: MIT
-compatibility: Needs a Rust project that can depend on pgtk-sql 0.8 (Rust 1.88 or later).
+compatibility: Needs a Rust project that can depend on pgtk-sql 0.9 (Rust 1.88 or later).
 ---
 
 # Find the minimum PostgreSQL version of a statement
@@ -20,7 +20,7 @@ are necessary:
 
 ```toml
 [dependencies]
-pgtk-sql = { version = "0.8", default-features = false, features = ["pg18", "spans"] }
+pgtk-sql = { version = "0.9", default-features = false, features = ["pg18", "spans"] }
 ```
 
 - **Build with the newest grammar that you need.** A build parses the SQL of its own version
