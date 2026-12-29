@@ -5,7 +5,7 @@
 Important information for the use of these crates:
 
 - All five crates are on crates.io and docs.rs.
-- pgtk-sql gives the same accept or reject answer as PostgreSQL's raw parser for all 44,164 statements that it checks from PostgreSQL 17's regression suite, on each version from 14 to 19. The suite does not use every form of the grammar. Outside it, no statement is known that PostgreSQL accepts and pgtk-sql rejects, but pgtk-sql accepts a few that PostgreSQL rejects, such as `SELECT * FROM left`. "Known gaps" in its README lists them.
+- pgtk-sql gives the same accept or reject answer as PostgreSQL's raw parser for all 44,164 statements that it checks from PostgreSQL 17's regression suite, on each version from 14 to 19. The suite does not use every form of the grammar. No difference is known outside it, but there can be some. "Known gaps" in its README says what was compared.
 - pgtk-analyze gives the same types, columns or error as a live server for about 98 of every 100 statements of the regression suite of each version from 14 to 19. Most of the others hold a literal that is not valid for its type, which it checks only with a literal validator such as `BuiltinLiterals`.
 - A Cargo feature selects the PostgreSQL grammar version of pgtk-sql, pgtk-analyze and pgtk-psql: `pg14`, `pg15`, `pg16`, `pg17`, `pg18` or `pg19` (the default; `pg19-beta` is an alias of `pg19`). Use exactly one. The build stops with zero or with two or more. A crate between your crate and pgtk-sql must use `default-features = false` and forward the version feature.
 - The `spans` feature of pgtk-sql keeps the source span of each node, and adds the `pgtk_sql::document` module (`parse_sql`, `SqlDocument`). pgtk-analyze always turns on `spans`.

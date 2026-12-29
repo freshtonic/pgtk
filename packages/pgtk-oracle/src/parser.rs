@@ -13,6 +13,7 @@ extern "C" {
     fn pgo_raw_parse_equal(a: *const c_char, b: *const c_char) -> c_int;
     fn pgo_node_to_string(sql: *const c_char) -> *mut c_char;
     fn pgo_free(p: *mut c_void);
+    fn pgo_keyword(n: c_int) -> *const c_char;
 }
 
 /// PostgreSQL's parser holds global state; serialise every call.
@@ -52,6 +53,21 @@ pub fn parse_error(sql: &str) -> Option<String> {
         pgo_free(errmsg as *mut c_void);
         Some(s)
     }
+}
+
+/// The keywords of the pinned PostgreSQL release (`kwlist.h`), in lower case.
+pub fn keywords() -> Vec<String> {
+    (0..)
+        .map_while(|n| {
+            // The strings and the table are constants of the C library.
+            let word = unsafe { pgo_keyword(n) };
+            (!word.is_null()).then(|| {
+                unsafe { std::ffi::CStr::from_ptr(word) }
+                    .to_string_lossy()
+                    .into_owned()
+            })
+        })
+        .collect()
 }
 
 /// The error of the raw parser of the pinned PostgreSQL release: what a

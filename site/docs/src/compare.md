@@ -7,7 +7,7 @@ page compares pgtk-sql 0.7 with [pg_query.rs](https://github.com/pganalyze/pg_qu
 | | pgtk-sql | pg_query.rs | sqlparser-rs |
 |---|---|---|---|
 | How it parses | Rust, generated from its syntax tree types | PostgreSQL's own C parser | Rust, written by hand |
-| Accepts what PostgreSQL accepts | All of the regression suite, with [some gaps](limitations.md#the-parser) outside it | Yes, it's the same parser | 91.8% of the regression suite |
+| Accepts what PostgreSQL accepts | All of the regression suite, and [no known gap](limitations.md#the-parser) outside it | Yes, it's the same parser | 91.8% of the regression suite |
 | PostgreSQL versions | 14 to 19, one for each build | One for each release of the crate, now 18 | No specific version |
 | Other databases | No | No | Many dialects |
 | Needs a C compiler | No | Yes | No |

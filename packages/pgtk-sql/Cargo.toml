@@ -125,6 +125,12 @@ name = "differential"
 path = "tests/differential.rs"
 required-features = ["postgres-oracle"]
 
+# Each keyword in each position that takes a word, against the oracle.
+[[test]]
+name = "keyword_positions"
+path = "tests/keyword_positions.rs"
+required-features = ["postgres-oracle"]
+
 # The PostgreSQL part of a Rejection against the oracle (issue #76).
 [[test]]
 name = "fingerprint_oracle"

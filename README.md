@@ -197,7 +197,9 @@ PostgreSQL grammar is Rust code that you can read.
 
 pgtk is before version 1.0. The parser has no difference from PostgreSQL on the regression suite, and
 the analyzer supports every statement of the suite of each version, with the known divergences
-above. Outside the suite, the parser accepts [a few statements](packages/pgtk-sql/README.md#known-gaps) that PostgreSQL rejects. The public API can change between minor versions.
+above. The suite doesn't use every form of the grammar, and we know of
+[no difference outside it](packages/pgtk-sql/README.md#known-gaps). The public API can change between minor
+versions.
 
 ## Contributing
 
