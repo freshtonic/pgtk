@@ -575,6 +575,13 @@ pub(crate) fn declared_error(
             };
             return PostgresError::new(source, sqlstate, message.to_owned(), location);
         }
+        // `insertSelectOptions` reports a second `ORDER BY` at its first
+        // expression (REL_17_11 gram.y 18881).
+        "multiple ORDER BY clauses not allowed" => {
+            let tokens = tokens_in(source, &span);
+            let location = expression_position(&tokens, 2);
+            return PostgresError::new(source, sqlstate, message.to_owned(), location);
+        }
         // `insertSelectOptions` reports a second limit or offset at the
         // clause from 18, and at its expression before. A locking clause or
         // `FOR READ ONLY` can come before the clause in the span.
@@ -854,9 +861,7 @@ fn clause_tokens<'s>(
 /// The position of a second `LIMIT`, `FETCH` or `OFFSET` clause that
 /// `insertSelectOptions` refuses. From 18 it is the first keyword of the
 /// clause. Before 18 it is the location of the expression of the clause, and
-/// there is none for `FETCH FIRST ROWS ONLY`. The location of an expression
-/// is its first token here, which is the location PostgreSQL gives to a
-/// constant, a prefix operator and a function call.
+/// there is none for `FETCH FIRST ROWS ONLY`.
 fn limit_position(source: &str, span: std::ops::Range<usize>, keywords: &[&str]) -> Option<usize> {
     let tokens = clause_tokens(source, span, keywords);
     let first = tokens.first()?;
@@ -876,18 +881,88 @@ fn limit_position(source: &str, span: std::ops::Range<usize>, keywords: &[&str])
             return None;
         }
     }
-    // A parenthesis adds no node to the expression, so its location is that
-    // of what the parentheses hold, except for a subquery.
+    expression_position(&tokens, index)
+}
+
+/// The location of the expression that starts at `tokens[index]`: its first
+/// token, which is the location PostgreSQL gives to most expressions. It
+/// gives none to a subscript or a field selection, such as `a[1]`, and this
+/// gives the first token for those too.
+///
+/// A parenthesis adds no node to the expression, so its location is that of
+/// what the parentheses hold, except for a subquery and a row.
+fn expression_position(
+    tokens: &[(&str, std::ops::Range<usize>)],
+    mut index: usize,
+) -> Option<usize> {
     while tokens.get(index).is_some_and(|(text, _)| *text == "(")
-        && tokens.get(index + 1).is_some_and(|(text, _)| {
-            !["SELECT", "WITH", "VALUES", "TABLE"]
-                .iter()
-                .any(|query| text.eq_ignore_ascii_case(query))
-        })
+        && !is_parenthesized_query(tokens, index)
+        && !is_implicit_row(tokens, index)
     {
         index += 1;
     }
     tokens.get(index).map(|(_, range)| range.start)
+}
+
+/// The index of the parenthesis that closes the one at `tokens[open]`.
+fn closing_parenthesis(tokens: &[(&str, std::ops::Range<usize>)], open: usize) -> Option<usize> {
+    let mut depth = 0_usize;
+    (open..tokens.len()).find(|index| {
+        match tokens[*index].0 {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            _ => {}
+        }
+        depth == 0
+    })
+}
+
+/// Reports whether the parenthesis at `tokens[open]` holds a query, which can
+/// have parentheses of its own: `((SELECT 1) UNION SELECT 2)`.
+fn is_parenthesized_query(tokens: &[(&str, std::ops::Range<usize>)], open: usize) -> bool {
+    let is_one_of = |index: usize, words: &[&str]| {
+        tokens
+            .get(index)
+            .is_some_and(|(text, _)| words.iter().any(|word| text.eq_ignore_ascii_case(word)))
+    };
+    if is_one_of(open + 1, &["SELECT", "WITH", "VALUES", "TABLE"]) {
+        return true;
+    }
+    is_one_of(open + 1, &["("])
+        && is_parenthesized_query(tokens, open + 1)
+        && closing_parenthesis(tokens, open + 1).is_some_and(|close| {
+            is_one_of(
+                close + 1,
+                &[
+                    ")",
+                    "UNION",
+                    "INTERSECT",
+                    "EXCEPT",
+                    "ORDER",
+                    "LIMIT",
+                    "OFFSET",
+                    "FETCH",
+                    "FOR",
+                ],
+            )
+        })
+}
+
+/// Reports whether the parenthesis at `tokens[open]` holds a row without the
+/// word `ROW`, such as `(1, 2)`.
+fn is_implicit_row(tokens: &[(&str, std::ops::Range<usize>)], open: usize) -> bool {
+    let Some(close) = closing_parenthesis(tokens, open) else {
+        return false;
+    };
+    let mut depth = 0_usize;
+    tokens[open + 1..close].iter().any(|(text, _)| {
+        match *text {
+            "(" | "[" => depth += 1,
+            ")" | "]" => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        depth == 0 && *text == ","
+    })
 }
 
 /// The byte offset of the type of the first aggregated argument of an
