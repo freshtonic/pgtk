@@ -2861,7 +2861,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::Like(..)));
+        assert!(matches!(expr, Expr::LikeEscape(..)));
         assert!(input.is_eof());
     }
 
@@ -2927,7 +2927,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::Like(..)));
+        assert!(matches!(expr, Expr::LikeEscape(..)));
         assert!(input.is_eof());
     }
 
@@ -2938,7 +2938,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::NotLike(..)));
+        assert!(matches!(expr, Expr::NotLikeEscape(..)));
         assert!(input.is_eof());
     }
 
@@ -2949,7 +2949,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::SimilarTo(..)));
+        assert!(matches!(expr, Expr::SimilarToEscape(..)));
         assert!(input.is_eof());
     }
 
@@ -2960,7 +2960,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::NotSimilarTo(..)));
+        assert!(matches!(expr, Expr::NotSimilarToEscape(..)));
         assert!(input.is_eof());
     }
 
@@ -2971,7 +2971,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::Ilike(..)));
+        assert!(matches!(expr, Expr::IlikeEscape(..)));
         assert!(input.is_eof());
     }
 
@@ -2982,7 +2982,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::NotIlike(..)));
+        assert!(matches!(expr, Expr::NotIlikeEscape(..)));
         assert!(input.is_eof());
     }
 
@@ -2993,7 +2993,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::SimilarTo(..)));
+        assert!(matches!(expr, Expr::SimilarToEscape(..)));
         assert!(input.is_eof());
     }
 

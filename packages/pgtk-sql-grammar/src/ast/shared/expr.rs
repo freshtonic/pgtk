@@ -4473,68 +4473,87 @@ recursa::ast_node! {
         // and an `ESCAPE` belongs to the LIKE it follows.
         //
         // gram.y writes each `ESCAPE` form as its own production,
-        // `a_expr LIKE a_expr ESCAPE a_expr %prec LIKE` (gram.y:14863). pgtk-sql
-        // writes one variant with an attached optional operand, which lowers to
-        // the same pair of rules; `%nonassoc ESCAPE` one level above `LIKE`
-        // (gram.y:838) is what makes the parser shift the clause rather than
-        // end the expression, so the escape operand takes every operator above
-        // `ESCAPE` (`'$'::bytea`, `'$' || 'x'`) and stops at `LIKE`'s level and
-        // below.
-        /// `expr NOT ILIKE pattern [ESCAPE char]`. Declared before `NotLike` so the longer
+        // `a_expr LIKE a_expr ESCAPE a_expr %prec LIKE` (gram.y:14863), and so
+        // does pgtk-sql. `%nonassoc ESCAPE` one level above `LIKE` (gram.y:838)
+        // makes the parser shift the clause rather than end the expression. The
+        // override then puts the whole rule at `LIKE`'s level, so the escape
+        // operand takes every operator above `ESCAPE` (`'$'::bytea`,
+        // `'$' || 'x'`), and a `LIKE`, `IN` or `BETWEEN` after it is an error.
+        // An optional clause in one variant can't do that: Recursa gives it a
+        // rule of its own, at the level of `ESCAPE` (issue #259).
+        /// `expr NOT ILIKE pattern`. Declared before `NotLike` so the longer
         /// `NOT ILIKE` is tried first (matters only if any rule shares a prefix;
         /// here `NOT ILIKE` vs `NOT LIKE` differ on the second token).
         /// gram.y:14900 `a_expr NOT_LA ILIKE a_expr %prec NOT_LA` and gram.y:14905
         /// with `ESCAPE`.
         #[parse(prec = NOT_LA)]
-        NotIlike(
+        NotIlike(boxed!(Self), #[tok(NOT, ILIKE, this)] boxed!(Self)),
+        /// `expr NOT ILIKE pattern ESCAPE char`.
+        #[parse(prec = NOT_LA)]
+        NotIlikeEscape(
             boxed!(Self),
             #[tok(NOT, ILIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] Option<boxed!(Self)>,
+            #[tok(ESCAPE, this)] boxed!(Self),
         ),
-        /// `expr NOT SIMILAR TO pattern [ESCAPE char]`. Declared before `NotLike` so the longer
+        /// `expr NOT SIMILAR TO pattern`. Declared before `NotLike` so the longer
         /// `NOT SIMILAR TO` form wins longest-match-wins disambiguation.
         /// gram.y:14933 `a_expr NOT_LA SIMILAR TO a_expr %prec NOT_LA` and
         /// gram.y:14942 with `ESCAPE`: the rule ends in `TO`, which has no level.
         #[parse(prec = NOT_LA)]
-        NotSimilarTo(
+        NotSimilarTo(boxed!(Self), #[tok(NOT, SIMILAR, TO, this)] boxed!(Self)),
+        /// `expr NOT SIMILAR TO pattern ESCAPE char`.
+        #[parse(prec = NOT_LA)]
+        NotSimilarToEscape(
             boxed!(Self),
             #[tok(NOT, SIMILAR, TO, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] Option<boxed!(Self)>,
+            #[tok(ESCAPE, this)] boxed!(Self),
         ),
-        /// `expr NOT LIKE pattern [ESCAPE char]`. Must come before the `Not` prefix atom so
+        /// `expr NOT LIKE pattern`. Must come before the `Not` prefix atom so
         /// longest-match-wins prefers the postfix form.
         /// gram.y:14872 `a_expr NOT_LA LIKE a_expr %prec NOT_LA` and gram.y:14877
         /// with `ESCAPE`.
         #[parse(prec = NOT_LA)]
-        NotLike(
+        NotLike(boxed!(Self), #[tok(NOT, LIKE, this)] boxed!(Self)),
+        /// `expr NOT LIKE pattern ESCAPE char`.
+        #[parse(prec = NOT_LA)]
+        NotLikeEscape(
             boxed!(Self),
             #[tok(NOT, LIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] Option<boxed!(Self)>,
+            #[tok(ESCAPE, this)] boxed!(Self),
         ),
-        /// `expr SIMILAR TO pattern [ESCAPE char]` — SQL standard similar-to pattern match.
+        /// `expr SIMILAR TO pattern` — SQL standard similar-to pattern match.
         /// gram.y:14915 `a_expr SIMILAR TO a_expr %prec SIMILAR` and gram.y:14924
         /// with `ESCAPE`: the rule ends in `TO`, which has no level.
         #[parse(prec = SIMILAR)]
-        SimilarTo(
+        SimilarTo(boxed!(Self), #[tok(SIMILAR, TO, this)] boxed!(Self)),
+        /// `expr SIMILAR TO pattern ESCAPE char`.
+        #[parse(prec = SIMILAR)]
+        SimilarToEscape(
             boxed!(Self),
             #[tok(SIMILAR, TO, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] Option<boxed!(Self)>,
+            #[tok(ESCAPE, this)] boxed!(Self),
         ),
-        /// `expr ILIKE pattern [ESCAPE char]`
+        /// `expr ILIKE pattern`
         /// gram.y:14891 `a_expr ILIKE a_expr ESCAPE a_expr %prec ILIKE`.
         #[parse(prec = ILIKE)]
-        Ilike(
+        Ilike(boxed!(Self), #[tok(ILIKE, this)] boxed!(Self)),
+        /// `expr ILIKE pattern ESCAPE char`.
+        #[parse(prec = ILIKE)]
+        IlikeEscape(
             boxed!(Self),
             #[tok(ILIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] Option<boxed!(Self)>,
+            #[tok(ESCAPE, this)] boxed!(Self),
         ),
-        /// `expr LIKE pattern [ESCAPE char]`
+        /// `expr LIKE pattern`
         /// gram.y:14863 `a_expr LIKE a_expr ESCAPE a_expr %prec LIKE`.
         #[parse(prec = LIKE)]
-        Like(
+        Like(boxed!(Self), #[tok(LIKE, this)] boxed!(Self)),
+        /// `expr LIKE pattern ESCAPE char`.
+        #[parse(prec = LIKE)]
+        LikeEscape(
             boxed!(Self),
             #[tok(LIKE, this)] boxed!(Self),
-            #[tok(ESCAPE, this)] Option<boxed!(Self)>,
+            #[tok(ESCAPE, this)] boxed!(Self),
         ),
         // --- Locale-aware text comparison operators (4-char before 3-char) ---
         /// `expr ~<=~ expr` — locale-aware less-or-equal.

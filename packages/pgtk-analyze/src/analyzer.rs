@@ -15691,9 +15691,18 @@ impl<'a, 'c> Walker<'a, 'c> {
                 })
             }
             // gram.y: `a SIMILAR TO b [ESCAPE e]` is `a ~ similar_to_escape(b[, e])`.
-            Expr::SimilarTo(a, b, esc) | Expr::NotSimilarTo(a, b, esc) => {
-                let negated = matches!(node, Expr::NotSimilarTo(..));
-                let (a, b, esc) = (self.get(a), self.get(b), self.opt(esc));
+            Expr::SimilarTo(a, b)
+            | Expr::NotSimilarTo(a, b)
+            | Expr::SimilarToEscape(a, b, _)
+            | Expr::NotSimilarToEscape(a, b, _) => {
+                let negated = matches!(node, Expr::NotSimilarTo(..) | Expr::NotSimilarToEscape(..));
+                let esc = match node {
+                    Expr::SimilarToEscape(_, _, esc) | Expr::NotSimilarToEscape(_, _, esc) => {
+                        Some(self.get(esc))
+                    }
+                    _ => None,
+                };
+                let (a, b) = (self.get(a), self.get(b));
                 let at = self.expr(scope, a)?;
                 let mut handles: Vec<&'a Expr<'a>> = vec![b];
                 handles.extend(esc);
@@ -15783,16 +15792,26 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.record_coercions(inner, steps);
                 Ok(self.bool_result(location))
             }
-            Expr::Like(l, r, esc)
-            | Expr::Ilike(l, r, esc)
-            | Expr::NotLike(l, r, esc)
-            | Expr::NotIlike(l, r, esc) => {
-                let (l, r, esc) = (l, r, esc);
+            Expr::Like(l, r)
+            | Expr::Ilike(l, r)
+            | Expr::NotLike(l, r)
+            | Expr::NotIlike(l, r)
+            | Expr::LikeEscape(l, r, _)
+            | Expr::IlikeEscape(l, r, _)
+            | Expr::NotLikeEscape(l, r, _)
+            | Expr::NotIlikeEscape(l, r, _) => {
                 let op = match node {
-                    Expr::Like(..) => "~~",
-                    Expr::Ilike(..) => "~~*",
-                    Expr::NotLike(..) => "!~~",
+                    Expr::Like(..) | Expr::LikeEscape(..) => "~~",
+                    Expr::Ilike(..) | Expr::IlikeEscape(..) => "~~*",
+                    Expr::NotLike(..) | Expr::NotLikeEscape(..) => "!~~",
                     _ => "!~~*",
+                };
+                let esc = match node {
+                    Expr::LikeEscape(_, _, esc)
+                    | Expr::IlikeEscape(_, _, esc)
+                    | Expr::NotLikeEscape(_, _, esc)
+                    | Expr::NotIlikeEscape(_, _, esc) => Some(esc),
+                    _ => None,
                 };
                 let lt = self.expr(scope, l)?;
                 let rt = self.expr(scope, r)?;
