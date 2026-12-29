@@ -3231,7 +3231,9 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// Field argument of `EXTRACT(field FROM source)`: gram.y `extract_arg`,
-    /// whose string arm is `Sconst` (REL_17_11 gram.y 16620).
+    /// whose string arm is `Sconst` (REL_17_11 gram.y 16620). Its other arms
+    /// are `IDENT` and six keywords, so `EXTRACT(abort FROM a)` is a syntax
+    /// error (issue #262).
     ///
     /// Variant ordering: `StringLit` before `Ident` — string literal has a
     /// distinct first token (`'`) so order is not strictly required; listed
@@ -3239,7 +3241,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum ExtractField {
         StringLit(Sconst),
-        Ident(literal::AliasName),
+        Ident(literal::ExtractFieldWord),
     }
 }
 

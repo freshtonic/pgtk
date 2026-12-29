@@ -158,7 +158,7 @@ use pgtk_sql::ast::utility::explain::{
     ExplainInput, ExplainOptValue, ExplainStmt, ExplainableStmt,
 };
 use pgtk_sql::tokens::literal::WindowRefNameIdent;
-use pgtk_sql::tokens::literal::{RelationAliasName, UtilityOptionName};
+use pgtk_sql::tokens::literal::{ExtractFieldWord, RelationAliasName, UtilityOptionName};
 use pgtk_sql::tokens::type_function_name;
 
 /// The Analysis of one Statement, keyed by the [`NodeHandle`] of each node.
@@ -15105,10 +15105,14 @@ impl<'a, 'c> Walker<'a, 'c> {
                 let field = match self.get(&inner.field) {
                     ExtractField::StringLit(s) => self.sconst(s).0,
                     ExtractField::Ident(i) => {
-                        let word = self.alias_name_word(i);
+                        let word = match self.get(i) {
+                            ExtractFieldWord::Text(t) => self.plain_word(t),
+                            ExtractFieldWord::Unicode(u) => self.unicode_word(u),
+                        };
                         // extract_arg: IDENT keeps its spelling; the keywords
                         // arrive lower-cased.
-                        if word.raw.starts_with('"') || matches!(self.get(i), AliasName::Unicode(_))
+                        if word.raw.starts_with('"')
+                            || matches!(self.get(i), ExtractFieldWord::Unicode(_))
                         {
                             self.fold_word(word, location)?
                         } else {

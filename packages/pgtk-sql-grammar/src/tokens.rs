@@ -1126,6 +1126,8 @@ recursa::tokens! {
             NOSUPERUSER, PLAIN, REMAINDER, REPLICATION, RESTRICTED, SAFE, SERIAL,
             SPGIST, SUMMARY, SUPERUSER, TIMING, UNSAFE,
         },
+        // gram.y `extract_arg`: `IDENT` plus these keywords (issue #262).
+        ExtractFieldWord = NotInKwlist + { YEAR, MONTH, DAY, HOUR, MINUTE, SECOND },
         // gram.y `createdb_opt_name`: `IDENT` plus these keywords; the
         // two-token `CONNECTION LIMIT` is its own variant of
         // `CreateDbOptName`.
@@ -2209,6 +2211,38 @@ pub mod literal {
         pub fn text(&self) -> &str {
             match self {
                 CreateDbOptWord::Text(text) => text.text(),
+                Self::Unicode(ident) => ident.name.text(),
+            }
+        }
+    }
+
+    recursa::ast_node! {
+        /// The field of an `EXTRACT`: gram.y `extract_arg` without its `Sconst`
+        /// arm, which admits a name that is no keyword and the keywords
+        /// `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE` and `SECOND`.
+        #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[validate(crate::ast::validation::ident_extract_field_word)]
+        pub enum ExtractFieldWord {
+            Text(
+                #[lex(
+                    pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    admits(ExtractFieldWord)
+                )]
+                ExtractFieldWordText,
+            ),
+            /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
+            /// Sampling never chooses it: few sampled escape strings name a
+            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
+            #[omit(Arbitrary)]
+            Unicode(boxed!(crate::tokens::UnicodeIdent)),
+        }
+    }
+
+    impl<'input> ExtractFieldWord<'input> {
+        /// The raw text of the field name.
+        pub fn text(&self) -> &str {
+            match self {
+                ExtractFieldWord::Text(text) => text.text(),
                 Self::Unicode(ident) => ident.name.text(),
             }
         }

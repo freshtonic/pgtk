@@ -28,8 +28,8 @@ use crate::ident::{
     FoldError, escape_string_error, unicode_identifier_error, unicode_string_error,
 };
 use crate::tokens::literal::{
-    AliasName, CreateDbOptWord, Ident, IdentOnly, RelationAliasName, SelectBareAliasName,
-    UtilityOptionName, WindowRefNameIdent,
+    AliasName, CreateDbOptWord, ExtractFieldWord, Ident, IdentOnly, RelationAliasName,
+    SelectBareAliasName, UtilityOptionName, WindowRefNameIdent,
 };
 use crate::tokens::{
     BareColLabel, ColId, ColLabel, NonReservedWord, ParallelModeWord, RoleSpecWord, UnicodeIdent,
@@ -730,6 +730,7 @@ identifier_hooks! {
     ident_role_grant_option_word, RoleGrantOptionWord;
     ident_ident, Ident;
     ident_create_db_opt_word, CreateDbOptWord;
+    ident_extract_field_word, ExtractFieldWord;
     ident_utility_option_name, UtilityOptionName;
     ident_ident_only, IdentOnly;
     ident_select_bare_alias_name, SelectBareAliasName;

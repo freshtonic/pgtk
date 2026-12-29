@@ -7,15 +7,16 @@ use crate::tokens::literal;
 recursa::ast_node! {
     /// A single option inside a VACUUM/REINDEX `( ... )` list: `name [value]`.
     ///
-    /// The option name may be any SQL word (including keywords like `FULL`,
-    /// `FREEZE`, `PARALLEL`) so it uses `AliasName`. The value matches gram.y's
+    /// The name is gram.y's `utility_option_name`, which takes `FULL`, `FREEZE`
+    /// and `ANALYZE`, and no other reserved word (issue #262). The value matches
+    /// gram.y's
     /// `utility_option_arg`: `opt_boolean_or_string | NumericOnly | EMPTY` —
     /// i.e. `ON`, `OFF`, `TRUE`, `FALSE`, `DEFAULT`, a numeric (signed or not),
     /// a string literal, or an identifier. We model that with `SetValue`, which
     /// is the same vocabulary `SET` accepts.
     #[derive(Debug)]
     pub struct VacuumOption {
-        pub name: literal::AliasName,
+        pub name: literal::UtilityOptionName,
         pub value: Option<crate::ast::session::set_reset::SetValue>,
     }
 }
