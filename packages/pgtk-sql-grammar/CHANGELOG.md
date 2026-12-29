@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-grammar-v0.8.0...pgtk-sql-grammar-v0.9.0) - 2026-12-29
+
+### Other
+
+- *(deps)* [**breaking**] use recursa 0.3.0 ([#275](https://github.com/freshtonic/pgtk/pull/275))
+
 ## [0.8.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-grammar-v0.7.0...pgtk-sql-grammar-v0.8.0) - 2026-12-29
 
 ### Fixed
