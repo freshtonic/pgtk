@@ -35,8 +35,8 @@ Rust.
   every 100** statements get the same answer on each version. The others are known divergences,
   each pinned with its cause. In most of them a literal is not valid input for its type, as in
   `'abc'::int`, which this crate checks only when you ask for it. The parser is
-  `pgtk-sql`, so its [known gaps](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps)
-  apply here too.
+  `pgtk-sql`, which has
+  [no known gap](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql#known-gaps).
 - **Errors that users understand.** A typo in a column name gives the same `42703 column
   "relnmae" does not exist` as the server, at the same position.
 - **Version aware.** Analyse for the server that the SQL will run on, from PostgreSQL 14.

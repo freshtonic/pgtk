@@ -17,9 +17,10 @@ psql sends 44,428 queries from them. The tests leave out 264: 238 need a variabl
 the script runs, 23 are empty, and 3 hold text that reads as an unknown psql command. The
 other 44,164 get the same answer on every version.
 
-Other statements can still differ. In December 2026 we compared about 390 more, written to reach parts of the
-grammar that the suite leaves out. pgtk-sql accepted none that PostgreSQL rejects, but it rejected about
-60 that PostgreSQL accepts. The [limitations](limitations.md#the-parser) list what they have in common.
+Other statements can still differ, so we also compare the two parsers outside the suite. One test puts each
+keyword in each of about 260 places that take a name or an option, which makes more than 130,000 statements for
+each version. We also generated statements from PostgreSQL's own grammar files. In December 2026 these found
+some differences in both directions. All of them are fixed, and we know of no other.
 
 ## Types and errors
 

@@ -4,7 +4,7 @@
 
 | Error | Meaning |
 |---|---|
-| `Rejected` | pgtk-sql can't parse the text. PostgreSQL's parser rejects it too, apart from [a few known gaps](../limitations.md#the-parser). |
+| `Rejected` | pgtk-sql can't parse the text. PostgreSQL's parser rejects it too, and we know of [no exception](../limitations.md#the-parser). |
 | `Diagnostic` | The query parses, but a name, a type or a rule is wrong. |
 | `Unsupported` | pgtk-analyze can't check this query. |
 

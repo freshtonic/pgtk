@@ -10,9 +10,9 @@
 
 Most SQL parsers speak "approximately PostgreSQL". pgtk-sql speaks the PostgreSQL of one exact
 release. Its goal is to accept each statement that PostgreSQL's `gram.y` accepts, and to reject each
-statement that `gram.y` rejects. On PostgreSQL's regression suite it does, and
-[Known gaps](#known-gaps) lists the differences outside the suite. You select the release with a Cargo feature: PostgreSQL 14, 15,
-16, 17, 18 or 19.
+statement that `gram.y` rejects. On PostgreSQL's regression suite it does, and we know of no
+difference outside the suite ([Known gaps](#known-gaps)). You select the release with a Cargo feature:
+PostgreSQL 14, 15, 16, 17, 18 or 19.
 
 pgtk-sql is part of [pgtk](https://github.com/freshtonic/pgtk), the PostgreSQL toolkit for Rust.
 
@@ -297,36 +297,12 @@ what the answer does not cover. See ADR 0010.
 
 ## Known gaps
 
-We know of no statement that PostgreSQL accepts and pgtk-sql rejects. There can be some: the
-regression suite does not use every form of `gram.y`. Outside the suite, we compared pgtk-sql with
-PostgreSQL's parser on statements that a program generated from the `gram.y` files of PostgreSQL 14
-and 19, and on each keyword in each of about 400 positions.
+We know of no statement for which pgtk-sql and PostgreSQL's parser give a different answer. There can be
+some: the regression suite does not use every form of `gram.y`. Outside the suite, we compared the two
+parsers on statements that a program generated from `gram.y`, and `tests/keyword_positions.rs` puts each
+keyword of both parsers in each of about 260 positions, on each version from 14 to 19.
 
-pgtk-sql accepts some statements that PostgreSQL rejects. Each entry links to the issue that tracks
-it, and applies to every version from 14 to 19 unless it names one:
-
-- `a LIKE b ESCAPE c` with another `LIKE`, `ILIKE`, `SIMILAR TO`, `IN` or `BETWEEN` after it and no
-  parentheses. The same is true when the first operator is `ILIKE` or `SIMILAR TO`
-  ([#259](https://github.com/freshtonic/pgtk/issues/259)).
-- A keyword such as `left`, which can be the name of a function or a type but not of a table, as a
-  table in a `FROM` list: `SELECT * FROM left` ([#260](https://github.com/freshtonic/pgtk/issues/260)).
-- The same keywords as a role or a privilege in the list after `GRANT` or `REVOKE`, or as the role in
-  `COMMENT ON ROLE` or `SECURITY LABEL ON ROLE`: `GRANT left TO a`
-  ([#261](https://github.com/freshtonic/pgtk/issues/261)).
-- Almost any keyword as the field of `EXTRACT`. PostgreSQL takes only `year`, `month`, `day`, `hour`,
-  `minute`, `second` and names that are not keywords
-  ([#262](https://github.com/freshtonic/pgtk/issues/262)).
-- A reserved word as the name of an option of `VACUUM`, `ANALYZE`, `CLUSTER` or `REINDEX` in
-  parentheses, as the value of an option of `ANALYZE`, or as the name after `LANGUAGE` in
-  `CREATE FUNCTION` or `CREATE PROCEDURE` ([#262](https://github.com/freshtonic/pgtk/issues/262)).
-- `GRANT a TO b WITH TIME TRUE`, and the same with `ORDINALITY`, from PostgreSQL 16
-  ([#263](https://github.com/freshtonic/pgtk/issues/263)).
-- The keywords `assertion`, `catalog` and `views`, and `plan` from PostgreSQL 17, where PostgreSQL
-  takes only a name that is not a keyword: the option names of `CREATE DATABASE`, `ALTER DATABASE` and
-  the old form of `CREATE AGGREGATE`, and the value of `SET TIME ZONE`. An example is
-  `CREATE DATABASE a catalog 1` ([#264](https://github.com/freshtonic/pgtk/issues/264)).
-
-If you find another difference, [open an issue](https://github.com/freshtonic/pgtk/issues).
+If you find a difference, [open an issue](https://github.com/freshtonic/pgtk/issues).
 
 ## Fingerprints
 
