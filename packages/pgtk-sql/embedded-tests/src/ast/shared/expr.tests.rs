@@ -2861,7 +2861,7 @@ mod tests {
         let mut input = lexed.input();
         let expr_parsed = Expr::parse(&mut input).unwrap();
         let expr = expr_parsed.ast();
-        assert!(matches!(expr, Expr::LikeEscape(..)));
+        assert!(matches!(expr, Expr::Like(..)));
         assert!(input.is_eof());
     }
 
