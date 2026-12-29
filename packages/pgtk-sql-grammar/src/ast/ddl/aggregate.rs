@@ -34,7 +34,7 @@ recursa::ast_node! {
     /// entries, so `ALTER AGGREGATE a(x = 1)` is a syntax error (issue #54).
     #[derive(Debug)]
     pub enum CreateAggregateArgs {
-        #[tok(LPAREN, STAR, RPAREN)]
+        #[token(LPAREN STAR RPAREN)]
         Star,
         OrderBy(CreateAggregateOrderBy),
         Args(CreateAggregateArgLists),
@@ -44,7 +44,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `old_aggr_definition: '(' old_aggr_list ')'`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct OldAggregateDefinition {
         #[sep(COMMA)]
         pub elems: one_or_many!(OldAggregateElem),
@@ -56,7 +57,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct OldAggregateElem {
         pub name: crate::tokens::literal::IdentOnly,
-        #[tok(EQ, this)]
+        #[prefix(EQ)]
         pub value: crate::ast::ddl::role::DefArg,
     }
 }
@@ -65,7 +66,8 @@ recursa::ast_node! {
     /// `(ORDER BY aggr_args_list)` — ordered-set aggregate with no plain args.
     #[derive(Debug)]
     pub struct CreateAggregateOrderBy {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub args: CreateAggregateOrderByInner,
     }
 }
@@ -74,7 +76,7 @@ recursa::ast_node! {
     /// `ORDER BY aggr_args_list` — the `ORDER BY` leads the whole list, so it is
     /// declared on the struct rather than on the repeated field.
     #[derive(Debug)]
-    #[tok(ORDER, BY, this)]
+    #[prefix(ORDER BY)]
     pub struct CreateAggregateOrderByInner {
         #[sep(COMMA)]
         pub args: one_or_many!(AggregateArg),
@@ -124,9 +126,9 @@ recursa::ast_node! {
     /// `VARIADIC`.
     #[derive(Debug)]
     pub enum AggregateArgMode {
-        #[tok(IN)]
+        #[token(IN)]
         In,
-        #[tok(VARIADIC)]
+        #[token(VARIADIC)]
         Variadic,
     }
 }
@@ -165,7 +167,8 @@ recursa::ast_node! {
     /// optional ordered-set tail, or the old-style `(name = value, ...)`
     /// definition list, which occupies the same position.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     #[validate(crate::ast::validation::ordered_set_arguments)]
     pub struct CreateAggregateArgLists {
         #[sep(COMMA)]
@@ -179,7 +182,7 @@ recursa::ast_node! {
     ///
     /// `ORDER BY` leads the whole list, so it is declared on the struct.
     #[derive(Debug)]
-    #[tok(ORDER, BY, this)]
+    #[prefix(ORDER BY)]
     pub struct CreateAggregateOrderedTail {
         #[sep(COMMA)]
         pub ordered: one_or_many!(AggregateArg),
@@ -229,8 +232,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateAggregateStmt {
-        #[tok(CREATE, this, AGGREGATE)]
-        #[presence(OR, REPLACE)]
+        #[prefix(CREATE)]
+        #[suffix(AGGREGATE)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
         pub signature: AggregateSig,
     }
@@ -250,7 +254,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP AGGREGATE [IF EXISTS] name(args) [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, AGGREGATE, this)]
+    #[prefix(DROP AGGREGATE)]
     pub struct DropAggregateStmt {
         pub if_exists: Option<IfExists>,
         #[sep(COMMA)]
@@ -287,7 +291,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct AlterAggregateStmt {
         /// gram.y `aggregate_with_argtypes: func_name aggr_args`.
-        #[tok(ALTER, AGGREGATE, this)]
+        #[prefix(ALTER AGGREGATE)]
         pub name: crate::ast::shared::expr::FuncCallName,
         pub args: CreateAggregateArgs,
         pub action: AlterAggregateAction,

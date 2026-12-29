@@ -24,7 +24,7 @@ recursa::ast_node! {
     /// `COLLATE name` clause on a composite-type column.
     #[derive(Debug)]
     pub struct CompositeTypeCollate {
-        #[tok(COLLATE, this)]
+        #[prefix(COLLATE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -32,7 +32,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `AS (col_list)` — composite-type definition body.
     #[derive(Debug)]
-    #[tok(AS, LPAREN, this, RPAREN)]
+    #[prefix(AS LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CreateTypeComposite {
         #[sep(COMMA)]
         pub columns: zero_or_many!(CompositeTypeColumn),
@@ -43,7 +44,8 @@ recursa::ast_node! {
     /// `AS ENUM ('label', ...)` — enum-type definition body. The label list may
     /// be empty (Postgres allows `AS ENUM ()` to create a shell-only enum).
     #[derive(Debug)]
-    #[tok(AS, ENUM, LPAREN, this, RPAREN)]
+    #[prefix(AS ENUM LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CreateTypeEnum {
         #[sep(COMMA)]
         pub labels: zero_or_many!(crate::ast::shared::expr::Sconst),
@@ -54,7 +56,7 @@ recursa::ast_node! {
     /// `AS RANGE (def_list)` — range-type definition body.
     #[derive(Debug)]
     pub struct CreateTypeRange {
-        #[tok(AS, RANGE, this)]
+        #[prefix(AS RANGE)]
         pub definition: DefList,
     }
 }
@@ -90,7 +92,7 @@ recursa::ast_node! {
     /// more takes no composite body (issue #50).
     #[derive(Debug)]
     pub struct CreateTypeStmt {
-        #[tok(CREATE, TYPE, this)]
+        #[prefix(CREATE TYPE)]
         pub target: CreateTypeTarget,
     }
 }
@@ -144,7 +146,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP TYPE [IF EXISTS] type [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, TYPE, this)]
+    #[prefix(DROP TYPE)]
     pub struct DropTypeStmt {
         pub if_exists: Option<IfExists>,
         pub types: TypeNameList,
@@ -157,9 +159,9 @@ recursa::ast_node! {
     /// `RenameStmt` branch for composite-type attribute renames.
     #[derive(Debug)]
     pub struct AlterTypeRenameAttribute {
-        #[tok(RENAME, ATTRIBUTE, this)]
+        #[prefix(RENAME ATTRIBUTE)]
         pub old_name: crate::tokens::ColId,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub new_name: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
     }
@@ -170,9 +172,9 @@ recursa::ast_node! {
     /// branch for renaming enum values. Both literals are string literals.
     #[derive(Debug)]
     pub struct AlterTypeRenameValue {
-        #[tok(RENAME, VALUE, this)]
+        #[prefix(RENAME VALUE)]
         pub old_value: crate::ast::shared::expr::Sconst,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub new_value: crate::ast::shared::expr::Sconst,
     }
 }
@@ -192,7 +194,7 @@ recursa::ast_node! {
     /// `ALTER TYPE name ADD VALUE ... BEFORE 'neighbor'`.
     #[derive(Debug)]
     pub struct AlterEnumValueBefore {
-        #[tok(BEFORE, this)]
+        #[prefix(BEFORE)]
         pub neighbor: crate::ast::shared::expr::Sconst,
     }
 }
@@ -202,7 +204,7 @@ recursa::ast_node! {
     /// `ALTER TYPE name ADD VALUE ... AFTER 'neighbor'`.
     #[derive(Debug)]
     pub struct AlterEnumValueAfter {
-        #[tok(AFTER, this)]
+        #[prefix(AFTER)]
         pub neighbor: crate::ast::shared::expr::Sconst,
     }
 }
@@ -211,7 +213,7 @@ recursa::ast_node! {
     /// `ADD VALUE [IF NOT EXISTS] 'val' [{BEFORE|AFTER} 'neighbour']` —
     /// Postgres' `AlterEnumStmt` ADD VALUE branch.
     #[derive(Debug)]
-    #[tok(ADD, VALUE, this)]
+    #[prefix(ADD VALUE)]
     pub struct AlterTypeAddValue {
         pub if_not_exists: Option<IfNotExists>,
         pub new_value: crate::ast::shared::expr::Sconst,
@@ -226,7 +228,7 @@ recursa::ast_node! {
     /// `name typename [COLLATE qualified_name]`.
     #[derive(Debug)]
     pub struct AlterTypeAddAttribute {
-        #[tok(ADD, ATTRIBUTE, this)]
+        #[prefix(ADD ATTRIBUTE)]
         pub column: CompositeTypeColumn,
         pub behavior: Option<DropBehavior>,
     }
@@ -236,7 +238,7 @@ recursa::ast_node! {
     /// `DROP ATTRIBUTE [IF EXISTS] name [CASCADE | RESTRICT]` — one
     /// `alter_type_cmd` in Postgres.
     #[derive(Debug)]
-    #[tok(DROP, ATTRIBUTE, this)]
+    #[prefix(DROP ATTRIBUTE)]
     pub struct AlterTypeDropAttribute {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -250,7 +252,7 @@ recursa::ast_node! {
     /// `opt_set_data`.
     #[derive(Debug)]
     pub enum SetDataClause {
-        #[tok(SET, DATA)]
+        #[token(SET DATA)]
         Value,
     }
 }
@@ -263,10 +265,10 @@ recursa::ast_node! {
     /// `opt_collate_clause` — `COLLATE any_name`).
     #[derive(Debug)]
     pub struct AlterTypeAlterAttribute {
-        #[tok(ALTER, ATTRIBUTE, this)]
+        #[prefix(ALTER ATTRIBUTE)]
         pub name: crate::tokens::ColId,
         pub set_data: Option<SetDataClause>,
-        #[tok(TYPE, this)]
+        #[prefix(TYPE)]
         pub type_name: CastType,
         pub collate: Option<CompositeTypeCollate>,
         pub behavior: Option<DropBehavior>,
@@ -341,7 +343,7 @@ recursa::ast_node! {
     /// #50).
     #[derive(Debug)]
     pub struct AlterTypeStmt {
-        #[tok(ALTER, TYPE, this)]
+        #[prefix(ALTER TYPE)]
         pub target: AlterTypeTarget,
     }
 }

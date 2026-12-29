@@ -11,15 +11,16 @@ recursa::ast_node! {
     /// `CREATE [DEFAULT] CONVERSION name FOR 'src_enc' TO 'dst_enc' FROM func`.
     #[derive(Debug)]
     pub struct CreateConversionStmt {
-        #[tok(CREATE, this, CONVERSION)]
+        #[prefix(CREATE)]
+        #[suffix(CONVERSION)]
         #[presence(DEFAULT)]
         pub default: bool,
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub src_encoding: crate::ast::shared::expr::Sconst,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub dest_encoding: crate::ast::shared::expr::Sconst,
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub func_name: crate::ast::shared::names::AnyName,
     }
 }
@@ -27,7 +28,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP CONVERSION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, CONVERSION, this)]
+    #[prefix(DROP CONVERSION)]
     pub struct DropConversionStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -55,7 +56,7 @@ recursa::ast_node! {
     /// `AlterOwnerStmt` / `AlterObjectSchemaStmt` branches for conversions.
     #[derive(Debug)]
     pub struct AlterConversionStmt {
-        #[tok(ALTER, CONVERSION, this)]
+        #[prefix(ALTER CONVERSION)]
         pub name: crate::ast::shared::names::AnyName,
         pub action: AlterConversionAction,
     }

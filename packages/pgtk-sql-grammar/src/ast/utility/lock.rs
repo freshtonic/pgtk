@@ -10,21 +10,21 @@ recursa::ast_node! {
     /// bare `SHARE`, so longest-match-wins picks the most specific spelling.
     #[derive(Debug)]
     pub enum LockType {
-        #[tok(ACCESS, SHARE)]
+        #[token(ACCESS SHARE)]
         AccessShare,
-        #[tok(ACCESS, EXCLUSIVE)]
+        #[token(ACCESS EXCLUSIVE)]
         AccessExclusive,
-        #[tok(SHARE, ROW, EXCLUSIVE)]
+        #[token(SHARE ROW EXCLUSIVE)]
         ShareRowExclusive,
-        #[tok(SHARE, UPDATE, EXCLUSIVE)]
+        #[token(SHARE UPDATE EXCLUSIVE)]
         ShareUpdateExclusive,
-        #[tok(ROW, SHARE)]
+        #[token(ROW SHARE)]
         RowShare,
-        #[tok(ROW, EXCLUSIVE)]
+        #[token(ROW EXCLUSIVE)]
         RowExclusive,
-        #[tok(SHARE)]
+        #[token(SHARE)]
         Share,
-        #[tok(EXCLUSIVE)]
+        #[token(EXCLUSIVE)]
         Exclusive,
     }
 }
@@ -33,7 +33,8 @@ recursa::ast_node! {
     /// The `IN lock_type MODE` clause on a `LOCK` statement — Postgres' `opt_lock`.
     #[derive(Debug)]
     pub struct LockMode {
-        #[tok(IN, this, MODE)]
+        #[prefix(IN)]
+        #[suffix(MODE)]
         pub lock_type: LockType,
     }
 }
@@ -44,7 +45,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     pub struct LockStmt {
-        #[tok(LOCK, this)]
+        #[prefix(LOCK)]
         #[presence(TABLE)]
         pub table: bool,
         #[sep(COMMA)]

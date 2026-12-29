@@ -13,7 +13,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateCastSignature {
         pub source: CastType,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub target: CastType,
     }
 }
@@ -23,7 +23,7 @@ recursa::ast_node! {
     /// `CREATE CAST`.
     #[derive(Debug)]
     pub struct CastWithFunction {
-        #[tok(WITH, FUNCTION, this)]
+        #[prefix(WITH FUNCTION)]
         pub func: crate::ast::ddl::function::DropFunctionTarget,
     }
 }
@@ -42,9 +42,9 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum CastImpl {
         WithFunction(CastWithFunction),
-        #[tok(WITH, INOUT)]
+        #[token(WITH INOUT)]
         WithInout,
-        #[tok(WITHOUT, FUNCTION)]
+        #[token(WITHOUT FUNCTION)]
         WithoutFunction,
     }
 }
@@ -54,9 +54,9 @@ recursa::ast_node! {
     /// `CREATE CAST`. Absent ⇒ `EXPLICIT` (the default).
     #[derive(Debug)]
     pub enum CastContextKind {
-        #[tok(IMPLICIT)]
+        #[token(IMPLICIT)]
         Implicit,
-        #[tok(ASSIGNMENT)]
+        #[token(ASSIGNMENT)]
         Assignment,
     }
 }
@@ -64,7 +64,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct CastContext {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub kind: CastContextKind,
     }
 }
@@ -72,7 +72,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateCastStmt {
-        #[tok(CREATE, CAST, LPAREN, this, RPAREN)]
+        #[prefix(CREATE CAST LPAREN)]
+        #[suffix(RPAREN)]
         pub signature: CreateCastSignature,
         pub r#impl: CastImpl,
         pub context: Option<CastContext>,
@@ -84,7 +85,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CastSignature {
         pub source: crate::ast::shared::expr::CastType,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub target: crate::ast::shared::expr::CastType,
     }
 }
@@ -92,10 +93,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP CAST [IF EXISTS] (source AS target) [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, CAST, this)]
+    #[prefix(DROP CAST)]
     pub struct DropCastStmt {
         pub if_exists: Option<IfExists>,
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub signature: CastSignature,
         pub behavior: Option<DropBehavior>,
     }

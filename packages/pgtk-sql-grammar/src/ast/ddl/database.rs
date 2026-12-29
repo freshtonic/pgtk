@@ -26,7 +26,7 @@ recursa::ast_node! {
     /// general word so the longer match wins.
     #[derive(Debug)]
     pub enum CreateDbOptName {
-        #[tok(CONNECTION, LIMIT)]
+        #[token(CONNECTION LIMIT)]
         ConnectionLimit,
         Name(literal::CreateDbOptWord),
     }
@@ -42,7 +42,7 @@ recursa::ast_node! {
     /// identifier-like values).
     #[derive(Debug)]
     pub enum CreateDbOptValue {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         /// `SignedIconst`, the only number of REL_14_24 gram.y 10203.
         Integer(SignedIconst),
@@ -53,11 +53,11 @@ recursa::ast_node! {
         // A widening: the `SignedIconst` arm records nothing.
         #[config(since = pg15)]
         Float(SignedFconst),
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
-        #[tok(ON)]
+        #[token(ON)]
         On,
         String(Sconst),
         /// `NonReservedWord` — bareword including soft keywords.
@@ -71,7 +71,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateDbOption {
         pub name: CreateDbOptName,
-        #[tok(optional(EQ), this)]
+        #[prefix(optional(EQ))]
         pub value: CreateDbOptValue,
     }
 }
@@ -79,7 +79,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct CreateDatabaseStmt {
-        #[tok(CREATE, DATABASE, this)]
+        #[prefix(CREATE DATABASE)]
         pub name: crate::tokens::ColId,
         /// gram.y `CREATE DATABASE name opt_with createdb_opt_list`
         /// (REL_17_11 gram.y 11277): one optional `WITH` before the whole
@@ -96,7 +96,7 @@ recursa::ast_node! {
     /// but the grammar is comma-separated and extensible.
     #[derive(Debug)]
     pub enum DropDatabaseOption {
-        #[tok(FORCE)]
+        #[token(FORCE)]
         Force,
     }
 }
@@ -104,7 +104,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `[WITH] (option [, ...])` option list on `DROP DATABASE`.
     #[derive(Debug)]
-    #[tok(optional(WITH), LPAREN, this, RPAREN)]
+    #[prefix(optional(WITH) LPAREN)]
+    #[suffix(RPAREN)]
     pub struct DropDatabaseOptions {
         /// gram.y `drop_option_list`: one or more options, in one pair of
         /// parentheses (`DROP DATABASE ... opt_with '(' drop_option_list
@@ -118,7 +119,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP DATABASE [IF EXISTS] name [[WITH] (FORCE)]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
-    #[tok(DROP, DATABASE, this)]
+    #[prefix(DROP DATABASE)]
     pub struct DropDatabaseStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -132,7 +133,7 @@ recursa::ast_node! {
     /// ALTER TABLE). The value is a tablespace name (an `Ident`).
     #[derive(Debug)]
     pub struct SetTablespaceClause {
-        #[tok(SET, TABLESPACE, this)]
+        #[prefix(SET TABLESPACE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -145,7 +146,7 @@ recursa::ast_node! {
     /// `AlterDatabaseRefreshCollStmt`. Three fixed keywords with no operands.
     #[derive(Debug)]
     pub enum RefreshCollVersion {
-        #[tok(REFRESH, COLLATION, VERSION)]
+        #[token(REFRESH COLLATION VERSION)]
         Value,
     }
 }
@@ -158,7 +159,7 @@ recursa::ast_node! {
     /// `WITH` sits on the struct: on the list field it would attach to each
     /// option.
     #[derive(Debug)]
-    #[tok(WITH, this)]
+    #[prefix(WITH)]
     pub struct AlterDatabaseWithOptions {
         pub options: zero_or_many!(CreateDbOption),
     }
@@ -210,7 +211,7 @@ recursa::ast_node! {
     /// `ALTER DATABASE name createdb_opt_list` arm with an empty list.
     #[derive(Debug)]
     pub struct AlterDatabaseStmt {
-        #[tok(ALTER, DATABASE, this)]
+        #[prefix(ALTER DATABASE)]
         pub name: crate::tokens::ColId,
         pub action: Option<AlterDatabaseAction>,
     }

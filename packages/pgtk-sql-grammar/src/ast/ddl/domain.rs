@@ -12,7 +12,7 @@ recursa::ast_node! {
     /// gram.y `DomainConstraint: CONSTRAINT name DomainConstraintElem`.
     #[derive(Debug)]
     pub struct DomainConstraintName {
-        #[tok(CONSTRAINT, this)]
+        #[prefix(CONSTRAINT)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -25,9 +25,9 @@ recursa::ast_node! {
     /// rejects the constraint kinds that a domain cannot hold.
     #[derive(Debug)]
     pub struct CreateDomainStmt {
-        #[tok(CREATE, DOMAIN, this)]
+        #[prefix(CREATE DOMAIN)]
         pub name: crate::ast::shared::names::AnyName,
-        #[tok(optional(AS), this)]
+        #[prefix(optional(AS))]
         pub type_name: CastType,
         pub quals: crate::ast::ddl::table::ColQualList,
     }
@@ -36,7 +36,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP DOMAIN [IF EXISTS] type [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, DOMAIN, this)]
+    #[prefix(DROP DOMAIN)]
     pub struct DropDomainStmt {
         pub if_exists: Option<IfExists>,
         pub types: TypeNameList,
@@ -81,27 +81,27 @@ recursa::ast_node! {
         cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
     ))]
     pub enum DomainCheckAttr {
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(NOT, VALID)]
+        #[token(NOT VALID)]
         NotValid,
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         NoInherit,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
         /// Refused: see the declared rejections of this enum.
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
         /// Refused, as `DEFERRABLE`.
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
         /// Refused. The word is a keyword only from 18.
         #[cfg(feature = "since-pg18")]
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
         /// Refused. The word is a keyword only from 18.
         #[cfg(feature = "since-pg18")]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
     }
 }
@@ -153,31 +153,31 @@ recursa::ast_node! {
         cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
     ))]
     pub enum DomainNotNullAttr {
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
         /// Removed in 18: REL_18_6 gram.y `DomainConstraintElem` passes no
         /// `no_inherit` pointer for `NOT NULL` (commit 14e87ffa5), so it is
         /// refused there.
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         NoInherit,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
         /// Refused: see the declared rejections of this enum.
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
         /// Refused, as `DEFERRABLE`.
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
         /// Refused.
-        #[tok(NOT, VALID)]
+        #[token(NOT VALID)]
         NotValid,
         /// Refused. The word is a keyword only from 18.
         #[cfg(feature = "since-pg18")]
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
         /// Refused. The word is a keyword only from 18.
         #[cfg(feature = "since-pg18")]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
     }
 }
@@ -192,7 +192,8 @@ recursa::ast_node! {
     /// `ConstraintAttributeSpec` (e.g. `NOT VALID`) instead of `opt_no_inherit`.
     #[derive(Debug)]
     pub struct AlterDomainCheckConstraint {
-        #[tok(CHECK, LPAREN, this, RPAREN)]
+        #[prefix(CHECK LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: boxed!(Expr),
         pub attrs: zero_or_many!(DomainCheckAttr),
     }
@@ -208,11 +209,11 @@ recursa::ast_node! {
     /// `ConstraintAttributeSpec` trailer the grammar allows.
     ///
     /// The `NOT NULL` keywords sit on the struct, not on the `attrs` field: a
-    /// field-level `#[tok(...)]` on a repeated field binds to each element, so
+    /// field-level `#[prefix(...)]` on a repeated field binds to each element, so
     /// it would demand one `NOT NULL` per attribute and reject the bare form
     /// (which has no attributes at all).
     #[derive(Debug)]
-    #[tok(NOT, NULL, this)]
+    #[prefix(NOT NULL)]
     pub struct AlterDomainNotNullConstraint {
         pub attrs: zero_or_many!(DomainNotNullAttr),
     }
@@ -266,10 +267,10 @@ recursa::ast_node! {
         // only remove and neither records. The gate for what 17 adds belongs
         // to those shapes.
         #[cfg(feature = "since-pg17")]
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub constraint: AlterDomainConstraint,
         #[cfg(not(feature = "since-pg17"))]
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub constraint: crate::ast::ddl::table::TableConstraint,
     }
 }
@@ -278,7 +279,7 @@ recursa::ast_node! {
     /// `DROP CONSTRAINT [IF EXISTS] name [CASCADE | RESTRICT]` — DROP CONSTRAINT
     /// action on ALTER DOMAIN.
     #[derive(Debug)]
-    #[tok(DROP, CONSTRAINT, this)]
+    #[prefix(DROP CONSTRAINT)]
     pub struct AlterDomainDropConstraint {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -290,7 +291,7 @@ recursa::ast_node! {
     /// `VALIDATE CONSTRAINT name` — VALIDATE action on ALTER DOMAIN.
     #[derive(Debug)]
     pub struct AlterDomainValidate {
-        #[tok(VALIDATE, CONSTRAINT, this)]
+        #[prefix(VALIDATE CONSTRAINT)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -299,9 +300,9 @@ recursa::ast_node! {
     /// `RENAME CONSTRAINT old TO new` — RenameStmt branch for domain constraints.
     #[derive(Debug)]
     pub struct AlterDomainRenameConstraint {
-        #[tok(RENAME, CONSTRAINT, this)]
+        #[prefix(RENAME CONSTRAINT)]
         pub old_name: crate::tokens::ColId,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub new_name: crate::tokens::ColId,
     }
 }
@@ -310,7 +311,7 @@ recursa::ast_node! {
     /// `SET DEFAULT expr` — SET DEFAULT action on ALTER DOMAIN.
     #[derive(Debug)]
     pub struct AlterDomainSetDefault {
-        #[tok(SET, DEFAULT, this)]
+        #[prefix(SET DEFAULT)]
         pub expr: boxed!(Expr),
     }
 }
@@ -319,7 +320,7 @@ recursa::ast_node! {
     /// `DROP DEFAULT` — DROP DEFAULT action on ALTER DOMAIN.
     #[derive(Debug)]
     pub enum AlterDomainDropDefault {
-        #[tok(DROP, DEFAULT)]
+        #[token(DROP DEFAULT)]
         Value,
     }
 }
@@ -328,7 +329,7 @@ recursa::ast_node! {
     /// `SET NOT NULL` — SET NOT NULL action on ALTER DOMAIN.
     #[derive(Debug)]
     pub enum AlterDomainSetNotNull {
-        #[tok(SET, NOT, NULL)]
+        #[token(SET NOT NULL)]
         Value,
     }
 }
@@ -337,7 +338,7 @@ recursa::ast_node! {
     /// `DROP NOT NULL` — DROP NOT NULL action on ALTER DOMAIN.
     #[derive(Debug)]
     pub enum AlterDomainDropNotNull {
-        #[tok(DROP, NOT, NULL)]
+        #[token(DROP NOT NULL)]
         Value,
     }
 }
@@ -380,7 +381,7 @@ recursa::ast_node! {
     /// `RenameStmt`, `AlterOwnerStmt`, and `AlterObjectSchemaStmt` branches.
     #[derive(Debug)]
     pub struct AlterDomainStmt {
-        #[tok(ALTER, DOMAIN, this)]
+        #[prefix(ALTER DOMAIN)]
         pub name: crate::ast::shared::names::AnyName,
         pub action: AlterDomainAction,
     }

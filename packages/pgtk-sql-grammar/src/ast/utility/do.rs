@@ -12,7 +12,7 @@ recursa::ast_node! {
     /// missing body, or a repeated body or language, is refused by
     /// `ExecuteDoStmt`, not by gram.y.
     #[derive(Debug)]
-    #[tok(DO, this)]
+    #[prefix(DO)]
     pub struct DoStmt {
         pub items: DoOptList,
     }
@@ -45,7 +45,7 @@ recursa::ast_node! {
     /// `LANGUAGE lang` item of a `DO` block.
     #[derive(Debug)]
     pub struct DoLanguage {
-        #[tok(LANGUAGE, this)]
+        #[prefix(LANGUAGE)]
         pub name: DoLanguageName,
     }
 }

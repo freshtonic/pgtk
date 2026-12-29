@@ -24,7 +24,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized options list: `( opt [= val] [, ...] )`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct VacuumOptions {
         #[sep(COMMA)]
         pub list: one_or_many!(VacuumOption),
@@ -43,7 +44,8 @@ recursa::ast_node! {
     /// `qualified_name [(column [, ...])]`. The optional column list applies to
     /// `VACUUM ANALYZE` to scope the analyze to specific columns.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct VacuumColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -116,7 +118,7 @@ recursa::ast_node! {
     /// in that fixed declaration order. Both forms share the optional
     /// trailing relation list.
     #[derive(Debug)]
-    #[tok(VACUUM, this)]
+    #[prefix(VACUUM)]
     pub struct VacuumStmt {
         pub form: VacuumForm,
         #[sep(COMMA)]

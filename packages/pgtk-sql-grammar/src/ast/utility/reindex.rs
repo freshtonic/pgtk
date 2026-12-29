@@ -18,9 +18,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum ReindexRelationKind {
-        #[tok(INDEX)]
+        #[token(INDEX)]
         Index,
-        #[tok(TABLE)]
+        #[token(TABLE)]
         Table,
     }
 }
@@ -30,7 +30,7 @@ recursa::ast_node! {
     /// branch for `SCHEMA`, which always requires a name.
     #[derive(Debug)]
     pub struct ReindexSchemaTarget {
-        #[tok(SCHEMA, this)]
+        #[prefix(SCHEMA)]
         #[presence(CONCURRENTLY)]
         pub concurrently: bool,
         pub name: crate::tokens::ColId,
@@ -69,9 +69,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum ReindexAllKind {
-        #[tok(SYSTEM)]
+        #[token(SYSTEM)]
         System,
-        #[tok(DATABASE)]
+        #[token(DATABASE)]
         Database,
     }
 }
@@ -98,7 +98,7 @@ recursa::ast_node! {
     ///   | { SYSTEM | DATABASE } [CONCURRENTLY] [name] }
     /// ```
     #[derive(Debug)]
-    #[tok(REINDEX, this)]
+    #[prefix(REINDEX)]
     pub struct ReindexStmt {
         pub options: Option<VacuumOptions>,
         pub target: ReindexTarget,

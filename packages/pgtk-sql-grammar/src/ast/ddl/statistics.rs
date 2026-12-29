@@ -28,7 +28,7 @@ recursa::ast_node! {
     /// in one state, which is an `RCA0401` reduce/reduce conflict on `(`.
     #[derive(Debug)]
     pub enum StatsParam {
-        Paren(#[tok(LPAREN, this, RPAREN)] boxed!(Expr)),
+        Paren(#[prefix(LPAREN)] #[suffix(RPAREN)] boxed!(Expr)),
         /// gram.y `func_expr_windowless`'s `func_application`.
         Func(boxed!(FunctionApplicationExpr)),
         Bare(crate::tokens::ColId),
@@ -47,7 +47,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ON stats_param (, stats_param)*` clause on `CREATE STATISTICS`.
     #[derive(Debug)]
-    #[tok(ON, this)]
+    #[prefix(ON)]
     pub struct StatisticsOnClause {
         #[sep(COMMA)]
         pub params: one_or_many!(StatsParam),
@@ -61,7 +61,7 @@ recursa::ast_node! {
     /// CreateStatsStmt rule explicitly uses `from_list`, even though PG
     /// semantically rejects most of these.
     #[derive(Debug)]
-    #[tok(FROM, this)]
+    #[prefix(FROM)]
     pub struct StatisticsFromClause {
         #[sep(COMMA)]
         pub tables: one_or_many!(crate::ast::dml::select::TableRef),
@@ -71,7 +71,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Optional parenthesized extended-statistics kind list.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct StatisticsTypeList(
         #[sep(COMMA)]
         #[deref]
@@ -88,7 +89,7 @@ recursa::ast_node! {
     /// raw-parser error in every target version (REL_14_24 gram.y
     /// `CreateStatsStmt`; b73d13c gram.y `CreateStatsStmt`).
     #[derive(Debug)]
-    #[tok(CREATE, STATISTICS, this)]
+    #[prefix(CREATE STATISTICS)]
     pub struct CreateStatisticsStmt {
         // The name is optional from 16: research, PostgreSQL 16, "Changes to
         // existing statements" (commit 624aa2a13). REL_15_19 gram.y has
@@ -133,7 +134,7 @@ recursa::ast_node! {
     /// `IF NOT EXISTS any_name`.
     #[derive(Debug)]
     pub struct StatisticsIfNotExistsName {
-        #[tok(IF, NOT, EXISTS, this)]
+        #[prefix(IF NOT EXISTS)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -152,7 +153,7 @@ impl<'input> CreateStatisticsStmt<'input> {
 recursa::ast_node! {
     /// `DROP STATISTICS [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, STATISTICS, this)]
+    #[prefix(DROP STATISTICS)]
     pub struct DropStatisticsStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -172,7 +173,7 @@ recursa::ast_node! {
         // (REL_17_11 gram.y 3093 `set_statistics_value`). REL_16_15 gram.y 2426
         // takes only `SignedIconst`.
         #[config(since = pg17)]
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         Value(SignedIconst),
     }
@@ -182,7 +183,7 @@ recursa::ast_node! {
     /// `SET STATISTICS value` clause on `ALTER STATISTICS`.
     #[derive(Debug)]
     pub struct AlterStatisticsSetStatisticsClause {
-        #[tok(SET, STATISTICS, this)]
+        #[prefix(SET STATISTICS)]
         pub value: SetStatisticsValue,
     }
 }
@@ -216,7 +217,7 @@ recursa::ast_node! {
     /// gram.y 4662-4680, 9791, 10085, 10434), so the `IF EXISTS` form has no
     /// other action (issue #58).
     #[derive(Debug)]
-    #[tok(ALTER, STATISTICS, this)]
+    #[prefix(ALTER STATISTICS)]
     pub struct AlterStatisticsStmt {
         pub form: AlterStatisticsForm,
     }
@@ -238,7 +239,7 @@ recursa::ast_node! {
     /// `IF EXISTS any_name SET STATISTICS value`.
     #[derive(Debug)]
     pub struct AlterStatisticsIfExists {
-        #[tok(IF, EXISTS, this)]
+        #[prefix(IF EXISTS)]
         pub name: crate::ast::shared::names::AnyName,
         pub set_statistics: AlterStatisticsSetStatisticsClause,
     }

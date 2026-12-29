@@ -6,7 +6,7 @@ recursa::ast_node! {
     /// The `, payload` clause on a `NOTIFY` statement (Postgres `notify_payload`).
     #[derive(Debug)]
     pub struct NotifyPayload {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub payload: crate::ast::shared::expr::Sconst,
     }
 }
@@ -15,7 +15,7 @@ recursa::ast_node! {
     /// NOTIFY channel [, payload]
     #[derive(Debug)]
     pub struct NotifyStmt {
-        #[tok(NOTIFY, this)]
+        #[prefix(NOTIFY)]
         pub channel: crate::tokens::ColId,
         pub payload: Option<NotifyPayload>,
     }
@@ -25,7 +25,7 @@ recursa::ast_node! {
     /// LISTEN channel
     #[derive(Debug)]
     pub struct ListenStmt {
-        #[tok(LISTEN, this)]
+        #[prefix(LISTEN)]
         pub channel: crate::tokens::ColId,
     }
 }
@@ -34,7 +34,7 @@ recursa::ast_node! {
     /// Target of an UNLISTEN statement: a channel name or `*` (all channels).
     #[derive(Debug)]
     pub enum UnlistenTarget {
-        #[tok(STAR)]
+        #[token(STAR)]
         /// `*` — unlisten from every channel.
         All,
         /// A specific channel name.
@@ -46,7 +46,7 @@ recursa::ast_node! {
     /// UNLISTEN channel | *
     #[derive(Debug)]
     pub struct UnlistenStmt {
-        #[tok(UNLISTEN, this)]
+        #[prefix(UNLISTEN)]
         pub target: UnlistenTarget,
     }
 }

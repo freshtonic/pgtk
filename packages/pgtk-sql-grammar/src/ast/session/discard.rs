@@ -9,15 +9,15 @@ recursa::ast_node! {
     /// wins longest-match disambiguation; the rest have disjoint first-sets.
     #[derive(Debug)]
     pub enum DiscardTarget {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
-        #[tok(PLANS)]
+        #[token(PLANS)]
         Plans,
-        #[tok(SEQUENCES)]
+        #[token(SEQUENCES)]
         Sequences,
-        #[tok(TEMPORARY)]
+        #[token(TEMPORARY)]
         Temporary,
-        #[tok(TEMP)]
+        #[token(TEMP)]
         Temp,
     }
 }
@@ -26,7 +26,7 @@ recursa::ast_node! {
     /// DISCARD { ALL | PLANS | SEQUENCES | TEMP | TEMPORARY }
     #[derive(Debug)]
     pub struct DiscardStmt {
-        #[tok(DISCARD, this)]
+        #[prefix(DISCARD)]
         pub target: DiscardTarget,
     }
 }

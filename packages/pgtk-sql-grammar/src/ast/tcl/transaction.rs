@@ -12,13 +12,13 @@ recursa::ast_node! {
     /// Variant ordering: multi-word forms before single-word `Serializable`.
     #[derive(Debug)]
     pub enum IsolationLevelKind {
-        #[tok(REPEATABLE, READ)]
+        #[token(REPEATABLE READ)]
         RepeatableRead,
-        #[tok(READ, COMMITTED)]
+        #[token(READ COMMITTED)]
         ReadCommitted,
-        #[tok(READ, UNCOMMITTED)]
+        #[token(READ UNCOMMITTED)]
         ReadUncommitted,
-        #[tok(SERIALIZABLE)]
+        #[token(SERIALIZABLE)]
         Serializable,
     }
 }
@@ -27,7 +27,7 @@ recursa::ast_node! {
     /// `ISOLATION LEVEL level` transaction mode.
     #[derive(Debug)]
     pub struct IsolationLevelMode {
-        #[tok(ISOLATION, LEVEL, this)]
+        #[prefix(ISOLATION LEVEL)]
         pub level: IsolationLevelKind,
     }
 }
@@ -40,13 +40,13 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum TransactionMode {
         IsolationLevel(IsolationLevelMode),
-        #[tok(READ, ONLY)]
+        #[token(READ ONLY)]
         ReadOnly,
-        #[tok(READ, WRITE)]
+        #[token(READ WRITE)]
         ReadWrite,
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
     }
 }
@@ -55,9 +55,9 @@ recursa::ast_node! {
     /// Optional `WORK | TRANSACTION` suffix.
     #[derive(Debug)]
     pub enum WorkOrTransaction {
-        #[tok(WORK)]
+        #[token(WORK)]
         Work,
-        #[tok(TRANSACTION)]
+        #[token(TRANSACTION)]
         Transaction,
     }
 }
@@ -65,7 +65,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// BEGIN [WORK | TRANSACTION] [transaction_mode [, ...]]
     #[derive(Debug)]
-    #[tok(BEGIN, this)]
+    #[prefix(BEGIN)]
     pub struct BeginStmt {
         pub work: Option<WorkOrTransaction>,
         pub modes: Option<TransactionModeList>,
@@ -75,7 +75,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `END [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for COMMIT.
     #[derive(Debug)]
-    #[tok(END, this)]
+    #[prefix(END)]
     pub struct EndStmt {
         pub work: Option<WorkOrTransaction>,
         pub chain: Option<TransactionChain>,
@@ -85,7 +85,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ABORT [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for ROLLBACK.
     #[derive(Debug)]
-    #[tok(ABORT, this)]
+    #[prefix(ABORT)]
     pub struct AbortStmt {
         pub work: Option<WorkOrTransaction>,
         pub chain: Option<TransactionChain>,
@@ -95,7 +95,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// START TRANSACTION [transaction_mode [, ...]]
     #[derive(Debug)]
-    #[tok(START, TRANSACTION, this)]
+    #[prefix(START TRANSACTION)]
     pub struct StartTransactionStmt {
         pub modes: Option<TransactionModeList>,
     }
@@ -106,7 +106,7 @@ recursa::ast_node! {
     /// PostgreSQL's `set_rest`.
     #[derive(Debug)]
     pub struct SetTransactionRest {
-        #[tok(TRANSACTION, this)]
+        #[prefix(TRANSACTION)]
         pub modes: TransactionModeList,
     }
 }
@@ -116,7 +116,7 @@ recursa::ast_node! {
     /// other transaction branch of PostgreSQL's `set_rest`.
     #[derive(Debug)]
     pub struct SetSessionCharacteristicsRest {
-        #[tok(SESSION, CHARACTERISTICS, AS, TRANSACTION, this)]
+        #[prefix(SESSION CHARACTERISTICS AS TRANSACTION)]
         pub modes: TransactionModeList,
     }
 }
@@ -156,7 +156,7 @@ recursa::ast_node! {
     /// `SET CONSTRAINTS { ALL | name [, …] } { DEFERRED | IMMEDIATE }`
     #[derive(Debug)]
     pub struct SetConstraintsStmt {
-        #[tok(SET, CONSTRAINTS, this)]
+        #[prefix(SET CONSTRAINTS)]
         pub target: SetConstraintsTarget,
         pub mode: DeferredMode,
     }
@@ -165,7 +165,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum SetConstraintsTarget {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         /// Per gram.y `constraints_set_list: qualified_name_list`. Schema-qualified
         /// names are required for cross-schema constraints (`fkpart3.fkey`).
@@ -176,9 +176,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum DeferredMode {
-        #[tok(DEFERRED)]
+        #[token(DEFERRED)]
         Deferred,
-        #[tok(IMMEDIATE)]
+        #[token(IMMEDIATE)]
         Immediate,
     }
 }
@@ -190,9 +190,9 @@ recursa::ast_node! {
     /// so the longer form wins longest-match disambiguation.
     #[derive(Debug)]
     pub enum TransactionChain {
-        #[tok(AND, NO, CHAIN)]
+        #[token(AND NO CHAIN)]
         NoChain,
-        #[tok(AND, CHAIN)]
+        #[token(AND CHAIN)]
         Chain,
     }
 }
@@ -211,7 +211,7 @@ recursa::ast_node! {
     /// `PREPARED 'gid'` — the two-phase-commit form of `COMMIT` / `ROLLBACK`.
     #[derive(Debug)]
     pub struct PreparedGid {
-        #[tok(PREPARED, this)]
+        #[prefix(PREPARED)]
         pub gid: crate::ast::shared::expr::Sconst,
     }
 }
@@ -233,7 +233,7 @@ recursa::ast_node! {
     /// COMMIT \[WORK | TRANSACTION\] \[AND \[NO\] CHAIN\]
     /// COMMIT PREPARED 'gid'
     #[derive(Debug)]
-    #[tok(COMMIT, this)]
+    #[prefix(COMMIT)]
     pub struct CommitStmt {
         pub body: Option<CommitBody>,
     }
@@ -242,7 +242,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TO [SAVEPOINT] name` — the savepoint target of `ROLLBACK TO`.
     #[derive(Debug)]
-    #[tok(TO, this)]
+    #[prefix(TO)]
     pub struct RollbackToClause {
         #[presence(SAVEPOINT)]
         pub savepoint: bool,
@@ -290,7 +290,7 @@ recursa::ast_node! {
     /// ROLLBACK \[WORK | TRANSACTION\] TO \[SAVEPOINT\] name
     /// ROLLBACK PREPARED 'gid'
     #[derive(Debug)]
-    #[tok(ROLLBACK, this)]
+    #[prefix(ROLLBACK)]
     pub struct RollbackStmt {
         pub body: Option<RollbackBody>,
     }

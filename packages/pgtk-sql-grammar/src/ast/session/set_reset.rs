@@ -13,11 +13,11 @@ recursa::ast_node! {
     /// numeric literal (longest-match-wins).
     #[derive(Debug)]
     pub enum SetValue {
-        #[tok(ON)]
+        #[token(ON)]
         On,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
         StringLit(crate::ast::shared::expr::Sconst),
         SignedNumeric(SignedNumericLit),
@@ -46,9 +46,9 @@ recursa::ast_node! {
     /// Leading `-` or `+` sign of a signed numeric literal.
     #[derive(Debug)]
     pub enum NumericSign {
-        #[tok(MINUS)]
+        #[token(MINUS)]
         Neg,
-        #[tok(PLUS)]
+        #[token(PLUS)]
         Pos,
     }
 }
@@ -66,9 +66,9 @@ recursa::ast_node! {
     /// The separator between param and value: TO or =.
     #[derive(Debug)]
     pub enum SetSep {
-        #[tok(TO)]
+        #[token(TO)]
         To,
-        #[tok(EQ)]
+        #[token(EQ)]
         Eq,
     }
 }
@@ -91,7 +91,7 @@ recursa::ast_node! {
     /// `var_value` takes it, so the two are disjoint after `TO` or `=`.
     #[derive(Debug)]
     pub enum GenericSetValue {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         List(VarList),
     }
@@ -123,7 +123,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct GenericSetNull {
         pub param: crate::ast::shared::names::ParameterName,
-        #[tok(this, NULL)]
+        #[suffix(NULL)]
         pub sep: SetSep,
     }
 }
@@ -132,7 +132,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Nested `SET param TO NULL`, the 19 twin of [`SetStmt`].
     #[derive(Debug)]
-    #[tok(SET, this)]
+    #[prefix(SET)]
     pub struct SetNullStmt {
         pub rest: GenericSetNull,
     }
@@ -144,7 +144,7 @@ recursa::ast_node! {
     /// It is the `SET` half of `AlterSystemStmt`, which takes no `LOCAL` or
     /// `SESSION` scope.
     #[derive(Debug)]
-    #[tok(SET, this)]
+    #[prefix(SET)]
     pub struct SetStmt {
         pub rest: GenericSetRest,
     }
@@ -171,7 +171,7 @@ recursa::ast_node! {
     /// prevents the two AST alternatives from recognizing the same token stream.
     #[derive(Debug)]
     pub struct SetRoleStmt {
-        #[tok(ROLE, this)]
+        #[prefix(ROLE)]
         pub target: SetRoleTarget,
     }
 }
@@ -180,7 +180,7 @@ recursa::ast_node! {
     /// Role target in `SET SESSION AUTHORIZATION`.
     #[derive(Debug)]
     pub enum SetSessionAuthTarget {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         String(crate::ast::shared::expr::Sconst),
         /// gram.y `NonReservedWord_or_Sconst`, which takes `current_schema`.
@@ -197,7 +197,7 @@ recursa::ast_node! {
     /// AUTHORIZATION` spelling.
     #[derive(Debug)]
     pub struct SetSessionAuthStmt {
-        #[tok(SESSION, AUTHORIZATION, this)]
+        #[prefix(SESSION AUTHORIZATION)]
         pub target: SetSessionAuthTarget,
     }
 }
@@ -214,7 +214,7 @@ recursa::ast_node! {
     /// those three spellings.
     #[derive(Debug)]
     pub struct ZoneIntervalValue {
-        #[tok(INTERVAL, this)]
+        #[prefix(INTERVAL)]
         pub value: crate::ast::shared::expr::Sconst,
         pub qualifier: Option<ZoneIntervalQualifier>,
     }
@@ -227,11 +227,11 @@ recursa::ast_node! {
     /// wins.
     #[derive(Debug)]
     pub enum ZoneIntervalQualifier {
-        #[tok(HOUR, TO, MINUTE)]
+        #[token(HOUR TO MINUTE)]
         HourToMinute,
-        #[tok(HOUR)]
+        #[token(HOUR)]
         Hour,
-        #[tok(MINUTE)]
+        #[token(MINUTE)]
         Minute,
     }
 }
@@ -241,7 +241,8 @@ recursa::ast_node! {
     /// `zone_value` (REL_17_11 gram.y 1866). It takes no qualifier.
     #[derive(Debug)]
     pub struct ZoneIntervalPrecisionValue {
-        #[tok(INTERVAL, LPAREN, this, RPAREN)]
+        #[prefix(INTERVAL LPAREN)]
+        #[suffix(RPAREN)]
         pub precision: literal::IntegerLit,
         pub value: crate::ast::shared::expr::Sconst,
     }
@@ -259,9 +260,9 @@ recursa::ast_node! {
     /// only the token after `INTERVAL` tells them apart.
     #[derive(Debug)]
     pub enum SetTimeZoneTarget {
-        #[tok(LOCAL)]
+        #[token(LOCAL)]
         Local,
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         IntervalPrecision(ZoneIntervalPrecisionValue),
         Interval(ZoneIntervalValue),
@@ -275,7 +276,7 @@ recursa::ast_node! {
     /// `TIME ZONE zone_value`, the `set_rest_more` time-zone form.
     #[derive(Debug)]
     pub struct SetTimeZoneStmt {
-        #[tok(TIME, ZONE, this)]
+        #[prefix(TIME ZONE)]
         pub target: SetTimeZoneTarget,
     }
 }
@@ -289,7 +290,7 @@ recursa::ast_node! {
     /// with `schema` as the `var_name`.
     #[derive(Debug)]
     pub struct SetSchemaStmt {
-        #[tok(SCHEMA, this)]
+        #[prefix(SCHEMA)]
         pub name: crate::ast::shared::expr::Sconst,
     }
 }
@@ -298,7 +299,7 @@ recursa::ast_node! {
     /// PostgreSQL's `opt_encoding`: `Sconst`, `DEFAULT`, or nothing.
     #[derive(Debug)]
     pub enum SetNamesEncoding {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         Name(crate::ast::shared::expr::Sconst),
     }
@@ -309,7 +310,7 @@ recursa::ast_node! {
     /// `client_encoding`. With no encoding it sets the default, so
     /// `SET NAMES` is a complete statement.
     #[derive(Debug)]
-    #[tok(NAMES, this)]
+    #[prefix(NAMES)]
     pub struct SetNamesStmt {
         pub encoding: Option<SetNamesEncoding>,
     }
@@ -320,7 +321,7 @@ recursa::ast_node! {
     /// own node so the two keywords follow the `var_name` as ordinary syntax.
     #[derive(Debug)]
     pub enum FromCurrent {
-        #[tok(FROM, CURRENT)]
+        #[token(FROM CURRENT)]
         Value,
     }
 }
@@ -339,9 +340,9 @@ recursa::ast_node! {
     /// Value of `SET XML OPTION`: `DOCUMENT` or `CONTENT`.
     #[derive(Debug)]
     pub enum SetXmlOptionValue {
-        #[tok(DOCUMENT)]
+        #[token(DOCUMENT)]
         Document,
-        #[tok(CONTENT)]
+        #[token(CONTENT)]
         Content,
     }
 }
@@ -352,7 +353,7 @@ recursa::ast_node! {
     /// SET set_rest_more`'s `XML OPTION document_or_content` form).
     #[derive(Debug)]
     pub struct SetXmlOptionStmt {
-        #[tok(XML, OPTION, this)]
+        #[prefix(XML OPTION)]
         pub value: SetXmlOptionValue,
     }
 }
@@ -365,7 +366,7 @@ recursa::ast_node! {
     /// no other mode, and `BEGIN` takes no snapshot.
     #[derive(Debug)]
     pub struct SetTransactionSnapshot {
-        #[tok(TRANSACTION, SNAPSHOT, this)]
+        #[prefix(TRANSACTION SNAPSHOT)]
         pub id: crate::ast::shared::expr::Sconst,
     }
 }
@@ -404,7 +405,7 @@ recursa::ast_node! {
     /// `FunctionSetResetClause` (REL_17_11 gram.y 1948). It takes no
     /// `LOCAL` or `SESSION` scope and no `TRANSACTION` mode list.
     #[derive(Debug)]
-    #[tok(SET, this)]
+    #[prefix(SET)]
     pub struct FunctionSetStmt {
         pub rest: SetRestMore,
     }
@@ -462,7 +463,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SetUnscoped {
-        #[tok(SET, this)]
+        #[prefix(SET)]
         pub rest: VariableSetRest,
     }
 }
@@ -470,7 +471,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SetLocal {
-        #[tok(SET, LOCAL, this)]
+        #[prefix(SET LOCAL)]
         pub rest: VariableSetRest,
     }
 }
@@ -478,7 +479,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SetSession {
-        #[tok(SET, SESSION, this)]
+        #[prefix(SET SESSION)]
         pub rest: VariableSetRest,
     }
 }
@@ -494,7 +495,7 @@ recursa::ast_node! {
     /// with a `ColId`, so the two are disjoint; `ALL` is first for clarity.
     #[derive(Debug)]
     pub enum GenericReset {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         Name(crate::ast::shared::names::ParameterName),
     }
@@ -509,11 +510,11 @@ recursa::ast_node! {
     /// `TRANSACTION` as a bare name.
     #[derive(Debug)]
     pub enum ResetTarget {
-        #[tok(SESSION, AUTHORIZATION)]
+        #[token(SESSION AUTHORIZATION)]
         SessionAuth,
-        #[tok(TIME, ZONE)]
+        #[token(TIME ZONE)]
         TimeZone,
-        #[tok(TRANSACTION, ISOLATION, LEVEL)]
+        #[token(TRANSACTION ISOLATION LEVEL)]
         TransactionIsolationLevel,
         Generic(GenericReset),
     }
@@ -523,7 +524,7 @@ recursa::ast_node! {
     /// PostgreSQL's `VariableResetStmt`: `RESET reset_rest`.
     #[derive(Debug)]
     pub struct ResetStmt {
-        #[tok(RESET, this)]
+        #[prefix(RESET)]
         pub target: ResetTarget,
     }
 }
@@ -537,13 +538,13 @@ recursa::ast_node! {
     /// fallback so the specific forms are matched first.
     #[derive(Debug)]
     pub enum ShowTarget {
-        #[tok(TRANSACTION, ISOLATION, LEVEL)]
+        #[token(TRANSACTION ISOLATION LEVEL)]
         TransactionIsolationLevel,
-        #[tok(SESSION, AUTHORIZATION)]
+        #[token(SESSION AUTHORIZATION)]
         SessionAuthorization,
-        #[tok(TIME, ZONE)]
+        #[token(TIME ZONE)]
         TimeZone,
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         Param(crate::ast::shared::names::ParameterName),
     }
@@ -553,7 +554,7 @@ recursa::ast_node! {
     /// SHOW statement: `SHOW { name | ALL | TIME ZONE | SESSION AUTHORIZATION | TRANSACTION ISOLATION LEVEL }`.
     #[derive(Debug)]
     pub struct ShowStmt {
-        #[tok(SHOW, this)]
+        #[prefix(SHOW)]
         pub target: ShowTarget,
     }
 }
@@ -562,7 +563,7 @@ recursa::ast_node! {
     /// LOAD statement: `LOAD 'filename'` — forces loading of a shared library.
     #[derive(Debug)]
     pub struct LoadStmt {
-        #[tok(LOAD, this)]
+        #[prefix(LOAD)]
         pub filename: crate::ast::shared::expr::Sconst,
     }
 }

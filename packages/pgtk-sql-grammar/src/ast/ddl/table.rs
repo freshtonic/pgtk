@@ -33,7 +33,7 @@ recursa::ast_node! {
     /// KEY or UNIQUE column constraint.
     #[derive(Debug)]
     pub struct UsingIndexTablespace {
-        #[tok(USING, INDEX, TABLESPACE, this)]
+        #[prefix(USING INDEX TABLESPACE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -42,7 +42,7 @@ recursa::ast_node! {
     /// PRIMARY KEY column constraint — gram.y `ColConstraintElem: PRIMARY KEY
     /// opt_definition OptConsTableSpace`.
     #[derive(Debug)]
-    #[tok(PRIMARY, KEY, this)]
+    #[prefix(PRIMARY KEY)]
     pub struct PrimaryKeyConstraint {
         /// `WITH definition` — gram.y `opt_definition`: plain `ColLabel` names,
         /// so no `namespace.name` storage parameter (issue #50).
@@ -55,7 +55,7 @@ recursa::ast_node! {
     /// UNIQUE column constraint — gram.y `ColConstraintElem: UNIQUE
     /// opt_unique_null_treatment opt_definition OptConsTableSpace`.
     #[derive(Debug)]
-    #[tok(UNIQUE, this)]
+    #[prefix(UNIQUE)]
     pub struct UniqueConstraint {
         /// Optional `NULLS [NOT] DISTINCT` qualifier. Added in 15: research, PostgreSQL 15, "Changes to existing statements"
         /// (REL_15_19 gram.y `opt_unique_null_treatment`).
@@ -75,7 +75,8 @@ recursa::ast_node! {
     /// `NULLS DISTINCT` or `NULLS NOT DISTINCT` for UNIQUE constraints.
     #[derive(Debug)]
     pub struct NullsDistinctQualifier {
-        #[tok(NULLS, this, DISTINCT)]
+        #[prefix(NULLS)]
+        #[suffix(DISTINCT)]
         #[presence(NOT)]
         pub not: bool,
     }
@@ -88,13 +89,13 @@ recursa::ast_node! {
     /// come before single-word ones to satisfy longest-match.
     #[derive(Debug)]
     pub enum ReferentialAction {
-        #[tok(NO, ACTION)]
+        #[token(NO ACTION)]
         NoAction,
         SetNull(SetNullKw),
         SetDefault(SetDefaultKw),
-        #[tok(CASCADE)]
+        #[token(CASCADE)]
         Cascade,
-        #[tok(RESTRICT)]
+        #[token(RESTRICT)]
         Restrict,
     }
 }
@@ -105,7 +106,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized column list on `ON DELETE SET NULL` / `SET DEFAULT`.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ReferentialActionColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -117,8 +119,8 @@ recursa::ast_node! {
     /// `SET NULL [(columns)]`. The column list is added in 15: research, PostgreSQL 15, "Changes to existing statements"
     /// (REL_15_19 gram.y `key_action: SET NULL_P opt_column_list`).
     #[derive(Debug)]
-    #[config_attr(since = pg15, tok(SET, NULL, this))]
-    #[config_attr(before = pg15, tok(SET, NULL))]
+    #[config_attr(since = pg15, prefix(SET NULL))]
+    #[config_attr(before = pg15, token(SET NULL))]
     pub struct SetNullKw {
         #[config(since = pg15)]
         pub cols: Option<ReferentialActionColumnList>,
@@ -129,8 +131,8 @@ recursa::ast_node! {
     /// `SET DEFAULT [(columns)]`. The column list is added in 15: research, PostgreSQL 15, "Changes to existing statements"
     /// (REL_15_19 gram.y `key_action: SET DEFAULT opt_column_list`).
     #[derive(Debug)]
-    #[config_attr(since = pg15, tok(SET, DEFAULT, this))]
-    #[config_attr(before = pg15, tok(SET, DEFAULT))]
+    #[config_attr(since = pg15, prefix(SET DEFAULT))]
+    #[config_attr(before = pg15, token(SET DEFAULT))]
     pub struct SetDefaultKw {
         #[config(since = pg15)]
         pub cols: Option<ReferentialActionColumnList>,
@@ -141,7 +143,7 @@ recursa::ast_node! {
     /// `ON DELETE action`.
     #[derive(Debug)]
     pub struct OnDeleteAction {
-        #[tok(ON, DELETE, this)]
+        #[prefix(ON DELETE)]
         pub action: ReferentialAction,
     }
 }
@@ -153,7 +155,7 @@ recursa::ast_node! {
     /// no column list on any `key_action`.
     #[derive(Debug)]
     pub struct OnUpdateAction {
-        #[tok(ON, UPDATE, this)]
+        #[prefix(ON UPDATE)]
         pub action: UpdateReferentialAction,
     }
 }
@@ -174,21 +176,21 @@ recursa::ast_node! {
         cite = "REL_15_19 gram.y 4264; REL_17_11 gram.y 4429, key_update",
     ))]
     pub enum UpdateReferentialAction {
-        #[tok(NO, ACTION)]
+        #[token(NO ACTION)]
         NoAction,
-        #[tok(SET, NULL)]
+        #[token(SET NULL)]
         SetNull,
-        #[tok(SET, DEFAULT)]
+        #[token(SET DEFAULT)]
         SetDefault,
         /// `SET NULL (columns)`, which the action of `key_update` refuses.
         #[cfg(feature = "since-pg15")]
-        SetNullColumns(#[tok(SET, NULL, this)] ReferentialActionColumnList),
+        SetNullColumns(#[prefix(SET NULL)] ReferentialActionColumnList),
         /// `SET DEFAULT (columns)`, which the action of `key_update` refuses.
         #[cfg(feature = "since-pg15")]
-        SetDefaultColumns(#[tok(SET, DEFAULT, this)] ReferentialActionColumnList),
-        #[tok(CASCADE)]
+        SetDefaultColumns(#[prefix(SET DEFAULT)] ReferentialActionColumnList),
+        #[token(CASCADE)]
         Cascade,
-        #[tok(RESTRICT)]
+        #[token(RESTRICT)]
         Restrict,
     }
 }
@@ -199,9 +201,9 @@ recursa::ast_node! {
     /// gram.y 4340; REL_14_24 gram.y 3934), so `PARTIAL` has no variant.
     #[derive(Debug)]
     pub enum MatchKind {
-        #[tok(FULL)]
+        #[token(FULL)]
         Full,
-        #[tok(SIMPLE)]
+        #[token(SIMPLE)]
         Simple,
     }
 }
@@ -210,7 +212,7 @@ recursa::ast_node! {
     /// `MATCH FULL | MATCH SIMPLE`.
     #[derive(Debug)]
     pub struct MatchClause {
-        #[tok(MATCH, this)]
+        #[prefix(MATCH)]
         pub kind: MatchKind,
     }
 }
@@ -220,23 +222,23 @@ recursa::ast_node! {
     /// constraint list (`ColConstraint: ConstraintAttr`).
     #[derive(Debug)]
     pub enum ColumnConstraintAttr {
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
         /// Added in 18: gram.y `ConstraintAttr: ENFORCED | NOT ENFORCED`
         /// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 18,
         /// item 4; REL_18_6 gram.y `ConstraintAttr`).
         #[config(since = pg18)]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
         /// Added in 18: see [`Self::Enforced`].
         #[config(since = pg18)]
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
     }
 }
@@ -272,13 +274,13 @@ recursa::ast_node! {
         cite = "REL_14_24 gram.y 5566; REL_17_11 gram.y 6121; REL_18_6 gram.y 6237, ConstraintAttributeSpec",
     )]
     pub enum IndexConstraintAttr {
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
     }
 }
@@ -318,29 +320,29 @@ recursa::ast_node! {
     )]
     pub enum TableCheckAttr {
         /// Refused: see the declared rejections of this enum.
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
         /// Refused, as `DEFERRABLE`.
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(NOT, VALID)]
+        #[token(NOT VALID)]
         NotValid,
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         NoInherit,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
         /// Added in 18: gram.y `ConstraintAttributeElem: NOT ENFORCED |
         /// ENFORCED`, which `ConstraintElem`'s CHECK arm passes an
         /// `is_enforced` pointer for (docs/research/postgres-14-19-sql-syntax-changes.md,
         /// PostgreSQL 18, item 4; REL_18_6 gram.y 4211-4213).
         #[config(since = pg18)]
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
         /// Added in 18: see [`Self::NotEnforced`].
         #[config(since = pg18)]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
     }
 }
@@ -389,25 +391,25 @@ recursa::ast_node! {
     )]
     pub enum ForeignKeyConstraintAttr {
         /// Refused: see the declared rejections of this enum.
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         NoInherit,
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(NOT, VALID)]
+        #[token(NOT VALID)]
         NotValid,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
         /// Added in 18: see [`TableCheckAttr::NotEnforced`].
         #[config(since = pg18)]
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
         /// Added in 18: see [`TableCheckAttr::NotEnforced`].
         #[config(since = pg18)]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
     }
 }
@@ -468,19 +470,19 @@ recursa::ast_node! {
     ))]
     pub enum AlterConstraintAttr {
         /// `NOT VALID`, which the action of `alter_table_cmd` refuses.
-        #[tok(NOT, VALID)]
+        #[token(NOT VALID)]
         NotValid,
         /// `NO INHERIT` before 18, which `processCASbits` refuses.
         #[config(before = pg18)]
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         RefusedNoInherit,
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
         /// Added in 18: `ALTER CONSTRAINT name NO INHERIT`
         /// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 18,
@@ -491,15 +493,15 @@ recursa::ast_node! {
             message = "FOREIGN KEY constraints cannot be marked NO INHERIT",
             cite = "REL_14_24 gram.y 17191; REL_17_11 gram.y 19339, processCASbits"
         )]
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         NoInherit,
         /// Added in 18: see [`TableCheckAttr::NotEnforced`] and research item 5.
         #[config(since = pg18)]
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
         /// Added in 18: see [`Self::NotEnforced`].
         #[config(since = pg18)]
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
     }
 }
@@ -542,24 +544,24 @@ recursa::ast_node! {
     )]
     pub enum TableNotNullAttr {
         /// Refused: see the declared rejections of this enum.
-        #[tok(DEFERRABLE)]
+        #[token(DEFERRABLE)]
         Deferrable,
         /// Refused, as `DEFERRABLE`.
-        #[tok(INITIALLY, DEFERRED)]
+        #[token(INITIALLY DEFERRED)]
         InitiallyDeferred,
         /// Refused.
-        #[tok(NOT, ENFORCED)]
+        #[token(NOT ENFORCED)]
         NotEnforced,
         /// Refused.
-        #[tok(ENFORCED)]
+        #[token(ENFORCED)]
         Enforced,
-        #[tok(NOT, DEFERRABLE)]
+        #[token(NOT DEFERRABLE)]
         NotDeferrable,
-        #[tok(NOT, VALID)]
+        #[token(NOT VALID)]
         NotValid,
-        #[tok(NO, INHERIT)]
+        #[token(NO INHERIT)]
         NoInherit,
-        #[tok(INITIALLY, IMMEDIATE)]
+        #[token(INITIALLY IMMEDIATE)]
         InitiallyImmediate,
     }
 }
@@ -600,7 +602,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized referenced-column list on a `REFERENCES` clause.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ReferencedColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -613,7 +616,7 @@ recursa::ast_node! {
     /// `REFERENCES table [(col, ...)] [MATCH ...] [ON DELETE|UPDATE ...]* [DEFERRABLE | NOT DEFERRABLE] [INITIALLY ...]`
     #[derive(Debug)]
     pub struct ReferencesConstraint {
-        #[tok(REFERENCES, this)]
+        #[prefix(REFERENCES)]
         pub table: crate::ast::shared::names::QualifiedName,
         pub columns: Option<ReferencedColumnList>,
         pub match_clause: Option<MatchClause>,
@@ -625,9 +628,10 @@ recursa::ast_node! {
     /// `CHECK (expr) [NO INHERIT] [NOT VALID]`
     #[derive(Debug)]
     pub struct CheckConstraint {
-        #[tok(CHECK, LPAREN, this, RPAREN)]
+        #[prefix(CHECK LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: crate::ast::shared::expr::Expr,
-        #[presence(NO, INHERIT)]
+        #[presence(NO INHERIT)]
         pub no_inherit: bool,
     }
 }
@@ -638,7 +642,8 @@ recursa::ast_node! {
     /// `NOT VALID`.
     #[derive(Debug)]
     pub struct TableCheck {
-        #[tok(CHECK, LPAREN, this, RPAREN)]
+        #[prefix(CHECK LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: crate::ast::shared::expr::Expr,
         pub attrs: zero_or_many!(TableCheckAttr),
     }
@@ -651,9 +656,9 @@ recursa::ast_node! {
     /// (`ALWAYS` vs `BY`), so order is cosmetic.
     #[derive(Debug)]
     pub enum GeneratedIdentityMode {
-        #[tok(ALWAYS)]
+        #[token(ALWAYS)]
         Always,
-        #[tok(BY, DEFAULT)]
+        #[token(BY DEFAULT)]
         ByDefault,
     }
 }
@@ -663,7 +668,7 @@ recursa::ast_node! {
     /// optional `(sequence_option ...)` parenthesized list (e.g. `START WITH 44`).
     #[derive(Debug)]
     pub struct GeneratedIdentityConstraint {
-        #[tok(GENERATED, this)]
+        #[prefix(GENERATED)]
         pub mode: GeneratedIdentityMode,
         pub identity: AsIdentity,
         pub seq_options: Option<IdentitySeqOptionList>,
@@ -679,7 +684,8 @@ recursa::ast_node! {
     /// whole list; a field-level attachment would demand a fresh pair per option
     /// (`(START WITH 44) (INCREMENT BY 2)`).
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct IdentitySeqOptionList(
         #[deref] pub one_or_many!(crate::ast::ddl::sequence::SeqOption),
     );
@@ -689,7 +695,7 @@ recursa::ast_node! {
     /// Required `AS IDENTITY` marker after the generation mode.
     #[derive(Debug)]
     pub enum AsIdentity {
-        #[tok(AS, IDENTITY)]
+        #[token(AS IDENTITY)]
         Value,
     }
 }
@@ -710,15 +716,15 @@ recursa::ast_node! {
         StartWith(SeqOptStartWith),
         IncrementBy(SeqOptIncrementBy),
         MinValue(SeqOptMinValue),
-        #[tok(NO, MINVALUE)]
+        #[token(NO MINVALUE)]
         NoMinValue,
         MaxValue(SeqOptMaxValue),
-        #[tok(NO, MAXVALUE)]
+        #[token(NO MAXVALUE)]
         NoMaxValue,
         Cache(SeqOptCache),
-        #[tok(CYCLE)]
+        #[token(CYCLE)]
         Cycle,
-        #[tok(NO, CYCLE)]
+        #[token(NO CYCLE)]
         NoCycle,
         SequenceName(crate::ast::ddl::sequence::SeqSequenceNameOption),
         /// Added in 15: REL_15_19 gram.y `SeqOptElem: ... | LOGGED` (4741).
@@ -726,14 +732,14 @@ recursa::ast_node! {
         /// statements" (commit f7567f9e53d, back-patched to 15 and 16).
         /// REL_14_24 gram.y `SeqOptElem` has no `LOGGED` or `UNLOGGED`.
         #[config(since = pg15)]
-        #[tok(LOGGED)]
+        #[token(LOGGED)]
         Logged,
         /// Added in 15: REL_15_19 gram.y `SeqOptElem: ... | UNLOGGED` (4781).
         /// Same commit and research entry as [`IdentitySeqOption::Logged`].
         /// `SET UNLOGGED` on a column is `SET SeqOptElem`, which is separate
         /// from the table-level `alter_table_cmd: SET UNLOGGED`.
         #[config(since = pg15)]
-        #[tok(UNLOGGED)]
+        #[token(UNLOGGED)]
         Unlogged,
     }
 }
@@ -741,7 +747,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SeqOptStartWith {
-        #[tok(START, optional(WITH), this)]
+        #[prefix(START optional(WITH))]
         pub value: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -749,7 +755,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SeqOptIncrementBy {
-        #[tok(INCREMENT, optional(BY), this)]
+        #[prefix(INCREMENT optional(BY))]
         pub value: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -757,7 +763,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SeqOptMinValue {
-        #[tok(MINVALUE, this)]
+        #[prefix(MINVALUE)]
         pub value: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -765,7 +771,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SeqOptMaxValue {
-        #[tok(MAXVALUE, this)]
+        #[prefix(MAXVALUE)]
         pub value: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -773,7 +779,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SeqOptCache {
-        #[tok(CACHE, this)]
+        #[prefix(CACHE)]
         pub value: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -813,7 +819,7 @@ recursa::ast_node! {
     /// `GENERATED BY DEFAULT AS (expr) [STORED | VIRTUAL]`. PostgreSQL refuses
     /// it, so no parsed statement has it.
     #[derive(Debug)]
-    #[tok(GENERATED, BY, DEFAULT, AS, this)]
+    #[prefix(GENERATED BY DEFAULT AS)]
     pub struct GeneratedByDefaultExprConstraint {
         pub body: GeneratedExprBody,
     }
@@ -835,7 +841,7 @@ recursa::ast_node! {
     /// VIRTUAL]}`.
     #[derive(Debug)]
     pub struct GeneratedAlwaysConstraint {
-        #[tok(GENERATED, ALWAYS, AS, this)]
+        #[prefix(GENERATED ALWAYS AS)]
         pub body: GeneratedBody,
     }
 }
@@ -844,7 +850,7 @@ recursa::ast_node! {
     /// `GENERATED BY DEFAULT AS IDENTITY [(seq options)]`. gram.y takes the
     /// expression form only with `ALWAYS`.
     #[derive(Debug)]
-    #[tok(GENERATED, BY, DEFAULT, AS, this)]
+    #[prefix(GENERATED BY DEFAULT AS)]
     pub struct GeneratedByDefaultConstraint {
         pub identity: GeneratedIdentityTail,
     }
@@ -879,7 +885,8 @@ recursa::ast_node! {
     /// optional.
     #[derive(Debug)]
     pub struct GeneratedVirtualTail {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: crate::ast::shared::expr::Expr,
         /// Whether the source spells `VIRTUAL`.
         #[presence(VIRTUAL)]
@@ -890,7 +897,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `IDENTITY [(seq options)]`.
     #[derive(Debug)]
-    #[tok(IDENTITY, this)]
+    #[prefix(IDENTITY)]
     pub struct GeneratedIdentityTail {
         pub seq_options: Option<IdentitySeqOptionList>,
     }
@@ -900,7 +907,8 @@ recursa::ast_node! {
     /// `(expr) STORED`.
     #[derive(Debug)]
     pub struct GeneratedStoredTail {
-        #[tok(LPAREN, this, RPAREN, STORED)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN STORED)]
         pub expr: crate::ast::shared::expr::Expr,
     }
 }
@@ -911,7 +919,7 @@ recursa::ast_node! {
     /// and parse analysis rejects an unknown method (principle 9).
     #[derive(Debug)]
     pub struct CompressionConstraint {
-        #[tok(COMPRESSION, this)]
+        #[prefix(COMPRESSION)]
         pub method: ColumnCompressionTarget,
     }
 }
@@ -924,7 +932,7 @@ recursa::ast_node! {
         /// expression, which has no `AND`, `OR`, `LIKE`, `BETWEEN`, `IN` or
         /// `IS NULL` extender, so `DEFAULT 1 NOT NULL` ends the default at
         /// `NOT`.
-        #[tok(DEFAULT, this)]
+        #[prefix(DEFAULT)]
         pub expr: crate::ast::shared::expr::BExpr,
     }
 }
@@ -946,11 +954,11 @@ recursa::ast_node! {
         /// with `NO INHERIT` (docs/research/postgres-14-19-sql-syntax-changes.md,
         /// PostgreSQL 18, item 7; REL_18_6 gram.y `ColConstraintElem`).
         #[config(since = pg18)]
-        #[tok(NOT, NULL, NO, INHERIT)]
+        #[token(NOT NULL NO INHERIT)]
         NotNullNoInherit,
-        #[tok(NOT, NULL)]
+        #[token(NOT NULL)]
         NotNull,
-        #[tok(NULL)]
+        #[token(NULL)]
         /// Bare `NULL` — redundant (columns are nullable by default) but
         /// syntactically accepted.
         Null,
@@ -982,7 +990,7 @@ recursa::ast_node! {
         /// `alter_table_cmd: ... SET STORAGE ColId`; REL_16_15 2472,
         /// commit b9424d014).
         #[config(since = pg16)]
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         Name(crate::tokens::ColId),
     }
@@ -995,7 +1003,7 @@ recursa::ast_node! {
     /// gram.y `column_storage`: the `STORAGE mode` slot of `columnDef`.
     #[derive(Debug)]
     pub struct StorageConstraint {
-        #[tok(STORAGE, this)]
+        #[prefix(STORAGE)]
         pub mode: ColumnStorageMode,
     }
 }
@@ -1004,7 +1012,7 @@ recursa::ast_node! {
     /// Optional `CONSTRAINT name` prefix of a table-level constraint.
     #[derive(Debug)]
     pub struct ConstraintNamePrefix {
-        #[tok(CONSTRAINT, this)]
+        #[prefix(CONSTRAINT)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -1015,7 +1023,7 @@ recursa::ast_node! {
     /// `CONSTRAINT c COLLATE "C"` are syntax errors (REL_17_11 gram.y 3859).
     #[derive(Debug)]
     pub struct NamedColConstraint {
-        #[tok(CONSTRAINT, this)]
+        #[prefix(CONSTRAINT)]
         pub name: crate::tokens::ColId,
         pub elem: ColConstraintElem,
     }
@@ -1093,7 +1101,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CollateClause {
         /// gram.y `opt_collate_clause: COLLATE any_name`.
-        #[tok(COLLATE, this)]
+        #[prefix(COLLATE)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -1117,7 +1125,8 @@ recursa::ast_node! {
     /// CREATE USER MAPPING, IMPORT FOREIGN SCHEMA, and column-level options on
     /// foreign-table columns.
     #[derive(Debug)]
-    #[tok(OPTIONS, LPAREN, this, RPAREN)]
+    #[prefix(OPTIONS LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CreateGenericOptions {
         #[sep(COMMA)]
         pub list: one_or_many!(GenericOption),
@@ -1162,7 +1171,7 @@ recursa::ast_node! {
     /// `UNIQUE USING INDEX name` table constraint forms.
     #[derive(Debug)]
     pub struct ExistingIndex {
-        #[tok(USING, INDEX, this)]
+        #[prefix(USING INDEX)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -1187,7 +1196,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized column list in a PRIMARY KEY or UNIQUE constraint.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct IndexedConstraintColumnList(
         /// gram.y `columnList`, which is not empty in each target version
         /// (REL_14_24 gram.y 3800 and 3831, REL_17_11 4144 and 4178, REL_18_6
@@ -1199,7 +1209,7 @@ recursa::ast_node! {
         /// column, a temporal key (docs/research/postgres-14-19-sql-syntax-changes.md,
         /// PostgreSQL 18, item 2; REL_18_6 gram.y `ConstraintElem`).
         #[config(since = pg18)]
-        #[presence(WITHOUT, OVERLAPS)]
+        #[presence(WITHOUT OVERLAPS)]
         pub bool,
     );
 }
@@ -1228,7 +1238,7 @@ recursa::ast_node! {
     /// or `PRIMARY KEY ExistingIndex ConstraintAttributeSpec`.
     #[derive(Debug)]
     pub struct TablePrimaryKey {
-        #[tok(PRIMARY, KEY, this)]
+        #[prefix(PRIMARY KEY)]
         pub body: IndexedConstraintBody,
         /// gram.y `ConstraintAttributeSpec`.
         pub attrs: zero_or_many!(IndexConstraintAttr),
@@ -1239,7 +1249,8 @@ recursa::ast_node! {
     /// `INCLUDE (col, ...)` covering-index clause used on PRIMARY KEY / UNIQUE
     /// table constraints and on CREATE INDEX.
     #[derive(Debug)]
-    #[tok(INCLUDE, LPAREN, this, RPAREN)]
+    #[prefix(INCLUDE LPAREN)]
+    #[suffix(RPAREN)]
     pub struct IncludeColumns {
         #[sep(COMMA)]
         pub columns: one_or_many!(crate::tokens::ColId),
@@ -1254,7 +1265,7 @@ recursa::ast_node! {
     /// branch has no `NULLS [NOT] DISTINCT` qualifier (REL_17_11 gram.y
     /// 4144 and 4162; issue #57).
     #[derive(Debug)]
-    #[tok(UNIQUE, this)]
+    #[prefix(UNIQUE)]
     pub struct TableUnique {
         pub body: TableUniqueBody,
         /// gram.y `ConstraintAttributeSpec`.
@@ -1292,7 +1303,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized local-column list in a table-level foreign-key constraint.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ForeignKeyColumnList(
         /// gram.y `columnList`, which is not empty in each target version
         /// (REL_14_24 gram.y 3881, REL_17_11 4231, REL_18_6 4319; issue #56).
@@ -1315,7 +1327,7 @@ recursa::ast_node! {
     /// referencing and on the referenced side.
     #[derive(Debug)]
     pub struct PeriodColumn {
-        #[tok(COMMA, PERIOD, this)]
+        #[prefix(COMMA PERIOD)]
         pub column: crate::tokens::ColId,
     }
 }
@@ -1329,7 +1341,8 @@ recursa::ast_node! {
     /// table-level form takes `PERIOD`; a column-level `REFERENCES` keeps
     /// [`ReferencedColumnList`] (`opt_column_list`).
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ForeignKeyReferencedColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -1355,7 +1368,7 @@ recursa::ast_node! {
     /// names of [`ReferencesConstraint`].
     #[derive(Debug)]
     pub struct ForeignKeyReferences {
-        #[tok(REFERENCES, this)]
+        #[prefix(REFERENCES)]
         pub table: crate::ast::shared::names::QualifiedName,
         pub columns: Option<ForeignKeyReferencedColumnList>,
         pub match_clause: Option<MatchClause>,
@@ -1366,7 +1379,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FOREIGN KEY (col, ...) REFERENCES table [(col, ...)] [MATCH ...] [ON ...] [DEFERRABLE ...] [INITIALLY ...]`
     #[derive(Debug)]
-    #[tok(FOREIGN, KEY, this)]
+    #[prefix(FOREIGN KEY)]
     pub struct TableForeignKey {
         pub columns: ForeignKeyColumnList,
         // A widening, not an addition (ADR 0010, `docs/minimum-version.md`):
@@ -1422,7 +1435,8 @@ recursa::ast_node! {
     /// `OPERATOR ( any_operator )` decorated form of an exclusion operator.
     #[derive(Debug)]
     pub struct ExclusionOperatorDecorated {
-        #[tok(OPERATOR, LPAREN, this, RPAREN)]
+        #[prefix(OPERATOR LPAREN)]
+        #[suffix(RPAREN)]
         pub name: crate::ast::shared::names::QualifiedOperatorName,
     }
 }
@@ -1433,7 +1447,8 @@ recursa::ast_node! {
     /// `WHERE expr` form used by SELECT).
     #[derive(Debug)]
     pub struct ExclusionWhereClause {
-        #[tok(WHERE, LPAREN, this, RPAREN)]
+        #[prefix(WHERE LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: crate::ast::shared::expr::Expr,
     }
 }
@@ -1441,7 +1456,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized, non-empty list of exclusion-constraint elements.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ExclusionConstraintList(
         #[sep(COMMA)]
         #[deref]
@@ -1461,7 +1477,7 @@ recursa::ast_node! {
     ///     ConstraintAttributeSpec
     /// ```
     #[derive(Debug)]
-    #[tok(EXCLUDE, this)]
+    #[prefix(EXCLUDE)]
     pub struct TableExclude {
         /// `access_method_clause` — `USING method` is optional (defaults to gist).
         pub using: Option<crate::ast::ddl::index::UsingMethod>,
@@ -1509,7 +1525,7 @@ recursa::ast_node! {
     /// constraint, which can have a name.
     #[derive(Debug)]
     pub struct TableNotNull {
-        #[tok(NOT, NULL, this)]
+        #[prefix(NOT NULL)]
         pub column: crate::tokens::ColId,
         /// gram.y `ConstraintAttributeSpec`.
         pub attrs: zero_or_many!(TableNotNullAttr),
@@ -1529,25 +1545,25 @@ recursa::ast_node! {
     /// A single `INCLUDING` / `EXCLUDING` option on a `LIKE` source table clause.
     #[derive(Debug)]
     pub enum LikeOptionKind {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
-        #[tok(DEFAULTS)]
+        #[token(DEFAULTS)]
         Defaults,
-        #[tok(CONSTRAINTS)]
+        #[token(CONSTRAINTS)]
         Constraints,
-        #[tok(INDEXES)]
+        #[token(INDEXES)]
         Indexes,
-        #[tok(STORAGE)]
+        #[token(STORAGE)]
         Storage,
-        #[tok(COMMENTS)]
+        #[token(COMMENTS)]
         Comments,
-        #[tok(STATISTICS)]
+        #[token(STATISTICS)]
         Statistics,
-        #[tok(GENERATED)]
+        #[token(GENERATED)]
         Generated,
-        #[tok(IDENTITY)]
+        #[token(IDENTITY)]
         Identity,
-        #[tok(COMPRESSION)]
+        #[token(COMPRESSION)]
         Compression,
     }
 }
@@ -1556,7 +1572,7 @@ recursa::ast_node! {
     /// `INCLUDING what`.
     #[derive(Debug)]
     pub struct IncludingOption {
-        #[tok(INCLUDING, this)]
+        #[prefix(INCLUDING)]
         pub what: LikeOptionKind,
     }
 }
@@ -1565,7 +1581,7 @@ recursa::ast_node! {
     /// `EXCLUDING what`.
     #[derive(Debug)]
     pub struct ExcludingOption {
-        #[tok(EXCLUDING, this)]
+        #[prefix(EXCLUDING)]
         pub what: LikeOptionKind,
     }
 }
@@ -1585,7 +1601,7 @@ recursa::ast_node! {
     /// from an existing table.
     #[derive(Debug)]
     pub struct LikeClause {
-        #[tok(LIKE, this)]
+        #[prefix(LIKE)]
         pub source: crate::ast::shared::names::QualifiedName,
         pub options: zero_or_many!(LikeOption),
     }
@@ -1616,7 +1632,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// INHERITS clause: `INHERITS (parent, ...)`
     #[derive(Debug)]
-    #[tok(INHERITS, LPAREN, this, RPAREN)]
+    #[prefix(INHERITS LPAREN)]
+    #[suffix(RPAREN)]
     pub struct InheritsClause {
         /// gram.y `OptInherit: INHERITS '(' qualified_name_list ')'`.
         #[sep(COMMA)]
@@ -1629,7 +1646,7 @@ recursa::ast_node! {
     /// relation into a non-default tablespace.
     #[derive(Debug)]
     pub struct TablespaceClause {
-        #[tok(TABLESPACE, this)]
+        #[prefix(TABLESPACE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -1645,7 +1662,8 @@ pub enum WithOidsClause {
 recursa::ast_node! {
     /// Parenthesized storage parameters following `WITH` on CREATE TABLE.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ColumnsStorageParams(
         #[sep(COMMA)]
         #[deref]
@@ -1657,8 +1675,8 @@ recursa::ast_node! {
     /// gram.y `OptWith: WITH reloptions | WITHOUT OIDS`, on CREATE TABLE.
     #[derive(Debug)]
     pub enum ColumnsWithClause {
-        With(#[tok(WITH, this)] ColumnsStorageParams),
-        #[tok(WITHOUT, OIDS)]
+        With(#[prefix(WITH)] ColumnsStorageParams),
+        #[token(WITHOUT OIDS)]
         WithoutOids,
     }
 }
@@ -1668,7 +1686,7 @@ recursa::ast_node! {
     /// table access method (e.g. `heap`, `heap2`).
     #[derive(Debug)]
     pub struct UsingAccessMethodClause {
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub method: crate::tokens::ColId,
     }
 }
@@ -1708,7 +1726,8 @@ impl<'input> ColumnsBody<'input> {
 recursa::ast_node! {
     /// Parenthesized list of zero or more table elements.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct TableElementList(
         #[sep(COMMA)]
         #[deref]
@@ -1723,7 +1742,7 @@ recursa::ast_node! {
     /// so order is for clarity.
     #[derive(Debug)]
     pub struct OnCommitClause {
-        #[tok(ON, COMMIT, this)]
+        #[prefix(ON COMMIT)]
         pub action: OnCommitAction,
     }
 }
@@ -1731,11 +1750,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum OnCommitAction {
-        #[tok(PRESERVE, ROWS)]
+        #[token(PRESERVE ROWS)]
         PreserveRows,
-        #[tok(DELETE, ROWS)]
+        #[token(DELETE ROWS)]
         DeleteRows,
-        #[tok(DROP)]
+        #[token(DROP)]
         Drop,
     }
 }
@@ -1767,7 +1786,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct PartitionColumnOptionDef {
         pub name: crate::tokens::ColId,
-        #[presence(WITH, OPTIONS)]
+        #[presence(WITH OPTIONS)]
         pub with_options: bool,
         pub quals: ColQualList,
     }
@@ -1776,7 +1795,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Optional parenthesized column-option list on typed and partition tables.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct PartitionColumnOptionList(
         #[sep(COMMA)]
         #[deref]
@@ -1793,7 +1813,7 @@ recursa::ast_node! {
     /// table body.
     #[derive(Debug)]
     pub struct PartitionOfBody {
-        #[tok(PARTITION, OF, this)]
+        #[prefix(PARTITION OF)]
         pub parent: crate::ast::shared::names::QualifiedName,
         pub column_options: Option<PartitionColumnOptionList>,
         /// gram.y `PartitionBoundSpec`: `FOR VALUES ...` or `DEFAULT`, one of
@@ -1814,7 +1834,7 @@ recursa::ast_node! {
     /// Optional column options override constraints/defaults from the type.
     #[derive(Debug)]
     pub struct OfTypeBody {
-        #[tok(OF, this)]
+        #[prefix(OF)]
         pub type_name: crate::ast::shared::names::AnyName,
         pub column_options: Option<PartitionColumnOptionList>,
         pub partition_by: Option<PartitionByClause>,
@@ -1861,7 +1881,7 @@ recursa::ast_node! {
         pub with: Option<ColumnsWithClause>,
         pub on_commit: Option<OnCommitClause>,
         pub tablespace: Option<TablespaceClause>,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub source: CtasSource,
         pub with_data: Option<WithDataClause>,
     }
@@ -1873,9 +1893,9 @@ recursa::ast_node! {
     /// Variant ordering: `NoData` (`WITH NO DATA`, longer) before `Data`.
     #[derive(Debug)]
     pub enum WithDataClause {
-        #[tok(WITH, NO, DATA)]
+        #[token(WITH NO DATA)]
         NoData,
-        #[tok(WITH, DATA)]
+        #[token(WITH DATA)]
         Data,
     }
 }
@@ -1883,7 +1903,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Required, non-empty CTAS output-column list.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CtasColumnList {
         #[sep(COMMA)]
         pub columns: one_or_many!(crate::tokens::ColId),
@@ -1928,11 +1949,11 @@ recursa::ast_node! {
     /// gram.y `OptTemp` holds one persistence keyword: `TEMP` and `UNLOGGED`
     /// together are a syntax error (REL_17_11 gram.y 3705-3725; issue #57).
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     pub struct CreateTableStmt {
         pub persistence: Option<crate::ast::ddl::sequence::CreatePersistence>,
         pub table: TableKeyword,
-        #[presence(IF, NOT, EXISTS)]
+        #[presence(IF NOT EXISTS)]
         pub if_not_exists: bool,
         pub name: crate::ast::shared::names::QualifiedName,
         #[pretty(break_before = space)]
@@ -1947,7 +1968,7 @@ recursa::ast_node! {
     /// [`SequenceKeyword`](crate::ast::ddl::sequence::SequenceKeyword)).
     #[derive(Debug)]
     pub enum TableKeyword {
-        #[tok(TABLE)]
+        #[token(TABLE)]
         Table,
     }
 }
@@ -1957,11 +1978,11 @@ recursa::ast_node! {
     /// (`ExplainableStmt: ... | CreateAsStmt`, REL_17_11 gram.y 11979-11990;
     /// issue #58).
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     pub struct CreateTableAsStmt {
         pub persistence: Option<crate::ast::ddl::sequence::CreatePersistence>,
         pub table: TableKeyword,
-        #[presence(IF, NOT, EXISTS)]
+        #[presence(IF NOT EXISTS)]
         pub if_not_exists: bool,
         pub name: crate::ast::shared::names::QualifiedName,
         pub body: AsQueryBody,
@@ -1972,11 +1993,11 @@ recursa::ast_node! {
     /// gram.y `CreateStmt`, the CREATE TABLE form that a CREATE SCHEMA
     /// element takes (issue #57).
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     pub struct CreatePlainTableStmt {
         pub persistence: Option<crate::ast::ddl::sequence::CreatePersistence>,
         pub table: TableKeyword,
-        #[presence(IF, NOT, EXISTS)]
+        #[presence(IF NOT EXISTS)]
         pub if_not_exists: bool,
         pub name: crate::ast::shared::names::QualifiedName,
         pub body: CreatePlainTableBody,
@@ -2026,7 +2047,7 @@ recursa::ast_node! {
         pub target: crate::ast::ddl::index::IndexTarget,
         /// gram.y `part_elem: ... opt_collate opt_qualified_name`: both are
         /// `any_name`.
-        #[tok(COLLATE, this)]
+        #[prefix(COLLATE)]
         pub collate: Option<crate::ast::shared::names::AnyName>,
         pub opclass: Option<crate::ast::shared::names::AnyName>,
     }
@@ -2055,7 +2076,7 @@ recursa::ast_node! {
     )]
     #[derive(Debug)]
     pub struct PartitionByClause {
-        #[tok(PARTITION, BY, this)]
+        #[prefix(PARTITION BY)]
         pub strategy: crate::tokens::ColId,
         /// Partition key items — may be plain column names or expressions like
         /// `((a+b)/2)`, optionally followed by a trailing opclass name.
@@ -2066,7 +2087,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized, comma-separated partition key list (`part_params`).
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct PartitionKeyList(
         #[sep(COMMA)]
         #[deref]
@@ -2078,7 +2100,8 @@ recursa::ast_node! {
     /// FOR VALUES IN (val, ...) clause — legacy name kept for backward compat
     /// with partition.rs own tests; the general form lives in `ForValuesClause`.
     #[derive(Debug)]
-    #[tok(FOR, VALUES, IN, LPAREN, this, RPAREN)]
+    #[prefix(FOR VALUES IN LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ForValuesInClause {
         #[sep(COMMA)]
         pub values: one_or_many!(Expr),
@@ -2089,9 +2112,9 @@ recursa::ast_node! {
     /// `FROM (...) TO (...)` range partition spec.
     #[derive(Debug)]
     pub struct FromToSpec {
-        #[tok(FROM, this)]
+        #[prefix(FROM)]
         pub from_values: PartitionValues,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub to_values: PartitionValues,
     }
 }
@@ -2099,7 +2122,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized value list in a partition bound.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct PartitionValues(
         #[sep(COMMA)]
         #[deref]
@@ -2110,7 +2134,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `IN (val, ...)` list partition spec.
     #[derive(Debug)]
-    #[tok(IN, LPAREN, this, RPAREN)]
+    #[prefix(IN LPAREN)]
+    #[suffix(RPAREN)]
     pub struct InListSpec {
         #[sep(COMMA)]
         pub values: one_or_many!(Expr),
@@ -2122,7 +2147,7 @@ recursa::ast_node! {
     /// (REL_17_11 gram.y 3196-3201). The value is an `Iconst` (issue #57).
     #[derive(Debug)]
     pub struct ModulusEntry {
-        #[tok(MODULUS, this)]
+        #[prefix(MODULUS)]
         pub value: literal::IntegerLit,
     }
 }
@@ -2131,7 +2156,7 @@ recursa::ast_node! {
     /// `REMAINDER n`: one gram.y `hash_partbound_elem`.
     #[derive(Debug)]
     pub struct RemainderEntry {
-        #[tok(REMAINDER, this)]
+        #[prefix(REMAINDER)]
         pub value: literal::IntegerLit,
     }
 }
@@ -2155,10 +2180,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WITH (MODULUS n, REMAINDER m)`.
     #[derive(Debug)]
-    #[tok(WITH, LPAREN, this, RPAREN)]
+    #[prefix(WITH LPAREN)]
+    #[suffix(RPAREN)]
     pub struct HashBoundModulusFirst {
         pub modulus: ModulusEntry,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub remainder: RemainderEntry,
     }
 }
@@ -2166,10 +2192,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WITH (REMAINDER m, MODULUS n)`.
     #[derive(Debug)]
-    #[tok(WITH, LPAREN, this, RPAREN)]
+    #[prefix(WITH LPAREN)]
+    #[suffix(RPAREN)]
     pub struct HashBoundRemainderFirst {
         pub remainder: RemainderEntry,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub modulus: ModulusEntry,
     }
 }
@@ -2190,7 +2217,7 @@ recursa::ast_node! {
     /// Full `FOR VALUES ...` clause in a `PARTITION OF ...` body.
     #[derive(Debug)]
     pub struct ForValuesClause {
-        #[tok(FOR, VALUES, this)]
+        #[prefix(FOR VALUES)]
         pub spec: ForValuesSpec,
     }
 }
@@ -2207,7 +2234,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized column-definition list of a standalone partitioned table.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct PartitionColumnDefList(
         #[sep(COMMA)]
         #[deref]
@@ -2219,7 +2247,7 @@ recursa::ast_node! {
     /// CREATE TABLE with PARTITION BY: `CREATE TABLE name (cols) PARTITION BY strategy (cols)`.
     #[derive(Debug)]
     pub struct CreatePartitionedTableStmt {
-        #[tok(CREATE, TABLE, this)]
+        #[prefix(CREATE TABLE)]
         pub name: crate::tokens::ColId,
         pub columns: PartitionColumnDefList,
         pub partition_by: PartitionByClause,
@@ -2230,9 +2258,9 @@ recursa::ast_node! {
     /// CREATE TABLE ... PARTITION OF parent FOR VALUES IN (...) [PARTITION BY ...].
     #[derive(Debug)]
     pub struct CreatePartitionOfStmt {
-        #[tok(CREATE, TABLE, this)]
+        #[prefix(CREATE TABLE)]
         pub name: crate::tokens::ColId,
-        #[tok(PARTITION, OF, this)]
+        #[prefix(PARTITION OF)]
         pub parent: crate::tokens::ColId,
         pub for_values: ForValuesInClause,
         pub partition_by: Option<PartitionByClause>,
@@ -2248,9 +2276,9 @@ recursa::ast_node! {
     /// DROP TABLE [IF EXISTS] name [, name ...] [CASCADE | RESTRICT]
     /// ```
     #[derive(Debug)]
-    #[tok(DROP, TABLE, this)]
+    #[prefix(DROP TABLE)]
     pub struct DropTableStmt {
-        #[presence(IF, EXISTS)]
+        #[presence(IF EXISTS)]
         pub if_exists: bool,
         #[sep(COMMA)]
         /// gram.y `any_name_list`: one or more names.
@@ -2283,7 +2311,7 @@ recursa::ast_node! {
     /// per-relation form — are split into an enum body.
     #[derive(Debug)]
     pub struct AlterTableStmt {
-        #[tok(ALTER, TABLE, this)]
+        #[prefix(ALTER TABLE)]
         pub body: AlterTableBody,
     }
 }
@@ -2350,9 +2378,9 @@ recursa::ast_node! {
     /// constraints.
     #[derive(Debug)]
     pub struct AlterTableRenameConstraint {
-        #[tok(RENAME, CONSTRAINT, this)]
+        #[prefix(RENAME CONSTRAINT)]
         pub old_name: crate::tokens::ColId,
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub new_name: crate::tokens::ColId,
     }
 }
@@ -2384,7 +2412,7 @@ recursa::ast_node! {
     /// table as a partition of the target partitioned table.
     #[derive(Debug)]
     pub struct AttachPartitionCmd {
-        #[tok(ATTACH, PARTITION, this)]
+        #[prefix(ATTACH PARTITION)]
         pub name: QualifiedName,
         pub bound: PartitionBoundSpec,
     }
@@ -2395,7 +2423,7 @@ recursa::ast_node! {
     /// partition from its parent.
     #[derive(Debug)]
     pub struct DetachPartitionCmd {
-        #[tok(DETACH, PARTITION, this)]
+        #[prefix(DETACH PARTITION)]
         pub name: QualifiedName,
         pub mode: Option<DetachPartitionMode>,
     }
@@ -2407,9 +2435,9 @@ recursa::ast_node! {
     /// detached partition).
     #[derive(Debug)]
     pub enum DetachPartitionMode {
-        #[tok(CONCURRENTLY)]
+        #[token(CONCURRENTLY)]
         Concurrently,
-        #[tok(FINALIZE)]
+        #[token(FINALIZE)]
         Finalize,
     }
 }
@@ -2427,7 +2455,7 @@ recursa::ast_node! {
     /// `ForValues` (begins with `FOR`).
     #[derive(Debug)]
     pub enum PartitionBoundSpec {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         ForValues(crate::ast::ddl::table::ForValuesClause),
     }
@@ -2538,7 +2566,7 @@ recursa::ast_node! {
     /// `ADD COLUMN IF NOT EXISTS columnDef`.
     #[derive(Debug)]
     pub struct AddColumnIfNotExistsCmd {
-        #[tok(ADD, COLUMN, this)]
+        #[prefix(ADD COLUMN)]
         pub if_not_exists: IfNotExists,
         pub column_def: crate::ast::ddl::table::ColumnDef,
     }
@@ -2548,7 +2576,7 @@ recursa::ast_node! {
     /// `ADD IF NOT EXISTS columnDef`.
     #[derive(Debug)]
     pub struct AddIfNotExistsCmd {
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub if_not_exists: IfNotExists,
         pub column_def: crate::ast::ddl::table::ColumnDef,
     }
@@ -2558,7 +2586,7 @@ recursa::ast_node! {
     /// `ADD COLUMN columnDef`.
     #[derive(Debug)]
     pub struct AddColumnCmd {
-        #[tok(ADD, COLUMN, this)]
+        #[prefix(ADD COLUMN)]
         pub column_def: crate::ast::ddl::table::ColumnDef,
     }
 }
@@ -2576,7 +2604,7 @@ recursa::ast_node! {
         /// gram.y `ADD_P TableConstraint`: `NOT VALID` is an entry of the
         /// constraint's own `ConstraintAttributeSpec`, not a suffix of the
         /// command.
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub constraint: crate::ast::ddl::table::TableConstraint,
     }
 }
@@ -2589,7 +2617,7 @@ recursa::ast_node! {
     /// `COLUMN`, `IF`, `CONSTRAINT`, etc.
     #[derive(Debug)]
     pub struct AddColumnBareCmd {
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub column_def: crate::ast::ddl::table::ColumnDef,
     }
 }
@@ -2599,7 +2627,7 @@ recursa::ast_node! {
     /// | IMMEDIATE}]` — Postgres' `AT_AlterConstraint` action.
     #[derive(Debug)]
     pub struct AlterConstraintCmd {
-        #[tok(ALTER, CONSTRAINT, this)]
+        #[prefix(ALTER CONSTRAINT)]
         pub name: crate::tokens::ColId,
         /// gram.y `ConstraintAttributeSpec`.
         pub attrs: zero_or_many!(AlterConstraintAttr),
@@ -2613,7 +2641,8 @@ recursa::ast_node! {
     /// inheritable again.
     #[derive(Debug)]
     pub struct AlterConstraintInheritCmd {
-        #[tok(ALTER, CONSTRAINT, this, INHERIT)]
+        #[prefix(ALTER CONSTRAINT)]
+        #[suffix(INHERIT)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -2625,7 +2654,7 @@ recursa::ast_node! {
     /// set_statistics_value`, REL_17_11 gram.y 2481).
     #[derive(Debug)]
     pub struct AlterColumnCmd {
-        #[tok(ALTER, optional(COLUMN), this)]
+        #[prefix(ALTER optional(COLUMN))]
         pub target: AlterColumnTarget,
     }
 }
@@ -2738,7 +2767,8 @@ recursa::ast_node! {
     /// `SET EXPRESSION AS (expr)` — adjust a generated column's expression.
     #[derive(Debug)]
     pub struct AlterColSetExpression {
-        #[tok(SET, EXPRESSION, AS, LPAREN, this, RPAREN)]
+        #[prefix(SET EXPRESSION AS LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: boxed!(Expr),
     }
 }
@@ -2749,7 +2779,7 @@ recursa::ast_node! {
     /// the bare `TYPE …` form is `AlterColTypeBare`.
     #[derive(Debug)]
     pub struct AlterColSetDataType {
-        #[tok(SET, DATA, TYPE, this)]
+        #[prefix(SET DATA TYPE)]
         pub type_name: CastType,
         pub collate: Option<crate::ast::ddl::table::CollateClause>,
         pub using: Option<AlterColUsing>,
@@ -2761,7 +2791,7 @@ recursa::ast_node! {
     /// target.
     #[derive(Debug)]
     pub struct AlterColSetStatistics {
-        #[tok(SET, STATISTICS, this)]
+        #[prefix(SET STATISTICS)]
         pub value: SetStatisticsValue,
     }
 }
@@ -2771,7 +2801,7 @@ recursa::ast_node! {
     /// method.
     #[derive(Debug)]
     pub struct AlterColSetCompression {
-        #[tok(SET, COMPRESSION, this)]
+        #[prefix(SET COMPRESSION)]
         pub target: ColumnCompressionTarget,
     }
 }
@@ -2780,7 +2810,7 @@ recursa::ast_node! {
     /// `SET DEFAULT expr` — set a column's default expression.
     #[derive(Debug)]
     pub struct AlterColSetDefault {
-        #[tok(SET, DEFAULT, this)]
+        #[prefix(SET DEFAULT)]
         pub expr: boxed!(Expr),
     }
 }
@@ -2789,7 +2819,7 @@ recursa::ast_node! {
     /// `DROP DEFAULT` — drop a column's default expression.
     #[derive(Debug)]
     pub enum AlterColDropDefault {
-        #[tok(DROP, DEFAULT)]
+        #[token(DROP DEFAULT)]
         Value,
     }
 }
@@ -2798,7 +2828,7 @@ recursa::ast_node! {
     /// `USING expr` clause on `ALTER COLUMN … TYPE …`.
     #[derive(Debug)]
     pub struct AlterColUsing {
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub expr: boxed!(Expr),
     }
 }
@@ -2808,7 +2838,7 @@ recursa::ast_node! {
     /// without the leading `SET DATA`. Postgres accepts both spellings.
     #[derive(Debug)]
     pub struct AlterColTypeBare {
-        #[tok(TYPE, this)]
+        #[prefix(TYPE)]
         pub type_name: CastType,
         pub collate: Option<crate::ast::ddl::table::CollateClause>,
         pub using: Option<AlterColUsing>,
@@ -2820,7 +2850,7 @@ recursa::ast_node! {
     /// generation mode.
     #[derive(Debug)]
     pub struct AlterColSetGenerated {
-        #[tok(SET, GENERATED, this)]
+        #[prefix(SET GENERATED)]
         pub mode: crate::ast::ddl::table::GeneratedIdentityMode,
     }
 }
@@ -2838,10 +2868,10 @@ recursa::ast_node! {
         // only remove and neither records. The gate for what 16 adds belongs
         // to those shapes.
         #[cfg(feature = "since-pg16")]
-        #[tok(SET, STORAGE, this)]
+        #[prefix(SET STORAGE)]
         pub mode: crate::ast::ddl::table::ColumnStorageMode,
         #[cfg(not(feature = "since-pg16"))]
-        #[tok(SET, STORAGE, this)]
+        #[prefix(SET STORAGE)]
         pub mode: crate::tokens::ColId,
     }
 }
@@ -2850,7 +2880,7 @@ recursa::ast_node! {
     /// `SET NOT NULL` — add a NOT NULL marker on the column.
     #[derive(Debug)]
     pub enum AlterColSetNotNull {
-        #[tok(SET, NOT, NULL)]
+        #[token(SET NOT NULL)]
         Value,
     }
 }
@@ -2861,7 +2891,7 @@ recursa::ast_node! {
     /// rejects here.
     #[derive(Debug)]
     pub struct AlterColSetSeqOption {
-        #[tok(SET, this)]
+        #[prefix(SET)]
         pub option: crate::ast::ddl::table::IdentitySeqOption,
     }
 }
@@ -2870,7 +2900,7 @@ recursa::ast_node! {
     /// `DROP EXPRESSION [IF EXISTS]` — remove a generated column's expression,
     /// turning it into a regular column.
     #[derive(Debug)]
-    #[tok(DROP, EXPRESSION, this)]
+    #[prefix(DROP EXPRESSION)]
     pub struct AlterColDropExpression {
         pub if_exists: Option<IfExists>,
     }
@@ -2879,7 +2909,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP IDENTITY [IF EXISTS]` — remove an identity-column property.
     #[derive(Debug)]
-    #[tok(DROP, IDENTITY, this)]
+    #[prefix(DROP IDENTITY)]
     pub struct AlterColDropIdentity {
         pub if_exists: Option<IfExists>,
     }
@@ -2889,7 +2919,7 @@ recursa::ast_node! {
     /// `DROP NOT NULL` — remove a NOT NULL marker.
     #[derive(Debug)]
     pub enum AlterColDropNotNull {
-        #[tok(DROP, NOT, NULL)]
+        #[token(DROP NOT NULL)]
         Value,
     }
 }
@@ -2899,7 +2929,7 @@ recursa::ast_node! {
     /// add an identity property to an existing column.
     #[derive(Debug)]
     pub struct AlterColAddIdentity {
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub identity: crate::ast::ddl::table::GeneratedIdentityConstraint,
     }
 }
@@ -2907,7 +2937,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `RESTART [WITH NumericOnly]` — restart an identity column's sequence.
     #[derive(Debug)]
-    #[tok(RESTART, this)]
+    #[prefix(RESTART)]
     pub struct AlterColRestart {
         pub value: Option<RestartWith>,
     }
@@ -2917,7 +2947,7 @@ recursa::ast_node! {
     /// `[WITH] NumericOnly` — the value portion of `RESTART`.
     #[derive(Debug)]
     pub struct RestartWith {
-        #[tok(optional(WITH), this)]
+        #[prefix(optional(WITH))]
         pub value: NumericOnly,
     }
 }
@@ -2926,7 +2956,7 @@ recursa::ast_node! {
     /// `DROP CONSTRAINT IF EXISTS name [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     pub struct DropConstraintIfExistsCmd {
-        #[tok(DROP, CONSTRAINT, this)]
+        #[prefix(DROP CONSTRAINT)]
         pub if_exists: IfExists,
         pub name: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
@@ -2937,7 +2967,7 @@ recursa::ast_node! {
     /// `DROP CONSTRAINT name [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     pub struct DropConstraintCmd {
-        #[tok(DROP, CONSTRAINT, this)]
+        #[prefix(DROP CONSTRAINT)]
         pub name: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
     }
@@ -2947,7 +2977,7 @@ recursa::ast_node! {
     /// `DROP [COLUMN] IF EXISTS colname [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     pub struct DropColumnIfExistsCmd {
-        #[tok(DROP, optional(COLUMN), this)]
+        #[prefix(DROP optional(COLUMN))]
         pub if_exists: IfExists,
         pub name: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
@@ -2958,7 +2988,7 @@ recursa::ast_node! {
     /// `DROP [COLUMN] colname [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     pub struct DropColumnCmd {
-        #[tok(DROP, optional(COLUMN), this)]
+        #[prefix(DROP optional(COLUMN))]
         pub name: crate::tokens::ColId,
         pub behavior: Option<DropBehavior>,
     }
@@ -2968,7 +2998,7 @@ recursa::ast_node! {
     /// `ENABLE TRIGGER { name | ALL | USER }`.
     #[derive(Debug)]
     pub struct EnableTriggerCmd {
-        #[tok(ENABLE, TRIGGER, this)]
+        #[prefix(ENABLE TRIGGER)]
         pub target: TriggerOrRuleTarget,
     }
 }
@@ -2977,7 +3007,7 @@ recursa::ast_node! {
     /// `ENABLE ALWAYS TRIGGER name`.
     #[derive(Debug)]
     pub struct EnableAlwaysTriggerCmd {
-        #[tok(ENABLE, ALWAYS, TRIGGER, this)]
+        #[prefix(ENABLE ALWAYS TRIGGER)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -2986,7 +3016,7 @@ recursa::ast_node! {
     /// `ENABLE REPLICA TRIGGER name`.
     #[derive(Debug)]
     pub struct EnableReplicaTriggerCmd {
-        #[tok(ENABLE, REPLICA, TRIGGER, this)]
+        #[prefix(ENABLE REPLICA TRIGGER)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -2995,7 +3025,7 @@ recursa::ast_node! {
     /// `DISABLE TRIGGER { name | ALL | USER }`.
     #[derive(Debug)]
     pub struct DisableTriggerCmd {
-        #[tok(DISABLE, TRIGGER, this)]
+        #[prefix(DISABLE TRIGGER)]
         pub target: TriggerOrRuleTarget,
     }
 }
@@ -3004,7 +3034,7 @@ recursa::ast_node! {
     /// `ENABLE RULE name`.
     #[derive(Debug)]
     pub struct EnableRuleCmd {
-        #[tok(ENABLE, RULE, this)]
+        #[prefix(ENABLE RULE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -3013,7 +3043,7 @@ recursa::ast_node! {
     /// `ENABLE ALWAYS RULE name`.
     #[derive(Debug)]
     pub struct EnableAlwaysRuleCmd {
-        #[tok(ENABLE, ALWAYS, RULE, this)]
+        #[prefix(ENABLE ALWAYS RULE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -3022,7 +3052,7 @@ recursa::ast_node! {
     /// `ENABLE REPLICA RULE name`.
     #[derive(Debug)]
     pub struct EnableReplicaRuleCmd {
-        #[tok(ENABLE, REPLICA, RULE, this)]
+        #[prefix(ENABLE REPLICA RULE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -3031,7 +3061,7 @@ recursa::ast_node! {
     /// `DISABLE RULE name`.
     #[derive(Debug)]
     pub struct DisableRuleCmd {
-        #[tok(DISABLE, RULE, this)]
+        #[prefix(DISABLE RULE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -3045,9 +3075,9 @@ recursa::ast_node! {
     /// since `ALL` and `USER` are hard keywords that won't lex as `Ident`.
     #[derive(Debug)]
     pub enum TriggerOrRuleTarget {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
-        #[tok(USER)]
+        #[token(USER)]
         User,
         Name(crate::tokens::ColId),
     }
@@ -3057,7 +3087,7 @@ recursa::ast_node! {
     /// `ENABLE ROW LEVEL SECURITY`.
     #[derive(Debug)]
     pub enum EnableRowSecurityCmd {
-        #[tok(ENABLE, ROW, LEVEL, SECURITY)]
+        #[token(ENABLE ROW LEVEL SECURITY)]
         Value,
     }
 }
@@ -3066,7 +3096,7 @@ recursa::ast_node! {
     /// `DISABLE ROW LEVEL SECURITY`.
     #[derive(Debug)]
     pub enum DisableRowSecurityCmd {
-        #[tok(DISABLE, ROW, LEVEL, SECURITY)]
+        #[token(DISABLE ROW LEVEL SECURITY)]
         Value,
     }
 }
@@ -3075,7 +3105,7 @@ recursa::ast_node! {
     /// `FORCE ROW LEVEL SECURITY`.
     #[derive(Debug)]
     pub enum ForceRowSecurityCmd {
-        #[tok(FORCE, ROW, LEVEL, SECURITY)]
+        #[token(FORCE ROW LEVEL SECURITY)]
         Value,
     }
 }
@@ -3084,7 +3114,7 @@ recursa::ast_node! {
     /// `NO FORCE ROW LEVEL SECURITY`.
     #[derive(Debug)]
     pub enum NoForceRowSecurityCmd {
-        #[tok(NO, FORCE, ROW, LEVEL, SECURITY)]
+        #[token(NO FORCE ROW LEVEL SECURITY)]
         Value,
     }
 }
@@ -3093,7 +3123,7 @@ recursa::ast_node! {
     /// `CLUSTER ON indexname`.
     #[derive(Debug)]
     pub struct ClusterOnCmd {
-        #[tok(CLUSTER, ON, this)]
+        #[prefix(CLUSTER ON)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -3102,7 +3132,7 @@ recursa::ast_node! {
     /// `SET WITHOUT CLUSTER`.
     #[derive(Debug)]
     pub enum SetWithoutClusterCmd {
-        #[tok(SET, WITHOUT, CLUSTER)]
+        #[token(SET WITHOUT CLUSTER)]
         Value,
     }
 }
@@ -3111,7 +3141,7 @@ recursa::ast_node! {
     /// `SET WITHOUT OIDS`.
     #[derive(Debug)]
     pub enum SetWithoutOidsCmd {
-        #[tok(SET, WITHOUT, OIDS)]
+        #[token(SET WITHOUT OIDS)]
         Value,
     }
 }
@@ -3120,7 +3150,7 @@ recursa::ast_node! {
     /// `SET LOGGED`.
     #[derive(Debug)]
     pub enum SetLoggedCmd {
-        #[tok(SET, LOGGED)]
+        #[token(SET LOGGED)]
         Value,
     }
 }
@@ -3129,7 +3159,7 @@ recursa::ast_node! {
     /// `SET UNLOGGED`.
     #[derive(Debug)]
     pub enum SetUnloggedCmd {
-        #[tok(SET, UNLOGGED)]
+        #[token(SET UNLOGGED)]
         Value,
     }
 }
@@ -3138,7 +3168,7 @@ recursa::ast_node! {
     /// `REPLICA IDENTITY { DEFAULT | NOTHING | FULL | USING INDEX name }`.
     #[derive(Debug)]
     pub struct ReplicaIdentityCmd {
-        #[tok(REPLICA, IDENTITY, this)]
+        #[prefix(REPLICA IDENTITY)]
         pub kind: ReplicaIdentityKind,
     }
 }
@@ -3150,11 +3180,11 @@ recursa::ast_node! {
     /// `UsingIndex` (`USING INDEX`) last — it has a unique `USING` prefix.
     #[derive(Debug)]
     pub enum ReplicaIdentityKind {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
-        #[tok(NOTHING)]
+        #[token(NOTHING)]
         Nothing,
-        #[tok(FULL)]
+        #[token(FULL)]
         Full,
         UsingIndex(ReplicaIdentityUsingIndex),
     }
@@ -3164,7 +3194,7 @@ recursa::ast_node! {
     /// `USING INDEX name` — the index-backed REPLICA IDENTITY.
     #[derive(Debug)]
     pub struct ReplicaIdentityUsingIndex {
-        #[tok(USING, INDEX, this)]
+        #[prefix(USING INDEX)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -3173,7 +3203,7 @@ recursa::ast_node! {
     /// `INHERIT parent`.
     #[derive(Debug)]
     pub struct InheritCmd {
-        #[tok(INHERIT, this)]
+        #[prefix(INHERIT)]
         pub parent: QualifiedName,
     }
 }
@@ -3182,7 +3212,7 @@ recursa::ast_node! {
     /// `NO INHERIT parent`.
     #[derive(Debug)]
     pub struct NoInheritCmd {
-        #[tok(NO, INHERIT, this)]
+        #[prefix(NO INHERIT)]
         pub parent: QualifiedName,
     }
 }
@@ -3191,7 +3221,7 @@ recursa::ast_node! {
     /// `OF type_name`.
     #[derive(Debug)]
     pub struct OfCmd {
-        #[tok(OF, this)]
+        #[prefix(OF)]
         pub type_name: crate::ast::shared::names::AnyName,
     }
 }
@@ -3200,7 +3230,7 @@ recursa::ast_node! {
     /// `NOT OF` — drop the typed-table relationship.
     #[derive(Debug)]
     pub enum NotOfCmd {
-        #[tok(NOT, OF)]
+        #[token(NOT OF)]
         Value,
     }
 }
@@ -3209,7 +3239,7 @@ recursa::ast_node! {
     /// `VALIDATE CONSTRAINT name`.
     #[derive(Debug)]
     pub struct ValidateConstraintCmd {
-        #[tok(VALIDATE, CONSTRAINT, this)]
+        #[prefix(VALIDATE CONSTRAINT)]
         pub name: crate::tokens::ColId,
     }
 }

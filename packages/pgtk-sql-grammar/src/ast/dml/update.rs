@@ -19,7 +19,7 @@ recursa::ast_node! {
         /// gram.y `opt_indirection`, with a `.*` as the last element only
         /// (`check_indirection`, REL_17_11 gram.y 18779; issue #87).
         pub indirection: Option<crate::ast::shared::expr::Indirection>,
-        #[tok(EQ, this)]
+        #[prefix(EQ)]
         pub value: Expr,
     }
 }
@@ -46,7 +46,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct TupleAssignment {
         pub columns: SetTargetList,
-        #[tok(EQ, this)]
+        #[prefix(EQ)]
         pub values: Expr,
     }
 }
@@ -57,7 +57,8 @@ recursa::ast_node! {
     /// The delimiters wrap the list as a whole. Attaching them to the repeated
     /// field would require a fresh pair of parentheses around every target.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct SetTargetList(
         #[sep(COMMA)]
         #[deref]
@@ -80,7 +81,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// RETURNING clause: `RETURNING expr, ...`
     #[derive(Debug)]
-    #[tok(RETURNING, this)]
+    #[prefix(RETURNING)]
     pub struct ReturningClause {
         /// Added in 18: gram.y `returning_with_clause`
         /// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 18,
@@ -105,7 +106,8 @@ recursa::ast_node! {
     /// gram.y `returning_with_clause: WITH '(' returning_options ')'`: new
     /// names for the `old` and `new` row qualifiers.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(WITH, LPAREN, this, RPAREN)]
+    #[prefix(WITH LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ReturningWithClause(
         #[sep(COMMA)]
         #[deref]
@@ -119,7 +121,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct ReturningOption {
         pub kind: ReturningOptionKind,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub alias: crate::tokens::ColId,
     }
 }
@@ -129,9 +131,9 @@ recursa::ast_node! {
     /// gram.y `returning_option_kind: OLD | NEW`.
     #[derive(Debug)]
     pub enum ReturningOptionKind {
-        #[tok(OLD)]
+        #[token(OLD)]
         Old,
-        #[tok(NEW)]
+        #[token(NEW)]
         New,
     }
 }
@@ -140,7 +142,7 @@ recursa::ast_node! {
     /// `AS alias` on an UPDATE target table.
     #[derive(Debug)]
     pub struct UpdateTableAliasWithAs {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -150,7 +152,7 @@ recursa::ast_node! {
     ///
     /// Keeping `SET` on this wrapper makes it occur once for the whole list.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(SET, this)]
+    #[prefix(SET)]
     pub struct SetClause(
         #[sep(COMMA)]
         #[pretty(indent)]
@@ -195,7 +197,7 @@ recursa::ast_node! {
     #[pretty(group = consistent)]
     pub struct UpdateStmt {
         /// gram.y `UPDATE relation_expr_opt_alias`.
-        #[tok(UPDATE, this)]
+        #[prefix(UPDATE)]
         pub relation: crate::ast::shared::names::RelationExpr,
         pub alias: Option<UpdateTableAlias>,
         #[pretty(break_before = soft)]

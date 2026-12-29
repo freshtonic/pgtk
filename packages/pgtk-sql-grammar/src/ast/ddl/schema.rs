@@ -14,7 +14,7 @@ recursa::ast_node! {
     /// `AUTHORIZATION role_spec` clause on `CREATE SCHEMA`.
     #[derive(Debug)]
     pub struct SchemaAuthorization {
-        #[tok(AUTHORIZATION, this)]
+        #[prefix(AUTHORIZATION)]
         pub role: RoleSpec,
     }
 }
@@ -72,7 +72,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `CreateSchemaStmt` (REL_17_11 gram.y 1527-1585).
     #[derive(Debug)]
-    #[tok(CREATE, SCHEMA, this)]
+    #[prefix(CREATE SCHEMA)]
     pub struct CreateSchemaStmt {
         pub form: CreateSchemaForm,
     }
@@ -105,7 +105,7 @@ recursa::ast_node! {
     /// `IF NOT EXISTS head`, with no schema element.
     #[derive(Debug)]
     pub struct CreateSchemaIfNotExists {
-        #[tok(IF, NOT, EXISTS, this)]
+        #[prefix(IF NOT EXISTS)]
         pub head: SchemaNameClause,
     }
 }
@@ -162,7 +162,7 @@ impl<'input> CreateSchemaStmt<'input> {
 recursa::ast_node! {
     /// `DROP SCHEMA [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, SCHEMA, this)]
+    #[prefix(DROP SCHEMA)]
     pub struct DropSchemaStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -189,7 +189,7 @@ recursa::ast_node! {
     /// `AlterOwnerStmt` branches for schemas.
     #[derive(Debug)]
     pub struct AlterSchemaStmt {
-        #[tok(ALTER, SCHEMA, this)]
+        #[prefix(ALTER SCHEMA)]
         pub name: crate::tokens::ColId,
         pub action: AlterSchemaAction,
     }

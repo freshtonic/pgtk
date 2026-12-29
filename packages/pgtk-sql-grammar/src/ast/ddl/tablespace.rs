@@ -6,7 +6,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct OwnerClause {
         /// gram.y `OptTableSpaceOwner: OWNER RoleSpec`.
-        #[tok(OWNER, this)]
+        #[prefix(OWNER)]
         pub role: crate::ast::shared::names::RoleSpec,
     }
 }
@@ -15,7 +15,7 @@ recursa::ast_node! {
     /// `LOCATION 'path'` clause.
     #[derive(Debug)]
     pub struct LocationClause {
-        #[tok(LOCATION, this)]
+        #[prefix(LOCATION)]
         pub path: crate::ast::shared::expr::Sconst,
     }
 }
@@ -24,7 +24,7 @@ recursa::ast_node! {
     /// `CREATE TABLESPACE name [OWNER role] LOCATION 'path' [WITH (params)]`
     #[derive(Debug)]
     pub struct CreateTablespaceStmt {
-        #[tok(CREATE, TABLESPACE, this)]
+        #[prefix(CREATE TABLESPACE)]
         pub name: crate::tokens::ColId,
         pub owner: Option<OwnerClause>,
         pub location: LocationClause,
@@ -36,7 +36,7 @@ recursa::ast_node! {
     /// `RENAME TO new_name` action on ALTER TABLESPACE.
     #[derive(Debug)]
     pub struct AlterTablespaceRename {
-        #[tok(RENAME, TO, this)]
+        #[prefix(RENAME TO)]
         pub new_name: crate::tokens::ColId,
     }
 }
@@ -45,7 +45,7 @@ recursa::ast_node! {
     /// `OWNER TO new_owner` action on ALTER TABLESPACE.
     #[derive(Debug)]
     pub struct AlterTablespaceOwner {
-        #[tok(OWNER, TO, this)]
+        #[prefix(OWNER TO)]
         pub new_owner: crate::ast::shared::names::RoleSpec,
     }
 }
@@ -53,7 +53,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET (param = value, ...)` action on ALTER TABLESPACE.
     #[derive(Debug)]
-    #[tok(SET, LPAREN, this, RPAREN)]
+    #[prefix(SET LPAREN)]
+    #[suffix(RPAREN)]
     pub struct AlterTablespaceSetAction {
         #[sep(COMMA)]
         pub params: one_or_many!(StorageParam),
@@ -67,7 +68,8 @@ recursa::ast_node! {
     /// though the `= value` half is ignored: `gram.y`'s `AlterTblSpcStmt` uses
     /// the `reloptions` rule for both branches.
     #[derive(Debug)]
-    #[tok(RESET, LPAREN, this, RPAREN)]
+    #[prefix(RESET LPAREN)]
+    #[suffix(RPAREN)]
     pub struct AlterTablespaceResetAction {
         #[sep(COMMA)]
         pub params: one_or_many!(StorageParam),
@@ -93,7 +95,7 @@ recursa::ast_node! {
     ///                         | SET (params) | RESET (params) }`
     #[derive(Debug)]
     pub struct AlterTablespaceStmt {
-        #[tok(ALTER, TABLESPACE, this)]
+        #[prefix(ALTER TABLESPACE)]
         pub name: crate::tokens::ColId,
         pub action: AlterTablespaceAction,
     }
@@ -102,9 +104,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP TABLESPACE [IF EXISTS] name`
     #[derive(Debug)]
-    #[tok(DROP, TABLESPACE, this)]
+    #[prefix(DROP TABLESPACE)]
     pub struct DropTablespaceStmt {
-        #[presence(IF, EXISTS)]
+        #[presence(IF EXISTS)]
         pub if_exists: bool,
         pub name: crate::tokens::ColId,
     }

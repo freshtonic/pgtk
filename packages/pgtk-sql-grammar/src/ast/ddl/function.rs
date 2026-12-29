@@ -19,7 +19,7 @@ recursa::ast_node! {
     /// SETOF type: `SETOF typename`
     #[derive(Debug)]
     pub struct SetofReturn {
-        #[tok(SETOF, this)]
+        #[prefix(SETOF)]
         pub type_name: CastType,
     }
 }
@@ -47,7 +47,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct LanguageOption {
-        #[tok(LANGUAGE, this)]
+        #[prefix(LANGUAGE)]
         pub name: LanguageName,
     }
 }
@@ -64,7 +64,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct FuncBody {
         pub obj_file: Sconst,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub symbol: Option<Sconst>,
     }
 }
@@ -82,7 +82,7 @@ recursa::ast_node! {
     /// RETURNS clause for functions: `RETURNS [SETOF] type`.
     #[derive(Debug)]
     pub struct FuncReturnsClause {
-        #[tok(RETURNS, this)]
+        #[prefix(RETURNS)]
         pub return_type: FuncReturnType,
     }
 }
@@ -102,7 +102,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TABLE(col type, ...)` — tabular function return type.
     #[derive(Debug)]
-    #[tok(TABLE, LPAREN, this, RPAREN)]
+    #[prefix(TABLE LPAREN)]
+    #[suffix(RPAREN)]
     pub struct FuncReturnsTable {
         #[sep(COMMA)]
         pub columns: one_or_many!(TableColumn),
@@ -126,7 +127,7 @@ recursa::ast_node! {
     /// SETOF type for function returns.
     #[derive(Debug)]
     pub struct FuncSetofReturn {
-        #[tok(SETOF, this)]
+        #[prefix(SETOF)]
         pub type_name: FuncReturnTypeName,
     }
 }
@@ -137,16 +138,16 @@ recursa::ast_node! {
     /// Argument mode prefix: `IN | OUT | INOUT | VARIADIC`.
     #[derive(Debug)]
     pub enum ArgMode {
-        #[tok(IN)]
+        #[token(IN)]
         In,
-        #[tok(INOUT)]
+        #[token(INOUT)]
         Inout,
         /// gram.y `arg_class: IN_P OUT_P`, another spelling of `INOUT`.
-        #[tok(IN, OUT)]
+        #[token(IN OUT)]
         InOut,
-        #[tok(OUT)]
+        #[token(OUT)]
         Out,
-        #[tok(VARIADIC)]
+        #[token(VARIADIC)]
         Variadic,
     }
 }
@@ -179,7 +180,7 @@ recursa::ast_node! {
     /// One dotted attribute in an identifier-spelled function type.
     #[derive(Debug)]
     pub struct FunctionTypeNamePart {
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: literal::AliasName,
     }
 }
@@ -197,7 +198,7 @@ recursa::ast_node! {
     /// `%TYPE` suffix on a function type reference.
     #[derive(Debug)]
     pub enum FunctionPctTypeSuffix {
-        #[tok(PERCENT, TYPE)]
+        #[token(PERCENT TYPE)]
         Value,
     }
 }
@@ -266,7 +267,7 @@ recursa::ast_node! {
     /// `type_function_name` and reaches a type only through `JsonType`, which
     /// takes no type modifiers: `f(json(1))` is a syntax error.
     #[derive(Debug)]
-    #[tok(JSON, this)]
+    #[prefix(JSON)]
     pub struct FunctionJsonType {
         pub array: Option<TypeArray>,
     }
@@ -335,9 +336,9 @@ recursa::ast_node! {
     /// Default value separator: `DEFAULT` or `=`.
     #[derive(Debug)]
     pub enum ParamDefaultSep {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
-        #[tok(EQ)]
+        #[token(EQ)]
         Eq,
     }
 }
@@ -386,11 +387,11 @@ recursa::ast_node! {
     /// `IMMUTABLE` / `STABLE` / `VOLATILE` volatility.
     #[derive(Debug)]
     pub enum VolatilityOption {
-        #[tok(IMMUTABLE)]
+        #[token(IMMUTABLE)]
         Immutable,
-        #[tok(STABLE)]
+        #[token(STABLE)]
         Stable,
-        #[tok(VOLATILE)]
+        #[token(VOLATILE)]
         Volatile,
     }
 }
@@ -399,11 +400,11 @@ recursa::ast_node! {
     /// The word after `PARALLEL`.
     #[derive(Debug)]
     pub enum ParallelMode {
-        #[tok(SAFE)]
+        #[token(SAFE)]
         Safe,
-        #[tok(RESTRICTED)]
+        #[token(RESTRICTED)]
         Restricted,
-        #[tok(UNSAFE)]
+        #[token(UNSAFE)]
         Unsafe,
         /// Any other `ColId`, which parses and then fails when it runs.
         Other(crate::tokens::ParallelModeWord),
@@ -415,7 +416,7 @@ recursa::ast_node! {
     /// any `ColId`, and `CREATE FUNCTION` refuses another word when it runs.
     #[derive(Debug)]
     pub struct ParallelOption {
-        #[tok(PARALLEL, this)]
+        #[prefix(PARALLEL)]
         pub mode: ParallelMode,
     }
 }
@@ -426,15 +427,15 @@ recursa::ast_node! {
     /// Variant ordering: longer (multi-keyword) forms before `Strict`.
     #[derive(Debug)]
     pub enum StrictnessOption {
-        #[tok(CALLED, ON, NULL, INPUT)]
+        #[token(CALLED ON NULL INPUT)]
         CalledOnNullInput,
         #[allow(
             clippy::duplicated_attributes,
             reason = "NULL occurs twice in the PostgreSQL RETURNS NULL ON NULL INPUT syntax"
         )]
-        #[tok(RETURNS, NULL, ON, NULL, INPUT)]
+        #[token(RETURNS NULL ON NULL INPUT)]
         ReturnsNullOnNullInput,
-        #[tok(STRICT)]
+        #[token(STRICT)]
         Strict,
     }
 }
@@ -443,7 +444,7 @@ recursa::ast_node! {
     /// `AS body` clause.
     #[derive(Debug)]
     pub struct AsOption {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub body: FuncBody,
     }
 }
@@ -471,7 +472,7 @@ recursa::ast_node! {
         ExternalSecurity(ExternalSecurityOption),
         /// `LEAKPROOF` / `NOT LEAKPROOF`.
         Leakproof(LeakproofOption),
-        #[tok(WINDOW)]
+        #[token(WINDOW)]
         /// `WINDOW` — declares the function as a window function.
         Window,
         /// `COST numeric`.
@@ -510,7 +511,8 @@ recursa::ast_node! {
     /// `BEGIN_P ATOMIC routine_body_stmt_list END_P`. The list can be empty
     /// (`BEGIN ATOMIC END`), and each statement in it ends with a `;`.
     #[derive(Debug)]
-    #[tok(BEGIN, ATOMIC, this, END)]
+    #[prefix(BEGIN ATOMIC)]
+    #[suffix(END)]
     pub struct BeginAtomicBody {
         pub statements: zero_or_many!(RoutineBodyItem),
     }
@@ -522,7 +524,7 @@ recursa::ast_node! {
     /// element too; the action discards it, as `stmtmulti` does.
     #[derive(Debug)]
     pub enum RoutineBodyItem {
-        #[tok(SEMI)]
+        #[token(SEMI)]
         Empty,
         Statement(RoutineBodyStatementItem),
     }
@@ -532,7 +534,7 @@ recursa::ast_node! {
     /// A `routine_body_stmt` and the `;` after it.
     #[derive(Debug)]
     pub struct RoutineBodyStatementItem {
-        #[tok(this, SEMI)]
+        #[suffix(SEMI)]
         pub statement: RoutineBodyStmt,
     }
 }
@@ -730,7 +732,7 @@ recursa::ast_node! {
     /// `RETURN expr` option on CREATE FUNCTION (SQL-standard body form).
     #[derive(Debug)]
     pub struct ReturnOption {
-        #[tok(RETURN, this)]
+        #[prefix(RETURN)]
         pub expr: Expr,
     }
 }
@@ -738,9 +740,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum SecurityMode {
-        #[tok(DEFINER)]
+        #[token(DEFINER)]
         Definer,
-        #[tok(INVOKER)]
+        #[token(INVOKER)]
         Invoker,
     }
 }
@@ -748,7 +750,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SecurityOption {
-        #[tok(SECURITY, this)]
+        #[prefix(SECURITY)]
         pub mode: SecurityMode,
     }
 }
@@ -756,7 +758,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct ExternalSecurityOption {
-        #[tok(EXTERNAL, this)]
+        #[prefix(EXTERNAL)]
         pub inner: SecurityOption,
     }
 }
@@ -764,9 +766,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum LeakproofOption {
-        #[tok(NOT, LEAKPROOF)]
+        #[token(NOT LEAKPROOF)]
         NotLeakproof,
-        #[tok(LEAKPROOF)]
+        #[token(LEAKPROOF)]
         Leakproof,
     }
 }
@@ -775,7 +777,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct CostOption {
         /// gram.y `common_func_opt_item: COST NumericOnly`.
-        #[tok(COST, this)]
+        #[prefix(COST)]
         pub value: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -784,7 +786,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct RowsOption {
         /// gram.y `common_func_opt_item: ROWS NumericOnly`.
-        #[tok(ROWS, this)]
+        #[prefix(ROWS)]
         pub value: crate::ast::shared::numbers::NumericOnly,
     }
 }
@@ -792,14 +794,14 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct SupportOption {
-        #[tok(SUPPORT, this)]
+        #[prefix(SUPPORT)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[tok(TRANSFORM, this)]
+    #[prefix(TRANSFORM)]
     pub struct TransformOption {
         #[sep(COMMA)]
         pub items: one_or_many!(TransformForType),
@@ -809,7 +811,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct TransformForType {
-        #[tok(FOR, TYPE, this)]
+        #[prefix(FOR TYPE)]
         pub type_name: CastType,
     }
 }
@@ -830,7 +832,8 @@ recursa::ast_node! {
     /// The wrapper keeps the delimiters around the complete comma-separated list
     /// while dereferencing to the underlying vector for callers.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct FunctionParameters(
         #[sep(COMMA)]
         #[deref]
@@ -843,15 +846,15 @@ recursa::ast_node! {
     ///
     /// Function options after the signature/RETURNS may appear in any order.
     #[derive(Debug)]
-    #[tok(CREATE, this)]
+    #[prefix(CREATE)]
     #[validate(crate::ast::validation::table_function_arguments)]
     pub struct CreateFunctionStmt {
-        #[presence(OR, REPLACE)]
+        #[presence(OR REPLACE)]
         pub or_replace: bool,
         /// gram.y `func_name`: an unqualified name is a `type_function_name`,
         /// so a COL_NAME keyword such as `coalesce` (or, from 17, `json`)
         /// names a function only when qualified.
-        #[tok(FUNCTION, this)]
+        #[prefix(FUNCTION)]
         pub name: crate::ast::shared::expr::FuncCallName,
         pub args: FunctionParameters,
         pub returns: Option<FuncReturnsClause>,
@@ -955,7 +958,8 @@ recursa::ast_node! {
     /// PROCEDURE` ([`FunctionParameters`]) takes one, so `DROP FUNCTION
     /// f(int = 1)` is a syntax error (issue #54).
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct FunctionArgs(
         #[sep(COMMA)]
         #[deref]
@@ -988,9 +992,9 @@ recursa::ast_node! {
     /// The argument list on each target is optional: when the function name is
     /// unambiguous in the current schema, Postgres allows omitting the signature.
     #[derive(Debug)]
-    #[tok(DROP, FUNCTION, this)]
+    #[prefix(DROP FUNCTION)]
     pub struct DropFunctionStmt {
-        #[presence(IF, EXISTS)]
+        #[presence(IF EXISTS)]
         pub if_exists: bool,
         #[sep(COMMA)]
         /// gram.y `function_with_argtypes_list`: one or more targets.
@@ -1003,9 +1007,9 @@ recursa::ast_node! {
     /// DROP ROUTINE statement — Postgres synonym for DROP FUNCTION/PROCEDURE
     /// that dispatches by name/signature at lookup time.
     #[derive(Debug)]
-    #[tok(DROP, ROUTINE, this)]
+    #[prefix(DROP ROUTINE)]
     pub struct DropRoutineStmt {
-        #[presence(IF, EXISTS)]
+        #[presence(IF EXISTS)]
         pub if_exists: bool,
         #[sep(COMMA)]
         /// gram.y `function_with_argtypes_list`: one or more targets.
@@ -1023,7 +1027,7 @@ recursa::ast_node! {
     /// any `ColId`, and `CREATE FUNCTION` refuses another word when it runs.
     #[derive(Debug)]
     pub struct AlterFuncParallelItem {
-        #[tok(PARALLEL, this)]
+        #[prefix(PARALLEL)]
         pub mode: ParallelMode,
     }
 }
@@ -1032,9 +1036,9 @@ recursa::ast_node! {
     /// `SECURITY { DEFINER | INVOKER }` mode keyword.
     #[derive(Debug)]
     pub enum AlterFuncSecurityMode {
-        #[tok(DEFINER)]
+        #[token(DEFINER)]
         Definer,
-        #[tok(INVOKER)]
+        #[token(INVOKER)]
         Invoker,
     }
 }
@@ -1043,7 +1047,7 @@ recursa::ast_node! {
     /// `SECURITY { DEFINER | INVOKER }` function option.
     #[derive(Debug)]
     pub struct AlterFuncSecurityItem {
-        #[tok(SECURITY, this)]
+        #[prefix(SECURITY)]
         pub mode: AlterFuncSecurityMode,
     }
 }
@@ -1053,7 +1057,7 @@ recursa::ast_node! {
     /// SQL-standard spelling, still accepted by gram.y.
     #[derive(Debug)]
     pub struct AlterFuncExternalSecurityItem {
-        #[tok(EXTERNAL, this)]
+        #[prefix(EXTERNAL)]
         pub inner: AlterFuncSecurityItem,
     }
 }
@@ -1062,7 +1066,7 @@ recursa::ast_node! {
     /// `COST NumericOnly` function option.
     #[derive(Debug)]
     pub struct AlterFuncCostItem {
-        #[tok(COST, this)]
+        #[prefix(COST)]
         pub value: NumericOnly,
     }
 }
@@ -1071,7 +1075,7 @@ recursa::ast_node! {
     /// `ROWS NumericOnly` function option.
     #[derive(Debug)]
     pub struct AlterFuncRowsItem {
-        #[tok(ROWS, this)]
+        #[prefix(ROWS)]
         pub value: NumericOnly,
     }
 }
@@ -1080,7 +1084,7 @@ recursa::ast_node! {
     /// `SUPPORT any_name` function option — names a planner-support function.
     #[derive(Debug)]
     pub struct AlterFuncSupportItem {
-        #[tok(SUPPORT, this)]
+        #[prefix(SUPPORT)]
         pub name: crate::ast::shared::names::AnyName,
     }
 }
@@ -1101,17 +1105,17 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum CommonFuncOptItem {
         // Multi-keyword forms first.
-        #[tok(CALLED, ON, NULL, INPUT)]
+        #[token(CALLED ON NULL INPUT)]
         CalledOnNullInput,
         #[allow(
             clippy::duplicated_attributes,
             reason = "NULL occurs twice in the PostgreSQL RETURNS NULL ON NULL INPUT syntax"
         )]
-        #[tok(RETURNS, NULL, ON, NULL, INPUT)]
+        #[token(RETURNS NULL ON NULL INPUT)]
         ReturnsNullOnNullInput,
         ExternalSecurity(AlterFuncExternalSecurityItem),
         Security(AlterFuncSecurityItem),
-        #[tok(NOT, LEAKPROOF)]
+        #[token(NOT LEAKPROOF)]
         NotLeakproof,
         Parallel(AlterFuncParallelItem),
         Cost(AlterFuncCostItem),
@@ -1122,15 +1126,15 @@ recursa::ast_node! {
         Set(crate::ast::session::set_reset::FunctionSetStmt),
         Reset(crate::ast::session::set_reset::ResetStmt),
         // Single-keyword forms.
-        #[tok(LEAKPROOF)]
+        #[token(LEAKPROOF)]
         Leakproof,
-        #[tok(STRICT)]
+        #[token(STRICT)]
         Strict,
-        #[tok(IMMUTABLE)]
+        #[token(IMMUTABLE)]
         Immutable,
-        #[tok(STABLE)]
+        #[token(STABLE)]
         Stable,
-        #[tok(VOLATILE)]
+        #[token(VOLATILE)]
         Volatile,
     }
 }
@@ -1185,7 +1189,7 @@ recursa::ast_node! {
     /// and bare-`name` shapes.
     #[derive(Debug)]
     pub struct AlterFunctionStmt {
-        #[tok(ALTER, FUNCTION, this)]
+        #[prefix(ALTER FUNCTION)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
         pub action: AlterFuncAction,
     }
@@ -1197,7 +1201,7 @@ recursa::ast_node! {
     /// synonym that resolves to a function or procedure by name/signature.
     #[derive(Debug)]
     pub struct AlterRoutineStmt {
-        #[tok(ALTER, ROUTINE, this)]
+        #[prefix(ALTER ROUTINE)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
         pub action: AlterFuncAction,
     }

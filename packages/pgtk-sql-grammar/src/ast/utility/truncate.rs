@@ -8,9 +8,9 @@ recursa::ast_node! {
     /// `{ RESTART | CONTINUE } IDENTITY` — Postgres' `opt_restart_seqs`.
     #[derive(Debug)]
     pub enum RestartSeqs {
-        #[tok(RESTART, IDENTITY)]
+        #[token(RESTART IDENTITY)]
         Restart,
-        #[tok(CONTINUE, IDENTITY)]
+        #[token(CONTINUE IDENTITY)]
         Continue,
     }
 }
@@ -22,7 +22,7 @@ recursa::ast_node! {
     ///     [ CASCADE | RESTRICT ]
     /// ```
     #[derive(Debug)]
-    #[tok(TRUNCATE, optional(TABLE), this)]
+    #[prefix(TRUNCATE optional(TABLE))]
     pub struct TruncateStmt {
         #[sep(COMMA)]
         pub relations: one_or_many!(crate::ast::shared::names::RelationExpr),

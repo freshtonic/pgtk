@@ -80,7 +80,7 @@ and the gate moves to the shape that the newer type adds:
 ```rust,ignore
 pub enum ColumnStorageMode {
     #[config(since = pg16)]   // the shape that 16 adds
-    #[tok(DEFAULT)]
+    #[token(DEFAULT)]
     Default,
     Name(crate::tokens::ColId),   // the 14 shape, which records nothing
 }

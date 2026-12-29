@@ -4,9 +4,9 @@ recursa::ast_node! {
     /// `CASCADE | RESTRICT` drop behavior.
     #[derive(Debug)]
     pub enum DropBehavior {
-        #[tok(CASCADE)]
+        #[token(CASCADE)]
         Cascade,
-        #[tok(RESTRICT)]
+        #[token(RESTRICT)]
         Restrict,
     }
 }
@@ -15,7 +15,7 @@ recursa::ast_node! {
     /// `IF EXISTS` modifier, shared by every DROP statement that allows it.
     #[derive(Debug)]
     pub enum IfExists {
-        #[tok(IF, EXISTS)]
+        #[token(IF EXISTS)]
         Value,
     }
 }
@@ -39,9 +39,9 @@ recursa::ast_node! {
     /// span.
     #[derive(Debug)]
     pub enum AnyWith {
-        #[tok(WITH)]
+        #[token(WITH)]
         Value,
-        #[tok(WITH_LA)]
+        #[token(WITH_LA)]
         Merged,
     }
 }
@@ -52,13 +52,13 @@ recursa::ast_node! {
     /// `ordinality`.
     ///
     /// `WITH time` is then a syntax error, as in `GRANT a TO b WITH TIME TRUE`
-    /// (issue #263). A `#[tok(WITH, this)]` on the owner would let the
+    /// (issue #263). A `#[prefix(WITH)]` on the owner would let the
     /// substitution pass add the `WITH_LA` form, because the name can start
     /// with `TIME`. As the only token of a marker rule, `WITH` stays as
     /// written: see [`AnyWith`].
     #[derive(Debug)]
     pub enum BareWith {
-        #[tok(WITH)]
+        #[token(WITH)]
         Value,
     }
 }
@@ -67,7 +67,7 @@ recursa::ast_node! {
     /// `IF NOT EXISTS` modifier, shared by CREATE statements that allow it.
     #[derive(Debug)]
     pub enum IfNotExists {
-        #[tok(IF, NOT, EXISTS)]
+        #[token(IF NOT EXISTS)]
         Value,
     }
 }

@@ -12,7 +12,7 @@ recursa::ast_node! {
     /// `[AS] alias` on INSERT target table, e.g. `INSERT INTO t AS x`.
     #[derive(Debug)]
     pub struct InsertTableAlias {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -24,7 +24,8 @@ recursa::ast_node! {
     /// declaration order is cosmetic.
     #[derive(Debug)]
     pub struct OverridingClause {
-        #[tok(OVERRIDING, this, VALUE)]
+        #[prefix(OVERRIDING)]
+        #[suffix(VALUE)]
         pub which: OverridingKind,
     }
 }
@@ -32,9 +33,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum OverridingKind {
-        #[tok(SYSTEM)]
+        #[token(SYSTEM)]
         System,
-        #[tok(USER)]
+        #[token(USER)]
         User,
     }
 }
@@ -42,7 +43,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Multiple value rows: `VALUES (row1), (row2), ...`
     #[derive(Debug)]
-    #[tok(VALUES, this)]
+    #[prefix(VALUES)]
     pub struct InsertValueRows {
         #[sep(COMMA)]
         pub rows: one_or_many!(ValueList),
@@ -69,7 +70,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[pretty(group = none)]
     pub enum InsertRest {
-        #[tok(DEFAULT, VALUES)]
+        #[token(DEFAULT VALUES)]
         Default,
         Columns(InsertColumnsRest),
         Plain(InsertPlainRest),
@@ -130,7 +131,7 @@ impl<'input> InsertRest<'input> {
 recursa::ast_node! {
     /// DO UPDATE SET ... [WHERE ...] action.
     #[derive(Debug)]
-    #[tok(DO, UPDATE, SET, this)]
+    #[prefix(DO UPDATE SET)]
     pub struct DoUpdateAction {
         #[sep(COMMA)]
         pub assignments: one_or_many!(SetAssignment),
@@ -150,7 +151,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum ConflictAction {
         DoUpdate(boxed!(DoUpdateAction)),
-        #[tok(DO, NOTHING)]
+        #[token(DO NOTHING)]
         DoNothing,
         /// Added in 19: `ON CONFLICT opt_conf_expr DO SELECT
         /// opt_for_locking_strength where_clause` (gram.y b73d13c:12580;
@@ -167,7 +168,7 @@ recursa::ast_node! {
     /// `opt_for_locking_strength` (b73d13c:13826) takes it.
     #[derive(Debug)]
     pub struct ForLockingStrength {
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub mode: crate::ast::dml::select::LockingMode,
     }
 }
@@ -176,7 +177,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DO SELECT [FOR lock_strength] [WHERE ...]`, added in 19.
     #[derive(Debug)]
-    #[tok(DO, SELECT, this)]
+    #[prefix(DO SELECT)]
     pub struct DoSelectAction {
         pub strength: Option<ForLockingStrength>,
         pub where_clause: Option<WhereClause>,
@@ -208,7 +209,7 @@ recursa::ast_node! {
     /// Per gram.y `opt_conf_expr: ON CONSTRAINT name`.
     #[derive(Debug)]
     pub struct OnConflictConstraint {
-        #[tok(ON, CONSTRAINT, this)]
+        #[prefix(ON CONSTRAINT)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -219,7 +220,8 @@ recursa::ast_node! {
     /// `opt_conf_expr: '(' index_params ')' where_clause`), so `ON CONFLICT
     /// ()` is a syntax error (issue #58).
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ConflictTargetList(
         #[sep(COMMA)]
         #[deref]
@@ -263,7 +265,7 @@ recursa::ast_node! {
     /// ON CONFLICT clause: `ON CONFLICT [(col, ...) [WHERE ...] | ON
     /// CONSTRAINT name] DO UPDATE SET ... | DO NOTHING`
     #[derive(Debug)]
-    #[tok(ON, CONFLICT, this)]
+    #[prefix(ON CONFLICT)]
     pub struct OnConflictClause {
         pub target: Option<ConflictTarget>,
         pub action: ConflictAction,
@@ -275,7 +277,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[pretty(group = consistent)]
     pub struct InsertStmt {
-        #[tok(INSERT, INTO, this)]
+        #[prefix(INSERT INTO)]
         pub table_name: QualifiedName,
         /// Optional `[AS] alias` after the target table, used to rebind the
         /// target in ON CONFLICT DO UPDATE expressions.
@@ -307,7 +309,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Column list: `(col1, col2[1], col3.field, ...)`.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ColumnList {
         /// gram.y `insert_column_list`: one or more items. A list too wide for
         /// the line starts on the line after `(`, puts each item on its own
@@ -321,7 +324,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Value list: `(col1, col2, ...)`.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ValueList(
         #[sep(COMMA)]
         #[deref]

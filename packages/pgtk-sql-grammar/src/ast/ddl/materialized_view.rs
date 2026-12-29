@@ -16,7 +16,8 @@ recursa::ast_node! {
     ///
     /// The wrapper owns the delimiters around the complete comma-separated list.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CreateMatViewColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -47,12 +48,13 @@ recursa::ast_node! {
     /// optional column list, access method, storage options, and tablespace.
     #[derive(Debug)]
     pub struct CreateMaterializedViewStmt {
-        #[tok(CREATE, this, MATERIALIZED, VIEW)]
+        #[prefix(CREATE)]
+        #[suffix(MATERIALIZED VIEW)]
         #[presence(UNLOGGED)]
         pub unlogged: bool,
         pub if_not_exists: Option<IfNotExists>,
         pub target: CreateMatViewTarget,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub query: boxed!(crate::ast::dml::values::Subquery),
         pub with_data: Option<crate::ast::ddl::table::WithDataClause>,
     }
@@ -61,7 +63,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP MATERIALIZED VIEW [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, MATERIALIZED, VIEW, this)]
+    #[prefix(DROP MATERIALIZED VIEW)]
     pub struct DropMaterializedViewStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -84,7 +86,7 @@ recursa::ast_node! {
         // (REL_17_11 gram.y 3098 `set_access_method_name`). REL_16_15 gram.y
         // 2838 takes only `name`.
         #[config(since = pg17)]
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         Name(crate::tokens::ColId),
     }
@@ -98,7 +100,7 @@ recursa::ast_node! {
     /// branch.
     #[derive(Debug)]
     pub struct SetAccessMethodClause {
-        #[tok(SET, ACCESS, METHOD, this)]
+        #[prefix(SET ACCESS METHOD)]
         pub target: SetAccessMethodTarget,
     }
 }
@@ -109,7 +111,7 @@ recursa::ast_node! {
     /// Variant ordering: `Default` (keyword) before `Name` (`AliasName`).
     #[derive(Debug)]
     pub enum ColumnCompressionTarget {
-        #[tok(DEFAULT)]
+        #[token(DEFAULT)]
         Default,
         Name(crate::tokens::ColId),
     }
@@ -141,7 +143,7 @@ recursa::ast_node! {
     /// `ALTER MATERIALIZED VIEW … DEPENDS ON EXTENSION` (REL_17_11 gram.y 9922).
     #[derive(Debug)]
     pub struct AlterMatViewIfExists {
-        #[tok(IF, EXISTS, this)]
+        #[prefix(IF EXISTS)]
         pub name: QualifiedName,
         pub action: AlterMatViewAction,
     }
@@ -188,7 +190,7 @@ recursa::ast_node! {
     /// `alter_table_cmds` plus the bulk `ALL IN TABLESPACE` form.
     #[derive(Debug)]
     pub struct AlterMaterializedViewStmt {
-        #[tok(ALTER, MATERIALIZED, VIEW, this)]
+        #[prefix(ALTER MATERIALIZED VIEW)]
         pub body: AlterMatViewBody,
     }
 }

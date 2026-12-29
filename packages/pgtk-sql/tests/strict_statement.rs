@@ -334,10 +334,10 @@ fn index_shaped_elements_take_a_restricted_target() {
 /// Delimiters and keyword prefixes authored around a list or an optional
 /// belong to the whole clause, not to each repeated element.
 ///
-/// A field-level `#[tok(...)]` attachment binds to the innermost repeated or
-/// optional element, so `#[tok(LPAREN, this, RPAREN)]` on a separated `Vec`
-/// declares `(a), (b)` rather than `(a, b)`, and the same attachment on an
-/// `Option` disappears with the option instead of surrounding it. Every
+/// A field-level `#[prefix(...)]` or `#[suffix(...)]` attachment binds to the
+/// innermost repeated or optional element, so `#[prefix(LPAREN)]` with
+/// `#[suffix(RPAREN)]` on a separated `Vec` declares `(a), (b)` rather than
+/// `(a, b)`, and the same attachment on an `Option` disappears with the option instead of surrounding it. Every
 /// clause below must therefore carry its fixed syntax on a node of its own.
 #[test]
 fn declared_lists_and_optionals_span_their_delimiters() {

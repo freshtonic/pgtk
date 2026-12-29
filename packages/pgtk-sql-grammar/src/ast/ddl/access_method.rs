@@ -11,9 +11,9 @@ recursa::ast_node! {
     /// `INDEX | TABLE` — the access-method type keyword in `CREATE ACCESS METHOD`.
     #[derive(Debug)]
     pub enum AccessMethodType {
-        #[tok(INDEX)]
+        #[token(INDEX)]
         Index,
-        #[tok(TABLE)]
+        #[token(TABLE)]
         Table,
     }
 }
@@ -24,11 +24,11 @@ recursa::ast_node! {
     /// name (`name [.name …]`).
     #[derive(Debug)]
     pub struct CreateAccessMethodStmt {
-        #[tok(CREATE, ACCESS, METHOD, this)]
+        #[prefix(CREATE ACCESS METHOD)]
         pub name: crate::tokens::ColId,
-        #[tok(TYPE, this)]
+        #[prefix(TYPE)]
         pub am_type: AccessMethodType,
-        #[tok(HANDLER, this)]
+        #[prefix(HANDLER)]
         pub handler_name: crate::ast::shared::names::AnyName,
     }
 }
@@ -36,7 +36,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP ACCESS METHOD [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, ACCESS, METHOD, this)]
+    #[prefix(DROP ACCESS METHOD)]
     pub struct DropAccessMethodStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,

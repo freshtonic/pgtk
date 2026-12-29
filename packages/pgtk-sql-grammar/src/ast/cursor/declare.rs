@@ -10,15 +10,15 @@ recursa::ast_node! {
     /// it; the rest have disjoint first-sets.
     #[derive(Debug)]
     pub enum CursorOption {
-        #[tok(NO, SCROLL)]
+        #[token(NO SCROLL)]
         NoScroll,
-        #[tok(SCROLL)]
+        #[token(SCROLL)]
         Scroll,
-        #[tok(BINARY)]
+        #[token(BINARY)]
         Binary,
-        #[tok(ASENSITIVE)]
+        #[token(ASENSITIVE)]
         Asensitive,
-        #[tok(INSENSITIVE)]
+        #[token(INSENSITIVE)]
         Insensitive,
     }
 }
@@ -27,9 +27,9 @@ recursa::ast_node! {
     /// `{ WITH | WITHOUT } HOLD` cursor-hold clause (`opt_hold` in `gram.y`).
     #[derive(Debug)]
     pub enum CursorHold {
-        #[tok(WITH, HOLD)]
+        #[token(WITH HOLD)]
         With,
-        #[tok(WITHOUT, HOLD)]
+        #[token(WITHOUT HOLD)]
         Without,
     }
 }
@@ -44,12 +44,12 @@ recursa::ast_node! {
     /// `SELECT`, set operations, `VALUES`, `TABLE`, and `WITH`.
     #[derive(Debug)]
     pub struct DeclareStmt {
-        #[tok(DECLARE, this)]
+        #[prefix(DECLARE)]
         pub name: crate::tokens::ColId,
         pub options: zero_or_many!(CursorOption),
         pub cursor: CursorKeyword,
         pub hold: Option<CursorHold>,
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub query: boxed!(crate::ast::dml::values::Subquery),
     }
 }
@@ -58,7 +58,7 @@ recursa::ast_node! {
     /// Required `CURSOR` marker between declaration options and hold mode.
     #[derive(Debug)]
     pub enum CursorKeyword {
-        #[tok(CURSOR)]
+        #[token(CURSOR)]
         Cursor,
     }
 }

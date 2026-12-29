@@ -13,7 +13,7 @@ recursa::ast_node! {
     /// `SCHEMA name` option on `CREATE EXTENSION`.
     #[derive(Debug)]
     pub struct ExtensionSchemaOption {
-        #[tok(SCHEMA, this)]
+        #[prefix(SCHEMA)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -34,7 +34,7 @@ recursa::ast_node! {
     /// `VERSION value` option on `CREATE EXTENSION`.
     #[derive(Debug)]
     pub struct ExtensionVersionOption {
-        #[tok(VERSION, this)]
+        #[prefix(VERSION)]
         pub value: ExtensionVersionValue,
     }
 }
@@ -46,14 +46,14 @@ recursa::ast_node! {
     pub enum ExtensionOption {
         Schema(ExtensionSchemaOption),
         Version(ExtensionVersionOption),
-        #[tok(CASCADE)]
+        #[token(CASCADE)]
         Cascade,
     }
 }
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[tok(CREATE, EXTENSION, this)]
+    #[prefix(CREATE EXTENSION)]
     pub struct CreateExtensionStmt {
         pub if_not_exists: Option<crate::ast::shared::flags::IfNotExists>,
         pub name: crate::tokens::ColId,
@@ -69,7 +69,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP EXTENSION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, EXTENSION, this)]
+    #[prefix(DROP EXTENSION)]
     pub struct DropExtensionStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -83,7 +83,7 @@ recursa::ast_node! {
     /// (REL_17_11 gram.y 5183).
     #[derive(Debug)]
     pub struct AlterExtensionUpdateTo {
-        #[tok(TO, this)]
+        #[prefix(TO)]
         pub version: ExtensionVersionValue,
     }
 }
@@ -93,7 +93,7 @@ recursa::ast_node! {
     /// `alter_extension_opt_list` takes any number of versions, and the server
     /// refuses the second one when it runs.
     #[derive(Debug)]
-    #[tok(UPDATE, this)]
+    #[prefix(UPDATE)]
     pub struct AlterExtensionUpdate {
         pub to: zero_or_many!(AlterExtensionUpdateTo),
     }
@@ -108,31 +108,31 @@ recursa::ast_node! {
     /// `MATERIALIZED VIEW` before `VIEW`).
     #[derive(Debug)]
     pub enum ExtensionObjectTypeAnyName {
-        #[tok(MATERIALIZED, VIEW)]
+        #[token(MATERIALIZED VIEW)]
         MaterializedView,
-        #[tok(FOREIGN, TABLE)]
+        #[token(FOREIGN TABLE)]
         ForeignTable,
-        #[tok(TEXT, SEARCH, PARSER)]
+        #[token(TEXT SEARCH PARSER)]
         TextSearchParser,
-        #[tok(TEXT, SEARCH, DICTIONARY)]
+        #[token(TEXT SEARCH DICTIONARY)]
         TextSearchDictionary,
-        #[tok(TEXT, SEARCH, TEMPLATE)]
+        #[token(TEXT SEARCH TEMPLATE)]
         TextSearchTemplate,
-        #[tok(TEXT, SEARCH, CONFIGURATION)]
+        #[token(TEXT SEARCH CONFIGURATION)]
         TextSearchConfiguration,
-        #[tok(TABLE)]
+        #[token(TABLE)]
         Table,
-        #[tok(SEQUENCE)]
+        #[token(SEQUENCE)]
         Sequence,
-        #[tok(VIEW)]
+        #[token(VIEW)]
         View,
-        #[tok(INDEX)]
+        #[token(INDEX)]
         Index,
-        #[tok(COLLATION)]
+        #[token(COLLATION)]
         Collation,
-        #[tok(CONVERSION)]
+        #[token(CONVERSION)]
         Conversion,
-        #[tok(STATISTICS)]
+        #[token(STATISTICS)]
         Statistics,
     }
 }
@@ -146,27 +146,27 @@ recursa::ast_node! {
     /// Variant ordering: longest multi-keyword forms first.
     #[derive(Debug)]
     pub enum ExtensionObjectTypeName {
-        #[tok(FOREIGN, DATA, WRAPPER)]
+        #[token(FOREIGN DATA WRAPPER)]
         ForeignDataWrapper,
-        #[tok(ACCESS, METHOD)]
+        #[token(ACCESS METHOD)]
         AccessMethod,
-        #[tok(EVENT, TRIGGER)]
+        #[token(EVENT TRIGGER)]
         EventTrigger,
-        #[tok(DATABASE)]
+        #[token(DATABASE)]
         Database,
-        #[tok(ROLE)]
+        #[token(ROLE)]
         Role,
-        #[tok(SUBSCRIPTION)]
+        #[token(SUBSCRIPTION)]
         Subscription,
-        #[tok(TABLESPACE)]
+        #[token(TABLESPACE)]
         Tablespace,
-        #[tok(EXTENSION)]
+        #[token(EXTENSION)]
         Extension,
-        #[tok(PUBLICATION)]
+        #[token(PUBLICATION)]
         Publication,
-        #[tok(SCHEMA)]
+        #[token(SCHEMA)]
         Schema,
-        #[tok(SERVER)]
+        #[token(SERVER)]
         Server,
     }
 }
@@ -197,7 +197,7 @@ recursa::ast_node! {
     /// `opt_procedural LANGUAGE` arm of `drop_type_name`).
     #[derive(Debug)]
     pub struct AlterExtensionLanguageMember {
-        #[tok(optional(PROCEDURAL), LANGUAGE, this)]
+        #[prefix(optional(PROCEDURAL) LANGUAGE)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -240,7 +240,7 @@ recursa::ast_node! {
     /// `ADD member` — Postgres' `AlterExtensionContentsStmt` ADD branch.
     #[derive(Debug)]
     pub struct AlterExtensionAdd {
-        #[tok(ADD, this)]
+        #[prefix(ADD)]
         pub member: AlterExtensionMember,
     }
 }
@@ -249,7 +249,7 @@ recursa::ast_node! {
     /// `DROP member` — Postgres' `AlterExtensionContentsStmt` DROP branch.
     #[derive(Debug)]
     pub struct AlterExtensionDrop {
-        #[tok(DROP, this)]
+        #[prefix(DROP)]
         pub member: AlterExtensionMember,
     }
 }
@@ -277,7 +277,7 @@ recursa::ast_node! {
     /// `AlterObjectSchemaStmt`.
     #[derive(Debug)]
     pub struct AlterExtensionStmt {
-        #[tok(ALTER, EXTENSION, this)]
+        #[prefix(ALTER EXTENSION)]
         pub name: crate::tokens::ColId,
         pub action: AlterExtensionAction,
     }

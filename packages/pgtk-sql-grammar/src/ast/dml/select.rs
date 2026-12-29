@@ -15,7 +15,7 @@ recursa::ast_node! {
     /// A bare wildcard token used by target lists and inherited table names.
     #[derive(Debug)]
     pub enum SelectStar {
-        #[tok(STAR)]
+        #[token(STAR)]
         Value,
     }
 }
@@ -53,7 +53,7 @@ recursa::ast_node! {
     /// Uses AliasName so keywords are accepted (e.g., `SELECT 1 AS true`).
     #[derive(Debug)]
     pub struct AsAlias {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: literal::AliasName,
     }
 }
@@ -97,7 +97,7 @@ recursa::ast_node! {
     /// line of `FROM`, and a join too wide for the line starts a line at the
     /// level of `FROM` ([`TableRef`]).
     #[derive(Debug)]
-    #[tok(FROM, this)]
+    #[prefix(FROM)]
     pub struct FromClause {
         #[sep(COMMA)]
         pub tables: one_or_many!(TableRef),
@@ -109,7 +109,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct InheritedTable {
         pub name: QualifiedName,
-        #[tok(STAR, this)]
+        #[prefix(STAR)]
         pub alias: Option<crate::tokens::ColId>,
     }
 }
@@ -119,7 +119,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct TableAliasWithAs {
         /// gram.y `alias_clause: AS ColId ...`.
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: crate::tokens::ColId,
         pub columns: Option<TableAliasColumnList>,
     }
@@ -143,7 +143,8 @@ recursa::ast_node! {
     /// field would instead require a fresh pair of parentheses around every
     /// element after a comma.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct TableAliasColumnList(
         /// gram.y `name_list`.
         #[sep(COMMA)]
@@ -264,7 +265,8 @@ recursa::ast_node! {
     /// [`JoinedTable::Group`] share it, so the parser decides between them on
     /// the token after the `)` and not before it.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ParenJoinGroup {
         pub joined: boxed!(JoinedTable),
     }
@@ -274,7 +276,8 @@ recursa::ast_node! {
     /// `LATERAL (subquery) [alias]` — the parenthesized-subquery LATERAL form.
     #[derive(Debug)]
     pub struct LateralSubquery {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub query: boxed!(Subquery),
         // The alias is optional from 16, as in `ParenQueryRef` (REL_15_19
         // gram.y `table_ref: LATERAL_P select_with_parens opt_alias_clause`).
@@ -318,7 +321,7 @@ recursa::ast_node! {
     /// `LATERAL func(...)`, `LATERAL XMLTABLE(...)`, `LATERAL JSON_TABLE(...)`.
     #[derive(Debug)]
     pub struct LateralRef {
-        #[tok(LATERAL, this)]
+        #[prefix(LATERAL)]
         pub body: LateralBody,
     }
 }
@@ -346,7 +349,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct PlainTableAliasWithAs {
         /// gram.y `alias_clause: AS ColId ...`.
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: crate::tokens::ColId,
         pub columns: Option<TableAliasColumnList>,
     }
@@ -379,17 +382,18 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct ColumnDefList {
         /// gram.y `func_alias_clause: [AS] ColId '(' TableFuncElementList ')'`.
-        #[tok(optional(AS), this)]
+        #[prefix(optional(AS))]
         pub name: Option<crate::tokens::ColId>,
-        /// `this_each` states the element-wise attachment this site already
-        /// lowers to: the parentheses wrap every column, so `(a int), (b text)`
+        /// `prefix_each` and `suffix_each` state the element-wise attachment
+        /// this site already lowers to: the parentheses wrap every column, so `(a int), (b text)`
         /// is accepted and `(a int, b text)` is not, where gram.y
         /// `func_alias_clause: ... ColId '(' TableFuncElementList ')'`
         /// (REL_17_11 gram.y 13694-13712, `TableFuncElementList` 13935) reads
         /// them once around the whole list. RCA3152 asks only that the reading
         /// be explicit; #59 section B holds the container repair, which waits
         /// on the question of what absorbs the multi-column list.
-        #[tok(LPAREN, this_each, RPAREN)]
+        #[prefix_each(LPAREN)]
+        #[suffix_each(RPAREN)]
         #[sep(COMMA)]
         pub columns: zero_or_many!(FuncTableColumnDef),
     }
@@ -422,7 +426,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum SelectAsKeyword {
-        #[tok(AS)]
+        #[token(AS)]
         Value,
     }
 }
@@ -440,7 +444,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `'(' TableFuncElementList ')'`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct FuncTableDefinitionList {
         #[sep(COMMA)]
         pub columns: one_or_many!(FuncTableColumnDef),
@@ -471,7 +476,8 @@ recursa::ast_node! {
     /// The parenthesized list of a function table alias: gram.y's `'('
     /// name_list ')'` or `'(' TableFuncElementList ')'`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct FuncTableAliasColumns {
         pub columns: FuncTableAliasColumnList,
     }
@@ -497,7 +503,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct FuncTableRef {
         pub func: FunctionApplicationExpr,
-        #[presence(WITH, ORDINALITY)]
+        #[presence(WITH ORDINALITY)]
         pub ordinality: bool,
         pub alias: Option<FuncTableAlias>,
     }
@@ -524,7 +530,7 @@ recursa::ast_node! {
         /// gram.y `func_table: func_expr_windowless opt_ordinality`, less its
         /// `func_application`.
         pub func: SpecialTableFunc,
-        #[presence(WITH, ORDINALITY)]
+        #[presence(WITH ORDINALITY)]
         pub ordinality: bool,
         pub alias: Option<FuncTableAlias>,
     }
@@ -542,52 +548,52 @@ recursa::ast_node! {
     pub enum KeywordFuncName {
         /// A bare `current_schema` is `SQLValueFunction`
         /// ([`SpecialFuncTableRef`]) and never a relation.
-        #[tok(CURRENT_SCHEMA)]
+        #[token(CURRENT_SCHEMA)]
         CurrentSchema,
         /// `COLLATION` also leads `COLLATION FOR (...)`.
-        #[tok(COLLATION)]
+        #[token(COLLATION)]
         Collation,
-        #[tok(AUTHORIZATION)]
+        #[token(AUTHORIZATION)]
         Authorization,
-        #[tok(BINARY)]
+        #[token(BINARY)]
         Binary,
-        #[tok(CONCURRENTLY)]
+        #[token(CONCURRENTLY)]
         Concurrently,
-        #[tok(CROSS)]
+        #[token(CROSS)]
         Cross,
-        #[tok(FREEZE)]
+        #[token(FREEZE)]
         Freeze,
-        #[tok(FULL)]
+        #[token(FULL)]
         Full,
-        #[tok(ILIKE)]
+        #[token(ILIKE)]
         Ilike,
-        #[tok(INNER)]
+        #[token(INNER)]
         Inner,
-        #[tok(IS)]
+        #[token(IS)]
         Is,
-        #[tok(ISNULL)]
+        #[token(ISNULL)]
         IsNull,
-        #[tok(JOIN)]
+        #[token(JOIN)]
         Join,
-        #[tok(LEFT)]
+        #[token(LEFT)]
         Left,
-        #[tok(LIKE)]
+        #[token(LIKE)]
         Like,
-        #[tok(NATURAL)]
+        #[token(NATURAL)]
         Natural,
-        #[tok(NOTNULL)]
+        #[token(NOTNULL)]
         NotNull,
-        #[tok(OUTER)]
+        #[token(OUTER)]
         Outer,
-        #[tok(OVERLAPS)]
+        #[token(OVERLAPS)]
         Overlaps,
-        #[tok(RIGHT)]
+        #[token(RIGHT)]
         Right,
-        #[tok(SIMILAR)]
+        #[token(SIMILAR)]
         Similar,
-        #[tok(TABLESAMPLE)]
+        #[token(TABLESAMPLE)]
         TableSample,
-        #[tok(VERBOSE)]
+        #[token(VERBOSE)]
         Verbose,
     }
 }
@@ -639,7 +645,7 @@ recursa::ast_node! {
     /// `NESTED PATH`).
     #[derive(Debug)]
     pub struct JsonTablePathName {
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub name: crate::tokens::ColId,
     }
 }
@@ -651,7 +657,7 @@ recursa::ast_node! {
     /// `PATH '‹jsonpath›'` clause on a JSON_TABLE column.
     #[derive(Debug)]
     pub struct JsonTableColumnPath {
-        #[tok(PATH, this)]
+        #[prefix(PATH)]
         pub path_str: crate::ast::shared::expr::Sconst,
     }
 }
@@ -660,7 +666,7 @@ recursa::ast_node! {
     /// `FOR ORDINALITY` — the row-counter column kind.
     #[derive(Debug)]
     pub enum JsonTableOrdinality {
-        #[tok(FOR, ORDINALITY)]
+        #[token(FOR ORDINALITY)]
         Value,
     }
 }
@@ -704,7 +710,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `EXISTS [PATH '...'] [behavior ON ERROR]`.
     #[derive(Debug)]
-    #[tok(EXISTS, this)]
+    #[prefix(EXISTS)]
     pub struct JsonTableExistsTail {
         pub path: Option<JsonTableColumnPath>,
         /// gram.y `json_on_error_clause_opt`.
@@ -738,7 +744,7 @@ recursa::ast_node! {
     /// The required FORMAT/JSON pair wraps the complete optional-encoding body.
     /// This keeps the clause present even when ENCODING is absent.
     #[derive(Debug)]
-    #[tok(FORMAT, JSON, this)]
+    #[prefix(FORMAT JSON)]
     pub struct JsonTableFormat {
         pub encoding: Option<JsonEncoding>,
     }
@@ -782,7 +788,7 @@ recursa::ast_node! {
     /// nested jsonpath into additional columns.
     #[derive(Debug)]
     pub struct JsonTableNestedColumn {
-        #[tok(NESTED, optional(PATH), this)]
+        #[prefix(NESTED optional(PATH))]
         pub path_str: crate::ast::shared::expr::Sconst,
         pub as_name: Option<JsonTablePathName>,
         pub columns: JsonTableColumnList,
@@ -815,7 +821,8 @@ recursa::ast_node! {
     /// `COLUMNS ( ‹column› [, ...] )`: gram.y `json_table_column_definition_list`
     /// (REL_17_11 gram.y 14171), which is not empty (issue #56).
     #[derive(Debug)]
-    #[tok(COLUMNS, LPAREN, this, RPAREN)]
+    #[prefix(COLUMNS LPAREN)]
+    #[suffix(RPAREN)]
     pub struct JsonTableColumnList {
         #[sep(COMMA)]
         pub list: one_or_many!(JsonTableColumn),
@@ -832,12 +839,13 @@ recursa::ast_node! {
     /// The keyword and the parentheses belong to this Node, so its check of the
     /// path runs after the `)`, as the gram.y action does.
     #[derive(Debug)]
-    #[tok(JSON_TABLE, LPAREN, this, RPAREN)]
+    #[prefix(JSON_TABLE LPAREN)]
+    #[suffix(RPAREN)]
     #[validate(crate::ast::validation::json_table_path)]
     pub struct JsonTableInner {
         pub context: boxed!(Expr),
         pub context_format: Option<JsonTableFormat>,
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         /// gram.y writes `a_expr`, and the action refuses each value that is
         /// not a string constant (REL_17_11 gram.y 14150-14155; issue #247).
         /// So the path of a parsed statement is a string literal of any
@@ -885,7 +893,7 @@ recursa::ast_node! {
         /// gram.y `xml_namespace_el: b_expr AS ColLabel` (exclusions as in
         /// `PositionInner`).
         pub uri: boxed!(crate::ast::shared::expr::BExpr),
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub prefix: literal::AliasName,
     }
 }
@@ -895,7 +903,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct XmlNamespaceDefault {
         /// gram.y `xml_namespace_el: DEFAULT b_expr`.
-        #[tok(DEFAULT, this)]
+        #[prefix(DEFAULT)]
         pub uri: boxed!(crate::ast::shared::expr::BExpr),
     }
 }
@@ -913,7 +921,8 @@ recursa::ast_node! {
     /// `XMLNAMESPACES ( ‹item› [, ...] ) ,` — the optional namespace prefix of
     /// `XMLTABLE`. The trailing comma separates it from the row expression.
     #[derive(Debug)]
-    #[tok(XMLNAMESPACES, LPAREN, this, RPAREN, COMMA)]
+    #[prefix(XMLNAMESPACES LPAREN)]
+    #[suffix(RPAREN COMMA)]
     pub struct XmlTableNamespaces {
         #[sep(COMMA)]
         pub items: one_or_many!(XmlNamespaceItem),
@@ -1014,15 +1023,15 @@ recursa::ast_node! {
         /// expressions" (`XMLTABLE`): "Users see no change". The path ends
         /// before a following `NOT NULL` (exclusions as in `PositionInner`).
         #[cfg(feature = "since-pg17")]
-        Path(#[tok(PATH, this)] boxed!(crate::ast::shared::expr::BExpr)),
+        Path(#[prefix(PATH)] boxed!(crate::ast::shared::expr::BExpr)),
         /// gram.y `DEFAULT b_expr` (exclusions as in `PositionInner`), so the
         /// default ends before a following `NOT NULL`.
-        Default(#[tok(DEFAULT, this)] boxed!(crate::ast::shared::expr::BExpr)),
+        Default(#[prefix(DEFAULT)] boxed!(crate::ast::shared::expr::BExpr)),
         /// gram.y `NOT NULL_P`.
-        #[tok(NOT, NULL)]
+        #[token(NOT NULL)]
         NotNull,
         /// gram.y `NULL_P`.
-        #[tok(NULL)]
+        #[token(NULL)]
         Null,
         /// gram.y `IDENT b_expr`: an option named by an identifier.
         Named(XmlTableNamedOption),
@@ -1071,7 +1080,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `COLUMNS ‹column› [, ...]` — the non-empty XMLTABLE column list.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(COLUMNS, this)]
+    #[prefix(COLUMNS)]
     pub struct XmlTableColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -1099,7 +1108,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Mandatory `PASSING` clause with an optional `BY` mode.
     #[derive(Debug)]
-    #[tok(PASSING, this)]
+    #[prefix(PASSING)]
     pub struct XmlTablePassing {
         pub by: Option<XmlPassingBy>,
         pub doc: boxed!(crate::ast::shared::expr::CExpr),
@@ -1110,7 +1119,8 @@ recursa::ast_node! {
     /// The `XMLTABLE ( ... )` construct.
     #[derive(Debug)]
     pub struct XmlTable {
-        #[tok(XMLTABLE, LPAREN, this, RPAREN)]
+        #[prefix(XMLTABLE LPAREN)]
+        #[suffix(RPAREN)]
         pub inner: XmlTableInner,
     }
 }
@@ -1129,7 +1139,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `AS ( col type [, ...] )` column-definition list on a `ROWS FROM` item.
     #[derive(Debug)]
-    #[tok(AS, LPAREN, this, RPAREN)]
+    #[prefix(AS LPAREN)]
+    #[suffix(RPAREN)]
     pub struct RowsFromColDef {
         #[sep(COMMA)]
         pub columns: one_or_many!(FuncTableColumnDef),
@@ -1168,7 +1179,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct RowsFromRef {
         pub items: RowsFromItemList,
-        #[presence(WITH, ORDINALITY)]
+        #[presence(WITH ORDINALITY)]
         pub ordinality: bool,
         pub alias: Option<FuncTableAlias>,
     }
@@ -1177,7 +1188,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The parenthesized function list inside `ROWS FROM`.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(ROWS, FROM, LPAREN, this, RPAREN)]
+    #[prefix(ROWS FROM LPAREN)]
+    #[suffix(RPAREN)]
     pub struct RowsFromItemList(
         #[sep(COMMA)]
         #[deref]
@@ -1268,7 +1280,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct NamedFunctionTableTail {
         pub application: FunctionCallApplication,
-        #[presence(WITH, ORDINALITY)]
+        #[presence(WITH ORDINALITY)]
         pub ordinality: bool,
         pub alias: Option<FuncTableAlias>,
     }
@@ -1318,7 +1330,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub enum SelectOnly {
-        #[tok(ONLY)]
+        #[token(ONLY)]
         Value,
     }
 }
@@ -1330,158 +1342,158 @@ recursa::ast_node! {
     /// function-table grammar.
     #[derive(Debug)]
     pub enum ColNameTableName {
-        #[tok(VALUES)]
+        #[token(VALUES)]
         Values,
-        #[tok(BIGINT)]
+        #[token(BIGINT)]
         Bigint,
-        #[tok(CHAR)]
+        #[token(CHAR)]
         Char,
-        #[tok(DEC)]
+        #[token(DEC)]
         Dec,
-        #[tok(DECIMAL)]
+        #[token(DECIMAL)]
         Decimal,
-        #[tok(FLOAT)]
+        #[token(FLOAT)]
         Float,
-        #[tok(NATIONAL)]
+        #[token(NATIONAL)]
         National,
-        #[tok(NCHAR)]
+        #[token(NCHAR)]
         Nchar,
-        #[tok(REAL)]
+        #[token(REAL)]
         Real,
-        #[tok(SMALLINT)]
+        #[token(SMALLINT)]
         Smallint,
-        #[tok(TREAT)]
+        #[token(TREAT)]
         Treat,
         // `json` is `COL_NAME` from 17 (research, PostgreSQL 17, "Keywords"). In 16
         // it is unreserved, so `TableFunctionName` admits it.
         #[config(since = pg17)]
-        #[tok(JSON)]
+        #[token(JSON)]
         Json,
         // Added in 17: research, PostgreSQL 17, "Keywords".
         #[config(since = pg17)]
-        #[tok(JSON_VALUE)]
+        #[token(JSON_VALUE)]
         JsonValue,
         // Added in 17: research, PostgreSQL 17, "Keywords".
         #[config(since = pg17)]
-        #[tok(JSON_QUERY)]
+        #[token(JSON_QUERY)]
         JsonQuery,
         // Added in 17: research, PostgreSQL 17, "Keywords".
         #[config(since = pg17)]
-        #[tok(JSON_EXISTS)]
+        #[token(JSON_EXISTS)]
         JsonExists,
         // Added in 16: research, PostgreSQL 16, "Keywords".
         #[config(since = pg16)]
-        #[tok(JSON_OBJECT)]
+        #[token(JSON_OBJECT)]
         JsonObject,
         // Added in 16: research, PostgreSQL 16, "Keywords".
         #[config(since = pg16)]
-        #[tok(JSON_ARRAY)]
+        #[token(JSON_ARRAY)]
         JsonArray,
         // Added in 16: research, PostgreSQL 16, "Keywords".
         #[config(since = pg16)]
-        #[tok(JSON_OBJECTAGG)]
+        #[token(JSON_OBJECTAGG)]
         JsonObjectAgg,
         // Added in 16: research, PostgreSQL 16, "Keywords".
         #[config(since = pg16)]
-        #[tok(JSON_ARRAYAGG)]
+        #[token(JSON_ARRAYAGG)]
         JsonArrayAgg,
         // Added in 17: research, PostgreSQL 17, "Keywords".
         #[config(since = pg17)]
-        #[tok(JSON_SERIALIZE)]
+        #[token(JSON_SERIALIZE)]
         JsonSerialize,
         // Added in 17: research, PostgreSQL 17, "Keywords".
         #[config(since = pg17)]
-        #[tok(JSON_SCALAR)]
+        #[token(JSON_SCALAR)]
         JsonScalar,
         // Added in 17: research, PostgreSQL 17, "Keywords".
         #[config(since = pg17)]
-        #[tok(JSON_TABLE)]
+        #[token(JSON_TABLE)]
         JsonTable,
         // From 17, `merge_action` is a COL_NAME keyword: research, PostgreSQL
         // 17, "Keywords". Before 17 `TableFunctionName` takes the word, so the
         // gate only moves it and records no version.
         #[cfg(feature = "since-pg17")]
-        #[tok(MERGE_ACTION)]
+        #[token(MERGE_ACTION)]
         MergeAction,
-        #[tok(BOOLEAN)]
+        #[token(BOOLEAN)]
         Boolean,
-        #[tok(INT)]
+        #[token(INT)]
         Int,
-        #[tok(SETOF)]
+        #[token(SETOF)]
         Setof,
-        #[tok(EXISTS)]
+        #[token(EXISTS)]
         Exists,
-        #[tok(ROW)]
+        #[token(ROW)]
         Row,
-        #[tok(INTEGER)]
+        #[token(INTEGER)]
         Integer,
-        #[tok(NUMERIC)]
+        #[token(NUMERIC)]
         Numeric,
-        #[tok(VARCHAR)]
+        #[token(VARCHAR)]
         Varchar,
-        #[tok(BETWEEN)]
+        #[token(BETWEEN)]
         Between,
-        #[tok(TIMESTAMP)]
+        #[token(TIMESTAMP)]
         Timestamp,
-        #[tok(TIME)]
+        #[token(TIME)]
         Time,
-        #[tok(NONE)]
+        #[token(NONE)]
         None,
-        #[tok(XMLELEMENT)]
+        #[token(XMLELEMENT)]
         XmlElement,
-        #[tok(XMLATTRIBUTES)]
+        #[token(XMLATTRIBUTES)]
         XmlAttributes,
-        #[tok(XMLFOREST)]
+        #[token(XMLFOREST)]
         XmlForest,
-        #[tok(XMLPI)]
+        #[token(XMLPI)]
         XmlPi,
-        #[tok(OUT)]
+        #[token(OUT)]
         Out,
-        #[tok(INOUT)]
+        #[token(INOUT)]
         InOut,
-        #[tok(TRIM)]
+        #[token(TRIM)]
         Trim,
-        #[tok(SUBSTRING)]
+        #[token(SUBSTRING)]
         Substring,
-        #[tok(POSITION)]
+        #[token(POSITION)]
         Position,
-        #[tok(OVERLAY)]
+        #[token(OVERLAY)]
         Overlay,
-        #[tok(EXTRACT)]
+        #[token(EXTRACT)]
         Extract,
-        #[tok(GROUPING)]
+        #[token(GROUPING)]
         Grouping,
-        #[tok(COALESCE)]
+        #[token(COALESCE)]
         Coalesce,
-        #[tok(GREATEST)]
+        #[token(GREATEST)]
         Greatest,
-        #[tok(LEAST)]
+        #[token(LEAST)]
         Least,
-        #[tok(NULLIF)]
+        #[token(NULLIF)]
         NullIf,
-        #[tok(NORMALIZE)]
+        #[token(NORMALIZE)]
         Normalize,
-        #[tok(XMLCONCAT)]
+        #[token(XMLCONCAT)]
         XmlConcat,
-        #[tok(INTERVAL)]
+        #[token(INTERVAL)]
         Interval,
-        #[tok(PRECISION)]
+        #[token(PRECISION)]
         Precision,
-        #[tok(BIT)]
+        #[token(BIT)]
         Bit,
-        #[tok(CHARACTER)]
+        #[token(CHARACTER)]
         Character,
-        #[tok(XMLSERIALIZE)]
+        #[token(XMLSERIALIZE)]
         XmlSerialize,
-        #[tok(XMLROOT)]
+        #[token(XMLROOT)]
         XmlRoot,
-        #[tok(XMLEXISTS)]
+        #[token(XMLEXISTS)]
         XmlExists,
-        #[tok(XMLTABLE)]
+        #[token(XMLTABLE)]
         XmlTable,
-        #[tok(XMLPARSE)]
+        #[token(XMLPARSE)]
         XmlParse,
-        #[tok(XMLNAMESPACES)]
+        #[token(XMLNAMESPACES)]
         XmlNamespaces,
     }
 }
@@ -1542,21 +1554,21 @@ recursa::ast_node! {
     /// same deterministic prefix decision as its qualified forms.
     #[derive(Debug)]
     pub enum JoinType {
-        #[tok(LEFT, OUTER, JOIN)]
+        #[token(LEFT OUTER JOIN)]
         LeftOuter,
-        #[tok(LEFT, JOIN)]
+        #[token(LEFT JOIN)]
         Left,
-        #[tok(RIGHT, OUTER, JOIN)]
+        #[token(RIGHT OUTER JOIN)]
         RightOuter,
-        #[tok(RIGHT, JOIN)]
+        #[token(RIGHT JOIN)]
         Right,
-        #[tok(FULL, OUTER, JOIN)]
+        #[token(FULL OUTER JOIN)]
         FullOuter,
-        #[tok(FULL, JOIN)]
+        #[token(FULL JOIN)]
         Full,
-        #[tok(INNER, JOIN)]
+        #[token(INNER JOIN)]
         Inner,
-        #[tok(JOIN)]
+        #[token(JOIN)]
         Plain,
     }
 }
@@ -1574,7 +1586,7 @@ recursa::ast_node! {
     /// ON condition for JOIN
     #[derive(Debug)]
     pub struct JoinOn {
-        #[tok(ON, this)]
+        #[prefix(ON)]
         pub condition: boxed!(Expr),
     }
 }
@@ -1589,7 +1601,7 @@ recursa::ast_node! {
     /// alias name — those words are `type_func_name` keywords, which a bare
     /// `Ident` would admit.
     #[derive(Debug)]
-    #[tok(AS, this)]
+    #[prefix(AS)]
     pub struct JoinUsingAlias {
         /// gram.y `USING '(' name_list ')' opt_alias_clause`: `AS ColId`.
         pub name: crate::tokens::ColId,
@@ -1599,7 +1611,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Parenthesized comma-separated column list in a JOIN USING clause.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct JoinUsingColumns(
         /// gram.y `name_list`: one or more `ColId`.
         #[deref]
@@ -1611,7 +1624,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// USING clause for JOIN: `USING (col, ...) [AS alias]`
     #[derive(Debug)]
-    #[tok(USING, this)]
+    #[prefix(USING)]
     pub struct JoinUsing {
         pub columns: JoinUsingColumns,
         pub alias: Option<JoinUsingAlias>,
@@ -1656,7 +1669,7 @@ recursa::ast_node! {
     /// `CROSS JOIN` or `NATURAL [join_type] JOIN`.
     #[derive(Debug)]
     pub enum UnqualifiedJoinKind {
-        #[tok(CROSS, JOIN)]
+        #[token(CROSS JOIN)]
         Cross,
         Natural(NaturalJoin),
     }
@@ -1666,7 +1679,7 @@ recursa::ast_node! {
     /// `NATURAL [join_type] JOIN` — gram.y `NATURAL join_type JOIN | NATURAL JOIN`.
     #[derive(Debug)]
     pub struct NaturalJoin {
-        #[tok(NATURAL, this)]
+        #[prefix(NATURAL)]
         pub join_type: JoinType,
     }
 }
@@ -1700,10 +1713,11 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct TableSampleClause {
         /// gram.y `func_name`: the method may be schema-qualified.
-        #[tok(TABLESAMPLE, this)]
+        #[prefix(TABLESAMPLE)]
         pub method: crate::ast::shared::expr::FuncCallName,
         /// gram.y `tablesample_clause: TABLESAMPLE func_name '(' expr_list ')'`.
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub args: TableSampleArgs,
         pub repeatable: Option<TableSampleRepeatable>,
     }
@@ -1722,7 +1736,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     pub struct TableSampleRepeatable {
-        #[tok(REPEATABLE, LPAREN, this, RPAREN)]
+        #[prefix(REPEATABLE LPAREN)]
+        #[suffix(RPAREN)]
         pub seed: Expr,
     }
 }
@@ -1760,7 +1775,7 @@ recursa::ast_node! {
     /// `CURRENT OF cursor_name` filter.
     #[derive(Debug)]
     pub struct WhereCurrentOf {
-        #[tok(CURRENT, OF, this)]
+        #[prefix(CURRENT OF)]
         pub cursor: crate::tokens::ColId,
     }
 }
@@ -1770,7 +1785,7 @@ recursa::ast_node! {
     /// expr` or `WHERE CURRENT OF cursor`. Only UPDATE and DELETE take it.
     #[derive(Debug)]
     pub struct WhereOrCurrentClause {
-        #[tok(WHERE, this)]
+        #[prefix(WHERE)]
         pub condition: WhereCondition,
     }
 }
@@ -1783,7 +1798,7 @@ recursa::ast_node! {
     pub struct WhereClause {
         /// A condition too wide for one line breaks before each `AND` and `OR`
         /// ([`Expr`]).
-        #[tok(WHERE, this)]
+        #[prefix(WHERE)]
         pub condition: Expr,
     }
 }
@@ -1810,7 +1825,7 @@ recursa::ast_node! {
     /// USING clause in ORDER BY: `USING op`
     #[derive(Debug)]
     pub struct UsingClause {
-        #[tok(USING, this)]
+        #[prefix(USING)]
         pub op: UsingOp,
     }
 }
@@ -1819,9 +1834,9 @@ recursa::ast_node! {
     /// Sort direction: ASC or DESC.
     #[derive(Debug)]
     pub enum SortDir {
-        #[tok(ASC)]
+        #[token(ASC)]
         Asc,
-        #[tok(DESC)]
+        #[token(DESC)]
         Desc,
     }
 }
@@ -1830,9 +1845,9 @@ recursa::ast_node! {
     /// NULLS FIRST or NULLS LAST.
     #[derive(Debug)]
     pub enum NullsOrder {
-        #[tok(NULLS, FIRST)]
+        #[token(NULLS FIRST)]
         First,
-        #[tok(NULLS, LAST)]
+        #[token(NULLS LAST)]
         Last,
     }
 }
@@ -1866,7 +1881,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// ORDER BY clause: `ORDER BY item [, item ...]`.
     #[derive(Debug)]
-    #[tok(ORDER, BY, this)]
+    #[prefix(ORDER BY)]
     pub struct OrderByClause {
         /// gram.y `sortby_list`: one or more items. A list too wide for the
         /// line puts each item on its own line, one level in.
@@ -1881,7 +1896,7 @@ recursa::ast_node! {
     /// `offset_clause` (REL_17_11 gram.y 13212).
     #[derive(Debug)]
     pub struct OffsetCount {
-        #[tok(OFFSET, this)]
+        #[prefix(OFFSET)]
         pub count: Expr,
     }
 }
@@ -1893,7 +1908,7 @@ recursa::ast_node! {
     /// and `OFFSET (1 + 1) ROWS` is not.
     #[derive(Debug)]
     pub struct OffsetRows {
-        #[tok(OFFSET, this)]
+        #[prefix(OFFSET)]
         pub count: FetchFirstValue,
         pub row_or_rows: FetchRowOrRows,
     }
@@ -1919,8 +1934,8 @@ recursa::ast_node! {
     /// cannot reduce a sign node there.
     #[derive(Debug)]
     pub enum SignedFetchConst {
-        Pos(#[tok(PLUS, this)] crate::ast::shared::numbers::UnsignedNumberLit),
-        Neg(#[tok(MINUS, this)] crate::ast::shared::numbers::UnsignedNumberLit),
+        Pos(#[prefix(PLUS)] crate::ast::shared::numbers::UnsignedNumberLit),
+        Neg(#[prefix(MINUS)] crate::ast::shared::numbers::UnsignedNumberLit),
     }
 }
 
@@ -1940,7 +1955,7 @@ recursa::ast_node! {
     /// LIMIT clause: `LIMIT { expr | ALL }`
     #[derive(Debug)]
     pub struct LimitClause {
-        #[tok(LIMIT, this)]
+        #[prefix(LIMIT)]
         pub count: LimitCount,
     }
 }
@@ -1952,7 +1967,7 @@ recursa::ast_node! {
     #[allow(clippy::large_enum_variant)]
     #[derive(Debug)]
     pub enum LimitCount {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         Value(Expr),
     }
@@ -1962,9 +1977,9 @@ recursa::ast_node! {
     /// `FIRST` or `NEXT` keyword in FETCH clause.
     #[derive(Debug)]
     pub enum FetchFirstOrNext {
-        #[tok(FIRST)]
+        #[token(FIRST)]
         First,
-        #[tok(NEXT)]
+        #[token(NEXT)]
         Next,
     }
 }
@@ -1973,9 +1988,9 @@ recursa::ast_node! {
     /// `ROW` or `ROWS` keyword in FETCH clause.
     #[derive(Debug)]
     pub enum FetchRowOrRows {
-        #[tok(ROWS)]
+        #[token(ROWS)]
         Rows,
-        #[tok(ROW)]
+        #[token(ROW)]
         Row,
     }
 }
@@ -1986,9 +2001,9 @@ recursa::ast_node! {
     /// `WithTies` declared first since it's longer and both start after a keyword.
     #[derive(Debug)]
     pub enum FetchMode {
-        #[tok(WITH, TIES)]
+        #[token(WITH TIES)]
         WithTies,
-        #[tok(ONLY)]
+        #[token(ONLY)]
         Only,
     }
 }
@@ -2032,7 +2047,7 @@ recursa::ast_node! {
     /// `FETCH { FIRST | NEXT } [count] { ROW | ROWS } { ONLY | WITH TIES }`
     #[derive(Debug)]
     pub struct FetchFirstClause {
-        #[tok(FETCH, this)]
+        #[prefix(FETCH)]
         pub first_or_next: FetchFirstOrNext,
         pub body: FetchFirstBody,
     }
@@ -2143,7 +2158,7 @@ recursa::ast_node! {
     /// token is never `READ`.
     #[derive(Debug)]
     pub enum ForLockingClause {
-        #[tok(FOR, READ, ONLY)]
+        #[token(FOR READ ONLY)]
         ReadOnly,
         Items(one_or_many!(ForUpdateClause)),
     }
@@ -2183,7 +2198,7 @@ recursa::ast_node! {
     /// SHARE.
     #[derive(Debug)]
     pub struct ForUpdateClause {
-        #[tok(FOR, this)]
+        #[prefix(FOR)]
         pub mode: LockingMode,
         /// Optional `OF table[, ...]` restricting the lock to a subset of the
         /// FROM-list entries (plain tables or table aliases).
@@ -2196,7 +2211,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `OF name[, ...]` in a `FOR UPDATE` locking clause.
     #[derive(Debug)]
-    #[tok(OF, this)]
+    #[prefix(OF)]
     pub struct ForUpdateOf {
         /// gram.y:13396 `locked_rels_list: OF qualified_name_list`: one or more
         /// names, each a `qualified_name`. PostgreSQL's parse analysis rejects a
@@ -2216,9 +2231,9 @@ recursa::ast_node! {
     /// Variant ordering: `SkipLocked` (two tokens) before `Nowait` (one token).
     #[derive(Debug)]
     pub enum ForUpdateWait {
-        #[tok(SKIP, LOCKED)]
+        #[token(SKIP LOCKED)]
         SkipLocked,
-        #[tok(NOWAIT)]
+        #[token(NOWAIT)]
         Nowait,
     }
 }
@@ -2230,13 +2245,13 @@ recursa::ast_node! {
     /// (`UPDATE`, `SHARE`) so longest-match wins.
     #[derive(Debug)]
     pub enum LockingMode {
-        #[tok(NO, KEY, UPDATE)]
+        #[token(NO KEY UPDATE)]
         NoKeyUpdate,
-        #[tok(KEY, SHARE)]
+        #[token(KEY SHARE)]
         KeyShare,
-        #[tok(UPDATE)]
+        #[token(UPDATE)]
         Update,
-        #[tok(SHARE)]
+        #[token(SHARE)]
         Share,
     }
 }
@@ -2245,7 +2260,7 @@ recursa::ast_node! {
     /// GROUP BY clause: `GROUP BY item, ...` where each item is an expression
     /// or one of the grouping primitives (GROUPING SETS, ROLLUP, CUBE).
     #[derive(Debug)]
-    #[tok(GROUP, BY, this)]
+    #[prefix(GROUP BY)]
     pub struct GroupByClause {
         /// Optional `DISTINCT` / `ALL` modifier (Postgres 16+).
         pub modifier: Option<GroupByModifier>,
@@ -2261,9 +2276,9 @@ recursa::ast_node! {
     /// `GROUP BY [DISTINCT|ALL]` modifier.
     #[derive(Debug)]
     pub enum GroupByModifier {
-        #[tok(DISTINCT)]
+        #[token(DISTINCT)]
         Distinct,
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
     }
 }
@@ -2271,7 +2286,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `GROUPING SETS ( item, ... )`.
     #[derive(Debug)]
-    #[tok(GROUPING, SETS, LPAREN, this, RPAREN)]
+    #[prefix(GROUPING SETS LPAREN)]
+    #[suffix(RPAREN)]
     pub struct GroupingSetsItem {
         #[sep(COMMA)]
         pub groups: one_or_many!(boxed!(GroupByItem)),
@@ -2289,7 +2305,8 @@ recursa::ast_node! {
     /// parenthesized `(rollup(a, b))` and a qualified `s.rollup(a, b)` stay
     /// function calls, because neither starts a `group_by_item` with the word.
     #[derive(Debug)]
-    #[tok(ROLLUP, LPAREN, this, RPAREN)]
+    #[prefix(ROLLUP LPAREN)]
+    #[suffix(RPAREN)]
     pub struct RollupItem {
         #[sep(COMMA)]
         pub items: one_or_many!(Expr),
@@ -2301,7 +2318,8 @@ recursa::ast_node! {
     /// `GroupingSet` of kind `GROUPING_SET_CUBE`. [`RollupItem`] describes how
     /// it wins over the function call of the same spelling.
     #[derive(Debug)]
-    #[tok(CUBE, LPAREN, this, RPAREN)]
+    #[prefix(CUBE LPAREN)]
+    #[suffix(RPAREN)]
     pub struct CubeItem {
         #[sep(COMMA)]
         pub items: one_or_many!(Expr),
@@ -2329,7 +2347,7 @@ recursa::ast_node! {
     /// a top-level grouping item.
     #[derive(Debug)]
     pub enum EmptyGroupingSet {
-        #[tok(LPAREN, RPAREN)]
+        #[token(LPAREN RPAREN)]
         Value,
     }
 }
@@ -2338,7 +2356,7 @@ recursa::ast_node! {
     /// HAVING clause: `HAVING expr`
     #[derive(Debug)]
     pub struct HavingClause {
-        #[tok(HAVING, this)]
+        #[prefix(HAVING)]
         pub condition: Expr,
     }
 }
@@ -2348,7 +2366,8 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct WindowDef {
         pub name: crate::tokens::ColId,
-        #[tok(AS, LPAREN, this, RPAREN)]
+        #[prefix(AS LPAREN)]
+        #[suffix(RPAREN)]
         pub spec: crate::ast::shared::expr::InlineWindowSpec,
     }
 }
@@ -2356,7 +2375,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WINDOW name AS (...)[, name AS (...), ...]` clause in SELECT.
     #[derive(Debug)]
-    #[tok(WINDOW, this)]
+    #[prefix(WINDOW)]
     pub struct WindowClause {
         #[sep(COMMA)]
         pub defs: one_or_many!(WindowDef),
@@ -2368,19 +2387,19 @@ recursa::ast_node! {
     /// `OptTempTableName`.
     #[derive(Debug)]
     pub enum SelectIntoPersistence {
-        #[tok(TEMP)]
+        #[token(TEMP)]
         Temp,
-        #[tok(TEMPORARY)]
+        #[token(TEMPORARY)]
         Temporary,
-        #[tok(LOCAL, TEMPORARY)]
+        #[token(LOCAL TEMPORARY)]
         LocalTemporary,
-        #[tok(LOCAL, TEMP)]
+        #[token(LOCAL TEMP)]
         LocalTemp,
-        #[tok(GLOBAL, TEMPORARY)]
+        #[token(GLOBAL TEMPORARY)]
         GlobalTemporary,
-        #[tok(GLOBAL, TEMP)]
+        #[token(GLOBAL TEMP)]
         GlobalTemp,
-        #[tok(UNLOGGED)]
+        #[token(UNLOGGED)]
         Unlogged,
     }
 }
@@ -2391,10 +2410,10 @@ recursa::ast_node! {
     /// `into_clause: INTO OptTempTableName` (REL_17_11 gram.y 12979-13040).
     /// It has no access method (issue #57).
     #[derive(Debug)]
-    #[tok(INTO, this)]
+    #[prefix(INTO)]
     pub struct SelectIntoClause {
         pub persistence: Option<SelectIntoPersistence>,
-        #[tok(optional(TABLE), this)]
+        #[prefix(optional(TABLE))]
         pub target: crate::ast::shared::names::QualifiedName,
     }
 }
@@ -2407,7 +2426,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum SelectDistinct {
         On(SelectDistinctOn),
-        #[tok(DISTINCT)]
+        #[token(DISTINCT)]
         All,
     }
 }
@@ -2421,7 +2440,8 @@ pub enum SelectDistinctRef<'view, 'input> {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[tok(DISTINCT, ON, LPAREN, this, RPAREN)]
+    #[prefix(DISTINCT ON LPAREN)]
+    #[suffix(RPAREN)]
     pub struct SelectDistinctOn {
         #[sep(COMMA)]
         pub exprs: one_or_many!(crate::ast::shared::expr::Expr),
@@ -2438,7 +2458,7 @@ recursa::ast_node! {
     /// own whether it breaks after `SELECT` (see [`SelectTargetList`]).
     #[derive(Debug)]
     #[pretty(group = none)]
-    #[tok(SELECT, this)]
+    #[prefix(SELECT)]
     pub struct SelectStmt {
         /// gram.y `simple_select: SELECT opt_all_clause opt_target_list ...`.
         /// `opt_target_list` is nullable, so a bare `SELECT` with no targets,
@@ -2478,7 +2498,7 @@ recursa::ast_node! {
     /// ALL` are complete.
     #[derive(Debug)]
     #[pretty(group = none)]
-    #[tok(ALL, this)]
+    #[prefix(ALL)]
     pub struct SelectAllTargets {
         pub targets: Option<SelectTargets>,
     }
@@ -2506,7 +2526,7 @@ recursa::ast_node! {
     /// describes: `SELECT DISTINCT FROM t` is a syntax error (errors.sql).
     #[derive(Debug)]
     #[pretty(group = none)]
-    #[tok(DISTINCT, this)]
+    #[prefix(DISTINCT)]
     pub struct SelectDistinctTargets {
         pub targets: SelectTargetList,
     }
@@ -2639,7 +2659,8 @@ recursa::ast_node! {
     /// One row of a `VALUES` list: gram.y `'(' expr_list ')'` of
     /// `values_clause` (REL_17_11 gram.y 12935).
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ValuesRow {
         /// Breaks as the column list of an INSERT does.
         #[sep(COMMA)]
@@ -2653,7 +2674,7 @@ recursa::ast_node! {
     /// the expression-level subquery forms share it, so `(VALUES (1))` has one
     /// row grammar wherever it occurs.
     #[derive(Debug)]
-    #[tok(VALUES, this)]
+    #[prefix(VALUES)]
     pub struct ValuesBody {
         /// When the rows are too wide for one line, each further row is on its
         /// own line, one level in.

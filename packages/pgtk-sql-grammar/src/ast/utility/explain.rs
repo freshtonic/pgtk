@@ -10,11 +10,11 @@ recursa::ast_node! {
     /// (e.g. `format 'json'`).
     #[derive(Debug)]
     pub enum ExplainOptValue {
-        #[tok(ON)]
+        #[token(ON)]
         On,
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
         /// gram.y `NumericOnly`: a number with an optional sign.
         Number(crate::ast::shared::numbers::NumericOnly),
@@ -40,7 +40,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Explain options: `(opt, ...)`.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ExplainOptions {
         #[sep(COMMA)]
         #[deref]
@@ -107,7 +108,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub enum ExplainKeywords {
         Analyze(ExplainAnalyze),
-        #[tok(VERBOSE)]
+        #[token(VERBOSE)]
         Verbose,
     }
 }
@@ -136,7 +137,7 @@ recursa::ast_node! {
     /// EXPLAIN statement: `EXPLAIN [(options) | ANALYZE [VERBOSE] | VERBOSE]
     /// statement`.
     #[derive(Debug)]
-    #[tok(EXPLAIN, this)]
+    #[prefix(EXPLAIN)]
     pub struct ExplainStmt {
         pub input: ExplainInput,
     }
@@ -170,11 +171,11 @@ recursa::ast_node! {
     /// optional sign.
     #[derive(Debug)]
     pub enum UtilityOptionArg {
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
-        #[tok(ON)]
+        #[token(ON)]
         On,
         Word(crate::tokens::NonReservedWord),
         String(crate::ast::shared::expr::Sconst),
@@ -205,7 +206,8 @@ recursa::ast_node! {
     /// statements keep their own option nodes, so their behavior does not
     /// change.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct UtilityOptionList(
         #[sep(COMMA)]
         #[deref]

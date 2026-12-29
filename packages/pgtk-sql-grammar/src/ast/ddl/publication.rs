@@ -16,7 +16,8 @@ recursa::ast_node! {
     /// Optional `(col, ...)` column-list on a publication table object —
     /// Postgres' `opt_column_list`.
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct PublicationColumnList {
         #[sep(COMMA)]
         pub cols: one_or_many!(crate::tokens::ColId),
@@ -32,7 +33,8 @@ recursa::ast_node! {
     /// Postgres' `OptWhereClause`.
     #[derive(Debug)]
     pub struct PublicationWhereClause {
-        #[tok(WHERE, LPAREN, this, RPAREN)]
+        #[prefix(WHERE LPAREN)]
+        #[suffix(RPAREN)]
         pub expr: boxed!(Expr),
     }
 }
@@ -47,7 +49,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct PublicationObjTable {
         /// gram.y `PublicationObjSpec: TABLE relation_expr ...`.
-        #[tok(TABLE, this)]
+        #[prefix(TABLE)]
         pub relation: crate::ast::shared::names::RelationExpr,
         #[config(since = pg15)]
         pub columns: Option<PublicationColumnList>,
@@ -66,7 +68,7 @@ recursa::ast_node! {
     /// 10577-10589). It takes no column list (issue #58).
     #[derive(Debug)]
     pub struct PublicationObjTablesInSchema {
-        #[tok(TABLES, IN, SCHEMA, this)]
+        #[prefix(TABLES IN SCHEMA)]
         pub schema: PublicationSchemaName,
     }
 }
@@ -81,7 +83,7 @@ recursa::ast_node! {
     /// 10584 and 10637).
     #[derive(Debug)]
     pub enum PublicationSchemaName {
-        #[tok(CURRENT_SCHEMA)]
+        #[token(CURRENT_SCHEMA)]
         CurrentSchema,
         Name(crate::tokens::ColId),
     }
@@ -182,7 +184,7 @@ recursa::ast_node! {
     /// The arms of gram.y `PublicationObjSpec` with no leading keyword.
     #[derive(Debug)]
     pub enum PublicationStandaloneObj {
-        #[tok(CURRENT_SCHEMA)]
+        #[token(CURRENT_SCHEMA)]
         CurrentSchema,
         Only(PublicationObjOnly),
         Bare(PublicationObjBare),
@@ -195,9 +197,9 @@ recursa::ast_node! {
     /// `, object`, for each arm of gram.y `PublicationObjSpec`.
     #[derive(Debug)]
     pub enum PublicationAnyObj {
-        Table(#[tok(COMMA, this)] PublicationObjTable),
-        TablesInSchema(#[tok(COMMA, this)] PublicationObjTablesInSchema),
-        Standalone(#[tok(COMMA, this)] PublicationStandaloneObj),
+        Table(#[prefix(COMMA)] PublicationObjTable),
+        TablesInSchema(#[prefix(COMMA)] PublicationObjTablesInSchema),
+        Standalone(#[prefix(COMMA)] PublicationStandaloneObj),
     }
 }
 
@@ -222,7 +224,7 @@ recursa::ast_node! {
     /// `, next` after a table object.
     #[derive(Debug)]
     pub struct PublicationTableRest {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub next: PublicationTableNext,
     }
 }
@@ -280,7 +282,7 @@ recursa::ast_node! {
     )]
     pub enum PublicationTableName {
         /// `CURRENT_SCHEMA`, which is no table, so PostgreSQL refuses it.
-        #[tok(CURRENT_SCHEMA)]
+        #[token(CURRENT_SCHEMA)]
         CurrentSchema,
         Only(PublicationObjOnly),
         Bare(PublicationObjBare),
@@ -308,7 +310,7 @@ recursa::ast_node! {
     /// `, next` after a schema object.
     #[derive(Debug)]
     pub struct PublicationSchemaRest {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub next: PublicationSchemaNext,
     }
 }
@@ -388,7 +390,7 @@ recursa::ast_node! {
     pub enum PublicationNoSchema {
         Only(crate::ast::shared::names::OnlyRelation),
         Qualified(PublicationDottedName),
-        Star(#[tok(this, STAR)] crate::tokens::ColId),
+        Star(#[suffix(STAR)] crate::tokens::ColId),
     }
 }
 
@@ -399,7 +401,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     pub struct PublicationDottedName {
         pub head: crate::tokens::ColId,
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: crate::tokens::ColLabel,
         pub more: zero_or_many!(PublicationDottedMore),
         #[presence(STAR)]
@@ -413,7 +415,7 @@ recursa::ast_node! {
     /// `.name` after the second name.
     #[derive(Debug)]
     pub struct PublicationDottedMore {
-        #[tok(DOT, this)]
+        #[prefix(DOT)]
         pub name: crate::tokens::ColLabel,
     }
 }
@@ -457,7 +459,7 @@ recursa::ast_node! {
     /// `FOR ALL TABLES` — Postgres' `CREATE PUBLICATION ... FOR ALL TABLES`.
     #[derive(Debug)]
     pub enum PublicationForAllTables {
-        #[tok(FOR, ALL, TABLES)]
+        #[token(FOR ALL TABLES)]
         Value,
     }
 }
@@ -469,7 +471,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FOR pub_obj_list` — Postgres' `CREATE PUBLICATION ... FOR pub_obj_list`.
     #[derive(Debug)]
-    #[tok(FOR, this)]
+    #[prefix(FOR)]
     pub struct PublicationForObjects {
         pub objects: PublicationObjGroup,
     }
@@ -517,7 +519,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FOR TABLE relation_expr [, ...]` on CREATE PUBLICATION before 15.
     #[derive(Debug)]
-    #[tok(FOR, TABLE, this)]
+    #[prefix(FOR TABLE)]
     pub struct PublicationForTables {
         #[sep(COMMA)]
         pub relations: one_or_many!(crate::ast::shared::names::RelationExpr),
@@ -528,7 +530,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FOR pub_all_obj_type_list` on CREATE PUBLICATION, added in 19.
     #[derive(Debug)]
-    #[tok(FOR, this)]
+    #[prefix(FOR)]
     pub struct PublicationForAllObjects {
         /// Boxed so that `Statement` stays small.
         pub objects: boxed!(PublicationAllObjects),
@@ -541,7 +543,7 @@ recursa::ast_node! {
     /// `pub_except_obj_list ',' opt_table PublicationExceptObjSpec`
     /// (b73d13c:10941).
     #[derive(Debug)]
-    #[tok(COMMA, this)]
+    #[prefix(COMMA)]
     pub struct PublicationExceptMore {
         #[presence(TABLE)]
         pub table: bool,
@@ -555,7 +557,8 @@ recursa::ast_node! {
     /// `opt_pub_except_clause` (b73d13c:10902). The first table needs
     /// `TABLE`; the others do not (commits fd366065e, 493f8c643, 5984ea868).
     #[derive(Debug)]
-    #[tok(EXCEPT, LPAREN, TABLE, this, RPAREN)]
+    #[prefix(EXCEPT LPAREN TABLE)]
+    #[suffix(RPAREN)]
     pub struct PublicationExceptClause {
         pub first: crate::ast::shared::names::RelationExpr,
         pub more: zero_or_many!(PublicationExceptMore),
@@ -567,7 +570,7 @@ recursa::ast_node! {
     /// `ALL TABLES [EXCEPT (...)]` — the first arm of gram.y
     /// `PublicationAllObjSpec` (b73d13c:10907).
     #[derive(Debug)]
-    #[tok(ALL, TABLES, this)]
+    #[prefix(ALL TABLES)]
     pub struct PublicationAllTables {
         /// Added in 19: the `EXCEPT` list has no form before 19, so its
         /// presence is what needs 19 (gram.y b73d13c:10902).
@@ -585,7 +588,7 @@ recursa::ast_node! {
         /// Added in 19: `ALL SEQUENCES` beside `ALL TABLES` (gram.y
         /// b73d13c:10923). `FOR ALL TABLES` alone parses in every version.
         #[config(since = pg19)]
-        #[presence(COMMA, ALL, SEQUENCES)]
+        #[presence(COMMA ALL SEQUENCES)]
         pub sequences: bool,
     }
 }
@@ -594,9 +597,9 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALL SEQUENCES [, ALL TABLES [EXCEPT (...)]]`.
     #[derive(Debug)]
-    #[tok(ALL, SEQUENCES, this)]
+    #[prefix(ALL SEQUENCES)]
     pub struct PublicationAllSequencesFirst {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub tables: Option<PublicationAllTables>,
     }
 }
@@ -640,7 +643,7 @@ recursa::ast_node! {
     /// `DefList` and prefixes it with the `WITH` keyword.
     #[derive(Debug)]
     pub struct WithDefinition {
-        #[tok(WITH, this)]
+        #[prefix(WITH)]
         pub list: DefList,
     }
 }
@@ -650,7 +653,7 @@ recursa::ast_node! {
     /// [WITH (def_list)]` — Postgres' `CreatePublicationStmt`.
     #[derive(Debug)]
     pub struct CreatePublicationStmt {
-        #[tok(CREATE, PUBLICATION, this)]
+        #[prefix(CREATE PUBLICATION)]
         pub name: crate::tokens::ColId,
         pub r#for: Option<PublicationForClause>,
         pub with: Option<WithDefinition>,
@@ -660,7 +663,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP PUBLICATION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[tok(DROP, PUBLICATION, this)]
+    #[prefix(DROP PUBLICATION)]
     pub struct DropPublicationStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -675,7 +678,8 @@ recursa::ast_node! {
     /// leading `WITH` keyword) and from `SetSchemaClause` (which carries a
     /// `SCHEMA` keyword).
     #[derive(Debug)]
-    #[tok(SET, LPAREN, this, RPAREN)]
+    #[prefix(SET LPAREN)]
+    #[suffix(RPAREN)]
     pub struct SetDefinitionClause {
         #[sep(COMMA)]
         pub items: one_or_many!(DefElem),
@@ -691,7 +695,7 @@ recursa::ast_node! {
     /// Distinct from `SetDefinitionClause` because the body is a publication
     /// object list (TABLE / TABLES IN SCHEMA / bare name), not a def_list.
     #[derive(Debug)]
-    #[tok(SET, this)]
+    #[prefix(SET)]
     pub struct AlterPublicationSetObjects {
         pub objects: PublicationObjGroup,
     }
@@ -704,7 +708,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ADD pub_obj_list` — Postgres' `ALTER PUBLICATION ... ADD pub_obj_list`.
     #[derive(Debug)]
-    #[tok(ADD, this)]
+    #[prefix(ADD)]
     pub struct AlterPublicationAddObjects {
         pub objects: PublicationObjGroup,
     }
@@ -717,7 +721,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP pub_obj_list` — Postgres' `ALTER PUBLICATION ... DROP pub_obj_list`.
     #[derive(Debug)]
-    #[tok(DROP, this)]
+    #[prefix(DROP)]
     pub struct AlterPublicationDropObjects {
         pub objects: PublicationObjGroup,
     }
@@ -769,7 +773,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET pub_all_obj_type_list` on ALTER PUBLICATION, added in 19.
     #[derive(Debug)]
-    #[tok(SET, this)]
+    #[prefix(SET)]
     pub struct AlterPublicationSetAllObjects {
         /// Boxed so that `Statement` stays small.
         pub objects: boxed!(PublicationAllObjects),
@@ -784,11 +788,11 @@ recursa::ast_node! {
     /// `ADD`, `SET` or `DROP` before `TABLE` in ALTER PUBLICATION before 15.
     #[derive(Debug)]
     pub enum AlterPublicationTablesVerb {
-        #[tok(ADD)]
+        #[token(ADD)]
         Add,
-        #[tok(SET)]
+        #[token(SET)]
         Set,
-        #[tok(DROP)]
+        #[token(DROP)]
         Drop,
     }
 }
@@ -798,7 +802,7 @@ recursa::ast_node! {
     /// `TABLE relation_expr [, ...]` after the verb of ALTER PUBLICATION
     /// before 15.
     #[derive(Debug)]
-    #[tok(TABLE, this)]
+    #[prefix(TABLE)]
     pub struct AlterPublicationTableList {
         #[sep(COMMA)]
         pub relations: one_or_many!(crate::ast::shared::names::RelationExpr),
@@ -820,7 +824,7 @@ recursa::ast_node! {
     /// plus the publication branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
     pub struct AlterPublicationStmt {
-        #[tok(ALTER, PUBLICATION, this)]
+        #[prefix(ALTER PUBLICATION)]
         pub name: crate::tokens::ColId,
         pub action: AlterPublicationAction,
     }
@@ -842,8 +846,8 @@ recursa::ast_node! {
     /// The part up to the kind that `ALL TABLES` or `ALL SEQUENCES` repeats.
     #[derive(Debug)]
     pub enum PublicationAllTablesRepeat {
-        Tables(#[tok(COMMA, this)] PublicationAllTables),
-        AfterSequences(#[tok(COMMA, ALL, SEQUENCES, this)] PublicationAllMore),
+        Tables(#[prefix(COMMA)] PublicationAllTables),
+        AfterSequences(#[prefix(COMMA ALL SEQUENCES)] PublicationAllMore),
     }
 }
 
@@ -851,7 +855,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALL SEQUENCES` and a list that repeats a kind.
     #[derive(Debug)]
-    #[tok(ALL, SEQUENCES, this)]
+    #[prefix(ALL SEQUENCES)]
     pub struct PublicationAllSequencesRepeated {
         pub repeat: PublicationAllSequencesRepeat,
         pub more: zero_or_many!(PublicationAllMore),
@@ -863,7 +867,7 @@ recursa::ast_node! {
     /// The part up to the kind that is repeated.
     #[derive(Debug)]
     pub enum PublicationAllSequencesRepeat {
-        #[tok(COMMA, ALL, SEQUENCES)]
+        #[token(COMMA ALL SEQUENCES)]
         Sequences,
         AfterTables(PublicationAllAfterTables),
     }
@@ -874,7 +878,7 @@ recursa::ast_node! {
     /// `, ALL TABLES` and one more kind.
     #[derive(Debug)]
     pub struct PublicationAllAfterTables {
-        #[tok(COMMA, this)]
+        #[prefix(COMMA)]
         pub tables: PublicationAllTables,
         pub next: PublicationAllMore,
     }
@@ -885,8 +889,8 @@ recursa::ast_node! {
     /// `, ALL TABLES [EXCEPT (...)]` or `, ALL SEQUENCES`.
     #[derive(Debug)]
     pub enum PublicationAllMore {
-        Tables(#[tok(COMMA, this)] PublicationAllTables),
-        #[tok(COMMA, ALL, SEQUENCES)]
+        Tables(#[prefix(COMMA)] PublicationAllTables),
+        #[token(COMMA ALL SEQUENCES)]
         Sequences,
     }
 }

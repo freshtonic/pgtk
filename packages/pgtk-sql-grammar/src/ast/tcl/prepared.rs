@@ -34,7 +34,8 @@ recursa::ast_node! {
     /// (`prep_type_clause` in `gram.y`).
     #[derive(Debug)]
     pub struct PrepareTypes {
-        #[tok(LPAREN, this, RPAREN)]
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
         pub types: TypeNameList,
     }
 }
@@ -45,7 +46,7 @@ recursa::ast_node! {
     pub struct PrepareStandardBody {
         pub name: crate::tokens::ColId,
         pub types: Option<PrepareTypes>,
-        #[tok(AS, this)]
+        #[prefix(AS)]
         pub body: PreparableStmt,
     }
 }
@@ -57,7 +58,7 @@ recursa::ast_node! {
     /// [`PrepareStandardBody`].
     #[derive(Debug)]
     pub struct PrepareTransactionBody {
-        #[tok(TRANSACTION, this)]
+        #[prefix(TRANSACTION)]
         pub gid: crate::ast::shared::expr::Sconst,
     }
 }
@@ -83,7 +84,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     pub struct PrepareStmt {
-        #[tok(PREPARE, this)]
+        #[prefix(PREPARE)]
         pub body: PrepareStmtBody,
     }
 }
@@ -92,7 +93,8 @@ recursa::ast_node! {
     /// `( expr [, ...] )` argument list on an `EXECUTE` statement
     /// (`execute_param_clause` in `gram.y`).
     #[derive(Debug)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct ExecuteParams {
         #[sep(COMMA)]
         pub params: one_or_many!(Expr),
@@ -105,7 +107,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     pub struct ExecuteStmt {
-        #[tok(EXECUTE, this)]
+        #[prefix(EXECUTE)]
         pub name: crate::tokens::ColId,
         pub params: Option<ExecuteParams>,
     }
@@ -118,7 +120,7 @@ recursa::ast_node! {
     /// word is not swallowed as a statement name.
     #[derive(Debug)]
     pub enum DeallocateTarget {
-        #[tok(ALL)]
+        #[token(ALL)]
         All,
         Name(crate::tokens::ColId),
     }
@@ -129,7 +131,7 @@ recursa::ast_node! {
     /// DEALLOCATE [PREPARE] { name | ALL }
     /// ```
     #[derive(Debug)]
-    #[tok(DEALLOCATE, this)]
+    #[prefix(DEALLOCATE)]
     pub struct DeallocateStmt {
         #[presence(PREPARE)]
         pub prepare: bool,

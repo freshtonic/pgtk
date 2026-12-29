@@ -12,7 +12,7 @@ recursa::ast_node! {
     /// Reuses the `WithDataClause` from `create_table.rs` (also used by
     /// `CREATE TABLE AS … WITH [NO] DATA`).
     #[derive(Debug)]
-    #[tok(REFRESH, MATERIALIZED, VIEW, this)]
+    #[prefix(REFRESH MATERIALIZED VIEW)]
     pub struct RefreshStmt {
         #[presence(CONCURRENTLY)]
         pub concurrently: bool,

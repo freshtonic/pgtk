@@ -24,9 +24,9 @@ recursa::ast_node! {
     /// gram.y `analyze_keyword: ANALYZE | ANALYSE`.
     #[derive(Debug, PartialEq, Eq)]
     pub enum AnalyzeKeyword {
-        #[tok(ANALYZE)]
+        #[token(ANALYZE)]
         Analyze,
-        #[tok(ANALYSE)]
+        #[token(ANALYSE)]
         Analyse,
     }
 }
@@ -73,7 +73,8 @@ impl<'input> AnalyzeStmt<'input> {
 recursa::ast_node! {
     /// Parenthesized options owned as one comma-separated list.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct AnalyzeOptions(
         #[sep(COMMA)]
         #[deref]
@@ -98,11 +99,11 @@ recursa::ast_node! {
     /// NonReservedWord_or_Sconst`, or a number (issue #262).
     #[derive(Debug)]
     pub enum AnalyzeOptionValue {
-        #[tok(TRUE)]
+        #[token(TRUE)]
         True,
-        #[tok(FALSE)]
+        #[token(FALSE)]
         False,
-        #[tok(ON)]
+        #[token(ON)]
         On,
         // Use the canonical content token from `tokens::literal`. Keeping an
         // inline lexer declaration here would create a second `StringLit`
@@ -119,7 +120,8 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Optional parenthesized column list on an ANALYZE target.
     #[derive(Debug, derive_more :: Deref)]
-    #[tok(LPAREN, this, RPAREN)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
     pub struct AnalyzeColumnList(
         #[sep(COMMA)]
         #[deref]
