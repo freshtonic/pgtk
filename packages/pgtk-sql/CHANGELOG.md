@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.8.0...pgtk-sql-v0.9.0) - 2026-12-29
+
+### Fixed
+
+- *(pgtk-sql)* report a second ORDER BY at its first expression ([#273](https://github.com/freshtonic/pgtk/pull/273))
+- *(pgtk-sql)* [**breaking**] take only PostgreSQL's words in EXTRACT, LANGUAGE and utility options ([#271](https://github.com/freshtonic/pgtk/pull/271))
+- *(pgtk-sql)* [**breaking**] refuse TIME and ORDINALITY as the first option of a role grant ([#270](https://github.com/freshtonic/pgtk/pull/270))
+- *(pgtk-sql)* [**breaking**] refuse LIKE, IN and BETWEEN after an ESCAPE clause ([#267](https://github.com/freshtonic/pgtk/pull/267))
+- *(pgtk-sql)* [**breaking**] refuse a type or function keyword as a table in FROM ([#268](https://github.com/freshtonic/pgtk/pull/268))
+- *(pgtk-sql)* read the same words as names as PostgreSQL does ([#266](https://github.com/freshtonic/pgtk/pull/266))
+- *(pgtk-sql)* [**breaking**] refuse a type or function keyword as a granted role or privilege ([#269](https://github.com/freshtonic/pgtk/pull/269))
+
+### Other
+
+- *(pgtk-sql)* compare each keyword in each position with PostgreSQL ([#272](https://github.com/freshtonic/pgtk/pull/272))
+- *(pgtk-sql)* correct the known gaps and link an issue for each one ([#265](https://github.com/freshtonic/pgtk/pull/265))
+
 ## [0.8.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.7.0...pgtk-sql-v0.8.0) - 2026-12-28
 
 ### Added
