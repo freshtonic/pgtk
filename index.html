@@ -69,7 +69,7 @@ bytes: int4</code></pre></div></div></div></section>
 <li><a href="https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/examples/sql_logging_proxy">A proxy</a> that reads or rewrites the queries passing through it</li></ul></div>
 <div><h2>Before you choose it</h2><ul class="rules" style="margin-top:20px">
 <li>pgtk checks queries. It doesn't run them, so it can't find an error that depends on your data.</li>
-<li>The regression suite doesn't cover all of PostgreSQL's grammar. Outside the suite, pgtk accepts <a href="docs/limitations.html#the-parser">a few statements</a> that PostgreSQL rejects, such as <code>SELECT * FROM left</code>.</li>
+<li>The regression suite doesn't cover all of PostgreSQL's grammar. We know of no difference outside the suite, but <a href="docs/limitations.html#the-parser">there can be some</a>.</li>
 <li>Analysis doesn't apply <code>CREATE TABLE</code> to the catalog. After a schema change, load the catalog again.</li>
 <li>The crates are before version 1.0, so the API can change. The <a href="docs/limitations.html">limitations</a> cover each crate.</li>
 <li>pg_query.rs is a better choice if you need to replace the constants in a query. <a href="docs/compare.html">Compare SQL parsers</a> covers this and sqlparser-rs.</li></ul></div></div></section>

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-1155461f.js";
+            window.path_to_searchindex_js = "searchindex-7fb711b4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -191,7 +191,7 @@ page compares pgtk-sql 0.7 with <a href="https://github.com/pganalyze/pg_query.r
 </thead>
 <tbody>
 <tr><td>How it parses</td><td>Rust, generated from its syntax tree types</td><td>PostgreSQL's own C parser</td><td>Rust, written by hand</td></tr>
-<tr><td>Accepts what PostgreSQL accepts</td><td>All of the regression suite, with <a href="limitations.html#the-parser">some gaps</a> outside it</td><td>Yes, it's the same parser</td><td>91.8% of the regression suite</td></tr>
+<tr><td>Accepts what PostgreSQL accepts</td><td>All of the regression suite, and <a href="limitations.html#the-parser">no known gap</a> outside it</td><td>Yes, it's the same parser</td><td>91.8% of the regression suite</td></tr>
 <tr><td>PostgreSQL versions</td><td>14 to 19, one for each build</td><td>One for each release of the crate, now 18</td><td>No specific version</td></tr>
 <tr><td>Other databases</td><td>No</td><td>No</td><td>Many dialects</td></tr>
 <tr><td>Needs a C compiler</td><td>No</td><td>Yes</td><td>No</td></tr>

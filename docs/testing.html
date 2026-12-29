@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-1155461f.js";
+            window.path_to_searchindex_js = "searchindex-7fb711b4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -194,9 +194,10 @@ PostgreSQL 14, 15, 16, 17, 18 and 19, with the parser from that version.</p>
 psql sends 44,428 queries from them. The tests leave out 264: 238 need a variable that is only known when
 the script runs, 23 are empty, and 3 hold text that reads as an unknown psql command. The
 other 44,164 get the same answer on every version.</p>
-<p>Other statements can still differ. In December 2026 we compared about 390 more, written to reach parts of the
-grammar that the suite leaves out. pgtk-sql accepted none that PostgreSQL rejects, but it rejected about
-60 that PostgreSQL accepts. The <a href="limitations.html#the-parser">limitations</a> list what they have in common.</p>
+<p>Other statements can still differ, so we also compare the two parsers outside the suite. One test puts each
+keyword in each of about 260 places that take a name or an option, which makes more than 130,000 statements for
+each version. We also generated statements from PostgreSQL's own grammar files. In December 2026 these found
+some differences in both directions. All of them are fixed, and we know of no other.</p>
 <h2 id="types-and-errors"><a class="header" href="#types-and-errors">Types and errors</a></h2>
 <p>For pgtk-analyze, the tests start a real PostgreSQL server and ask it to describe each statement.
 The server returns the parameter types and result columns, or an error. pgtk-analyze has to return
