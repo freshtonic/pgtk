@@ -2533,6 +2533,61 @@ fn a_unicode_identifier_with_an_incorrect_escape_is_refused() {
     ]);
 }
 
+/// A `type_func_name_keyword` is no gram.y `ColId`, so it names a function in
+/// FROM and never a relation (issue #260).
+#[test]
+fn a_type_func_name_keyword_is_no_relation() {
+    for keyword in [
+        "authorization",
+        "binary",
+        "concurrently",
+        "cross",
+        "freeze",
+        "full",
+        "ilike",
+        "inner",
+        "is",
+        "isnull",
+        "join",
+        "left",
+        "like",
+        "natural",
+        "notnull",
+        "outer",
+        "overlaps",
+        "right",
+        "similar",
+        "tablesample",
+        "verbose",
+    ] {
+        let rejected = [
+            format!("SELECT * FROM {keyword}"),
+            format!("SELECT * FROM {keyword} AS x"),
+            format!("SELECT * FROM {keyword} *"),
+            format!("SELECT * FROM {keyword}.t"),
+            format!("SELECT * FROM {keyword} TABLESAMPLE system (1)"),
+            format!("SELECT * FROM a JOIN {keyword} ON true"),
+            format!("DELETE FROM a USING {keyword}"),
+            format!("UPDATE a SET b = 1 FROM {keyword}"),
+            format!("CREATE STATISTICS s ON a, b FROM {keyword}"),
+        ];
+        assert_rejects(
+            &rejected.iter().map(String::as_str).collect::<Vec<_>>(),
+            "the keyword is no ColId",
+        );
+        let accepted = [
+            format!("SELECT * FROM {keyword}(1)"),
+            format!("SELECT * FROM {keyword}(1) WITH ORDINALITY AS x (a, b)"),
+            format!("SELECT * FROM a LEFT JOIN {keyword}(1) ON true"),
+            format!("SELECT * FROM LATERAL {keyword}(1) x"),
+            format!("SELECT * FROM ROWS FROM ({keyword}(1))"),
+            format!("SELECT * FROM \"{keyword}\" AS x"),
+            format!("SELECT * FROM a.{keyword}"),
+        ];
+        assert_accepts(&accepted.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+}
+
 /// kwlist.h makes `current_schema` a `TYPE_FUNC_NAME_KEYWORD` (REL_17_11
 /// kwlist.h 115; REL_14_24 has the same class), so it is no `ColId`.
 /// pgtk-sql lexes it as that keyword, so no `ColId` takes it: a dotted name,

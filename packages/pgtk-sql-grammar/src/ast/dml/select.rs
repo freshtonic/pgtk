@@ -531,8 +531,13 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// A function name in FROM that is one of the two type-function-name
-    /// keywords that `TableFunctionName` (`crate::tokens`) holds back.
+    /// A function name in FROM that is a `type_func_name_keyword` (REL_17_11
+    /// gram.y 17685; the same 23 words in every version from 14 to 19).
+    ///
+    /// Such a word is a gram.y `type_function_name`, so it names a function,
+    /// and no `ColId`, so it names no relation: `FROM left(1)` parses and
+    /// `FROM left` does not (issue #260). `TableFunctionName`
+    /// (`crate::tokens`) therefore holds them back.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum KeywordFuncName {
         /// A bare `current_schema` is `SQLValueFunction`
@@ -542,11 +547,84 @@ recursa::ast_node! {
         /// `COLLATION` also leads `COLLATION FOR (...)`.
         #[tok(COLLATION)]
         Collation,
+        #[tok(AUTHORIZATION)]
+        Authorization,
+        #[tok(BINARY)]
+        Binary,
+        #[tok(CONCURRENTLY)]
+        Concurrently,
+        #[tok(CROSS)]
+        Cross,
+        #[tok(FREEZE)]
+        Freeze,
+        #[tok(FULL)]
+        Full,
+        #[tok(ILIKE)]
+        Ilike,
+        #[tok(INNER)]
+        Inner,
+        #[tok(IS)]
+        Is,
+        #[tok(ISNULL)]
+        IsNull,
+        #[tok(JOIN)]
+        Join,
+        #[tok(LEFT)]
+        Left,
+        #[tok(LIKE)]
+        Like,
+        #[tok(NATURAL)]
+        Natural,
+        #[tok(NOTNULL)]
+        NotNull,
+        #[tok(OUTER)]
+        Outer,
+        #[tok(OVERLAPS)]
+        Overlaps,
+        #[tok(RIGHT)]
+        Right,
+        #[tok(SIMILAR)]
+        Similar,
+        #[tok(TABLESAMPLE)]
+        TableSample,
+        #[tok(VERBOSE)]
+        Verbose,
+    }
+}
+
+impl KeywordFuncName {
+    /// The name of the function: the keyword in lower case.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CurrentSchema => "current_schema",
+            Self::Collation => "collation",
+            Self::Authorization => "authorization",
+            Self::Binary => "binary",
+            Self::Concurrently => "concurrently",
+            Self::Cross => "cross",
+            Self::Freeze => "freeze",
+            Self::Full => "full",
+            Self::Ilike => "ilike",
+            Self::Inner => "inner",
+            Self::Is => "is",
+            Self::IsNull => "isnull",
+            Self::Join => "join",
+            Self::Left => "left",
+            Self::Like => "like",
+            Self::Natural => "natural",
+            Self::NotNull => "notnull",
+            Self::Outer => "outer",
+            Self::Overlaps => "overlaps",
+            Self::Right => "right",
+            Self::Similar => "similar",
+            Self::TableSample => "tablesample",
+            Self::Verbose => "verbose",
+        }
     }
 }
 
 recursa::ast_node! {
-    /// `current_schema(...)` or `collation(...)` in FROM: gram.y `func_table`
+    /// `left(...)`, `current_schema(...)` and the like in FROM: gram.y `func_table`
     /// with a `func_application` whose `func_name` is the keyword (REL_17_11
     /// gram.y 17482). The `(` after the keyword selects this node.
     #[derive(Debug)]
@@ -1110,10 +1188,11 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Function/table name admission used in FROM.
     ///
-    /// `COLLATION` is held back from the unqualified route so the exact
-    /// `COLLATION FOR (...)` special form can dispatch without competing with a
-    /// generic named relation. Qualified names retain PostgreSQL's ordinary
-    /// `ColId` admission.
+    /// The unqualified name is an identifier or an unreserved keyword, which
+    /// can name a relation and a function. A `type_func_name_keyword` names
+    /// only a function ([`KeywordFuncTableRef`]), and a `col_name_keyword` only
+    /// a relation ([`ColNameTableRef`]). Qualified names retain PostgreSQL's
+    /// ordinary `ColId` admission.
     ///
     /// A relation name is gram.y `qualified_name`, whose action rejects a
     /// name of more than three parts (issue #50), so the dotted arm has at
@@ -1444,7 +1523,7 @@ recursa::ast_node! {
         /// special form is keyword-led, giving it distinct LR actions from
         /// `Func` and `Table`.
         SpecialFunc(boxed!(SpecialFuncTableRef)),
-        /// `current_schema(...)` or `collation(...)`.
+        /// A function whose name is a keyword, such as `left(...)`.
         KeywordFunc(boxed!(KeywordFuncTableRef)),
         Paren(boxed!(ParenTableRef)),
         Only(boxed!(OnlyTableRef)),
