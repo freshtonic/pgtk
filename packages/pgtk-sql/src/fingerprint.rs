@@ -104,14 +104,15 @@ use crate::ast::tcl::savepoint::{ReleaseStmt, SavepointStmt};
 use crate::ast::tcl::transaction::{
     AbortStmt, EndStmt, PreparedGid, RollbackToClause, TransactionChain, WorkOrTransaction,
 };
-use crate::ast::utility::analyze::AnalyzeKeyword;
+use crate::ast::utility::analyze::{AnalyzeKeyword, AnalyzeOption, AnalyzeOptionValue};
 use crate::ast::utility::truncate::TruncateStmt;
+use crate::ast::utility::vacuum::VacuumOption;
 use crate::explanation::{Explanation, Label};
 use crate::ident;
 use crate::rejection::{PostgresError, Rejection};
 use crate::tokens::literal::{
-    AliasName, CreateDbOptWord, Ident, IdentOnly, RelationAliasName, SelectBareAliasName,
-    WindowRefNameIdent,
+    AliasName, CreateDbOptWord, ExtractFieldWord, Ident, IdentOnly, RelationAliasName,
+    SelectBareAliasName, WindowRefNameIdent,
 };
 use crate::tokens::{
     BareColLabel, ColId, ColLabel, NonReservedWord, RoleSpecWord, UnicodeIdent,
@@ -412,6 +413,9 @@ fn folded(text: &str) -> Cow<'_, str> {
         crate::ast::dml::select::SelectAllTargets<'a>,
         crate::ast::dml::select::ColNameTableName,
         crate::ast::dml::select::KeywordFuncName,
+        crate::ast::utility::analyze::AnalyzeOption<'a>,
+        crate::ast::utility::analyze::AnalyzeOptionValue<'a>,
+        crate::ast::utility::vacuum::VacuumOption<'a>,
         crate::ast::dml::select::FetchFirstClause<'a>,
         crate::ast::dml::select::SignedFetchConst<'a>,
         crate::ast::dml::select::OffsetRows<'a>,
@@ -475,6 +479,7 @@ fn folded(text: &str) -> Cow<'_, str> {
         crate::tokens::literal::SelectBareAliasName<'a>,
         crate::tokens::literal::WindowRefNameIdent<'a>,
         crate::tokens::literal::CreateDbOptWord<'a>,
+        crate::tokens::literal::ExtractFieldWord<'a>,
         crate::tokens::UnicodeIdent<'a>,
     ],
     error = Infallible,
@@ -1202,6 +1207,23 @@ mark! {
         }
     };
 
+    // The words of a parenthesised option list are names, `ANALYZE` and `TRUE`
+    // among them.
+    VacuumOption<'_> => |walk, option| {
+        walk.name(&option.name, folded(option.name.text()).into_owned());
+    };
+    AnalyzeOption<'_> => |walk, option| {
+        walk.name(&option.name, folded(option.name.text()).into_owned());
+    };
+    AnalyzeOptionValue<'_> => |walk, value| match value {
+        AnalyzeOptionValue::True => walk.name(value, "true".to_owned()),
+        AnalyzeOptionValue::False => walk.name(value, "false".to_owned()),
+        AnalyzeOptionValue::On => walk.name(value, "on".to_owned()),
+        AnalyzeOptionValue::String(_)
+        | AnalyzeOptionValue::Number(_)
+        | AnalyzeOptionValue::Name(_) => {}
+    };
+
     // A table whose name is a keyword.
     ColNameTableName => |walk, table| {
         let first = walk.tokens_of(table).start;
@@ -1242,5 +1264,5 @@ names! {
     ColId ColLabel BareColLabel NonReservedWord RoleSpecWord
     type_function_name table_function_name type_name_ident
     Ident IdentOnly AliasName RelationAliasName SelectBareAliasName WindowRefNameIdent
-    CreateDbOptWord
+    CreateDbOptWord ExtractFieldWord
 }

@@ -95,6 +95,22 @@ fn a_keyword_that_names_a_function_in_from_is_a_name() {
     ]]);
 }
 
+/// The words of an option list are names, reserved or not.
+#[test]
+fn the_options_of_vacuum_and_analyze_are_names() {
+    assert_same(&[
+        &[
+            "VACUUM (FULL, ANALYZE) t",
+            "VACUUM (\"full\", \"analyze\") t",
+        ],
+        &[
+            "ANALYZE (VERBOSE TRUE) t",
+            "ANALYZE (\"verbose\" \"true\") t",
+        ],
+        &["ANALYZE (VERBOSE ON) t", "ANALYZE (verbose \"on\") t"],
+    ]);
+}
+
 #[test]
 fn the_length_of_a_list_of_constants_does_not_count() {
     assert_same(&[

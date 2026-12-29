@@ -2011,6 +2011,64 @@ fn an_iconst_takes_each_integer_form_that_fits_in_int32() {
     );
 }
 
+/// Four places take a set of words that is smaller than every keyword (issue
+/// #262): gram.y `extract_arg`, `utility_option_name`, `utility_option_arg` and
+/// the `NonReservedWord_or_Sconst` after `LANGUAGE`.
+#[test]
+fn extract_language_and_utility_options_take_the_words_of_gram_y() {
+    assert_rejects(
+        &[
+            "SELECT EXTRACT(select FROM a)",
+            "SELECT EXTRACT(abort FROM a)",
+            "SELECT EXTRACT(between FROM a)",
+            "SELECT EXTRACT(left FROM a)",
+            "SELECT EXTRACT(zone FROM a)",
+        ],
+        "the field is no IDENT",
+    );
+    assert_accepts(&[
+        "SELECT EXTRACT(YEAR FROM a), EXTRACT(month FROM a), EXTRACT(day FROM a)",
+        "SELECT EXTRACT(hour FROM a), EXTRACT(minute FROM a), EXTRACT(second FROM a)",
+        "SELECT EXTRACT(epoch FROM a), EXTRACT(\"select\" FROM a), EXTRACT('dow' FROM a)",
+        "SELECT EXTRACT(U&\"\\0065poch\" FROM a)",
+        // A keyword of pgtk-sql, and a plain name to PostgreSQL.
+        "SELECT EXTRACT(hash FROM a)",
+    ]);
+    assert_rejects(
+        &[
+            "VACUUM (select) t",
+            "VACUUM (full, table) t",
+            "ANALYZE (select) t",
+            "CLUSTER (select) t",
+            "REINDEX (select) TABLE t",
+            "ANALYZE (verbose default) t",
+            "ANALYZE (verbose select) t",
+            "VACUUM (verbose default) t",
+        ],
+        "the word is reserved",
+    );
+    assert_accepts(&[
+        "VACUUM (full, freeze, analyze, analyse, \"select\") t",
+        "ANALYZE (verbose, analyze true, skip_locked off, a on, b false, c left, d 1, e 'x') t",
+        "CLUSTER (verbose) t",
+        "REINDEX (verbose, concurrently, tablespace a) TABLE t",
+    ]);
+    assert_rejects(
+        &[
+            "CREATE FUNCTION f() RETURNS int LANGUAGE select AS 'x'",
+            "CREATE FUNCTION f() RETURNS int AS 'x' LANGUAGE default",
+            "CREATE PROCEDURE p() LANGUAGE table AS 'x'",
+        ],
+        "the word is reserved",
+    );
+    assert_accepts(&[
+        "CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'x'",
+        "CREATE FUNCTION f() RETURNS int LANGUAGE left AS 'x'",
+        "CREATE FUNCTION f() RETURNS int LANGUAGE 'select' AS 'x'",
+        "CREATE PROCEDURE p() LANGUAGE \"select\" AS 'x'",
+    ]);
+}
+
 /// `createdb_opt_item` takes a `SignedIconst` at 14 (REL_14_24 gram.y 10203)
 /// and a `NumericOnly` from 15 (commit 34fa0ddae5c, back-patched to 15.1).
 #[test]

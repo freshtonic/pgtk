@@ -84,19 +84,26 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// One option inside the parenthesized `ANALYZE (...)` options list.
     ///
-    /// Each option is a keyword-ish name (so we use `AliasName` to tolerate
-    /// identifiers that happen to collide with keywords) followed by an optional
-    /// value (string literal, integer, or ON/OFF-style AliasName).
+    /// gram.y `utility_option_elem: utility_option_name utility_option_arg`,
+    /// whose argument can be empty.
     #[derive(Debug)]
     pub struct AnalyzeOption {
-        pub name: literal::AliasName,
+        pub name: literal::UtilityOptionName,
         pub value: Option<AnalyzeOptionValue>,
     }
 }
 
 recursa::ast_node! {
+    /// gram.y `opt_boolean_or_string: TRUE_P | FALSE_P | ON |
+    /// NonReservedWord_or_Sconst`, or a number (issue #262).
     #[derive(Debug)]
     pub enum AnalyzeOptionValue {
+        #[tok(TRUE)]
+        True,
+        #[tok(FALSE)]
+        False,
+        #[tok(ON)]
+        On,
         // Use the canonical content token from `tokens::literal`. Keeping an
         // inline lexer declaration here would create a second `StringLit`
         // definition and prevent lookahead filters from naming it uniquely.
@@ -105,7 +112,7 @@ recursa::ast_node! {
         /// 11884): a signed integer or float, which includes an integer above
         /// `int32` (issue #88).
         Number(crate::ast::shared::numbers::NumericOnly),
-        Name(literal::AliasName),
+        Name(crate::tokens::NonReservedWord),
     }
 }
 

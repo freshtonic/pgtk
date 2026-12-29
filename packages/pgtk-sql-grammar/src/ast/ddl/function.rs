@@ -35,10 +35,11 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     /// LANGUAGE clause: `LANGUAGE name` or `LANGUAGE 'name'`. Postgres accepts
-    /// the language name as an identifier or as a single-quoted string literal.
+    /// the language name as an identifier or as a single-quoted string literal:
+    /// gram.y `NonReservedWord_or_Sconst`.
     #[derive(Debug)]
     pub enum LanguageName {
-        Ident(literal::AliasName),
+        Ident(crate::tokens::NonReservedWord),
         String(Sconst),
     }
 }
