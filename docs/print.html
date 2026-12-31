@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-7e47bc53.js";
+            window.path_to_searchindex_js = "searchindex-db5b2269.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -1683,24 +1683,26 @@ of the example has the command.</p>
 that they often contain personal data.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="test-with-random-statements"><a class="header" href="#test-with-random-statements">Test with random statements</a></h1>
-<p>A program that reads SQL will meet syntax that its author never thought of. With the <code>arbitrary</code> feature,
+<p>A program that reads SQL will meet syntax that its author never thought of. With the <code>plausible</code> feature,
 pgtk-sql makes random statements from bytes, which you can use to test your own code:</p>
-<pre><code class="language-rust ignore">use pgtk_sql::ast::Statement;
-use recursa::{PrettyConfig, SampleMode};
+<pre><code class="language-rust ignore">use bumpalo::Bump;
+use pgtk_sql::ast::Statement;
+use pgtk_sql::formatter::format_tokens_sql;
+use recursa::plausible::{Result, Unstructured, UnstructuredExt};
+use recursa::{InArena, PrettyConfig};
 
-let explorer = Statement::explorer();
 for seed in 0..100_u8 {
     let bytes: Vec&lt;u8&gt; = (0..64_u8)
         .map(|i| i.wrapping_mul(37).wrapping_add(seed.wrapping_mul(91)))
         .collect();
-    let sampled = explorer
-        .sample_with_mode(&amp;bytes, SampleMode::Plausible)
-        .expect("the arbitrary feature is on");
+    // The statement lives in the arena.
+    let arena = Bump::new();
+    let sampled: Result&lt;Statement&gt; =
+        Unstructured::new(&amp;bytes).arbitrary_in(&amp;mut InArena::new(&amp;arena, ()));
 
     // Some byte strings are too short to finish a statement.
     if let Ok(statement) = sampled {
-        let printed = statement.pretty(&amp;PrettyConfig::default()).unwrap();
-        your_code(&amp;printed.rendered);
+        your_code(&amp;format_tokens_sql(&amp;statement, PrettyConfig::default()));
     }
 }</code></pre>
 <p>The same bytes always give the same statement, so you can repeat a failure. With
@@ -1711,8 +1713,10 @@ overflow.</p>
 express, and pgtk-sql rejects them with the same error. If your test needs valid syntax every time, parse
 each statement first and skip those that are rejected. The names of tables and columns are made up, so most
 statements won't run on a real database.</p>
-<p><code>SampleMode::Plausible</code> leaves out long names such as <code>a.b.c.d</code> in statements like <code>DROP TABLE</code>. They parse,
-but PostgreSQL refuses them when it looks for the table.</p>
+<p>Names that are too long, such as <code>a.b.c.d</code> in statements like <code>DROP TABLE</code>, are left out. They parse, but
+PostgreSQL refuses them when it looks for the table.</p>
+<p>The code also needs the <code>bumpalo</code> crate for the arena, and <code>recursa</code> for the sampler. The <code>()</code> is the context
+of the sampler: pgtk-sql doesn't use one, so any type works.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="cargo-features"><a class="header" href="#cargo-features">Cargo features</a></h1>
 <h2 id="postgresql-version"><a class="header" href="#postgresql-version">PostgreSQL version</a></h2>
@@ -1730,7 +1734,7 @@ but it has no effect.</p>
 <tbody>
 <tr><td><code>spans</code></td><td>Keeps the location of each part of the SQL. The <code>document</code> module, <code>format_sql</code> and fingerprints need it.</td></tr>
 <tr><td><code>miette</code></td><td>Rejections can be printed in a terminal with miette.</td></tr>
-<tr><td><code>arbitrary</code></td><td>Makes random statements for tests.</td></tr>
+<tr><td><code>plausible</code></td><td>Makes random statements for tests.</td></tr>
 </tbody>
 </table>
 </div>
