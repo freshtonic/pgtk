@@ -143,6 +143,10 @@ fn corpora() -> Vec<Corpus> {
 }
 
 /// One corpus file, with its legacy statement spans if the legacy split read it.
+#[cfg_attr(
+    not(feature = "pg17"),
+    expect(dead_code, reason = "only the pg17 build compares the legacy spans")
+)]
 struct CorpusFile {
     name: String,
     blob: String,
