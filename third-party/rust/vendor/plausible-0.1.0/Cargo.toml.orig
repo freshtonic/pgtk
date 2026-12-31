@@ -1,0 +1,43 @@
+[package]
+name = "plausible"
+description = "Generate random values that make sense in a runtime context: `arbitrary`, with a context"
+keywords = ["arbitrary", "fuzzing", "property-testing", "testing", "generator"]
+categories = ["development-tools::testing"]
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["derive"]
+derive = ["dep:plausible-derive"]
+
+[dependencies]
+arbitrary.workspace = true
+plausible-derive = { workspace = true, optional = true }
+
+[dev-dependencies]
+arbitrary = { workspace = true, features = ["derive"] }
+bumpalo.workspace = true
+
+[[test]]
+name = "derive"
+required-features = ["derive"]
+
+[[example]]
+name = "orders"
+required-features = ["derive"]
+
+[[example]]
+name = "scopes"
+required-features = ["derive"]
+
+[[example]]
+name = "arena"
+required-features = ["derive"]
+
+[lints]
+workspace = true

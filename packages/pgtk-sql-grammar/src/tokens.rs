@@ -978,14 +978,14 @@ recursa::tokens! {
         CARET          => "^",
     },
     matchers {
-        // A hand-written `Arbitrary` impl below produces realistic dollar-quoted strings; the
+        // A hand-written `Plausible` impl below produces realistic dollar-quoted strings; the
         // auto-generated "echo the fixed spelling" impl would conflict with it (E0119), so it's
         // omitted here.
         //
         // A tag is scan.l `dolq_start [A-Za-z\200-\377_]` then `dolq_cont
         // [A-Za-z\200-\377_0-9]` (REL_17_11 scan.l 299-300; REL_14_24 scan.l
         // 296-297): a non-ASCII character is a tag character, `$` is not.
-        #[node(omit(Arbitrary))]
+        #[node(omit(Plausible))]
         DollarStringLit => same_delimiter(opener = r"\$(?:[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_\u{0080}-\u{10FFFF}]*)?\$"),
         // The numeric literals of scan.l. A literal that an identifier
         // character follows directly is a lexical error from 15 (`excluded`,
@@ -1488,17 +1488,17 @@ recursa::ast_node! {
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
                 admits(ColId)
             )]
-            // A hand-written `Arbitrary` impl below (`arb_non_keyword_ident`) produces realistic
+            // A hand-written `Plausible` impl below (`arb_non_keyword_ident`) produces realistic
             // random identifiers (table/schema/column names go through `ColId`, e.g.
             // `QualifiedName.first`); the auto-generated "echo the fixed spelling" impl would
             // conflict with it (E0119), so it's omitted here.
-            #[node(omit(Arbitrary))]
+            #[node(omit(Plausible))]
             ColIdText,
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(UnicodeIdent)),
     }
 }
@@ -1608,17 +1608,17 @@ recursa::ast_node! {
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
                 admits(ColLabel)
             )]
-            // A hand-written `Arbitrary` impl below (`arb_non_keyword_ident`) produces realistic
+            // A hand-written `Plausible` impl below (`arb_non_keyword_ident`) produces realistic
             // random identifiers (qualified-name parts after a dot, e.g. `QualifiedNamePart.name`);
             // the auto-generated "echo the fixed spelling" impl would conflict with it (E0119), so
             // it's omitted here.
-            #[node(omit(Arbitrary))]
+            #[node(omit(Plausible))]
             ColLabelText,
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1654,8 +1654,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1693,8 +1693,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1722,8 +1722,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1762,8 +1762,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1798,8 +1798,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1826,8 +1826,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1870,8 +1870,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1901,8 +1901,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -1936,8 +1936,8 @@ recursa::ast_node! {
         ),
         /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
         /// Sampling never chooses it: few sampled escape strings name a
-        /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-        #[omit(Arbitrary)]
+        /// correct escape character (Recursa `#[omit(Plausible)]`).
+        #[omit(Plausible)]
         Unicode(boxed!(crate::tokens::UnicodeIdent)),
     }
 }
@@ -2110,7 +2110,7 @@ pub mod literal {
     /// `true` if `s` lexes as a fixed grammar keyword rather than a plain
     /// identifier-shaped word.
     ///
-    /// Used only by the `arbitrary`-feature identifier generator. A prior
+    /// Used only by the `plausible`-feature identifier generator. A prior
     /// version checked `s` against a hand-maintained keyword list that
     /// silently missed real keywords (`USER`, `ROLE`, `TYPE`, `NAME`,
     /// `VALUE`, `TIMESTAMP`, `COMMENT`, `PASSWORD`, `SESSION` — confirmed
@@ -2123,7 +2123,7 @@ pub mod literal {
     /// keyword pattern; anything that lexes to a *different* kind (or
     /// doesn't lex as one clean token at all) matched a specific keyword
     /// and is rejected. No list to keep in sync with the grammar.
-    #[cfg_attr(not(feature = "arbitrary"), allow(dead_code))]
+    #[cfg_attr(not(feature = "plausible"), allow(dead_code))]
     fn is_keyword(s: &str) -> bool {
         fn word_kind(word: &str) -> Option<String> {
             let lexed = crate::lex(word);
@@ -2148,17 +2148,16 @@ pub mod literal {
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
                     admits(UnquotedIdent)
                 )]
-                // A hand-written `Arbitrary` impl below (`arb_non_keyword_ident`) produces realistic
+                // A hand-written `Plausible` impl below (`arb_non_keyword_ident`) produces realistic
                 // random identifiers; the auto-generated "echo the fixed spelling" impl would conflict
-                // with it (E0119), so it's omitted here. `Ident`'s own sampling is unaffected — it
-                // goes through the content-token's separate `__RecursaArbitraryWith` impl, not this one.
-                #[node(omit(Arbitrary))]
+                // with it (E0119), so it's omitted here.
+                #[node(omit(Plausible))]
                 IdentText,
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2200,8 +2199,8 @@ pub mod literal {
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2232,8 +2231,8 @@ pub mod literal {
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2284,8 +2283,8 @@ pub mod literal {
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2319,8 +2318,8 @@ pub mod literal {
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2353,8 +2352,8 @@ pub mod literal {
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2386,8 +2385,8 @@ pub mod literal {
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2421,8 +2420,8 @@ pub mod literal {
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2450,17 +2449,16 @@ pub mod literal {
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
                     admits(BareAliasName)
                 )]
-                // A hand-written `Arbitrary` impl below (`arb_ident_str`) produces realistic random
+                // A hand-written `Plausible` impl below (`arb_ident_str`) produces realistic random
                 // alias names; the auto-generated "echo the fixed spelling" impl would conflict with
-                // it (E0119), so it's omitted here. `AliasName`'s own sampling is unaffected — it goes
-                // through the content-token's separate `__RecursaArbitraryWith` impl, not this one.
-                #[node(omit(Arbitrary))]
+                // it (E0119), so it's omitted here.
+                #[node(omit(Plausible))]
                 AliasNameText,
             ),
             /// `U&"..."`, with an optional `UESCAPE 'c'` clause (`base_yylex`).
             /// Sampling never chooses it: few sampled escape strings name a
-            /// correct escape character (Recursa `#[omit(Arbitrary)]`).
-            #[omit(Arbitrary)]
+            /// correct escape character (Recursa `#[omit(Plausible)]`).
+            #[omit(Plausible)]
             Unicode(boxed!(crate::tokens::UnicodeIdent)),
         }
     }
@@ -2475,17 +2473,17 @@ pub mod literal {
         }
     }
 
-    // -- Manual Arbitrary impls for literal types --
+    // -- Manual Plausible impls for literal types --
     //
     // Literal types hold `Cow<str>` whose content must match the parse
     // regex (including delimiters). A blind derive would generate random
     // bytes. These impls produce syntactically valid SQL literals.
 
-    #[cfg(feature = "arbitrary")]
-    mod arbitrary_impls {
+    #[cfg(feature = "plausible")]
+    mod plausible_impls {
         use super::*;
         use crate::tokens::{ColIdText, ColLabelText};
-        use arbitrary::{Arbitrary, Unstructured};
+        use recursa::plausible::{Plausible, Result, Unstructured};
 
         const IDENT_START: &[u8] = b"abcdefghijklmnopqrstuvwxyz_";
         const IDENT_REST: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789_";
@@ -2574,11 +2572,11 @@ pub mod literal {
             "customer_id",
         ];
 
-        fn arb_ident_str(u: &mut Unstructured<'_>) -> arbitrary::Result<String> {
+        fn arb_ident_str(u: &mut Unstructured<'_>) -> Result<String> {
             Ok((*u.choose(WORDS)?).to_string())
         }
 
-        fn arb_non_keyword_ident(u: &mut Unstructured<'_>) -> arbitrary::Result<String> {
+        fn arb_non_keyword_ident(u: &mut Unstructured<'_>) -> Result<String> {
             for _ in 0..100 {
                 let s = arb_ident_str(u)?;
                 if !super::is_keyword(&s) {
@@ -2588,7 +2586,7 @@ pub mod literal {
             Ok("_arb_ident".to_string())
         }
 
-        fn arb_safe_body(u: &mut Unstructured<'_>, max: usize) -> arbitrary::Result<String> {
+        fn arb_safe_body(u: &mut Unstructured<'_>, max: usize) -> Result<String> {
             let len: usize = u.int_in_range(0..=max)?;
             let mut s = String::with_capacity(len);
             for _ in 0..len {
@@ -2597,36 +2595,36 @@ pub mod literal {
             Ok(s)
         }
 
-        impl<'a> Arbitrary<'a> for IdentText<'_> {
-            fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        impl<'a, C: ?Sized> Plausible<'a, C> for IdentText<'_> {
+            fn arbitrary_in(u: &mut Unstructured<'a>, _: &mut C) -> Result<Self> {
                 let s = arb_non_keyword_ident(u)?;
                 Ok(Self::new(s))
             }
         }
 
-        impl<'a> Arbitrary<'a> for AliasNameText<'_> {
-            fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        impl<'a, C: ?Sized> Plausible<'a, C> for AliasNameText<'_> {
+            fn arbitrary_in(u: &mut Unstructured<'a>, _: &mut C) -> Result<Self> {
                 let s = arb_non_keyword_ident(u)?;
                 Ok(Self::new(s))
             }
         }
 
-        impl<'a> Arbitrary<'a> for ColIdText<'_> {
-            fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        impl<'a, C: ?Sized> Plausible<'a, C> for ColIdText<'_> {
+            fn arbitrary_in(u: &mut Unstructured<'a>, _: &mut C) -> Result<Self> {
                 let s = arb_non_keyword_ident(u)?;
                 Ok(Self::new(s))
             }
         }
 
-        impl<'a> Arbitrary<'a> for ColLabelText<'_> {
-            fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        impl<'a, C: ?Sized> Plausible<'a, C> for ColLabelText<'_> {
+            fn arbitrary_in(u: &mut Unstructured<'a>, _: &mut C) -> Result<Self> {
                 let s = arb_non_keyword_ident(u)?;
                 Ok(Self::new(s))
             }
         }
 
-        impl<'a> Arbitrary<'a> for DollarStringLit<'_> {
-            fn arbitrary(u: &mut Unstructured<'a>) -> arbitrary::Result<Self> {
+        impl<'a, C: ?Sized> Plausible<'a, C> for DollarStringLit<'_> {
+            fn arbitrary_in(u: &mut Unstructured<'a>, _: &mut C) -> Result<Self> {
                 // Tag: empty (yielding `$$...$$`) or a short ident-like word.
                 // A tag does not start with a digit: `$1$` is a parameter
                 // (scan.l `dolq_start`). The body must not contain the close

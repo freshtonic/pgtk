@@ -16,22 +16,24 @@ fn your_code(sql: &str) {
 
 fn sample() {
     // ANCHOR: sample
+    use bumpalo::Bump;
     use pgtk_sql::ast::Statement;
-    use recursa::{PrettyConfig, SampleMode};
+    use pgtk_sql::formatter::format_tokens_sql;
+    use recursa::plausible::{Result, Unstructured, UnstructuredExt};
+    use recursa::{InArena, PrettyConfig};
 
-    let explorer = Statement::explorer();
     for seed in 0..100_u8 {
         let bytes: Vec<u8> = (0..64_u8)
             .map(|i| i.wrapping_mul(37).wrapping_add(seed.wrapping_mul(91)))
             .collect();
-        let sampled = explorer
-            .sample_with_mode(&bytes, SampleMode::Plausible)
-            .expect("the arbitrary feature is on");
+        // The statement lives in the arena.
+        let arena = Bump::new();
+        let sampled: Result<Statement> =
+            Unstructured::new(&bytes).arbitrary_in(&mut InArena::new(&arena, ()));
 
         // Some byte strings are too short to finish a statement.
         if let Ok(statement) = sampled {
-            let printed = statement.pretty(&PrettyConfig::default()).unwrap();
-            your_code(&printed.rendered);
+            your_code(&format_tokens_sql(&statement, PrettyConfig::default()));
         }
     }
     // ANCHOR_END: sample

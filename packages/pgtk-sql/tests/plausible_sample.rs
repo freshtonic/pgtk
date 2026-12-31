@@ -1,32 +1,29 @@
-//! The plausible sampling mode (issue #116).
+//! The names that `Plausible` samples (issue #116).
 //!
-//! `SampleMode::Plausible` avoids the variants that the grammar marks
+//! The derived sampler avoids the variants that the grammar marks
 //! `#[implausible]`: the forms that PostgreSQL's raw parser accepts and a later
-//! step always refuses. The grammar keeps them, and the default mode, which
-//! the round trip (`tests/arbitrary_roundtrip.rs`) uses, still samples them.
+//! step always refuses. The grammar keeps them.
 //!
-//! The test samples statements in both modes from the same bytes and counts
-//! the dotted names of four parts or more (`AnyName::Long`), which
-//! `DeconstructQualifiedName` refuses. The name of a column can have four parts,
-//! so there the limit is one part more (`AnyColumnName`, issue #203).
+//! The test counts the dotted names of four parts or more (`AnyName::Long`),
+//! which `DeconstructQualifiedName` refuses. The name of a column can have four
+//! parts, so there the limit is one part more (`AnyColumnName`, issue #203).
 
 use std::convert::Infallible;
 use std::ops::ControlFlow;
 
+use bumpalo::Bump;
 use pgtk_sql::ast::Statement;
 use pgtk_sql::ast::shared::names::{AnyColumnName, AnyName};
-use recursa::{PrettyConfig, SampleMode, TotalVisitor, Visit, VisitBreak, Visitor};
+use recursa::plausible::{Unstructured, UnstructuredExt};
+use recursa::{InArena, TotalVisitor, Visit, VisitBreak, Visitor};
 
-/// The statements that each mode samples.
-const ATTEMPTS: usize = 1_000;
+/// The attempts to sample a statement. Few statements name a column in this way.
+const ATTEMPTS: usize = 50_000;
 
-/// The statements for the names of columns, which few statements have.
-const COLUMN_ATTEMPTS: usize = 50_000;
-
-/// The bytes that one attempt gives to `Arbitrary`, as the round trip does.
+/// The bytes that one attempt gives to `Plausible`, as the round trip does.
 const ENTROPY_PER_ATTEMPT: usize = 256;
 
-/// The stack of the thread that samples and parses, as the round trip does.
+/// The stack of the thread that samples, as the round trip does.
 const STACK_BYTES: usize = 64 * 1024 * 1024;
 
 /// Counts the dotted names of four parts or more, and the column names of four
@@ -86,69 +83,40 @@ fn entropy(attempt: usize) -> Vec<u8> {
     bytes
 }
 
-/// Samples `attempts` statements in `mode`, and returns the long names that
-/// they hold.
-fn long_names(mode: SampleMode, attempts: usize) -> LongNames {
-    let adapter = Statement::explorer();
-    let config = PrettyConfig::default();
+/// Samples statements, and returns the long names that they hold.
+fn long_names() -> LongNames {
+    let mut arena = Bump::new();
     let mut long_names = LongNames::default();
-    for attempt in 0..attempts {
-        let Ok(document) = adapter
-            .sample_with_mode(&entropy(attempt), mode)
-            .expect("the arbitrary feature configures sampling")
-        else {
+    for attempt in 0..ATTEMPTS {
+        arena.reset();
+        let sampled =
+            Unstructured::new(&entropy(attempt)).arbitrary_in(&mut InArena::new(&arena, ()));
+        let Ok::<Statement<'_>, _>(statement) = sampled else {
             continue;
         };
-        let rendered = document
-            .pretty(&config)
-            .expect("Statement configures Pretty")
-            .rendered;
-        let lexed = pgtk_sql::lex(&rendered);
-        let mut input = lexed.input();
-        let Ok(parsed) = Statement::parse(&mut input) else {
-            continue;
-        };
-        let _ = parsed.ast().visit(&mut long_names);
+        let _ = statement.visit(&mut long_names);
     }
     long_names
 }
 
-fn on_big_stack<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
-    std::thread::Builder::new()
+#[test]
+fn a_sample_holds_no_name_that_postgresql_always_refuses() {
+    let found = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
-        .spawn(run)
+        .spawn(long_names)
         .expect("the sampling thread starts")
         .join()
-        .expect("the sampling thread does not panic")
-}
-
-#[test]
-fn the_default_mode_still_samples_long_names() {
-    let found = on_big_stack(|| long_names(SampleMode::Exhaustive, ATTEMPTS)).count;
-    assert!(
-        found > 0,
-        "the round trip must keep sampling AnyName::Long, but {ATTEMPTS} samples hold none"
-    );
-}
-
-#[test]
-fn the_plausible_mode_samples_no_long_name() {
-    let found = on_big_stack(|| long_names(SampleMode::Plausible, ATTEMPTS)).count;
+        .expect("the sampling thread does not panic");
     assert_eq!(
-        found, 0,
-        "a plausible sample holds a name that DeconstructQualifiedName refuses"
-    );
-}
-
-#[test]
-fn the_plausible_mode_samples_a_column_name_of_four_parts_and_no_longer_one() {
-    let found = on_big_stack(|| long_names(SampleMode::Plausible, COLUMN_ATTEMPTS));
-    assert!(
-        found.four_part_columns > 0,
-        "`database.schema.table.column` is correct, but {COLUMN_ATTEMPTS} plausible samples hold none"
+        found.count, 0,
+        "a sample holds a name that DeconstructQualifiedName refuses"
     );
     assert_eq!(
         found.longer_columns, 0,
-        "a plausible sample holds a column name that makeRangeVarFromNameList refuses"
+        "a sample holds a column name that makeRangeVarFromNameList refuses"
+    );
+    assert!(
+        found.four_part_columns > 0,
+        "`database.schema.table.column` is correct, but {ATTEMPTS} attempts give none"
     );
 }

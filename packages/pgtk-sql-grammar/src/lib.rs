@@ -11,7 +11,7 @@
 #![recursion_limit = "256"]
 
 // Keep the optional sampling recipe aligned with the facade capability.
-#[cfg(feature = "arbitrary")]
+#[cfg(feature = "plausible")]
 recursa::grammar! {
     module = crate,
     arena_ast,
@@ -27,7 +27,7 @@ recursa::grammar! {
         pg18 = feature("since-pg18"),
         pg19 = feature("since-pg19"),
     ),
-    derives(Arbitrary, Pretty, Requires, Visit, VisitMut),
+    derives(Plausible, Pretty, Requires, Visit, VisitMut),
     keyword_matching = ascii_insensitive,
     // Only the breaks that the `#[pretty]` hints put, the separators of a list
     // and the inside of parentheses can break a line. The space between two
@@ -40,7 +40,7 @@ recursa::grammar! {
     entry_points(ast::Statement, ast::shared::expr::Expr),
 }
 
-#[cfg(not(feature = "arbitrary"))]
+#[cfg(not(feature = "plausible"))]
 recursa::grammar! {
     module = crate,
     arena_ast,

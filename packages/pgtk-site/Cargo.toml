@@ -10,10 +10,11 @@ publish = false
 # Cargo-only (no BUCK file). Each program in src/bin is a sample of the website. The test runs it
 # and compares what it prints with site/output/<name>.txt, which the website shows.
 [dependencies]
+bumpalo.workspace = true
 pgtk-analyze = { path = "../pgtk-analyze" }
 pgtk-catalog = { path = "../pgtk-catalog", features = ["fixture"] }
 pgtk-proto = { path = "../pgtk-proto" }
 pgtk-psql = { path = "../pgtk-psql" }
-pgtk-sql = { path = "../pgtk-sql", features = ["arbitrary", "spans"] }
+pgtk-sql = { path = "../pgtk-sql", features = ["plausible", "spans"] }
 recursa.workspace = true
 tokio = { workspace = true, features = ["io-util", "macros", "rt"] }

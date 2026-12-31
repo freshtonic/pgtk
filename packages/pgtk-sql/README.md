@@ -61,14 +61,13 @@ The design gives three results:
 
 - **Your `match` is the specification.** When you handle each variant, you handle each form
   that PostgreSQL accepts, and the compiler tells you when you forget one.
-- **Generated SQL is almost always valid.** With the `arbitrary` feature, each AST type
-  derives `arbitrary::Arbitrary`, so a fuzz test or a property test gets typed statements, not
+- **Generated SQL is almost always valid.** With the `plausible` feature, each AST type
+  derives `recursa::plausible::Plausible`, so a fuzz test or a property test gets typed statements, not
   random bytes. PostgreSQL's raw parser accepts about 99.8% of the random statements. The
   others break a rule that PostgreSQL checks in the code of a grammar action, which a type cannot
   express. pgtk-sql refuses them too, with the same error. A test checks this against PostgreSQL
-  on each run. Some forms pass the parser and fail in a later PostgreSQL step,
-  such as `DROP TABLE a.b.c.d`. `recursa::SampleMode::Plausible` does not sample dotted names of
-  four parts or more in these places, so use it when you show samples as examples.
+  on each run. The sampler also leaves out dotted names that are too long, such as
+  `DROP TABLE a.b.c.d`, which pass the parser and always fail in a later PostgreSQL step.
 - **Traversal is free.** Each AST type derives `Visit` and `VisitMut`, so a lint or a rewrite
   is a visitor, not a recursive function for each node type.
 
@@ -210,7 +209,7 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 |---|---|
 | `pg14` ... `pg19` | Selects the PostgreSQL version. Use exactly one. The default is `pg19`. `pg19-beta` is an alias of `pg19`. |
 | `spans` | Keeps the source span of each node, and adds the `document` and `fingerprint` modules and `format_sql`. The generated `parse_without_spans` entry points skip that cost in any build. |
-| `arbitrary` | Derives `arbitrary::Arbitrary` for the AST. |
+| `plausible` | Derives `recursa::plausible::Plausible` for the AST. |
 | `miette` | A `Rejection` implements `miette::Diagnostic`: the SQLSTATE is the code, PostgreSQL's message is the message, and the labels, notes and help are the Explanation's. |
 | `postgres-oracle` | Development only: builds PostgreSQL's raw parser for the differential tests. |
 

@@ -15,7 +15,7 @@ but it has no effect.
 |---|---|
 | `spans` | Keeps the location of each part of the SQL. The `document` module, `format_sql` and fingerprints need it. |
 | `miette` | Rejections can be printed in a terminal with miette. |
-| `arbitrary` | Makes random statements for tests. |
+| `plausible` | Makes random statements for tests. |
 
 ## pgtk-catalog
 

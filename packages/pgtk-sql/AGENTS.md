@@ -6,7 +6,7 @@
 
 2. **All AST nodes MUST derive `recursa::Node, Debug, Clone`.** `Parse`, `Pretty`, `Visit` and `VisitMut` come from the `Node` derive and the root `grammar!` `derives(...)` list, never from a per-node derive. Add `PartialEq`, `Eq`, `Hash` only where a consumer needs them.
 
-3. **`Arbitrary` is a recursa configured trait.** Enable it through the root `grammar!` `derives(...)` list under the `arbitrary` cargo feature; never add per-node `cfg_attr` derives for it.
+3. **`Plausible` is a recursa configured trait.** Enable it through the root `grammar!` `derives(...)` list under the `plausible` cargo feature; never add per-node `cfg_attr` derives for it.
 
 4. **Use method syntax, not UFCS.** Write `Statement::parse(input)` not `<Statement as Parse>::parse(input)`.
 

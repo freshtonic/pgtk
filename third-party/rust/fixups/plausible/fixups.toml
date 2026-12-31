@@ -1,0 +1,2 @@
+# The crate documentation is the README, with `include_str!`.
+extra_srcs = ["README.md"]

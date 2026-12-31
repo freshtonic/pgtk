@@ -1,6 +1,6 @@
 # Test with random statements
 
-A program that reads SQL will meet syntax that its author never thought of. With the `arbitrary` feature,
+A program that reads SQL will meet syntax that its author never thought of. With the `plausible` feature,
 pgtk-sql makes random statements from bytes, which you can use to test your own code:
 
 ```rust,ignore
@@ -18,5 +18,8 @@ express, and pgtk-sql rejects them with the same error. If your test needs valid
 each statement first and skip those that are rejected. The names of tables and columns are made up, so most
 statements won't run on a real database.
 
-`SampleMode::Plausible` leaves out long names such as `a.b.c.d` in statements like `DROP TABLE`. They parse,
-but PostgreSQL refuses them when it looks for the table.
+Names that are too long, such as `a.b.c.d` in statements like `DROP TABLE`, are left out. They parse, but
+PostgreSQL refuses them when it looks for the table.
+
+The code also needs the `bumpalo` crate for the arena, and `recursa` for the sampler. The `()` is the context
+of the sampler: pgtk-sql doesn't use one, so any type works.

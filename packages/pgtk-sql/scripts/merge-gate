@@ -4,15 +4,15 @@
 # Usage: scripts/merge-gate
 #
 # It proves one gate configuration, the default target version (pg19) with
-# `spans`, `arbitrary` and the oracles of that version, in one cargo
+# `spans`, `plausible` and the oracles of that version, in one cargo
 # invocation over pgtk-sql, pgtk-psql, pgtk-oracle and pgtk-psql-oracle. That is one
 # build of the generated grammar, shared with the edit loop (`cargo loop`).
 # The other target versions, the no-spans build and the parity bench are the
 # release gate's (scripts/release-gate).
 #
-# The tests include the Arbitrary round trip (tests/arbitrary_roundtrip.rs).
+# The tests include the Plausible round trip (tests/plausible_roundtrip.rs).
 # It samples 100,000 statements, renders them, parses them again and asks the
-# PostgreSQL 19 oracle about each one. PGTK_SQL_ARBITRARY_ATTEMPTS changes the
+# PostgreSQL 19 oracle about each one. PGTK_SQL_PLAUSIBLE_ATTEMPTS changes the
 # count.
 #
 # The gate takes the machine-wide gate lock and, after the build, removes the

@@ -35,3 +35,7 @@ minority of edits; sharding the generated code (freshtonic/pgtk#190) is the chan
 - pgtk-sql has no build script. pgtk-sql-grammar runs the target-version check
   (`build-support/target_version.rs`, a link to the file of pgtk-sql), with the message that
   names pgtk-sql.
+
+## Note, 2026-12-31
+
+The feature that pgtk-sql forwards for sampling is now `plausible`, not `arbitrary`.

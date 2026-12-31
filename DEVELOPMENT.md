@@ -56,7 +56,7 @@ cargo test --workspace
 `cargo test --workspace` runs the tests of the repository for the default Target Version
 (pg19), except the ignored ones:
 
-- The tests against the oracles (`differential`, `accepted_legacy_gaps`, `arbitrary_roundtrip`,
+- The tests against the oracles (`differential`, `accepted_legacy_gaps`, `plausible_roundtrip`,
   `psql_oracle`).
 - The pgtk-catalog tests of all features, and the live loader tests against PostgreSQL 14, 15,
   16, 17, 18 and 19.
@@ -89,7 +89,7 @@ feature gates. Give the features yourself:
 
 | Crate | Command for all its tests |
 | --- | --- |
-| pgtk-sql | `cargo test -p pgtk-sql --features arbitrary,postgres-oracle` |
+| pgtk-sql | `cargo test -p pgtk-sql --features plausible,postgres-oracle` |
 | pgtk-psql | `cargo test -p pgtk-psql --features psql-oracle` |
 | pgtk-catalog | `cargo test -p pgtk-catalog --all-features` |
 | pgtk-analyze | `cargo test -p pgtk-analyze` |
@@ -114,8 +114,8 @@ start them from any directory.
 
 | Script | What it proves |
 | --- | --- |
-| `packages/pgtk-sql/scripts/merge-gate` | pg19, the default, with `spans`, `arbitrary` and both oracles, and the `Arbitrary` round trip with 100,000 statements. Run it before a merge. |
-| `packages/pgtk-sql/scripts/release-gate [pgN...]` | Each Target Version (all six if you give none), and the `Arbitrary` round trip with 1,000,000 statements for each version. Run it before a release, and for the oldest affected version when you change a version gate. |
+| `packages/pgtk-sql/scripts/merge-gate` | pg19, the default, with `spans`, `plausible` and both oracles, and the `Plausible` round trip with 100,000 statements. Run it before a merge. |
+| `packages/pgtk-sql/scripts/release-gate [pgN...]` | Each Target Version (all six if you give none), and the `Plausible` round trip with 1,000,000 statements for each version. Run it before a release, and for the oldest affected version when you change a version gate. |
 | `packages/pgtk-analyze/scripts/gate-versions [pgN...]` | clippy, the tests and the Oracle harness of pgtk-analyze for each Grammar Version. |
 
 The CI workflow `Release gate` (`.github/workflows/release-gate.yml`) runs `release-gate` and
