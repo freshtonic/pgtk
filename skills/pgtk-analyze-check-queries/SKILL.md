@@ -2,7 +2,7 @@
 name: pgtk-analyze-check-queries
 description: Check the SQL queries of an application in CI, with no database server, with the pgtk-analyze Rust crate and a saved PostgreSQL catalog snapshot (JSON). Each query is type-checked as PostgreSQL does, and each error is printed with its SQLSTATE, message, file, line and column. Use when the user wants to validate .sql files or embedded queries in CI, catch a misspelt column or a type error before deployment, or check queries against a schema without a running PostgreSQL.
 license: MIT
-compatibility: Needs a Rust project that can depend on pgtk-analyze 0.10, pgtk-catalog 0.3 (serde feature), pgtk-sql 0.10 (spans feature) and serde_json (Rust 1.88 or later).
+compatibility: Needs a Rust project that can depend on pgtk-analyze 0.11, pgtk-catalog 0.3 (serde feature), pgtk-sql 0.11 (spans feature) and serde_json (Rust 1.88 or later).
 ---
 
 # Check the queries of an application against a catalog snapshot
@@ -15,9 +15,9 @@ not necessary in CI.
 
 ```toml
 [dependencies]
-pgtk-analyze = "0.10"
+pgtk-analyze = "0.11"
 pgtk-catalog = { version = "0.3", features = ["serde"] }
-pgtk-sql = { version = "0.10", features = ["spans"] }
+pgtk-sql = { version = "0.11", features = ["spans"] }
 serde_json = "1"
 ```
 

@@ -7,10 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.7.1](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.7.0...pgtk-psql-v0.7.1) - 2026-12-31
+## [0.8.0](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.7.0...pgtk-psql-v0.8.0) - 2026-12-31
 
 ### Other
 
+- [**breaking**] use pgtk-sql 0.11
 - *(pgtk-sql)* check each version against the regression suite of its own release ([#279](https://github.com/freshtonic/pgtk/pull/279))
 - link each published crate to docs.rs from crates.io ([#277](https://github.com/freshtonic/pgtk/pull/277))
 

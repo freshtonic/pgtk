@@ -2,7 +2,7 @@
 name: pgtk-sql-check-migration
 description: Lint PostgreSQL migration files in Rust with the pgtk-sql crate. Parse each statement exactly as PostgreSQL does, then walk the typed AST with a recursa Visitor to find unsafe changes, such as CREATE INDEX without CONCURRENTLY, DROP COLUMN, or UPDATE and DELETE with no WHERE. Use when the user wants a migration linter, a schema-change check in CI, or a custom SQL lint rule for PostgreSQL in Rust.
 license: MIT
-compatibility: Needs a Rust project that can depend on pgtk-sql 0.10 and recursa 0.3 (Rust 1.88 or later).
+compatibility: Needs a Rust project that can depend on pgtk-sql 0.11 and recursa 0.3 (Rust 1.88 or later).
 ---
 
 # Lint a migration with pgtk-sql
@@ -15,7 +15,7 @@ rule examines. You do not write a recursive walk.
 
 ```toml
 [dependencies]
-pgtk-sql = { version = "0.10", features = ["spans"] }
+pgtk-sql = { version = "0.11", features = ["spans"] }
 # The derive macro and the visitor traits. Use the version that pgtk-sql uses.
 recursa = "0.3"
 ```

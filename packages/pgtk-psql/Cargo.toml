@@ -1,6 +1,6 @@
 [package]
 name = "pgtk-psql"
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 rust-version = "1.88"
 description = "psql scripts, read as psql reads them: variable interpolation, meta-commands, conditional blocks and rendering to server SQL"
