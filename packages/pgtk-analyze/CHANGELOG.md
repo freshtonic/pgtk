@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.10.0...pgtk-analyze-v0.10.1) - 2026-12-31
+
+### Other
+
+- link each published crate to docs.rs from crates.io ([#277](https://github.com/freshtonic/pgtk/pull/277))
+
 ## [0.10.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.9.0...pgtk-analyze-v0.10.0) - 2026-12-29
 
 ### Other
