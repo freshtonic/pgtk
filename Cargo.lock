@@ -81,9 +81,6 @@ name = "arbitrary"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
-dependencies = [
- "derive_arbitrary",
-]
 
 [[package]]
 name = "asn1-rs"
@@ -501,17 +498,6 @@ name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
-
-[[package]]
-name = "derive_arbitrary"
-version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b034bd7d5f032402a2479444dcc6f74e36a03f31854d41680fb240ef682a1ac"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.9",
-]
 
 [[package]]
 name = "derive_more"
@@ -1199,6 +1185,7 @@ dependencies = [
 name = "pgtk-site"
 version = "0.1.0"
 dependencies = [
+ "bumpalo",
  "pgtk-analyze",
  "pgtk-catalog",
  "pgtk-proto",
@@ -1224,7 +1211,7 @@ dependencies = [
 name = "pgtk-sql"
 version = "0.10.0"
 dependencies = [
- "arbitrary",
+ "bumpalo",
  "clap",
  "derive_more",
  "miette",
@@ -1244,7 +1231,6 @@ dependencies = [
 name = "pgtk-sql-grammar"
 version = "0.9.0"
 dependencies = [
- "arbitrary",
  "derive_more",
  "recursa",
  "recursa-codegen",
@@ -1332,6 +1318,27 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "plausible"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63ef46021914900ec6d33506c7dce71dfb53fe18624b435b07536ba7cd56583a"
+dependencies = [
+ "arbitrary",
+ "plausible-derive",
+]
+
+[[package]]
+name = "plausible-derive"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "712988b2f4d9913ff70cebc473c472300d981de4240783b5cbb6355038e9f3c4"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "plotters"
@@ -1532,9 +1539,9 @@ dependencies = [
 
 [[package]]
 name = "recursa"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e373b432d217b33c8a8207daee87b7acd4581ee991e58b6d6d116790f04a02bb"
+checksum = "0029ee3a96c3df6091ae983ebcb112e02fe79bf60d931fbeae0ebde0e6e67e76"
 dependencies = [
  "recursa-core",
  "recursa-macros",
@@ -1542,9 +1549,9 @@ dependencies = [
 
 [[package]]
 name = "recursa-codegen"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f290bb60a628ed9562f5a71562d6d189c8bc19ed586ec42de420e16d4f3cba5"
+checksum = "26b4e18dc510192315c3b33aa48dc1cff5b8a3400f1b84d3e67274c0220e5adb"
 dependencies = [
  "phf_codegen",
  "prettyplease",
@@ -1559,32 +1566,32 @@ dependencies = [
 
 [[package]]
 name = "recursa-core"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a987dacde7c566118c79a3d144a1189c90930330c1764068e081b8168bf75e4e"
+checksum = "32081e066ce9acd93171f3e8e71b43939628db2572a4c2ee0f41b93f8518b9d1"
 dependencies = [
- "arbitrary",
  "bumpalo",
  "logos",
  "phf 0.11.3",
+ "plausible",
  "recursa-diagrams",
  "self_cell",
 ]
 
 [[package]]
 name = "recursa-diagrams"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c9d9296d3c120a94a994773fc452752c1151b9791fb868ef8949d2d1dc424c9"
+checksum = "dc2ae9390e8404bf11be0dd8516abf015dbaf7e23c765b66cee1cc9f689f952a"
 dependencies = [
  "railroad",
 ]
 
 [[package]]
 name = "recursa-macros"
-version = "0.3.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ffc698ba2978c394eca0e1b05f55609e76738a109bcfc6ab97f5a7237d9e532"
+checksum = "d8fd271e0d2060b2cef4335622bf0c50ad5e7db1c65a9da575622828f9cded71"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",

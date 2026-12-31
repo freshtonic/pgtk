@@ -3,7 +3,7 @@
 //! #76).
 //!
 //! `differential.rs` checks the rejections of the frozen corpus, and
-//! `arbitrary_roundtrip.rs` the declared rejections of the sampled
+//! `plausible_roundtrip.rs` the declared rejections of the sampled
 //! statements. This suite checks the forms that neither meets: each lexical
 //! error of `scan.l`, the Unicode escapes, the end of input, and the
 //! statement parse that `pgtk-analyze` uses.

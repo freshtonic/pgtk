@@ -23,7 +23,7 @@ The examples marked ⭐ are the first ones to write. All of them are written.
 | ⭐ ✅ `migration_lint` | A linter for migrations, written as a `Visit` implementation. Rules: `CREATE INDEX` without `CONCURRENTLY`, `ADD COLUMN ... NOT NULL` with no default, `DROP COLUMN`, `ALTER COLUMN ... TYPE`, `UPDATE` or `DELETE` with no `WHERE`. Shows that a lint is a `match` on typed nodes. |
 | `rewrite` | A `VisitMut` that changes the SQL: rename a table, or add a schema to each table name. Then render the result with the formatter. |
 | `format` | Pretty-print SQL with `PrettyConfig`: width, indentation, and the formatter fixtures as input. |
-| `arbitrary_roundtrip` | Make random statements with `arbitrary`, render them, and parse them again. Shows that each value of the AST is valid SQL. The best demonstration of the AST design. |
+| `plausible_roundtrip` | Make random statements with `plausible`, render them, and parse them again. Shows that each value of the AST is valid SQL. The best demonstration of the AST design. |
 | `railroad` | Write the railroad diagram of one grammar rule to an SVG file. |
 
 ## pgtk-catalog

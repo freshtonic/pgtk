@@ -272,7 +272,7 @@ recursa::ast_node! {
     /// `Long` is `#[implausible]`: `DeconstructQualifiedName` (`namespace.c`)
     /// refuses every name of four parts or more with `42601 improper qualified
     /// name (too many dotted names)`, so a plausible sample does not choose it
-    /// (issue #116). The round trip still samples it.
+    /// (issue #116).
     ///
     /// Where the last part names a column, four parts are correct, and the
     /// type is [`AnyColumnName`].

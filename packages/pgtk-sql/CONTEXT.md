@@ -37,7 +37,7 @@ API.
   requirement (ADR 0010).
 - **Merge gate**: the check that a branch passes before it merges to main.
   It proves one gate configuration: the default target version with spans
-  and the arbitrary derives, against that version's oracles.
+  and the `Plausible` derives, against that version's oracles.
 - **Release gate**: the check that main passes before a release. It proves
   every target version with spans, the default target version without
   spans, the parity gate, and the corpus coverage of each version baseline.

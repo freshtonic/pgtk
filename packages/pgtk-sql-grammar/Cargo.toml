@@ -38,13 +38,12 @@ since-pg16 = []
 since-pg17 = []
 since-pg18 = []
 since-pg19 = []
-arbitrary = ["dep:arbitrary", "recursa/arbitrary"]
+plausible = ["recursa/plausible"]
 spans = ["recursa/spans", "recursa-codegen/spans"]
 
 [dependencies]
 recursa = { workspace = true, features = ["diagrams", "explorer"] }
 derive_more = { workspace = true, features = ["deref"] }
-arbitrary = { workspace = true, features = ["derive"], optional = true }
 
 [build-dependencies]
 recursa-codegen = { workspace = true, features = ["diagrams", "explorer"] }

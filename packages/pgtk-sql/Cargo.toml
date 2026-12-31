@@ -60,7 +60,7 @@ since-pg16 = ["pgtk-sql-grammar/since-pg16"]
 since-pg17 = ["pgtk-sql-grammar/since-pg17"]
 since-pg18 = ["pgtk-sql-grammar/since-pg18"]
 since-pg19 = ["pgtk-sql-grammar/since-pg19"]
-arbitrary = ["dep:arbitrary", "recursa/arbitrary", "pgtk-sql-grammar/arbitrary"]
+plausible = ["recursa/plausible", "pgtk-sql-grammar/plausible"]
 postgres-oracle = ["pgtk-oracle/parser"]
 spans = ["recursa/spans", "pgtk-sql-grammar/spans"]
 # A Rejection implements `miette::Diagnostic`, so a terminal can render its Explanation.
@@ -68,13 +68,12 @@ miette = ["dep:miette"]
 
 [dependencies]
 # The generated grammar (issue #177). pgtk-sql re-exports all of it, and forwards its version
-# features, `spans` and `arbitrary`.
+# features, `spans` and `plausible`.
 pgtk-sql-grammar = { version = "0.9.0", path = "../pgtk-sql-grammar", default-features = false }
 clap = { workspace = true, features = ["derive"] }
 recursa = { workspace = true, features = ["diagrams", "explorer"] }
 regex.workspace = true
 derive_more = { workspace = true, features = ["deref"] }
-arbitrary = { workspace = true, features = ["derive"], optional = true }
 siphasher.workspace = true
 vec1.workspace = true
 miette = { workspace = true, optional = true }
@@ -83,6 +82,7 @@ miette = { workspace = true, optional = true }
 # The oracle is a dev-dependency, so a published pgtk-sql does not need it. The version features
 # select its release, and `postgres-oracle` turns on its parser.
 pgtk-oracle = { path = "../pgtk-oracle", default-features = false }
+bumpalo.workspace = true
 sqlparser.workspace = true
 tempfile.workspace = true
 serde_json.workspace = true
@@ -153,17 +153,17 @@ name = "accepted_legacy_gaps"
 path = "tests/accepted_legacy_gaps.rs"
 required-features = ["postgres-oracle"]
 
-# The `Arbitrary` round trip (issue #49). With `postgres-oracle` it also asks
-# the oracle about each statement. `PGTK_SQL_ARBITRARY_ATTEMPTS` sets its size.
+# The `Plausible` round trip (issue #49). With `postgres-oracle` it also asks
+# the oracle about each statement. `PGTK_SQL_PLAUSIBLE_ATTEMPTS` sets its size.
 [[test]]
-name = "arbitrary_roundtrip"
-path = "tests/arbitrary_roundtrip.rs"
-required-features = ["arbitrary"]
+name = "plausible_roundtrip"
+path = "tests/plausible_roundtrip.rs"
+required-features = ["plausible"]
 
 [[test]]
 name = "plausible_sample"
 path = "tests/plausible_sample.rs"
-required-features = ["arbitrary"]
+required-features = ["plausible"]
 
 [[test]]
 name = "table_parser"

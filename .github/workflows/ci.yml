@@ -315,7 +315,7 @@ jobs:
       # The version features of pgtk-sql are mutually exclusive, so --all-features is not
       # possible for it. The default version (pg19) with its other features is the check. Two jobs
       # at a time, for the memory of the runner (see the lint job).
-      - run: cargo +1.88.0 check --locked -j 2 -p pgtk-sql --lib --features spans,arbitrary
+      - run: cargo +1.88.0 check --locked -j 2 -p pgtk-sql --lib --features spans,plausible
       - run: cargo +1.88.0 check --locked -j 2 -p pgtk-catalog --lib --all-features
       - run: cargo +1.88.0 check --locked -j 2 -p pgtk-analyze --lib
       - run: cargo +1.88.0 check --locked -j 2 -p pgtk-psql --lib

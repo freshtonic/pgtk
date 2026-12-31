@@ -11,7 +11,7 @@
 gate_packages=(-p pgtk-sql -p pgtk-psql -p pgtk-oracle -p pgtk-psql-oracle --no-default-features)
 gate_features() {
   local v="$1"
-  echo "pgtk-sql/$v,pgtk-sql/spans,pgtk-sql/arbitrary,pgtk-sql/postgres-oracle,pgtk-psql/$v,pgtk-psql/psql-oracle,pgtk-oracle/$v,pgtk-psql-oracle/$v"
+  echo "pgtk-sql/$v,pgtk-sql/spans,pgtk-sql/plausible,pgtk-sql/postgres-oracle,pgtk-psql/$v,pgtk-psql/psql-oracle,pgtk-oracle/$v,pgtk-psql-oracle/$v"
 }
 # The default target version, which the merge gate and `cargo loop` build.
 merge_version=pg19

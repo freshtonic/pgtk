@@ -9,9 +9,11 @@
 
 // rustdoc finds the auto traits of the generated types, which are deeply nested.
 #![recursion_limit = "256"]
+// The samplers that recursa 0.3.1 generates have a `match` that Clippy wants to be a `map`.
+#![cfg_attr(feature = "plausible", allow(clippy::manual_map))]
 
 // Keep the optional sampling recipe aligned with the facade capability.
-#[cfg(feature = "arbitrary")]
+#[cfg(feature = "plausible")]
 recursa::grammar! {
     module = crate,
     arena_ast,
@@ -27,7 +29,7 @@ recursa::grammar! {
         pg18 = feature("since-pg18"),
         pg19 = feature("since-pg19"),
     ),
-    derives(Arbitrary, Pretty, Requires, Visit, VisitMut),
+    derives(Plausible, Pretty, Requires, Visit, VisitMut),
     keyword_matching = ascii_insensitive,
     // Only the breaks that the `#[pretty]` hints put, the separators of a list
     // and the inside of parentheses can break a line. The space between two
@@ -40,7 +42,7 @@ recursa::grammar! {
     entry_points(ast::Statement, ast::shared::expr::Expr),
 }
 
-#[cfg(not(feature = "arbitrary"))]
+#[cfg(not(feature = "plausible"))]
 recursa::grammar! {
     module = crate,
     arena_ast,

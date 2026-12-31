@@ -50,7 +50,7 @@ pgtk gives a fifth way: **the answer of the server, without the server.**
 | Pure Rust | ✅ | ❌ links C | ✅ |
 | AST types that match the PostgreSQL grammar | ✅ | ❌ one node enum | ❌ shared by all dialects |
 | Visitor | ✅ | ❌ a flat list of nodes | ✅ |
-| `Arbitrary` values that are typed statements | ✅ about 99.8% parse | ❌ | ❌ |
+| Random (`Plausible`) values that are typed statements | ✅ about 99.8% parse | ❌ | ❌ |
 | Minimum PostgreSQL version of a statement | ✅ | ❌ | ❌ |
 | Types, result columns and errors (parse analysis) | ✅ | ❌ | ❌ |
 | Query fingerprints | ✅ | ✅ | ❌ |
@@ -82,7 +82,7 @@ goal is to accept what `gram.y` accepts, and to reject what `gram.y` rejects. A 
 version, from 14 to 19.
 
 - **The AST is the grammar.** A struct is a sequence of grammar parts, an enum is a choice
-  between them, and each list says if it can be empty. `match` covers each form, and `Arbitrary`
+  between them, and each list says if it can be empty. `match` covers each form, and `Plausible`
   gives typed statements for fuzz tests.
 - **Source spans** on each node, and a visitor for each AST type.
 - **A minimum version for each statement.** pgtk-sql tells you that a statement needs

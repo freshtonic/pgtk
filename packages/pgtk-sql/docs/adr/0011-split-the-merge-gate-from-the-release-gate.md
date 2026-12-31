@@ -56,3 +56,8 @@ The default target version is now `pg19` (#140, ADR 0009). The merge gate,
 `pg17`. `merge_version` in `scripts/gate-lib.sh` names it. The tests of the
 PostgreSQL 17.9 corpus artefacts need `pg17`, so they run in the `pg17` run of
 the release gate and not in the merge gate.
+
+## Note, 2026-12-31
+
+The `plausible` feature replaces the `arbitrary` feature. The round trip is now
+`tests/plausible_roundtrip.rs`, and it samples statements with `Plausible`.
