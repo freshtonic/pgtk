@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-db5b2269.js";
+            window.path_to_searchindex_js = "searchindex-37b0412c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -190,10 +190,24 @@ score isn't proof for all SQL.</p>
 and both must accept it or both must reject it. When they accept it, pgtk-sql also prints its tree as
 SQL, and PostgreSQL has to make the same tree from that text as from the original. This is repeated for
 PostgreSQL 14, 15, 16, 17, 18 and 19, with the parser from that version.</p>
-<p>The statements come from 222 of the 226 scripts of PostgreSQL 17.9, and are the same for every version.
-psql sends 44,428 queries from them. The tests leave out 264: 238 need a variable that is only known when
-the script runs, 23 are empty, and 3 hold text that reads as an unknown psql command. The
-other 44,164 get the same answer on every version.</p>
+<p>Each version runs the regression suite of its own release, as psql sends it to the server:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>PostgreSQL</th><th style="text-align: right">14</th><th style="text-align: right">15</th><th style="text-align: right">16</th><th style="text-align: right">17</th><th style="text-align: right">18</th><th style="text-align: right">19</th></tr>
+</thead>
+<tbody>
+<tr><td>Scripts</td><td style="text-align: right">225</td><td style="text-align: right">219</td><td style="text-align: right">222</td><td style="text-align: right">227</td><td style="text-align: right">233</td><td style="text-align: right">245</td></tr>
+<tr><td>Same answer</td><td style="text-align: right">39,613</td><td style="text-align: right">42,022</td><td style="text-align: right">43,793</td><td style="text-align: right">46,224</td><td style="text-align: right">49,859</td><td style="text-align: right">54,804</td></tr>
+<tr><td>Different answer</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">0</td></tr>
+<tr><td>Not compared</td><td style="text-align: right">77</td><td style="text-align: right">223</td><td style="text-align: right">251</td><td style="text-align: right">255</td><td style="text-align: right">301</td><td style="text-align: right">334</td></tr>
+</tbody>
+</table>
+</div>
+<p>Of the queries that aren't compared, most need a variable that is only known when the script runs. The
+others are empty, or hold text that reads as an unknown psql command.</p>
+<p>Each version also reads the 44,178 statements of PostgreSQL 17.9's suite. An older parser must reject the newer
+syntax in them, and its own suite has none.</p>
 <p>Other statements can still differ, so we also compare the two parsers outside the suite. One test puts each
 keyword in each of about 260 places that take a name or an option, which makes more than 130,000 statements for
 each version. We also generated statements from PostgreSQL's own grammar files. In December 2026 these found
