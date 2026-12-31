@@ -12,10 +12,20 @@ and both must accept it or both must reject it. When they accept it, pgtk-sql al
 SQL, and PostgreSQL has to make the same tree from that text as from the original. This is repeated for
 PostgreSQL 14, 15, 16, 17, 18 and 19, with the parser from that version.
 
-The statements come from 222 of the 226 scripts of PostgreSQL 17.9, and are the same for every version.
-psql sends 44,428 queries from them. The tests leave out 264: 238 need a variable that is only known when
-the script runs, 23 are empty, and 3 hold text that reads as an unknown psql command. The
-other 44,164 get the same answer on every version.
+Each version runs the regression suite of its own release, as psql sends it to the server:
+
+| PostgreSQL | 14 | 15 | 16 | 17 | 18 | 19 |
+|---|--:|--:|--:|--:|--:|--:|
+| Scripts | 225 | 219 | 222 | 227 | 233 | 245 |
+| Same answer | 39,613 | 42,022 | 43,793 | 46,224 | 49,859 | 54,804 |
+| Different answer | 0 | 0 | 0 | 0 | 0 | 0 |
+| Not compared | 77 | 223 | 251 | 255 | 301 | 334 |
+
+Of the queries that aren't compared, most need a variable that is only known when the script runs. The
+others are empty, or hold text that reads as an unknown psql command.
+
+Each version also reads the 44,178 statements of PostgreSQL 17.9's suite. An older parser must reject the newer
+syntax in them, and its own suite has none.
 
 Other statements can still differ, so we also compare the two parsers outside the suite. One test puts each
 keyword in each of about 260 places that take a name or an option, which makes more than 130,000 statements for

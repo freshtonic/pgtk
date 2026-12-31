@@ -11,6 +11,8 @@ keywords = ["postgresql", "postgres", "sql", "parser", "ast"]
 categories = ["parser-implementations", "database"]
 readme = "README.md"
 publish = true
+# The tests need the repository, so the published crate leaves out the largest test data.
+exclude = ["baselines/suites"]
 
 # The library carries no unit tests: the embedded test bodies compile as the
 # `embedded` integration target, so `cargo test` builds the generated crate

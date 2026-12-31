@@ -1,22 +1,33 @@
 //! Differential parser test: pgtk-sql vs the raw parser of the target
-//! version's pinned PostgreSQL release, over the psql submissions of the
-//! frozen PostgreSQL 17.9 regression corpus.
+//! version's pinned PostgreSQL release, over what psql sends to the server for
+//! PostgreSQL's regression scripts.
 //!
-//! The statement set is what psql sends to the server for each regression
-//! script (`baselines/postgresql-17.9-submissions.json`, derived by
-//! `pgtk-psql/tests/submissions.rs`, issue #10). No psql syntax, COPY data or
-//! `\.` line goes to either parser.
+//! The statements come from two corpora:
+//!
+//! - The regression suite of the target version's own release
+//!   (`baselines/suites/<feature>.json`). [`the_suite_of_the_target_version`]
+//!   checks all of it.
+//! - The suite of PostgreSQL 17.9, the same for each version
+//!   (`baselines/postgresql-17.9-submissions.json`), with one test for each
+//!   file. On an older version it holds syntax that is too new, which the
+//!   build must reject, and it gives `minimum_version_corpus.rs` the answer of
+//!   every oracle about the same statements.
+//!
+//! `pgtk-psql/tests/submissions.rs` derives the submissions (issue #10). No
+//! psql syntax, COPY data or `\.` line goes to either parser.
 //! See docs/plans/2026-05-21-differential-parser-testing-design.md and
 //! docs/differential-baseline.md.
 
 mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use pgtk_oracle::parse_ok;
 use support::baseline::{
     Baseline, FrozenStatements, FrozenSubmissions, GapOutcome, OutcomeTotals,
-    PendingOverAcceptances, SubmissionKind, VersionBaseline, VersionGap, render_version_baseline,
+    PendingOverAcceptance, PendingOverAcceptances, SubmissionKind, VersionBaseline, VersionGap,
+    render_version_baseline,
 };
 use support::diff_check::{OVER_ACCEPTANCE, Outcome, check_submission};
 
@@ -47,10 +58,10 @@ impl SubmissionResult {
     }
 }
 
-/// Check every frozen server submission of one corpus file against this
+/// Check every frozen server submission of one file of `corpus` against this
 /// build's oracle. `name` is the baseline file name, for example `join.sql`.
-fn check_corpus_file(name: &str) -> Vec<Option<SubmissionResult>> {
-    let frozen = FrozenSubmissions::pinned().file(name);
+fn check_corpus_file(corpus: &FrozenSubmissions, name: &str) -> Vec<Option<SubmissionResult>> {
+    let frozen = corpus.file(name);
     // The frozen corpus is read by Git blob ID, so its identity is exact
     // even when the oracle is a different PostgreSQL release.
     let text = frozen.source();
@@ -68,27 +79,78 @@ fn check_corpus_file(name: &str) -> Vec<Option<SubmissionResult>> {
         .collect()
 }
 
+/// One file of the shared PostgreSQL 17.9 corpus.
 fn run_corpus_file(name: &str) {
     // Fixture names that collide with Rust keywords (`async`, `box`, `enum`)
     // are written as raw identifiers in `corpus_tests!`. `stringify!` keeps
     // the `r#` prefix, but the fixture file name has none — strip it so
     // the name matches the baseline.
-    let name = fixture_name(name);
-    let baseline_name = baseline_name(name);
-    let frozen = FrozenSubmissions::pinned().file(&baseline_name);
+    let problems = compare_file(VersionBaseline::active_shared(), &baseline_name(name));
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// The regression suite of the release that the target version pins: pgtk-sql
+/// gives the answer of that release's own parser for each statement.
+#[test]
+fn the_suite_of_the_target_version() {
     let version = VersionBaseline::active();
+    let problems = for_each_file(version.corpus, |file| compare_file(version, file))
+        .into_iter()
+        .flat_map(|(_, problems)| problems)
+        .collect::<Vec<_>>();
+    eprintln!(
+        "{}: {:?}",
+        version.corpus.corpus.name,
+        version.expected_totals()
+    );
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// Calls `check` for each file of `corpus` on all cores. The results are in
+/// file order.
+fn for_each_file<T: Send>(
+    corpus: &'static FrozenSubmissions,
+    check: impl Fn(&str) -> T + Sync,
+) -> Vec<(&'static str, T)> {
+    let files = corpus.file_names().into_iter().collect::<Vec<_>>();
+    let workers = std::thread::available_parallelism().map_or(4, usize::from);
+    let next = AtomicUsize::new(0);
+    let mut results = std::thread::scope(|scope| {
+        let handles = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut results = Vec::new();
+                    while let Some(file) = files.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        results.push((*file, check(file)));
+                    }
+                    results
+                })
+            })
+            .collect::<Vec<_>>();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().expect("corpus worker"))
+            .collect::<Vec<_>>()
+    });
+    results.sort_by_key(|(file, _)| *file);
+    results
+}
+
+/// Compares pgtk-sql with the oracle on one file of the corpus of `version`,
+/// and returns each difference from the baseline.
+fn compare_file(version: &VersionBaseline, name: &str) -> Vec<String> {
+    let frozen = version.corpus.file(name);
     assert_eq!(
         (pgtk_oracle::POSTGRES_REF, pgtk_oracle::POSTGRES_COMMIT),
         (version.oracle_ref.as_str(), version.oracle_commit.as_str()),
         "the {} version baseline is not from this oracle",
         version.feature
     );
-    let recorded_accepts = version.oracle_accepts(&baseline_name);
-    let listed_gaps = version.gaps_in(&baseline_name);
-    let pending = PendingOverAcceptances::pinned();
-    let pending_here = pending.entries_in(&baseline_name);
+    let recorded_accepts = version.oracle_accepts(name);
+    let listed_gaps = version.gaps_in(name);
+    let pending_here = pending_in(version.corpus, name);
 
-    let results = check_corpus_file(&baseline_name);
+    let results = check_corpus_file(version.corpus, name);
     assert_eq!(
         results.len(),
         frozen.ranges().len(),
@@ -208,87 +270,97 @@ fn run_corpus_file(name: &str) {
         expected_gaps,
         excluded
     );
-    assert!(
-        oracle_changes.is_empty(),
-        "{name}: the oracle outcomes differ from the {} version baseline; \
-         regenerate it (docs/differential-baseline.md):\n{}",
-        version.feature,
-        oracle_changes.join("\n")
-    );
-    assert!(
-        stale_pending.is_empty(),
-        "{name}: pending over-acceptances (baselines/pending-over-acceptance.json) \
-         changed; remove the entry of each fixed submission \
-         (docs/differential-baseline.md):\n{}",
-        stale_pending.join("\n")
-    );
-    assert!(
-        stale_gaps.is_empty() && unlisted_gaps.is_empty(),
-        "{name}: the expected version gaps of {} are stale; regenerate the version \
-         baseline and review the change (docs/differential-baseline.md)\n\
-         listed gaps that changed:\n{}\nunlisted disagreements:\n{}",
-        version.feature,
-        stale_gaps.join("\n"),
-        unlisted_gaps.join("\n")
-    );
-    assert_eq!(
-        actual.fail,
-        0,
-        "{name}: differential failures were introduced:\n{}",
-        failures.join("\n")
-    );
-    assert_eq!(
-        actual.skip,
-        0,
-        "{name}: submissions that are not expected version gaps were skipped:\n{}",
-        skips.join("\n")
-    );
-    assert_eq!(
-        actual.pass + expected_gaps,
-        actual.checked,
-        "{name}: every checked submission passes or is an expected version gap"
-    );
+    let mut problems = Vec::new();
+    if !oracle_changes.is_empty() {
+        problems.push(format!(
+            "{name}: the oracle outcomes differ from the {} version baseline; \
+             regenerate it (docs/differential-baseline.md):\n{}",
+            version.feature,
+            oracle_changes.join("\n")
+        ));
+    }
+    if !stale_pending.is_empty() {
+        problems.push(format!(
+            "{name}: pending over-acceptances (baselines/pending-over-acceptance.json) \
+             changed; remove the entry of each fixed submission \
+             (docs/differential-baseline.md):\n{}",
+            stale_pending.join("\n")
+        ));
+    }
+    if !(stale_gaps.is_empty() && unlisted_gaps.is_empty()) {
+        problems.push(format!(
+            "{name}: the expected version gaps of {} are stale; regenerate the version \
+             baseline and review the change (docs/differential-baseline.md)\n\
+             listed gaps that changed:\n{}\nunlisted disagreements:\n{}",
+            version.feature,
+            stale_gaps.join("\n"),
+            unlisted_gaps.join("\n")
+        ));
+    }
+    if actual.fail != 0 {
+        problems.push(format!(
+            "{name}: differential failures were introduced:\n{}",
+            failures.join("\n")
+        ));
+    }
+    if actual.skip != 0 {
+        problems.push(format!(
+            "{name}: submissions that are not expected version gaps were skipped:\n{}",
+            skips.join("\n")
+        ));
+    }
+    if problems.is_empty() && actual.pass + expected_gaps != actual.checked {
+        problems.push(format!(
+            "{name}: every checked submission passes or is an expected version gap"
+        ));
+    }
+    problems
 }
 
-/// Regenerate the version baseline of this build's target version from its
-/// oracle. It is not a normal test: run it explicitly and review the diff.
+/// The pending over-acceptances of one file. The list names submissions of
+/// the shared corpus.
+fn pending_in(
+    corpus: &FrozenSubmissions,
+    name: &str,
+) -> BTreeMap<usize, &'static PendingOverAcceptance> {
+    if corpus.corpus == FrozenSubmissions::shared().corpus {
+        PendingOverAcceptances::pinned().entries_in(name)
+    } else {
+        BTreeMap::new()
+    }
+}
+
+/// Regenerate the version baselines of this build's target version, over its
+/// own suite and over the shared corpus, from its oracle. It is not a normal test: run it explicitly and review the diff.
 ///
 /// ```sh
 /// cargo test -p pgtk-sql --no-default-features --features pg16,spans,postgres-oracle \
 ///   --test differential -- --ignored regenerate_version_baseline
 /// ```
 #[test]
-#[ignore = "writes baselines/target-versions/<feature>.json"]
+#[ignore = "writes baselines/{target-versions,postgresql-17.9-outcomes}/<feature>.json"]
 fn regenerate_version_baseline() {
     let feature = pgtk_sql::TARGET_VERSION.feature();
-    let files = FrozenSubmissions::pinned()
-        .file_names()
-        .into_iter()
-        .collect::<Vec<_>>();
-    let workers = std::thread::available_parallelism().map_or(4, usize::from);
-    let per_file = std::thread::scope(|scope| {
-        let chunks = files.chunks(files.len().div_ceil(workers));
-        let handles = chunks
-            .map(|chunk| {
-                scope.spawn(move || {
-                    chunk
-                        .iter()
-                        .map(|file| (*file, check_corpus_file(file)))
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect::<Vec<_>>();
-        handles
-            .into_iter()
-            .flat_map(|handle| handle.join().expect("corpus worker"))
-            .collect::<Vec<_>>()
-    });
+    for (directory, corpus) in [
+        ("target-versions", FrozenSubmissions::suite_of(feature)),
+        ("postgresql-17.9-outcomes", FrozenSubmissions::shared()),
+    ] {
+        let path = format!(
+            "{}/baselines/{directory}/{feature}.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        regenerate(feature, corpus, &path);
+    }
+}
+
+fn regenerate(feature: &str, corpus: &'static FrozenSubmissions, path: &str) {
+    let per_file = for_each_file(corpus, |file| check_corpus_file(corpus, file));
 
     let mut oracle_accepts = BTreeMap::new();
     let mut gaps = Vec::new();
     for (file, results) in per_file {
-        let ranges = FrozenSubmissions::pinned().file(file).ranges();
-        let pending = PendingOverAcceptances::pinned().entries_in(file);
+        let ranges = corpus.file(file).ranges();
+        let pending = pending_in(corpus, file);
         for (index, result) in results.iter().enumerate() {
             let Some(result) = result else {
                 continue;
@@ -334,13 +406,9 @@ fn regenerate_version_baseline() {
     }
     gaps.sort_by(|a, b| (&a.file, a.submission_index).cmp(&(&b.file, b.submission_index)));
 
-    let path = format!(
-        "{}/baselines/target-versions/{feature}.json",
-        env!("CARGO_MANIFEST_DIR")
-    );
     std::fs::write(
-        &path,
-        render_version_baseline(feature, &oracle_accepts, &gaps),
+        path,
+        render_version_baseline(feature, corpus, &oracle_accepts, &gaps),
     )
     .unwrap_or_else(|error| panic!("cannot write {path}: {error}"));
     eprintln!("wrote {path}: {} expected version gaps", gaps.len());
@@ -373,23 +441,23 @@ macro_rules! corpus_tests {
                 Baseline::pinned().file_names()
             );
             assert_eq!(
-                FrozenSubmissions::pinned().file_names(),
+                FrozenSubmissions::shared().file_names(),
                 Baseline::pinned().file_names()
             );
             for name in Baseline::pinned().file_names() {
                 assert_eq!(
-                    FrozenSubmissions::pinned().file(name).source_git_blob,
+                    FrozenSubmissions::shared().file(name).source_git_blob,
                     FrozenStatements::pinned().file(name).source_git_blob,
                     "{name}: the submissions and the legacy spans read the same blob"
                 );
             }
             assert_eq!(FrozenStatements::pinned().total_statements(), 43_474);
-            assert_eq!(FrozenSubmissions::pinned().total(), TOTAL_SUBMISSIONS);
+            assert_eq!(FrozenSubmissions::shared().total(), TOTAL_SUBMISSIONS);
         }
     };
 }
 
-/// The number of frozen psql submissions (docs/differential-baseline.md).
+/// The number of psql submissions of the shared corpus (docs/differential-baseline.md).
 const TOTAL_SUBMISSIONS: usize = 44_428;
 
 // One entry per file in the PostgreSQL submodule's regression SQL
@@ -443,7 +511,7 @@ corpus_tests! {
     varchar, window, with, write_parallel, xid, xml, xmlmap,
 }
 
-/// The rejected submissions whose PostgreSQL part does not yet agree with
+/// The rejected submissions of the shared corpus whose PostgreSQL part does not yet agree with
 /// PostgreSQL, as `(file, submission index, PostgreSQL's message, target
 /// versions)`.
 ///
@@ -454,6 +522,7 @@ corpus_tests! {
 /// construct and refuse it with a declared rejection. A gap belongs to the
 /// versions that name it: another version accepts the construct, words the
 /// refusal otherwise, or has no such `ereport`.
+#[cfg(feature = "spans")]
 const REJECTION_GAPS: &[(&str, usize, &str, &[u8])] = &[
     (
         "aggregates.sql",
@@ -536,6 +605,7 @@ const REJECTION_GAPS: &[(&str, usize, &str, &[u8])] = &[
 ];
 
 /// The major version of the build.
+#[cfg(feature = "spans")]
 const fn target_major() -> u8 {
     if cfg!(feature = "since-pg19") {
         19
@@ -552,6 +622,57 @@ const fn target_major() -> u8 {
     }
 }
 
+/// The rejections of one corpus file, compared with PostgreSQL's.
+#[cfg(feature = "spans")]
+#[derive(Default)]
+struct RejectionReport {
+    checked: usize,
+    /// `(submission index, PostgreSQL's message, both reports)`.
+    mismatches: Vec<(usize, String, String)>,
+}
+
+#[cfg(feature = "spans")]
+fn compare_rejections(corpus: &FrozenSubmissions, name: &str) -> RejectionReport {
+    use pgtk_sql::document::{SqlParseError, parse_sql};
+
+    let frozen = corpus.file(name);
+    let text = frozen.source();
+    let submissions = frozen
+        .submissions(&text)
+        .unwrap_or_else(|error| panic!("{name}: cannot load frozen submissions: {error}"));
+    let mut report = RejectionReport::default();
+    for (index, submission) in submissions.iter().enumerate() {
+        if submission.kind != SubmissionKind::Server {
+            continue;
+        }
+        let Some(expected) = pgtk_oracle::parse_report(&submission.text) else {
+            continue;
+        };
+        let rejection = match parse_sql(&submission.text) {
+            Err(SqlParseError::Rejected(rejection)) => rejection,
+            // An over-acceptance is the differential's failure, not this one's.
+            Ok(_) => continue,
+            Err(SqlParseError::Fatal(fatal)) => panic!("{name} #{index}: {fatal}"),
+        };
+        report.checked += 1;
+        let actual = rejection.postgres();
+        let actual = (
+            actual.sqlstate().to_owned(),
+            actual.message().to_owned(),
+            actual.position(),
+        );
+        let expected = (expected.sqlstate, expected.message, expected.position);
+        if actual != expected {
+            let text = format!(
+                "{name} #{index}: {:?}\n  pgtk-sql:   {actual:?}\n  PostgreSQL: {expected:?}",
+                submission.text
+            );
+            report.mismatches.push((index, expected.1, text));
+        }
+    }
+    report
+}
+
 /// Each submission that PostgreSQL rejects and pgtk-sql rejects: the
 /// PostgreSQL part of the Rejection is the SQLSTATE, message and cursor
 /// position that the oracle reports (issue #76), except for the
@@ -559,70 +680,49 @@ const fn target_major() -> u8 {
 #[cfg(feature = "spans")]
 #[test]
 fn rejections_report_what_postgresql_reports() {
-    use pgtk_sql::document::{SqlParseError, parse_sql};
-
-    let gaps = REJECTION_GAPS
+    let mut gaps = REJECTION_GAPS
         .iter()
         .filter(|(_, _, _, versions)| versions.contains(&target_major()))
-        .map(|(file, index, message, _)| (*file, *index, *message))
-        .collect::<Vec<_>>();
-    let mut checked = 0_usize;
-    let mut known_gaps = 0_usize;
+        .map(|(file, index, message, _)| (*file, *index, (*message).to_owned()))
+        .collect::<BTreeSet<_>>();
+    let corpus = FrozenSubmissions::shared();
+    let mut checked = 0;
     let mut mismatches = Vec::new();
-    for name in FrozenSubmissions::pinned().file_names() {
-        let frozen = FrozenSubmissions::pinned().file(name);
-        let text = frozen.source();
-        let submissions = frozen
-            .submissions(&text)
-            .unwrap_or_else(|error| panic!("{name}: cannot load frozen submissions: {error}"));
-        for (index, submission) in submissions.iter().enumerate() {
-            if submission.kind != SubmissionKind::Server {
-                continue;
-            }
-            let Some(expected) = pgtk_oracle::parse_report(&submission.text) else {
-                continue;
-            };
-            let rejection = match parse_sql(&submission.text) {
-                Err(SqlParseError::Rejected(rejection)) => rejection,
-                // An over-acceptance is the differential's failure, not this one's.
-                Ok(_) => continue,
-                Err(SqlParseError::Fatal(fatal)) => panic!("{name} #{index}: {fatal}"),
-            };
-            checked += 1;
-            let actual = rejection.postgres();
-            let actual = (
-                actual.sqlstate().to_owned(),
-                actual.message().to_owned(),
-                actual.position(),
-            );
-            let expected = (expected.sqlstate, expected.message, expected.position);
-            let gap = gaps
-                .iter()
-                .find(|(file, gap, _)| *file == name && *gap == index);
-            if let Some(gap) = gap {
-                assert_eq!(
-                    expected.1, gap.2,
-                    "{name} #{index}: the gap names PostgreSQL's message"
-                );
-                assert_ne!(
-                    actual, expected,
-                    "{name} #{index} agrees with PostgreSQL now: remove it from REJECTION_GAPS"
-                );
-                known_gaps += 1;
-                continue;
-            }
-            if actual != expected {
-                mismatches.push(format!(
-                    "{name} #{index}: {:?}\n  pgtk-sql:   {actual:?}\n  PostgreSQL: {expected:?}",
-                    submission.text
-                ));
+    for (name, report) in for_each_file(corpus, |name| compare_rejections(corpus, name)) {
+        checked += report.checked;
+        for (index, message, text) in report.mismatches {
+            if !gaps.remove(&(name, index, message)) {
+                mismatches.push(text);
             }
         }
     }
-    eprintln!("checked {checked} rejections, {known_gaps} of them known gaps");
+    eprintln!("checked {checked} rejections");
     assert!(checked > 0, "the corpus has rejected submissions");
-    // Each version rejects the statements of the gaps, so each gap is met.
-    assert_eq!(known_gaps, gaps.len(), "every gap is a rejected submission");
+    assert!(
+        gaps.is_empty(),
+        "these agree with PostgreSQL now; remove them from REJECTION_GAPS: {gaps:?}"
+    );
+    assert!(
+        mismatches.is_empty(),
+        "{} of {checked} rejections disagree with PostgreSQL:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
+}
+
+/// The same for the suite of the target version, which has none of the gaps.
+#[cfg(feature = "spans")]
+#[test]
+fn suite_rejections_report_what_postgresql_reports() {
+    let corpus = FrozenSubmissions::suite_of(pgtk_sql::TARGET_VERSION.feature());
+    let mut checked = 0;
+    let mut mismatches = Vec::new();
+    for (_, report) in for_each_file(corpus, |name| compare_rejections(corpus, name)) {
+        checked += report.checked;
+        mismatches.extend(report.mismatches.into_iter().map(|(_, _, text)| text));
+    }
+    eprintln!("checked {checked} rejections of the suite");
+    assert!(checked > 0, "the suite has rejected submissions");
     assert!(
         mismatches.is_empty(),
         "{} of {checked} rejections disagree with PostgreSQL:\n{}",

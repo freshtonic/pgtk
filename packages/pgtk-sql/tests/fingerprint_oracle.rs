@@ -1,9 +1,9 @@
 //! Compares the groups that fingerprints make with PostgreSQL's raw parse trees, over the server
-//! submissions of the frozen regression corpus.
+//! submissions of the regression suite of the target version.
 //!
 //! The reference is `nodeToString` of each statement, reduced to what the documentation of
 //! `pgtk_sql::fingerprint` promises: no locations, no constants, no repeats in a list of
-//! constants, and no names of session objects.
+//! constants, no names of session objects, and no quotes around a number in an option.
 
 // PostgreSQL has a complete `nodeToString` of raw parse trees from 16.
 #![cfg(feature = "since-pg16")]
@@ -90,8 +90,20 @@ struct Place<'a> {
 
 const CONSTANT: &str = "$";
 
+/// The number in a string of a number. `(header '2')` and `(header 2)` are a string and a number
+/// in PostgreSQL's tree of an option, and they have one fingerprint.
+/// `nodeToString` writes a backslash before a string that starts as a number does: `"\2"`.
+fn number_in_quotes(word: &str) -> Option<&str> {
+    let text = word.strip_prefix('"')?.strip_suffix('"')?;
+    let text = text.strip_prefix('\\').unwrap_or(text);
+    text.parse::<f64>().is_ok().then_some(text)
+}
+
 fn write(tree: &Tree, place: Place<'_>, out: &mut String) {
     match tree {
+        Tree::Atom(word) if (place.kind, place.field) == ("DEFELEM", ":arg") => {
+            out.push_str(number_in_quotes(word).unwrap_or(word));
+        }
         Tree::Atom(word) => out.push_str(word),
         Tree::List(items) => {
             let repeats_do_not_count = matches!(
@@ -191,12 +203,33 @@ fn reference(sql: &str) -> Option<String> {
 ///
 /// The test prints them all with `--nocapture`.
 #[cfg(feature = "since-pg19")]
-const KNOWN_SPLITS: usize = 102;
+const KNOWN_SPLITS: usize = 117;
 
-/// The hash of every fingerprint of the corpus. When it changes, stored fingerprints are no
-/// longer valid: increase `FINGERPRINT_VERSION`, unless only the corpus changed.
+/// The hash of every fingerprint of the shared PostgreSQL 17.9 corpus. When it changes, stored
+/// fingerprints are no longer valid: increase `FINGERPRINT_VERSION`, unless only the corpus
+/// changed.
 #[cfg(feature = "since-pg19")]
-const CORPUS_DIGEST: u64 = 0x1131_0827_0b67_ecfc;
+const CORPUS_DIGEST: u64 = 0x1ffe_fd7d_05b3_7f7f;
+
+/// The corpus here is the shared one, because a new minor release does not change it.
+#[cfg(feature = "since-pg19")]
+#[test]
+fn stored_fingerprints_stay_valid() {
+    let corpus = FrozenSubmissions::shared();
+    let mut digest = SipHasher13::new();
+    for name in corpus.file_names() {
+        let file = corpus.file(name);
+        let source = file.source();
+        for submission in file.submissions(&source).expect("the frozen submissions") {
+            if submission.kind == SubmissionKind::Server
+                && let Ok(fingerprint) = fingerprint(&submission.text)
+            {
+                digest.write_u64(fingerprint.as_u64());
+            }
+        }
+    }
+    assert_eq!(digest.finish(), CORPUS_DIGEST, "{:#x}", digest.finish());
+}
 
 /// Compares the groups in both directions, and the formatter's text with the source: it changes
 /// the white space and the case, and no meaning.
@@ -204,11 +237,10 @@ const CORPUS_DIGEST: u64 = 0x1131_0827_0b67_ecfc;
 fn the_groups_are_the_groups_of_postgresql() {
     let mut by_fingerprint = HashMap::<Fingerprint, (String, String)>::new();
     let mut by_reference = HashMap::<String, (Fingerprint, String)>::new();
-    let mut digest = SipHasher13::new();
     let mut statements = 0;
     let mut collisions = Vec::new();
     let mut splits = BTreeMap::new();
-    let corpus = FrozenSubmissions::pinned();
+    let corpus = FrozenSubmissions::suite_of(pgtk_sql::TARGET_VERSION.feature());
     for name in corpus.file_names() {
         let file = corpus.file(name);
         let source = file.source();
@@ -233,7 +265,6 @@ fn the_groups_are_the_groups_of_postgresql() {
                 }
             };
             statements += 1;
-            digest.write_u64(fingerprint.as_u64());
             let (same, other) = by_fingerprint
                 .entry(fingerprint)
                 .or_insert_with(|| (reference.clone(), sql.clone()));
@@ -264,11 +295,8 @@ fn the_groups_are_the_groups_of_postgresql() {
         collisions.join("\n---\n")
     );
     #[cfg(feature = "since-pg19")]
-    {
-        assert_eq!(known_splits, KNOWN_SPLITS, "update the list of spellings");
-        assert_eq!(digest.finish(), CORPUS_DIGEST, "{:#x}", digest.finish());
-    }
-    let _ = (known_splits, digest);
+    assert_eq!(known_splits, KNOWN_SPLITS, "update the list of spellings");
+    let _ = known_splits;
 }
 
 /// The formatter changes the white space and the case of a statement, and no meaning.
@@ -276,7 +304,7 @@ fn the_groups_are_the_groups_of_postgresql() {
 fn a_formatted_statement_keeps_its_fingerprint() {
     use pgtk_sql::formatter::{FormatStyle, format_sql};
 
-    let corpus = FrozenSubmissions::pinned();
+    let corpus = FrozenSubmissions::suite_of(pgtk_sql::TARGET_VERSION.feature());
     let mut statements = 0;
     // The formatter is slow in a debug build, so this test reads one file in four.
     for name in corpus.file_names().into_iter().step_by(4) {

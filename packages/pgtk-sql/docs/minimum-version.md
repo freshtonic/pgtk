@@ -122,9 +122,9 @@ has no such statement.
 
 ## The verification
 
-`tests/minimum_version_corpus.rs` checks the reported minimum of every frozen
-corpus statement against the oracle outcome of all six target versions, which
-the version baselines record (`baselines/target-versions/*.json`). The check
+`tests/minimum_version_corpus.rs` checks the reported minimum of every statement
+of the shared PostgreSQL 17.9 corpus against the oracle outcome of all six target
+versions, which `baselines/postgresql-17.9-outcomes/*.json` records. The check
 needs no PostgreSQL build of its own, and `scripts/release-gate` runs it once
 for each version.
 

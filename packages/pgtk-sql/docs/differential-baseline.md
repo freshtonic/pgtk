@@ -1,4 +1,56 @@
-# Differential baseline: PostgreSQL 17.9 corpus, one oracle per target version
+# Differential baseline: each version's own suite, and a shared corpus
+
+The differential test compares pgtk-sql with the raw parser of PostgreSQL (the
+oracle) on what psql sends to the server for PostgreSQL's regression scripts. It
+reads two corpora:
+
+- **The suite of the target version**: the regression suite of the release that
+  `pgtk-oracle/pins.tsv` pins for the version. A `pg16` build checks the suite of
+  16, and a `pg19` build the suite of 19. These are the parity figures of pgtk-sql.
+- **The shared corpus**: the suite of PostgreSQL 17.9, the same for each version.
+  An older version must reject the newer syntax in it, which its own suite does not
+  have. `tests/minimum_version_corpus.rs` also needs the answers of the six oracles
+  about one set of statements.
+
+| File in `baselines/` | What it records |
+|---|---|
+| `suites/<feature>.json` | The submissions of the suite of the version |
+| `target-versions/<feature>.json` | The oracle outcome of each of them, the totals and the expected version gaps |
+| `postgresql-17.9-submissions.json` | The submissions of the shared corpus |
+| `postgresql-17.9-outcomes/<feature>.json` | The same as `target-versions`, over the shared corpus |
+
+## The suite of each version
+
+| Feature | Release | Scripts | Submissions | Checked | Oracle accepts | Empty (`E`) | Unset variable (`U`) | Unknown command (`C`) | Expected version gaps |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| `pg14` | 14.24 | 225 | 39,690 | 39,613 | 39,495 | 23 | 52 | 2 | 0 |
+| `pg15` | 15.19 | 219 | 42,245 | 42,022 | 41,873 | 23 | 198 | 2 | 0 |
+| `pg16` | 16.15 | 222 | 44,044 | 43,793 | 43,624 | 23 | 226 | 2 | 0 |
+| `pg17` | 17.11 | 227 | 46,479 | 46,224 | 46,047 | 23 | 230 | 2 | 0 |
+| `pg18` | 18.6 | 233 | 50,160 | 49,859 | 49,676 | 51 | 248 | 2 | 0 |
+| `pg19` | 19.0 | 245 | 55,138 | 54,804 | 54,617 | 51 | 283 | 0 | 0 |
+
+A script of the suite is each file of `src/test/regress/sql`, also the `collate.*`
+files that the shared corpus leaves out. PostgreSQL 14 keeps ten more in
+`src/test/regress/input`, where pg_regress fills in the paths of the machine. The
+paths are inside strings, so the test reads these scripts without them.
+
+A move of a pin in `pins.tsv` moves the suite too. The `submissions` test of
+pgtk-psql then fails until the files are regenerated:
+
+```sh
+cargo test -p pgtk-psql --no-default-features --features pg16 \
+  --test submissions -- --ignored regenerate_frozen_submissions
+```
+
+Then regenerate the version baselines of the version ("Regenerate a version
+baseline" below), and update the figures in the places that
+`docs/agents/website.md` lists.
+
+## The shared corpus
+
+The rest of this document is about the shared corpus, but for the format of the
+files, the rules of the check and the commands, which are the same for both.
 
 `baselines/postgresql-17.9.json` is the named, machine-readable floor for
 PostgreSQL statement parity. It records the immutable legacy Git identities,
@@ -14,7 +66,7 @@ psql submissions (#10, see "The statement set" below).
 
 The corpus and the oracle are two different inputs:
 
-- The **corpus** is frozen at PostgreSQL 17.9 (`6d396980fc5`). It is the set
+- The **shared corpus** is frozen at PostgreSQL 17.9 (`6d396980fc5`). It is the set
   of regression SQL files whose psql submissions are frozen in
   `baselines/postgresql-17.9-submissions.json`. The tests read each file by
   its Git blob ID from the
@@ -27,7 +79,7 @@ The corpus and the oracle are two different inputs:
   test checks this). `pgtk-oracle` extracts the pinned commit with
   `git archive` and builds it again when the pin moves.
 
-Thus a move of the pin changes only the oracle. The submissions, the legacy
+Thus, for the shared corpus, a move of the pin changes only the oracle. The submissions, the legacy
 statement spans and the per-file counts stay valid, so each outcome change
 has one cause: a change in the raw parser. The submodule must contain the
 history back to 17.9, because the tests read the frozen blobs from it. Its
@@ -112,8 +164,8 @@ with `pgtk_psql::render` and takes `Rendered::submissions`, with the two
 variables that pg_regress gives psql (`pg_regress_main.c`:
 `-v HIDE_TABLEAM=on -v HIDE_TOAST_COMPRESSION=on`). The corpus is the 17.9
 corpus and pg_regress runs it with the psql of the same release, so the
-derivation is that of the `pg17` build, and all six version baselines use
-the same submissions. The test requires the same bytes as the record, so a
+derivation is that of the `pg17` build, and all six version baselines of the
+shared corpus use the same submissions. The test requires the same bytes as the record, so a
 change of pgtk-psql that moves a submission fails there.
 
 `Rendered::submissions` follows psql's main loop:
@@ -136,9 +188,9 @@ SQL, and it counts each other kind with a stable reason:
 
 | Kind | Reason | Count | What it is |
 |---|---|---|---|
-| `S` | (checked) | 44,164 | Server SQL. |
+| `S` | (checked) | 44,178 | Server SQL. |
 | `E` | `empty-query` | 23 | No SQL token but `;`. At a `;` psql sends an empty query, and at a send command with an empty buffer it sends the previous query again. |
-| `U` | `unbound-variable` | 238 | An interpolation of a variable that is not set, also through the value of another variable (`\set f :abs_srcdir '/x'`). The value comes from the execution: `\gset`, `\getenv` or `LASTOID`. |
+| `U` | `unbound-variable` | 224 | An interpolation of a variable that is not set, also through the value of another variable (`\set f :abs_srcdir '/x'`). The value comes from the execution: `\gset`, `\getenv` or `LASTOID`. |
 | `C` | `unknown-meta-command` | 3 | An unknown meta-command. psql reports it and sends none of it. pgtk-psql keeps it in the text (ADR 0013). |
 
 psql also reads the upper bound of an array slice, as in `a[1:5]`, as an
@@ -157,7 +209,8 @@ as before.
 To regenerate the record after a reviewed change of pgtk-psql:
 
 ```sh
-cargo test -p pgtk-psql --test submissions -- --ignored regenerate_frozen_submissions
+cargo test -p pgtk-psql --no-default-features --features pg17 \
+  --test submissions -- --ignored regenerate_frozen_submissions
 ```
 
 Then regenerate the version baselines (below), because their identities are
@@ -168,7 +221,7 @@ submission indexes.
 The legacy split gave 43,474 statements: 43,349 statement items and 125
 parse-error items. psql gives 44,428 submissions. Of these, 43,243 are
 exactly a legacy item. The diagnostic
-`cargo test -p pgtk-psql --test submissions -- --ignored --nocapture compare_with_the_legacy_ranges`
+`cargo test -p pgtk-psql --no-default-features --features pg17 --test submissions -- --ignored --nocapture compare_with_the_legacy_ranges`
 (with `PGTK_SUBMISSIONS_VERBOSE=1` for each submission) gives the comparison
 below. The other submissions are in five classes:
 
@@ -314,25 +367,32 @@ legacy pieces were not whole statements.
 #10 gave the kind `U` to each submission with an array slice such as
 `a[1:5]`, so the differential did not check it. They are server SQL. This
 moved 32 submissions from `U` to `S`: 27 in `arrays.sql`, 2 in `jsonb.sql`, 2
-in `tuplesort.sql` and 1 in `domain.sql`. The differential now checks 44,164
-submissions and excludes 264. The counts for #10 above are those of its own
+in `tuplesort.sql` and 1 in `domain.sql`. The differential then checked 44,164
+submissions and excluded 264. The counts for #10 above are those of its own
 change.
+
+### Casts in the value of a variable
+
+A variable of `update.sql` holds `tableoid::regclass`. The derivation took the
+`:regclass` for an interpolation, so 14 server submissions had the kind `U`. They
+are `S` now. The differential checks 44,178 submissions of the shared corpus and
+excludes 250.
 
 ## One baseline for each target version
 
-Each target version (ADR 0009) has its own version baseline in
-`baselines/target-versions/<feature>.json`, for example `pg16.json`. All six
-use the same frozen 17.9 corpus. The oracle is the raw parser of the pinned
+Each target version (ADR 0009) has its own version baseline over the shared
+corpus in `baselines/postgresql-17.9-outcomes/<feature>.json`, for example
+`pg16.json`. All six use the same frozen 17.9 corpus. The oracle is the raw parser of the pinned
 release of that version, from `pgtk-oracle/pins.tsv`:
 
 | Feature | Oracle | Checked | Oracle accepts | Expected version gaps |
 |---|---|--:|--:|--:|
-| `pg14` | `REL_14_24` | 44,164 | 42,992 | 0 |
-| `pg15` | `REL_15_19` | 44,164 | 43,365 | 0 |
-| `pg16` | `REL_16_15` | 44,164 | 43,621 | 0 |
-| `pg17` | `REL_17_11` | 44,164 | 43,991 | 0 |
-| `pg18` | `REL_18_6` | 44,164 | 43,992 | 0 |
-| `pg19` | `REL_19_0` | 44,164 | 43,992 | 0 |
+| `pg14` | `REL_14_24` | 44,178 | 43,006 | 0 |
+| `pg15` | `REL_15_19` | 44,178 | 43,379 | 0 |
+| `pg16` | `REL_16_15` | 44,178 | 43,635 | 0 |
+| `pg17` | `REL_17_11` | 44,178 | 44,005 | 0 |
+| `pg18` | `REL_18_6` | 44,178 | 44,006 | 0 |
+| `pg19` | `REL_19_0` | 44,178 | 44,006 | 0 |
 
 The release gate builds each version and runs the differential, so it proves all six
 lists before a release.
@@ -344,8 +404,8 @@ pgtk-sql lists the known differences outside the corpus.
 A version baseline records:
 
 - the oracle ref and commit, which must equal the pin of the version;
-- the corpus name and gitlink (`postgresql-17.9`), and the name of the
-  frozen submissions;
+- the corpus name and gitlink (for example `postgresql-17.9`), and the name of
+  the frozen submissions;
 - for each corpus file, the oracle outcome of each submission, in submission
   order: `A` (accept), `R` (reject), or `-` for a submission that the
   differential does not check (kind `E`, `U` or `C`);
@@ -439,14 +499,17 @@ version gates of the grammar refuse it.
 
 ### How the tests use the version baseline
 
-The differential test reads the baseline of the build's target version. For
-each corpus file, it fails if:
+The differential test reads the two baselines of the build's target version. The
+test `the_suite_of_the_target_version` checks every file of the version's own
+suite, and the shared corpus has one test for each file. For each file, the check
+fails if:
 
 - the live oracle outcome of a statement differs from the recorded outcome;
 - a listed gap now agrees with the oracle, or has a different outcome;
 - a statement that is not listed disagrees with the oracle, also a statement
   that the oracle rejects and pgtk-sql accepts; or
-- a pending over-acceptance changed (`baselines/pending-over-acceptance.json`).
+- a pending over-acceptance changed (`baselines/pending-over-acceptance.json`,
+  for the shared corpus only).
 
 Thus the list cannot become stale in either direction. The accepted legacy
 gap test keeps the exact 17 contract for `pg17`. For another version, it skips
@@ -457,7 +520,7 @@ gap.
 A checked submission that is not an expected gap must pass: a skip outside
 the list fails too.
 
-The fast test (`differential_baseline`) checks all six files without an
+The fast test (`differential_baseline`) checks all the files without an
 oracle: the pins, the corpus identity, that each server submission and no
 other has an oracle outcome, the totals, and the order and ranges of the
 gaps.
@@ -469,7 +532,7 @@ version gap by the submission that overlaps the statement.
 ### Regenerate a version baseline
 
 Regenerate the file after a change of pin, of oracle, or of the grammar of the
-version, and review the diff. The ignored test writes the file of the build's
+version, and review the diff. The ignored test writes the two files of the build's
 target version and prints the reason of each gap:
 
 ```sh
@@ -485,8 +548,8 @@ The oracle outcomes need only the oracle of the version, not a pgtk-sql
 build of it. `pgtk-oracle/tests/corpus_outcomes.rs` mounts the baseline
 module of this crate and writes the oracle outcomes of its version. It keeps
 each recorded gap whose submission and oracle outcome did not change.
-`PGTK_SEED_GAPS_FROM=pg17` also adds each skip gap of `pg17` whose submission
-this oracle accepts:
+Over the shared corpus, `PGTK_SEED_GAPS_FROM=pg17` also adds each skip gap of
+`pg17` whose submission this oracle accepts:
 
 ```sh
 PGTK_SEED_GAPS_FROM=pg17 cargo test -p pgtk-oracle --no-default-features \

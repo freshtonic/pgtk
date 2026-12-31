@@ -2,10 +2,10 @@
 //!
 //! ADR 0010 asks that, for each statement of the frozen corpus, the reported
 //! minimum version equal the oldest target version whose oracle accepts it.
-//! The statements are the server submissions that psql sends for the corpus
-//! (`baselines/postgresql-17.9-submissions.json`, issue #10). The six version
-//! baselines already record that oracle outcome for every such submission of
-//! every version (`baselines/target-versions/*.json`), and the
+//! The statements are the server submissions that psql sends for the shared
+//! PostgreSQL 17.9 corpus (`baselines/postgresql-17.9-submissions.json`, issue
+//! #10), because the test needs the answer of each oracle about the same
+//! statement. `baselines/postgresql-17.9-outcomes/*.json` records it, and the
 //! differential gate keeps each one true of its oracle. So one build checks
 //! its own reports against all six oracles, and `scripts/release-gate` runs
 //! the check once for each version. The check itself needs no PostgreSQL
@@ -165,9 +165,13 @@ const VERSIONS: [TargetVersion; 6] = [
 
 #[test]
 fn the_reported_minimum_is_the_oldest_version_whose_oracle_accepts_the_statement() {
-    let frozen = baseline::FrozenSubmissions::pinned();
-    let oracles =
-        VERSIONS.map(|version| (version, baseline::VersionBaseline::of(version.feature())));
+    let frozen = baseline::FrozenSubmissions::shared();
+    let oracles = VERSIONS.map(|version| {
+        (
+            version,
+            baseline::VersionBaseline::shared(version.feature()),
+        )
+    });
     let build = pgtk_sql::TARGET_VERSION;
 
     let mut checked = 0_usize;

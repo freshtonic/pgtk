@@ -59,10 +59,15 @@ fn is_empty_query(text: &str) -> bool {
 /// of a `\set` (`\set filename :abs_srcdir '/data/x'`), so a variable can hold
 /// the unresolved name of another one. Such a value comes from the execution
 /// (`\getenv`, `\gset`, `LASTOID`) as much as the unbound variable does.
+///
+/// A `::name` is a type cast, which psql sends as the script writes it.
 fn holds_an_interpolation(text: &str) -> bool {
-    text.as_bytes()
-        .windows(2)
-        .any(|pair| pair[0] == b':' && (pair[1].is_ascii_alphabetic() || pair[1] == b'_'))
+    let bytes = text.as_bytes();
+    bytes.windows(2).enumerate().any(|(index, pair)| {
+        pair[0] == b':'
+            && (pair[1].is_ascii_alphabetic() || pair[1] == b'_')
+            && (index == 0 || bytes[index - 1] != b':')
+    })
 }
 
 /// Whether an interpolation of a variable that is not set takes its value

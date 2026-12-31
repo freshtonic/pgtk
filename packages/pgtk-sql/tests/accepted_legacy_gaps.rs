@@ -72,7 +72,7 @@ fn frozen_accepted_legacy_gap_contracts_are_exact() {
     // accept a legacy parse error that 17 rejects. A build of that version
     // then has the 17 grammar, so each such statement must be in an expected
     // version gap (docs/differential-baseline.md).
-    let version = VersionBaseline::active();
+    let version = VersionBaseline::active_shared();
     let in_version_gap = |file: &str, range: &Range<usize>| {
         version.gaps().iter().any(|gap| {
             gap.file == file && gap.byte_range.start < range.end && range.start < gap.byte_range.end

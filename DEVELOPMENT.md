@@ -63,8 +63,9 @@ cargo test --workspace
 
 Two sets of tests do not run in this build:
 
-- The test of the frozen PostgreSQL 17.9 submissions (`pgtk-psql/tests/submissions.rs`) needs the
-  `pg17` feature. It runs in the `pg17` build of the release gate.
+- The tests of pgtk-sql and pgtk-psql over the regression suites of PostgreSQL 14 to 18. Each needs
+  the build of its version, which the release gate makes. The test of the frozen PostgreSQL 17.9
+  submissions (`pgtk-psql/tests/submissions.rs`) runs in the `pg17` build.
 - The pgtk-analyze oracle harness replays the regression suite of each PostgreSQL version against a
   server of that version. It is an ignored test. CI runs it for 17 and 19 on each pull request, and
   for all six versions on `main`. The release gate runs all six too.

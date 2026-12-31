@@ -73,9 +73,9 @@ The design gives three results:
 
 ## Why pgtk-sql?
 
-- **Tested parity.** On the regression suite of PostgreSQL 17, pgtk-sql and the raw parser of
-  PostgreSQL agree on all **44,164** statements, for each of the six versions. The test suite
-  links the real PostgreSQL parser of the version that it builds and compares again on each run.
+- **Tested parity.** pgtk-sql and the raw parser of PostgreSQL agree on every statement of the
+  regression suite, for each of the six versions with the suite of its own release: from
+  **39,613** statements on PostgreSQL 14 to **54,804** on 19. The test suite links the real PostgreSQL parser of the version that it builds and compares again on each run.
 - **Pure Rust.** No C library to build or link, unlike the bindings to PostgreSQL's parser.
 - **Fast.** Each release is timed against PostgreSQL's raw parser, `pg_query` and `sqlparser` on
   43,122 statements of the regression suite. See [the latest benchmark report](https://freshtonic.github.io/pgtk/benchmarks/latest/).
@@ -320,8 +320,8 @@ It ignores constants, parameters, the length of a list of constants in `IN`, `AR
 `VALUES`, the names of savepoints, cursors and prepared statements, and everything that
 PostgreSQL's raw parser drops, such as comments and redundant parentheses. It keeps the names of
 tables, columns and aliases. A test compares the groups with the groups that PostgreSQL's raw
-parse trees give on the regression corpus, for PostgreSQL 16 to 19: no two different trees share a
-fingerprint.
+parse trees give on the regression suite, for PostgreSQL 16 to 19: two different trees share a
+fingerprint only when they differ in the quotes around a number in an option.
 
 `fingerprint_parsed` takes a statement that is already parsed. The values are the same in every
 process and on every platform, and `FINGERPRINT_VERSION` increases when they change. They are not

@@ -1,9 +1,9 @@
-//! Record the oracle outcomes of one target version over the frozen psql
-//! submissions of the regression corpus, with no pgtk-sql build of that
-//! version (issue #10).
+//! Record the oracle outcomes of one target version over the psql submissions
+//! of its own regression suite and of the shared PostgreSQL 17.9 corpus, with
+//! no pgtk-sql build of that version (issue #10).
 //!
-//! A version baseline (`pgtk-sql/baselines/target-versions/<feature>.json`)
-//! holds two parts: the oracle outcome of each submission, which only the
+//! A version baseline (`pgtk-sql/baselines/target-versions/<feature>.json` and
+//! `pgtk-sql/baselines/postgresql-17.9-outcomes/<feature>.json`) holds two parts: the oracle outcome of each submission, which only the
 //! oracle gives, and the expected version gaps, which need a pgtk-sql build of
 //! the version. pgtk-sql's `regenerate_version_baseline` writes both. This
 //! test writes the first part, and keeps each recorded gap whose submission
@@ -15,7 +15,7 @@
 //!   --test corpus_outcomes -- --ignored --nocapture
 //! ```
 //!
-//! `PGTK_SEED_GAPS_FROM=pg17` also adds each skip gap of that version whose
+//! Over the shared corpus, `PGTK_SEED_GAPS_FROM=pg17` also adds each skip gap of that version whose
 //! submission this oracle accepts, when no gap of this version names it.
 
 #![cfg(feature = "parser")]
@@ -47,9 +47,13 @@ fn feature() -> &'static str {
     }
 }
 
-fn baseline_path(feature: &str) -> String {
+/// The baseline directories of the two corpora.
+const SUITE: &str = "target-versions";
+const SHARED: &str = "postgresql-17.9-outcomes";
+
+fn baseline_path(directory: &str, feature: &str) -> String {
     format!(
-        "{}/../pgtk-sql/baselines/target-versions/{feature}.json",
+        "{}/../pgtk-sql/baselines/{directory}/{feature}.json",
         env!("CARGO_MANIFEST_DIR")
     )
 }
@@ -57,8 +61,8 @@ fn baseline_path(feature: &str) -> String {
 /// The gaps of a version baseline file in the submission schema, read
 /// without the checks of `VersionBaseline::load`. A file in an older schema
 /// has none.
-fn recorded_gaps(feature: &str) -> Vec<VersionGap> {
-    let text = std::fs::read_to_string(baseline_path(feature)).unwrap_or_default();
+fn recorded_gaps(directory: &str, feature: &str) -> Vec<VersionGap> {
+    let text = std::fs::read_to_string(baseline_path(directory, feature)).unwrap_or_default();
     let Ok(document) = serde_json::from_str::<serde_json::Value>(&text) else {
         return Vec::new();
     };
@@ -84,7 +88,7 @@ fn recorded_gaps(feature: &str) -> Vec<VersionGap> {
 }
 
 #[test]
-#[ignore = "writes pgtk-sql/baselines/target-versions/<feature>.json"]
+#[ignore = "writes the version baselines of pgtk-sql"]
 fn refresh_the_oracle_outcomes_of_the_version_baseline() {
     let feature = feature();
     assert_eq!(
@@ -92,7 +96,11 @@ fn refresh_the_oracle_outcomes_of_the_version_baseline() {
         (pgtk_oracle::POSTGRES_REF, pgtk_oracle::POSTGRES_COMMIT),
         "this oracle is not the pin of {feature}"
     );
-    let frozen = FrozenSubmissions::pinned();
+    refresh(SUITE, feature, FrozenSubmissions::suite_of(feature));
+    refresh(SHARED, feature, FrozenSubmissions::shared());
+}
+
+fn refresh(directory: &str, feature: &str, frozen: &FrozenSubmissions) {
     let mut oracle_accepts = BTreeMap::new();
     for name in frozen.file_names() {
         let file = frozen.file(name);
@@ -119,7 +127,7 @@ fn refresh_the_oracle_outcomes_of_the_version_baseline() {
             && oracle_accepts[&gap.file][gap.submission_index] == Some(gap.oracle_accepts)
     };
     let mut gaps = Vec::new();
-    for gap in recorded_gaps(feature) {
+    for gap in recorded_gaps(directory, feature) {
         if valid(&gap) {
             gaps.push(gap);
         } else {
@@ -129,12 +137,15 @@ fn refresh_the_oracle_outcomes_of_the_version_baseline() {
             );
         }
     }
-    if let Ok(seed) = std::env::var("PGTK_SEED_GAPS_FROM") {
+    // A gap names a submission, so only the shared corpus can take the gaps of
+    // another version.
+    let seed = std::env::var("PGTK_SEED_GAPS_FROM").ok();
+    if let Some(seed) = seed.filter(|_| directory == SHARED) {
         let named = gaps
             .iter()
             .map(|gap| (gap.file.clone(), gap.submission_index))
             .collect::<BTreeSet<_>>();
-        for gap in recorded_gaps(&seed) {
+        for gap in recorded_gaps(directory, &seed) {
             if gap.pg_sql == GapOutcome::Skip
                 && !named.contains(&(gap.file.clone(), gap.submission_index))
                 && valid(&gap)
@@ -149,10 +160,10 @@ fn refresh_the_oracle_outcomes_of_the_version_baseline() {
     }
     gaps.sort_by(|a, b| (&a.file, a.submission_index).cmp(&(&b.file, b.submission_index)));
 
-    let path = baseline_path(feature);
+    let path = baseline_path(directory, feature);
     std::fs::write(
         &path,
-        render_version_baseline(feature, &oracle_accepts, &gaps),
+        render_version_baseline(feature, frozen, &oracle_accepts, &gaps),
     )
     .unwrap_or_else(|error| panic!("cannot write {path}: {error}"));
     eprintln!("wrote {path}: {} expected version gaps", gaps.len());

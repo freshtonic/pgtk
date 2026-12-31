@@ -63,7 +63,7 @@ compare their results with PostgreSQL itself, on PostgreSQL's own regression sui
 
 | | Result |
 |---|---|
-| **Parser parity** | **44,164** statements from the regression suite of PostgreSQL 17, **0 differences** from PostgreSQL's raw parser, on each of PostgreSQL **14, 15, 16, 17, 18 and 19** |
+| **Parser parity** | **0 differences** from PostgreSQL's raw parser on each of PostgreSQL **14, 15, 16, 17, 18 and 19**, each with the regression suite of its own release: from **39,613** statements on 14 to **54,804** on 19 |
 | **Analysis parity** | About **98 of every 100** statements get the same types, columns or error as a live PostgreSQL server, on each of PostgreSQL **14, 15, 16, 17, 18 and 19**, each with the regression suite of its own release. On PostgreSQL 17 that is **45,264** statements. Each other statement that is compared is a known divergence, pinned with its cause. In most of them a literal is not valid input for its type, as in `'abc'::int`, which pgtk-analyze checks only when you ask for it. |
 | **Speed** | Timed on each release against PostgreSQL's own parser, `pg_query` and `sqlparser`, on the 43,122 statements of PostgreSQL 17's regression suite that PostgreSQL 18 accepts: [the latest report](https://freshtonic.github.io/pgtk/benchmarks/latest/) |
 

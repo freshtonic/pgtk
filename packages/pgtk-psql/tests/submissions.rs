@@ -1,48 +1,155 @@
-//! The frozen submissions of the PostgreSQL 17.9 regression corpus (issue #10).
+//! The psql submissions of PostgreSQL's regression suites (issue #10).
 //!
 //! The PostgreSQL-oracle differential of pgtk-sql gives the raw parser only
 //! what psql sends to the server: each query buffer of each regression
 //! script, as [`pgtk_psql::Rendered::submissions`] gives it. pgtk-sql cannot
 //! depend on pgtk-psql, so the submissions are frozen in
-//! `packages/pgtk-sql/baselines/postgresql-17.9-submissions.json`. This test
-//! derives them again from the frozen corpus (read by Git blob ID) and
-//! requires the same bytes. A change of pgtk-psql that moves a submission thus
-//! fails here, and the artifact and the version baselines are regenerated
-//! and reviewed together (`packages/pgtk-sql/docs/differential-baseline.md`).
+//! `packages/pgtk-sql/baselines`. This test derives them again from the
+//! scripts (read by Git blob ID) and requires the same bytes. A change of
+//! pgtk-psql that moves a submission thus fails here, and the artifact and the
+//! version baselines are regenerated and reviewed together
+//! (`packages/pgtk-sql/docs/differential-baseline.md`).
 //!
-//! The corpus scripts are the scripts of PostgreSQL 17.9, and pg_regress runs
-//! them with the psql of the same release, so the derivation is that of the
-//! `pg17` build. pg_regress gives psql two variables
-//! (`src/test/regress/pg_regress_main.c`):
+//! There are two kinds of artifact:
+//!
+//! - `suites/<feature>.json`: the suite of the pinned release of the version
+//!   feature of this build (`packages/pgtk-oracle/pins.tsv`).
+//! - `postgresql-17.9-submissions.json`: the corpus that every version shares.
+//!   Its scripts are those of PostgreSQL 17.9, and pg_regress runs them with
+//!   the psql of the same release, so only the `pg17` build derives it.
+//!
+//! pg_regress gives psql two variables (`src/test/regress/pg_regress_main.c`):
 //! `-v HIDE_TABLEAM=on -v HIDE_TOAST_COMPRESSION=on`.
 //!
 //! ```sh
-//! cargo test -p pgtk-psql --test submissions -- --ignored regenerate_frozen_submissions
+//! cargo test -p pgtk-psql --no-default-features --features pg17 \
+//!   --test submissions -- --ignored regenerate_frozen_submissions
 //! ```
-#![cfg(feature = "pg17")]
 
 use std::collections::BTreeSet;
 use std::ops::Range;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[path = "support/derive.rs"]
 mod derive;
 
+#[cfg(feature = "pg17")]
 use derive::overlaps;
 
 /// The legacy statement spans of pgtk-sql name the corpus files and their
 /// blobs.
 const LEGACY_STATEMENTS: &str =
     include_str!("../../pgtk-sql/baselines/postgresql-17.9-statements.json");
-/// The frozen submissions, relative to this crate.
-const ARTIFACT: &str = "../pgtk-sql/baselines/postgresql-17.9-submissions.json";
 /// The PostgreSQL 17.9 commit of the corpus.
 const POSTGRES_GITLINK: &str = "6d396980fc5aed4f1a525e0bd75cb16b25ed40ca";
+/// The pinned PostgreSQL releases: `feature<TAB>ref<TAB>commit`.
+const PINS: &str = include_str!("../../pgtk-oracle/pins.tsv");
+/// Where PostgreSQL keeps its regression tests.
+const REGRESS: &str = "src/test/regress";
 
-/// One corpus file, with its legacy statement spans.
+/// One corpus and the artifact that records its submissions.
+struct Corpus {
+    release: String,
+    gitlink: String,
+    /// The version feature of the psql that sends the submissions.
+    psql: String,
+    /// The artifact, relative to `packages/pgtk-sql/baselines`.
+    artifact: String,
+    files: Vec<CorpusFile>,
+}
+
+/// The output of git in the `vendor/postgres` submodule, or why it failed.
+fn git(arguments: &[&str]) -> Result<Vec<u8>, String> {
+    let repository = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/postgres");
+    let output = std::process::Command::new("git")
+        .args(["-C", repository])
+        .args(arguments)
+        .output()
+        .map_err(|error| format!("cannot run git: {error}"))?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    }
+    Ok(output.stdout)
+}
+
+/// The suite of the pinned release of this build's version feature.
+///
+/// PostgreSQL 14 keeps ten more scripts in `src/test/regress/input`, where
+/// pg_regress fills in the paths of the machine. The paths are inside
+/// strings, so the parser gives the same answer without them.
+fn suite() -> Corpus {
+    let feature = pgtk_sql::TARGET_VERSION.feature();
+    let (reference, commit) = PINS
+        .lines()
+        .filter_map(|line| line.strip_prefix(feature)?.strip_prefix('\t'))
+        .find_map(|pin| pin.split_once('\t'))
+        .unwrap_or_else(|| panic!("pins.tsv has no {feature}"));
+    let mut files = Vec::new();
+    for (directory, extension) in [("sql", ".sql"), ("input", ".source")] {
+        let tree = format!("{commit}:{REGRESS}/{directory}");
+        let listing = match git(&["ls-tree", &tree]) {
+            Ok(listing) => listing,
+            // Only PostgreSQL 14 has the `input` directory.
+            Err(_) if directory == "input" && feature != "pg14" => continue,
+            Err(error) => panic!(
+                "cannot list {tree} ({error}); run \
+                 `packages/pgtk-sql/scripts/fetch-postgres-pins`"
+            ),
+        };
+        for entry in String::from_utf8(listing).expect("file names").lines() {
+            let (attributes, file) = entry.split_once('\t').expect("a tree entry");
+            let Some(name) = file.strip_suffix(extension) else {
+                continue;
+            };
+            files.push(CorpusFile {
+                name: format!("{name}.sql"),
+                blob: attributes.rsplit(' ').next().expect("a blob ID").to_owned(),
+                legacy_ranges: Vec::new(),
+                legacy_kinds: Vec::new(),
+            });
+        }
+    }
+    files.sort_by(|a, b| a.name.cmp(&b.name));
+    Corpus {
+        release: reference
+            .strip_prefix("REL_")
+            .unwrap_or_else(|| panic!("the pin {reference} is not a release tag"))
+            .replace('_', "."),
+        gitlink: commit.to_owned(),
+        psql: feature.to_owned(),
+        artifact: format!("suites/{feature}.json"),
+        files,
+    }
+}
+
+/// The PostgreSQL 17.9 corpus that every target version shares.
+fn shared() -> Corpus {
+    Corpus {
+        release: "17.9".to_owned(),
+        gitlink: POSTGRES_GITLINK.to_owned(),
+        psql: "pg17".to_owned(),
+        artifact: "postgresql-17.9-submissions.json".to_owned(),
+        files: legacy_files(),
+    }
+}
+
+/// The corpora whose submissions the psql of this build sends.
+fn corpora() -> Vec<Corpus> {
+    let mut corpora = vec![suite()];
+    if cfg!(feature = "pg17") {
+        corpora.push(shared());
+    }
+    corpora
+}
+
+/// One corpus file, with its legacy statement spans if the legacy split read it.
+#[cfg_attr(
+    not(feature = "pg17"),
+    expect(dead_code, reason = "only the pg17 build compares the legacy spans")
+)]
 struct CorpusFile {
     name: String,
     blob: String,
-    bytes: usize,
     legacy_ranges: Vec<Range<usize>>,
     legacy_kinds: Vec<u8>,
 }
@@ -52,7 +159,7 @@ fn parse_range(encoded: &str) -> Range<usize> {
     start.parse().expect("range start")..end.parse().expect("range end")
 }
 
-fn corpus() -> Vec<CorpusFile> {
+fn legacy_files() -> Vec<CorpusFile> {
     let document: serde_json::Value =
         serde_json::from_str(LEGACY_STATEMENTS).expect("legacy statement spans");
     assert_eq!(
@@ -68,7 +175,6 @@ fn corpus() -> Vec<CorpusFile> {
             CorpusFile {
                 name: file["file"].as_str().expect("file").to_owned(),
                 blob: file["source_git_blob"].as_str().expect("blob").to_owned(),
-                bytes: file["source_bytes"].as_u64().expect("bytes") as usize,
                 legacy_ranges: if ranges.is_empty() {
                     Vec::new()
                 } else {
@@ -85,23 +191,17 @@ fn corpus() -> Vec<CorpusFile> {
 }
 
 impl CorpusFile {
-    /// The frozen source, read by its Git blob ID from `vendor/postgres`.
+    /// The source, read by its Git blob ID from `vendor/postgres`. One script,
+    /// for a collation of Windows, is not UTF-8. A replacement character
+    /// stands for each of its other bytes, in names and comments.
     fn source(&self) -> String {
-        let repository = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/postgres");
-        let output = std::process::Command::new("git")
-            .args(["-C", repository, "cat-file", "blob", &self.blob])
-            .output()
-            .unwrap_or_else(|error| panic!("cannot run git cat-file: {error}"));
-        assert!(
-            output.status.success(),
-            "cannot read the frozen corpus blob {} of {}: {}",
-            self.blob,
-            self.name,
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let text = String::from_utf8(output.stdout).expect("UTF-8 corpus file");
-        assert_eq!(text.len(), self.bytes, "{}: blob size", self.name);
-        text
+        let bytes = git(&["cat-file", "blob", &self.blob]).unwrap_or_else(|error| {
+            panic!(
+                "cannot read the corpus blob {} of {}: {error}",
+                self.blob, self.name
+            )
+        });
+        String::from_utf8_lossy(&bytes).into_owned()
     }
 }
 
@@ -109,15 +209,43 @@ fn derive(file: &CorpusFile, source: &str) -> derive::Derived {
     derive::derive(&file.name, source, &derive::regression_variables())
 }
 
-/// The artifact text for the whole corpus.
-fn render_artifact() -> String {
-    let files = corpus();
+/// The source and the submissions of each file, in order, derived on all cores.
+fn derive_all(files: &[CorpusFile]) -> Vec<(String, derive::Derived)> {
+    let workers = std::thread::available_parallelism().map_or(4, usize::from);
+    let next = AtomicUsize::new(0);
+    let mut results = std::thread::scope(|scope| {
+        let handles = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut results = Vec::new();
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(file) = files.get(index) else {
+                            return results;
+                        };
+                        let source = file.source();
+                        let derived = derive(file, &source);
+                        results.push((index, (source, derived)));
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().expect("corpus worker"))
+            .collect::<Vec<_>>()
+    });
+    results.sort_by_key(|(index, _)| *index);
+    results.into_iter().map(|(_, result)| result).collect()
+}
+
+/// The artifact text for one corpus.
+fn render_artifact(corpus: &Corpus) -> String {
+    let files = &corpus.files;
     let mut lines = Vec::new();
     let mut totals = std::collections::BTreeMap::<char, usize>::new();
     let mut total = 0;
-    for file in &files {
-        let source = file.source();
-        let derived = derive(file, &source);
+    for (file, (source, derived)) in files.iter().zip(derive_all(files)) {
         for kind in derived.kinds.chars() {
             *totals.entry(kind).or_default() += 1;
         }
@@ -142,7 +270,7 @@ fn render_artifact() -> String {
              \"submission_count\":{},\"kinds\":{},\"byte_ranges\":{},\"rewrites\":{}}}",
             value(serde_json::json!(file.name)),
             value(serde_json::json!(file.blob)),
-            file.bytes,
+            source.len(),
             derived.ranges.len(),
             value(serde_json::json!(derived.kinds)),
             value(serde_json::json!(ranges)),
@@ -151,14 +279,15 @@ fn render_artifact() -> String {
     }
     let line = |value: serde_json::Value| serde_json::to_string(&value).expect("render JSON");
     format!(
-        "{{\n  \"schema_version\": 1,\n  \"name\": \"postgresql-17.9\",\n  \
+        "{{\n  \"schema_version\": 1,\n  \"name\": {},\n  \
          \"postgres\": {},\n  \"corpus_root\": \"vendor/postgres/src/test/regress/sql\",\n  \
          \"derivation\": {},\n  \"encoding\": \"comma-separated-byte-ranges-v1\",\n  \
          \"kinds\": {},\n  \"totals\": {},\n  \"files\": [\n    {}\n  ]\n}}\n",
-        line(serde_json::json!({"release": "17.9", "gitlink": POSTGRES_GITLINK})),
+        line(serde_json::json!(format!("postgresql-{}", corpus.release))),
+        line(serde_json::json!({"release": corpus.release, "gitlink": corpus.gitlink})),
         line(serde_json::json!({
             "method": "pgtk_psql::Rendered::submissions",
-            "psql": "pg17",
+            "psql": corpus.psql,
             "variables": {"HIDE_TABLEAM": "on", "HIDE_TOAST_COMPRESSION": "on"},
             "test": "packages/pgtk-psql/tests/submissions.rs",
         })),
@@ -180,42 +309,53 @@ fn render_artifact() -> String {
     )
 }
 
-fn artifact_path() -> String {
-    format!("{}/{ARTIFACT}", env!("CARGO_MANIFEST_DIR"))
+fn artifact_path(corpus: &Corpus) -> String {
+    format!(
+        "{}/../pgtk-sql/baselines/{}",
+        env!("CARGO_MANIFEST_DIR"),
+        corpus.artifact
+    )
 }
 
 #[test]
 fn the_frozen_submissions_are_what_psql_sends() {
-    let expected = render_artifact();
-    let actual = std::fs::read_to_string(artifact_path())
-        .unwrap_or_else(|error| panic!("cannot read {ARTIFACT}: {error}"));
-    if actual != expected {
-        let actual = actual.lines().collect::<BTreeSet<_>>();
-        let changed = expected
-            .lines()
-            .filter(|line| !actual.contains(line))
-            .map(|line| line.chars().take(120).collect::<String>())
-            .collect::<Vec<_>>();
-        panic!(
-            "the psql submissions of the corpus changed; regenerate {ARTIFACT} and the \
-             version baselines, and review the change \
-             (packages/pgtk-sql/docs/differential-baseline.md):\n{}",
-            changed.join("\n")
-        );
+    for corpus in corpora() {
+        let expected = render_artifact(&corpus);
+        let path = artifact_path(&corpus);
+        let actual = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("cannot read {path}: {error}"));
+        if actual != expected {
+            let actual = actual.lines().collect::<BTreeSet<_>>();
+            let changed = expected
+                .lines()
+                .filter(|line| !actual.contains(line))
+                .map(|line| line.chars().take(120).collect::<String>())
+                .collect::<Vec<_>>();
+            panic!(
+                "the psql submissions of the corpus changed; regenerate {} and the \
+                 version baselines, and review the change \
+                 (packages/pgtk-sql/docs/differential-baseline.md):\n{}",
+                corpus.artifact,
+                changed.join("\n")
+            );
+        }
     }
 }
 
 #[test]
-#[ignore = "writes packages/pgtk-sql/baselines/postgresql-17.9-submissions.json"]
+#[ignore = "writes the submissions files in packages/pgtk-sql/baselines"]
 fn regenerate_frozen_submissions() {
-    let path = artifact_path();
-    std::fs::write(&path, render_artifact())
-        .unwrap_or_else(|error| panic!("cannot write {path}: {error}"));
-    eprintln!("wrote {path}");
+    for corpus in corpora() {
+        let path = artifact_path(&corpus);
+        std::fs::write(&path, render_artifact(&corpus))
+            .unwrap_or_else(|error| panic!("cannot write {path}: {error}"));
+        eprintln!("wrote {path}");
+    }
 }
 
 /// The end of the last SQL token of a legacy statement range: the legacy
 /// split kept the trivia after the terminator in the range.
+#[cfg(feature = "pg17")]
 fn legacy_core(source: &str, range: &Range<usize>) -> Range<usize> {
     let text = &source[range.clone()];
     let start = range.start + (text.len() - text.trim_start().len());
@@ -232,8 +372,10 @@ fn legacy_core(source: &str, range: &Range<usize>) -> Range<usize> {
 /// gate.
 ///
 /// ```sh
-/// cargo test -p pgtk-psql --test submissions -- --ignored --nocapture compare_with_the_legacy_ranges
+/// cargo test -p pgtk-psql --no-default-features --features pg17 \
+///   --test submissions -- --ignored --nocapture compare_with_the_legacy_ranges
 /// ```
+#[cfg(feature = "pg17")]
 #[test]
 #[ignore = "diagnostic listing for the baseline review"]
 fn compare_with_the_legacy_ranges() {
@@ -243,7 +385,7 @@ fn compare_with_the_legacy_ranges() {
         "file | legacy (S/E) | submissions (S/E/U/C) | same | merged | earlier start | \
          other end | new | legacy only (S/E)"
     );
-    for file in corpus() {
+    for file in legacy_files() {
         let source = file.source();
         let derived = derive(&file, &source);
         let legacy = file
