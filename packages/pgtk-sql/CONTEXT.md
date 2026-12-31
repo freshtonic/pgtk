@@ -93,15 +93,17 @@ API.
   analysis), hash, digest.
 - **PostgreSQL oracle**: the target version's authoritative raw-parser result.
 - **Differential baseline**: the pinned corpus membership and outcome counts
-  against the PostgreSQL oracle. Each target version has its own version
-  baseline over the same frozen corpus.
-- **Expected version gap**: a frozen corpus statement where a build of a
+  against the PostgreSQL oracle. Each target version has one version baseline
+  over its suite and one over the shared corpus.
+- **Suite of a target version**: the regression scripts of the release that the
+  version pins. The parity figures of pgtk-sql are over it.
+- **Expected version gap**: a corpus statement where a build of a
   target version does not pass the differential check with that version's
   oracle, because the grammar of that version is not complete. The version
   baseline lists them, and the increment of the version drains the list.
-- **Frozen corpus**: the PostgreSQL 17.9 regression SQL files that the
-  differential baseline splits into statements. Tests read them by Git blob
-  ID, so a move of the oracle pin does not change them.
+- **Shared corpus** (frozen corpus): the PostgreSQL 17.9 regression SQL files,
+  the same for each target version. Tests read them by Git blob ID, so a move of
+  the oracle pin does not change them.
 - **Grammar migration**: the reproducible transformation from the immutable
   legacy grammar into current Recursa declarations.
 - **Parity gate**: geomean of per-benchmark pgtk-sql/sqlparser medians at or

@@ -1,5 +1,5 @@
 //! Frozen differential expectations over the PostgreSQL 17.9 regression corpus,
-//! and the version baseline of each target version over the same corpus.
+//! and, from `submissions.rs`, the version baselines of each target version.
 //!
 //! The corpus is frozen: every file is read by its Git blob ID from the
 //! `vendor/postgres` object database, not from the checked-out tree. The
@@ -23,9 +23,16 @@ mod submissions;
 pub use submissions::*;
 
 impl VersionBaseline {
-    /// The version baseline of the target version of this build.
+    /// The version baseline of the target version of this build, over the
+    /// suite of its own release.
     pub fn active() -> &'static Self {
         Self::of(pgtk_sql::TARGET_VERSION.feature())
+    }
+
+    /// The version baseline of the target version of this build, over the
+    /// shared PostgreSQL 17.9 corpus.
+    pub fn active_shared() -> &'static Self {
+        Self::shared(pgtk_sql::TARGET_VERSION.feature())
     }
 }
 

@@ -1,11 +1,21 @@
-//! The psql submissions of the frozen PostgreSQL 17.9 regression corpus, and
-//! the version baseline of each target version over them (issue #10).
+//! The psql submissions of PostgreSQL's regression suites, and the version
+//! baselines of each target version over them (issue #10).
 //!
-//! `baselines/postgresql-17.9-submissions.json` records each query string that
-//! psql sends to the server for each corpus file: its source extent, its kind
-//! and the rewrites inside it. `pgtk-psql/tests/submissions.rs` derives the
-//! record from the corpus and requires the same bytes. The corpus files are
-//! read by Git blob ID from the `vendor/postgres` object database.
+//! There are two kinds of corpus. Each is a [`FrozenSubmissions`]:
+//!
+//! - The **suite** of a target version is the regression suite of its own
+//!   pinned release (`baselines/suites/<feature>.json`). The version baseline
+//!   over it is `baselines/target-versions/<feature>.json`.
+//! - The **shared corpus** is the suite of PostgreSQL 17.9, the same for each
+//!   target version (`baselines/postgresql-17.9-submissions.json`). The
+//!   outcomes of the six oracles over it are in
+//!   `baselines/postgresql-17.9-outcomes/<feature>.json`.
+//!
+//! A submissions file records each query string that psql sends to the server
+//! for each script: its source extent, its kind and the rewrites inside it.
+//! `pgtk-psql/tests/submissions.rs` derives the record from the scripts and
+//! requires the same bytes. The scripts are read by Git blob ID from the
+//! `vendor/postgres` object database.
 //!
 //! This module needs only `std` and `serde_json`, and it does not name
 //! `pgtk_sql`: `pgtk-oracle/tests/corpus_outcomes.rs` also mounts it, to
@@ -21,37 +31,107 @@ const PINNED_SUBMISSIONS: &str = include_str!("../../baselines/postgresql-17.9-s
 /// The temporary list of the over-acceptances that the strict check of #95
 /// found (`docs/differential-baseline.md`).
 const PENDING_OVER_ACCEPTANCES: &str = include_str!("../../baselines/pending-over-acceptance.json");
-/// One version baseline for each target version (`docs/differential-baseline.md`).
-const VERSION_BASELINES: &[(&str, &str)] = &[
-    (
-        "pg14",
-        include_str!("../../baselines/target-versions/pg14.json"),
-    ),
-    (
-        "pg15",
-        include_str!("../../baselines/target-versions/pg15.json"),
-    ),
-    (
-        "pg16",
-        include_str!("../../baselines/target-versions/pg16.json"),
-    ),
-    (
-        "pg17",
-        include_str!("../../baselines/target-versions/pg17.json"),
-    ),
-    (
-        "pg18",
-        include_str!("../../baselines/target-versions/pg18.json"),
-    ),
-    (
-        "pg19",
-        include_str!("../../baselines/target-versions/pg19.json"),
-    ),
+/// The baseline files of one target version (`docs/differential-baseline.md`).
+struct VersionFiles {
+    feature: &'static str,
+    /// The psql submissions of the suite of the pinned release.
+    suite: &'static str,
+    /// The version baseline over that suite.
+    suite_outcomes: &'static str,
+    /// The version baseline over the shared corpus.
+    shared_outcomes: &'static str,
+}
+
+const VERSION_FILES: [VersionFiles; 6] = [
+    VersionFiles {
+        feature: "pg14",
+        suite: include_str!("../../baselines/suites/pg14.json"),
+        suite_outcomes: include_str!("../../baselines/target-versions/pg14.json"),
+        shared_outcomes: include_str!("../../baselines/postgresql-17.9-outcomes/pg14.json"),
+    },
+    VersionFiles {
+        feature: "pg15",
+        suite: include_str!("../../baselines/suites/pg15.json"),
+        suite_outcomes: include_str!("../../baselines/target-versions/pg15.json"),
+        shared_outcomes: include_str!("../../baselines/postgresql-17.9-outcomes/pg15.json"),
+    },
+    VersionFiles {
+        feature: "pg16",
+        suite: include_str!("../../baselines/suites/pg16.json"),
+        suite_outcomes: include_str!("../../baselines/target-versions/pg16.json"),
+        shared_outcomes: include_str!("../../baselines/postgresql-17.9-outcomes/pg16.json"),
+    },
+    VersionFiles {
+        feature: "pg17",
+        suite: include_str!("../../baselines/suites/pg17.json"),
+        suite_outcomes: include_str!("../../baselines/target-versions/pg17.json"),
+        shared_outcomes: include_str!("../../baselines/postgresql-17.9-outcomes/pg17.json"),
+    },
+    VersionFiles {
+        feature: "pg18",
+        suite: include_str!("../../baselines/suites/pg18.json"),
+        suite_outcomes: include_str!("../../baselines/target-versions/pg18.json"),
+        shared_outcomes: include_str!("../../baselines/postgresql-17.9-outcomes/pg18.json"),
+    },
+    VersionFiles {
+        feature: "pg19",
+        suite: include_str!("../../baselines/suites/pg19.json"),
+        suite_outcomes: include_str!("../../baselines/target-versions/pg19.json"),
+        shared_outcomes: include_str!("../../baselines/postgresql-17.9-outcomes/pg19.json"),
+    },
 ];
 /// The pin table of the oracle: `feature<TAB>ref<TAB>commit`.
 const ORACLE_PINS: &str = include_str!("../../../pgtk-oracle/pins.tsv");
 const POSTGRES_GITLINK: &str = "6d396980fc5aed4f1a525e0bd75cb16b25ed40ca";
 const CORPUS_NAME: &str = "postgresql-17.9";
+
+/// Which regression suite a corpus is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CorpusIdentity {
+    /// For example `postgresql-17.9`.
+    pub name: String,
+    /// The PostgreSQL commit of the scripts.
+    pub gitlink: String,
+    /// The psql that sends the submissions, as a version feature.
+    pub psql: String,
+    /// The submissions file, relative to `baselines/`.
+    pub submissions: String,
+}
+
+impl CorpusIdentity {
+    /// The PostgreSQL 17.9 corpus that every target version shares.
+    fn shared() -> Self {
+        Self {
+            name: CORPUS_NAME.to_owned(),
+            gitlink: POSTGRES_GITLINK.to_owned(),
+            psql: "pg17".to_owned(),
+            submissions: "postgresql-17.9-submissions.json".to_owned(),
+        }
+    }
+
+    /// The suite of the pinned release of `feature`.
+    fn suite_of(feature: &str) -> Self {
+        let (reference, commit) = oracle_pin(feature);
+        let release = reference
+            .strip_prefix("REL_")
+            .unwrap_or_else(|| panic!("the pin {reference} of {feature} is not a release tag"))
+            .replace('_', ".");
+        Self {
+            name: format!("postgresql-{release}"),
+            gitlink: commit.to_owned(),
+            psql: feature.to_owned(),
+            submissions: format!("suites/{feature}.json"),
+        }
+    }
+}
+
+/// The index of `feature` in [`VERSION_FILES`].
+fn version_index(feature: &str) -> usize {
+    VERSION_FILES
+        .iter()
+        .position(|files| files.feature == feature)
+        .unwrap_or_else(|| panic!("no version baseline for {feature}"))
+}
 
 /// What one submission is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -123,8 +203,12 @@ pub struct SubmissionFile {
 
 impl SubmissionFile {
     /// The frozen corpus source, read by its Git blob ID from the
-    /// `vendor/postgres` object database. The pinned oracle release can be
-    /// later than the corpus release, so the checked-out file can differ.
+    /// `vendor/postgres` object database. The checkout is one release, so the
+    /// checked-out file can differ.
+    ///
+    /// One script, for a collation of Windows, is not UTF-8. A replacement
+    /// character stands for each of its other bytes, and the extents and
+    /// `source_bytes` are those of the decoded text.
     pub fn source(&self) -> String {
         let repository = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/postgres");
         let output = std::process::Command::new("git")
@@ -134,12 +218,12 @@ impl SubmissionFile {
         assert!(
             output.status.success(),
             "cannot read frozen corpus blob {} from {repository} \
-             (is the submodule checked out with full history?): {}",
+             (run packages/pgtk-sql/scripts/fetch-postgres-pins; the 17.9 corpus also \
+             needs the full history of the submodule): {}",
             self.source_git_blob,
             String::from_utf8_lossy(&output.stderr)
         );
-        String::from_utf8(output.stdout)
-            .unwrap_or_else(|_| panic!("frozen corpus blob {} is not UTF-8", self.source_git_blob))
+        String::from_utf8_lossy(&output.stdout).into_owned()
     }
 
     /// The submissions of `source`, the text of this file.
@@ -193,38 +277,50 @@ impl SubmissionFile {
     }
 }
 
-/// The frozen submissions of every corpus file.
+/// The frozen submissions of every file of one corpus.
 #[derive(Debug)]
 pub struct FrozenSubmissions {
+    pub corpus: CorpusIdentity,
     files: BTreeMap<String, SubmissionFile>,
     total: usize,
 }
 
 impl FrozenSubmissions {
-    pub fn pinned() -> &'static Self {
+    /// The shared corpus: the suite of PostgreSQL 17.9.
+    pub fn shared() -> &'static Self {
         static SUBMISSIONS: OnceLock<FrozenSubmissions> = OnceLock::new();
-        SUBMISSIONS.get_or_init(|| Self::load(PINNED_SUBMISSIONS))
+        SUBMISSIONS.get_or_init(|| Self::load(CorpusIdentity::shared(), PINNED_SUBMISSIONS))
     }
 
-    fn load(source: &str) -> Self {
+    /// The suite of the pinned release of the version feature `feature`.
+    pub fn suite_of(feature: &str) -> &'static Self {
+        static SUITES: [OnceLock<FrozenSubmissions>; 6] = [const { OnceLock::new() }; 6];
+        let index = version_index(feature);
+        SUITES[index].get_or_init(|| {
+            Self::load(
+                CorpusIdentity::suite_of(feature),
+                VERSION_FILES[index].suite,
+            )
+        })
+    }
+
+    fn load(corpus: CorpusIdentity, source: &str) -> Self {
         let document: serde_json::Value =
             serde_json::from_str(source).expect("parse the frozen submissions");
         assert_eq!(document["schema_version"].as_u64(), Some(1));
-        assert_eq!(document["name"].as_str(), Some(CORPUS_NAME));
-        assert_eq!(document["postgres"]["release"].as_str(), Some("17.9"));
+        assert_eq!(document["name"].as_str(), Some(&*corpus.name));
         assert_eq!(
             document["postgres"]["gitlink"].as_str(),
-            Some(POSTGRES_GITLINK)
-        );
-        assert_eq!(
-            document["corpus_root"].as_str(),
-            Some("vendor/postgres/src/test/regress/sql")
+            Some(&*corpus.gitlink),
+            "{}: the submissions are not from this release; regenerate them \
+             (docs/differential-baseline.md)",
+            corpus.name
         );
         assert_eq!(
             document["encoding"].as_str(),
             Some("comma-separated-byte-ranges-v1")
         );
-        assert_eq!(document["derivation"]["psql"].as_str(), Some("pg17"));
+        assert_eq!(document["derivation"]["psql"].as_str(), Some(&*corpus.psql));
 
         let mut kind_totals = BTreeMap::<SubmissionKind, usize>::new();
         let files = document["files"]
@@ -314,13 +410,20 @@ impl FrozenSubmissions {
                 "total of the submissions of kind {code}"
             );
         }
-        Self { files, total }
+        Self {
+            corpus,
+            files,
+            total,
+        }
     }
 
     pub fn file(&self, name: &str) -> &SubmissionFile {
-        self.files
-            .get(name)
-            .unwrap_or_else(|| panic!("{name} is absent from the frozen submissions"))
+        self.files.get(name).unwrap_or_else(|| {
+            panic!(
+                "{name} is absent from the submissions of {}",
+                self.corpus.name
+            )
+        })
     }
 
     pub fn file_names(&self) -> BTreeSet<&str> {
@@ -383,7 +486,7 @@ impl PendingOverAcceptances {
                 )
             })
             .collect::<BTreeMap<_, _>>();
-        let frozen = FrozenSubmissions::pinned();
+        let frozen = FrozenSubmissions::shared();
         let mut previous: Option<(String, usize)> = None;
         let entries = document["submissions"]
             .as_array()
@@ -497,6 +600,8 @@ pub struct OutcomeTotals {
 /// every frozen server submission, and the expected version gaps.
 #[derive(Debug)]
 pub struct VersionBaseline {
+    /// The corpus that the outcomes are over.
+    pub corpus: &'static FrozenSubmissions,
     pub feature: String,
     pub oracle_ref: String,
     pub oracle_commit: String,
@@ -522,44 +627,47 @@ pub fn oracle_pin(feature: &str) -> (&'static str, &'static str) {
 
 /// The version features that have a version baseline.
 pub fn version_features() -> impl Iterator<Item = &'static str> {
-    VERSION_BASELINES.iter().map(|(feature, _)| *feature)
+    VERSION_FILES.iter().map(|files| files.feature)
 }
 
 impl VersionBaseline {
-    /// The version baseline of the version feature `feature`.
+    /// The version baseline of the version feature `feature`, over the suite
+    /// of its own release.
     pub fn of(feature: &str) -> &'static Self {
-        static BASELINES: OnceLock<BTreeMap<&'static str, VersionBaseline>> = OnceLock::new();
-        BASELINES
-            .get_or_init(|| {
-                VERSION_BASELINES
-                    .iter()
-                    .map(|(feature, source)| (*feature, Self::load(feature, source)))
-                    .collect()
-            })
-            .get(feature)
-            .unwrap_or_else(|| panic!("no version baseline for {feature}"))
+        static BASELINES: [OnceLock<VersionBaseline>; 6] = [const { OnceLock::new() }; 6];
+        let index = version_index(feature);
+        BASELINES[index].get_or_init(|| {
+            Self::load(
+                feature,
+                FrozenSubmissions::suite_of(feature),
+                VERSION_FILES[index].suite_outcomes,
+            )
+        })
     }
 
-    /// Reads the version baseline text `source` of `feature`.
-    pub fn load(feature: &str, source: &str) -> Self {
+    /// The version baseline of `feature` over the shared corpus.
+    pub fn shared(feature: &str) -> &'static Self {
+        static BASELINES: [OnceLock<VersionBaseline>; 6] = [const { OnceLock::new() }; 6];
+        let index = version_index(feature);
+        BASELINES[index].get_or_init(|| {
+            Self::load(
+                feature,
+                FrozenSubmissions::shared(),
+                VERSION_FILES[index].shared_outcomes,
+            )
+        })
+    }
+
+    /// Reads the version baseline text `source` of `feature` over `frozen`.
+    fn load(feature: &str, frozen: &'static FrozenSubmissions, source: &str) -> Self {
         let document: serde_json::Value = serde_json::from_str(source)
             .unwrap_or_else(|error| panic!("parse the {feature} version baseline: {error}"));
         assert_eq!(document["schema_version"].as_u64(), Some(2), "{feature}");
         assert_eq!(document["target_version"].as_str(), Some(feature));
         assert_eq!(
-            document["corpus"]["name"].as_str(),
-            Some(CORPUS_NAME),
-            "{feature}: the version baselines share the frozen corpus"
-        );
-        assert_eq!(
-            document["corpus"]["gitlink"].as_str(),
-            Some(POSTGRES_GITLINK),
-            "{feature}"
-        );
-        assert_eq!(
-            document["corpus"]["submissions"].as_str(),
-            Some("postgresql-17.9-submissions.json"),
-            "{feature}: the statement set is the frozen psql submissions"
+            document["corpus"],
+            corpus_json(&frozen.corpus),
+            "{feature}: the corpus of the version baseline"
         );
         let (pin_ref, pin_commit) = oracle_pin(feature);
         let oracle_ref = document["oracle"]["ref"]
@@ -576,7 +684,6 @@ impl VersionBaseline {
             "{feature}: the version baseline is not from the pinned oracle; regenerate it"
         );
 
-        let frozen = FrozenSubmissions::pinned();
         let oracle_accepts = document["files"]
             .as_array()
             .expect("version baseline files")
@@ -674,6 +781,7 @@ impl VersionBaseline {
             .collect::<Vec<_>>();
 
         let baseline = Self {
+            corpus: frozen,
             feature: feature.to_owned(),
             oracle_ref,
             oracle_commit,
@@ -774,15 +882,24 @@ fn expected_totals(
     }
 }
 
-/// Render a version baseline file. The regeneration tests write it; see
+/// The identity of a corpus in a version baseline file.
+fn corpus_json(corpus: &CorpusIdentity) -> serde_json::Value {
+    serde_json::json!({
+        "name": corpus.name,
+        "gitlink": corpus.gitlink,
+        "submissions": corpus.submissions,
+    })
+}
+
+/// Render a version baseline file over the corpus `frozen`. The regeneration tests write it; see
 /// `docs/differential-baseline.md`.
 pub fn render_version_baseline(
     feature: &str,
+    frozen: &FrozenSubmissions,
     oracle_accepts: &BTreeMap<String, Vec<Option<bool>>>,
     gaps: &[VersionGap],
 ) -> String {
     let (reference, commit) = oracle_pin(feature);
-    let frozen = FrozenSubmissions::pinned();
     let totals = expected_totals(oracle_accepts, gaps);
     // One gap and one file on each line, so a change is a small diff.
     let line = |value: serde_json::Value| serde_json::to_string(&value).expect("render JSON");
@@ -827,11 +944,7 @@ pub fn render_version_baseline(
          \"files\": {}\n}}\n",
         line(serde_json::json!(feature)),
         line(serde_json::json!({ "ref": reference, "commit": commit })),
-        line(serde_json::json!({
-            "name": CORPUS_NAME,
-            "gitlink": POSTGRES_GITLINK,
-            "submissions": "postgresql-17.9-submissions.json",
-        })),
+        line(corpus_json(&frozen.corpus)),
         line(serde_json::json!({
             "submissions": frozen.total(),
             "checked": totals.checked,

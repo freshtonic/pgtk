@@ -24,3 +24,9 @@ or comment-preserving formatting require separate design sessions rather than
 ADR 0009 pins each target version to its latest minor release. For
 PostgreSQL 17, `vendor/postgres` now pins 17.11 (`REL_17_11`, #71). The
 differential corpus stays frozen at 17.9; see `docs/differential-baseline.md`.
+
+## Amendment (2026-12-31)
+
+The differential also reads the regression suite of the pinned release of each
+target version, so a move of a pin moves that suite with it. The 17.9 corpus
+stays as the corpus that all versions share.

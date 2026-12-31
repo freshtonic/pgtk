@@ -30,12 +30,16 @@ fn every_version_baseline_is_complete_and_comes_from_its_pinned_oracle() {
     // each frozen submission and the order and ranges of the expected
     // version gaps.
     for feature in baseline::version_features() {
-        let version = baseline::VersionBaseline::of(feature);
-        assert_eq!(version.feature, feature);
-        assert_eq!(
-            (version.oracle_ref.as_str(), version.oracle_commit.as_str()),
-            baseline::oracle_pin(feature)
-        );
+        for version in [
+            baseline::VersionBaseline::of(feature),
+            baseline::VersionBaseline::shared(feature),
+        ] {
+            assert_eq!(version.feature, feature);
+            assert_eq!(
+                (version.oracle_ref.as_str(), version.oracle_commit.as_str()),
+                baseline::oracle_pin(feature)
+            );
+        }
     }
     assert_eq!(
         baseline::VersionBaseline::active().feature,
@@ -44,28 +48,32 @@ fn every_version_baseline_is_complete_and_comes_from_its_pinned_oracle() {
 }
 
 #[test]
-fn the_frozen_submissions_cover_the_frozen_corpus() {
-    let submissions = baseline::FrozenSubmissions::pinned();
+fn each_version_has_the_suite_of_its_own_release() {
+    for feature in baseline::version_features() {
+        let suite = baseline::VersionBaseline::of(feature).corpus;
+        let (reference, commit) = baseline::oracle_pin(feature);
+        assert_eq!(suite.corpus.gitlink, commit, "{feature}");
+        assert_eq!(
+            suite
+                .corpus
+                .name
+                .replace("postgresql-", "REL_")
+                .replace('.', "_"),
+            reference
+        );
+        // The suite of 15, the smallest, has 219 scripts.
+        assert!(suite.file_names().len() >= 219, "{feature}");
+    }
+}
+
+#[test]
+fn the_shared_submissions_cover_the_frozen_corpus() {
+    let submissions = baseline::FrozenSubmissions::shared();
     let legacy = baseline::FrozenStatements::pinned();
     assert_eq!(submissions.file_names(), legacy.file_names());
     for name in legacy.file_names() {
         let file = submissions.file(name);
         assert_eq!(file.source_git_blob, legacy.file(name).source_git_blob);
         assert_eq!(file.source_bytes, legacy.file(name).source_bytes);
-    }
-}
-
-#[test]
-fn every_version_checks_the_same_server_submissions() {
-    // The statement set is the psql submissions, the same for each version:
-    // the corpus is the 17.9 corpus, and psql 17 sends it.
-    let pg17 = baseline::VersionBaseline::of("pg17");
-    for feature in baseline::version_features() {
-        let version = baseline::VersionBaseline::of(feature);
-        assert_eq!(
-            version.expected_totals().checked,
-            pg17.expected_totals().checked,
-            "{feature}"
-        );
     }
 }

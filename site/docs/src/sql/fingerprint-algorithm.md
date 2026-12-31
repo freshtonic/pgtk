@@ -111,11 +111,12 @@ The values don't match those of `pg_stat_statements` or pg_query.rs, which hash 
 
 ## How it is tested
 
-A test groups 43,930 statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
-PostgreSQL's own parser prints for them. No two different trees share a fingerprint, on PostgreSQL 16 to 19.
-Older versions can't print the whole tree, so the comparison doesn't run there.
+A test groups the statements of PostgreSQL's regression suite by fingerprint, and again by the tree that
+PostgreSQL's own parser prints for them. PostgreSQL 16 to 19 each use their own suite, and 19's has 54,551 such
+statements. Two different trees share a fingerprint only when they differ in the quotes around a number in an
+option, as in `COPY t FROM STDIN (HEADER 2)` and `(HEADER '2')`. Older versions can't print the whole tree, so the comparison doesn't run there.
 
-In the other direction, 102 fingerprints separate statements that have one tree on PostgreSQL 19. Some do so
+In the other direction, 117 fingerprints separate statements that have one tree on PostgreSQL 19. Some do so
 on purpose, such as the fields of `EXTRACT`. The rest are rare spellings: `TABLE t` for `SELECT * FROM t`,
 `SET TIME ZONE` for `SET timezone`, `VACUUM FULL t` for `VACUUM (FULL) t`, and clauses that spell out their
 default.

@@ -38,7 +38,7 @@ bindgen.
 
 1. **Probe.** Each engine parses each statement of the frozen corpus (`FrozenStatements::pinned()`,
    the 43,474 legacy statement ranges, which leave out some statements that hold a colon; the
-   differential suite of pgtk-sql checks the 44,164 submissions of psql instead) and each stress fixture once.
+   differential suite of pgtk-sql checks the submissions of psql instead) and each stress fixture once.
 2. **Parity check.** The **full corpus** is the 43,122 of these statements that PostgreSQL accepts. pgtk-sql and
    pg_query must accept exactly that set, or the bench stops with a list. The two
    exceptions are pinned in `known-differences.tsv` with their reasons, and the report lists them:

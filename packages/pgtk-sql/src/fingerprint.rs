@@ -36,9 +36,12 @@
 //! they are not in the fingerprint. Neither is the difference between `CAST(x AS t)` and
 //! `x::t`, or between `!=` and `<>`.
 //!
+//! One difference is in PostgreSQL's tree and not in the fingerprint: the quotes around a number
+//! in an option, as in `(header 2)` and `(header '2')`.
+//!
 //! `tests/fingerprint_oracle.rs` compares the groups with PostgreSQL's trees on the regression
-//! corpus, for PostgreSQL 16 to 19. No two statements with different trees share a fingerprint
-//! there. A few rare spellings of one tree, such as `TABLE t` for `SELECT * FROM t`, have
+//! suite of each version, for PostgreSQL 16 to 19. But for those quotes, no two statements with
+//! different trees share a fingerprint there. A few rare spellings of one tree, such as `TABLE t` for `SELECT * FROM t`, have
 //! different fingerprints.
 //!
 //! # What a fingerprint keeps

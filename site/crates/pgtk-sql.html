@@ -41,7 +41,7 @@ ON <mark class="m3">s.sku = o.sku</mark>
 <div><pre class="rust"><code>{{include:packages/pgtk-site/src/bin/oldest_version.rs:sample}}</code></pre>
 <pre class="out"><code>{{include:site/output/oldest_version.txt}}</code></pre></div></div>
 <!-- features -->
-<div><h3>Same answers as PostgreSQL</h3><p>All 44,164 statements that the tests check from PostgreSQL 17's regression suite get the same accept or reject answer, on each of the six versions.</p></div>
+<div><h3>Same answers as PostgreSQL</h3><p>Every statement that the tests check gets the same accept or reject answer, on each version from 14 to 19 with the regression suite of that release. PostgreSQL 19's has 54,804 statements.</p></div>
 <div><h3>PostgreSQL 14 to 19</h3><p>A Cargo feature selects the version. A statement can also tell you the oldest version that accepts it.</p></div>
 <div><h3>Source positions</h3><p>With the <code>spans</code> feature, every node knows where it came from in the text.</p></div>
 <div><h3>Visitors</h3><p>Find or change every node of a type without writing the code that walks the tree.</p></div>
