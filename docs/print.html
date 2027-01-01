@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-d9eaf1df.js";
+            window.path_to_searchindex_js = "searchindex-b7cba404.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -1710,10 +1710,11 @@ for seed in 0..100_u8 {
 <a href="https://github.com/rust-fuzz/cargo-fuzz">cargo-fuzz</a>, use the bytes that the fuzzer supplies.</p>
 <p>Statements can be deeply nested. Run the code on a thread with a large stack, such as 64 MiB, or it may
 overflow.</p>
-<p>PostgreSQL's parser rejects about 1 in 10,000 of the statements. Those break a rule that the types don't
-express, and pgtk-sql rejects them with the same error. If your test needs valid syntax every time, parse
-each statement first and skip those that are rejected. The names of tables and columns are made up, so most
-statements won't run on a real database.</p>
+<p>The statements have valid syntax: pgtk-sql's tests check 100,000 attempts against PostgreSQL's own parser, and
+it must accept every statement. The names of tables and columns are made up, so most statements won't run on a
+real database.</p>
+<p>Some bytes give an error instead of a statement, mostly because there are too few of them. Skip those, as the
+example does.</p>
 <p>Names that are too long, such as <code>a.b.c.d</code> in statements like <code>DROP TABLE</code>, are left out. They parse, but
 PostgreSQL refuses them when it looks for the table.</p>
 <p>The code also needs the <code>bumpalo</code> crate for the arena, and <code>recursa</code> for the sampler. The <code>()</code> is the context

@@ -87,7 +87,7 @@ because of: RETURNING s.sku</code></pre></div></div></div></section>
 <div><h3>Source positions</h3><p>With the <code>spans</code> feature, every node knows where it came from in the text.</p></div>
 <div><h3>Visitors</h3><p>Find or change every node of a type without writing the code that walks the tree.</p></div>
 <div><h3>Formatting</h3><p>Print a tree as SQL, with a line width and indent that you choose.</p></div>
-<div><h3>Random statements</h3><p>Derive typed statements for fuzz tests with <code>plausible</code>. PostgreSQL's parser accepts more than 99.99% of them.</p></div></div></div></section>
+<div><h3>Random statements</h3><p>Derive typed statements for fuzz tests with <code>plausible</code>. A test checks them against PostgreSQL's own parser.</p></div></div></div></section>
 <section class="band" id="limits"><div class="in two"><div><h2>Limits</h2><p>pgtk-sql tells you whether PostgreSQL can parse a statement. To find out whether its tables and types exist, use <a href="../pgtk-analyze/index.html">pgtk-analyze</a>.</p></div><ul class="rules"><li>The regression suite doesn't cover all of PostgreSQL's grammar. We know of no difference outside the suite, but <a href="../docs/limitations.html#the-parser">there can be some</a>.</li>
 <li>Each build parses one PostgreSQL version. Two crates that ask for different versions can't be in the same build.</li>
 <li>The first build generates the grammar, which takes about a minute. <a href="../docs/getting-started.html#make-the-first-build-faster">Two settings in your workspace</a> bring that down to about 7 seconds.</li>
