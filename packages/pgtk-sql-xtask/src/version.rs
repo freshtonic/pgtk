@@ -34,10 +34,20 @@ impl Version {
             .collect()
     }
 
+    /// Returns the major version number, such as `18`.
+    pub fn number(self) -> String {
+        self.0.to_string()
+    }
+
+    /// Returns whether pgtk-sql knows no earlier version.
+    pub fn is_oldest(self) -> bool {
+        self.0 == OLDEST
+    }
+
     /// Returns the version as a page states the origin of a node. pgtk-sql does not know when a
     /// node of the oldest version came to PostgreSQL.
     pub fn since(self) -> String {
-        if self.0 == OLDEST {
+        if self.is_oldest() {
             format!("{self} or earlier")
         } else {
             self.to_string()

@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod diagram;
 mod names;
 mod railroad;
 mod version;
