@@ -9,12 +9,11 @@
 //! 3. With `postgres-oracle`, the raw parser of the target version must
 //!    accept the rendering.
 //!
-//! `Plausible` samples a Node that a `gram.y` action check refuses
-//! (`#[validate(...)]`, `crate::ast::validation`), because the sampler cannot
-//! run the check. The test skips such a statement when pgtk-sql refuses its
-//! rendering with a declared rejection and PostgreSQL refuses it with the same
-//! SQLSTATE, message and cursor position: both parsers agree. Only the rules of
-//! `RULES_OUTSIDE_THE_TYPES` get this skip. The AST types rule out the others.
+//! A sample can't be a statement that a `gram.y` action refuses. The AST types
+//! rule out most of them, and `Plausible` runs the checks of the others
+//! (`#[validate(...)]`, `crate::ast::validation`) and samples again. So a
+//! rendering that pgtk-sql refuses fails the test, even if PostgreSQL refuses
+//! it too (issue #282).
 //!
 //! The test reports the yield: the attempts, the statements that it checked
 //! and the count of each skip reason. A yield below `MIN_YIELD_PER_MILLE`
@@ -46,22 +45,6 @@ use regex::Regex;
 
 /// The attempts of the merge gate (`cargo loop`, `scripts/merge-gate`).
 const DEFAULT_ATTEMPTS: usize = 100_000;
-
-/// The rules that an AST value can still break (issue #282): each one has the
-/// message of its rejection. A rejection with another message fails the test.
-const RULES_OUTSIDE_THE_TYPES: [&str; 8] = [
-    // gram.y `insertSelectOptions`: a clause can be inside or outside the
-    // parentheses of a query.
-    "multiple ORDER BY clauses not allowed",
-    "multiple OFFSET clauses not allowed",
-    "multiple LIMIT clauses not allowed",
-    "multiple WITH clauses not allowed",
-    "WITH TIES cannot be specified without ORDER BY clause",
-    "SKIP LOCKED and WITH TIES options cannot be used together",
-    // The argument list of `f(...) 'x'` is that of every function call.
-    "type modifier cannot have parameter name",
-    "type modifier cannot have ORDER BY",
-];
 
 /// The bytes that one attempt gives to `Plausible`. Fewer bytes give
 /// shallower statements, because `Plausible` chooses a leaf when it has no
@@ -120,9 +103,6 @@ enum Skip {
     OtherSampleError,
     /// The rendering is empty.
     EmptyRendering,
-    /// pgtk-sql refuses the rendering with a declared rejection, and
-    /// PostgreSQL refuses it with the same message.
-    AgreedRejection,
 }
 
 /// How a checked statement failed.
@@ -227,35 +207,8 @@ fn tokens(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Reports whether PostgreSQL refuses `rendered` with the SQLSTATE, message
-/// and cursor position of the declared rejection that refused it in
-/// pgtk-sql.
-fn agreed_rejection(rendered: &str, error: &recursa::ParseError) -> bool {
-    let Some(note) = error.rejection() else {
-        return false;
-    };
-    #[cfg(feature = "postgres-oracle")]
-    {
-        // The PostgreSQL part of the Rejection must be PostgreSQL's own
-        // error, with its SQLSTATE and cursor position (issue #76).
-        let ours = pgtk_sql::rejection::postgres_error(rendered, error);
-        let _ = note;
-        pgtk_oracle::parse_report(rendered).is_some_and(|theirs| {
-            theirs.sqlstate == ours.sqlstate()
-                && theirs.message == ours.message()
-                && theirs.position == ours.position()
-        })
-    }
-    #[cfg(not(feature = "postgres-oracle"))]
-    {
-        let _ = (rendered, note);
-        true
-    }
-}
-
-/// Checks one rendering: the parse, the fixpoint and the oracle. `Ok(false)`
-/// is a rendering that both parsers refuse with the same message.
-fn check(rendered: &str) -> Result<bool, (FailureKind, String)> {
+/// Checks one rendering: the parse, the fixpoint and the oracle.
+fn check(rendered: &str) -> Result<(), (FailureKind, String)> {
     let lexed = pgtk_sql::lex(rendered);
     if let Some(error) = lexed.errors().next() {
         return Err((Lex, format!("{error:?}")));
@@ -263,21 +216,9 @@ fn check(rendered: &str) -> Result<bool, (FailureKind, String)> {
     let mut input = lexed.input();
     let parsed = match Statement::parse(&mut input) {
         Ok(parsed) => parsed,
-        Err(error) if agreed_rejection(rendered, &error) => {
-            let message = error.rejection().map_or("", |note| note.message());
-            if RULES_OUTSIDE_THE_TYPES.contains(&message) {
-                return Ok(false);
-            }
-            return Err((Parse, format!("the types allow a refused form: {message}")));
-        }
-        #[cfg(feature = "postgres-oracle")]
         Err(error) if error.rejection().is_some() => {
-            let ours = pgtk_sql::rejection::postgres_error(rendered, &error);
-            let theirs = pgtk_oracle::parse_report(rendered);
-            return Err((
-                Parse,
-                format!("rejection {ours} disagrees with PostgreSQL {theirs:?}"),
-            ));
+            let message = error.rejection().map_or("", |note| note.message());
+            return Err((Parse, format!("the sample breaks a rule: {message}")));
         }
         Err(error) => {
             let range = error.span().range();
@@ -310,7 +251,7 @@ fn check(rendered: &str) -> Result<bool, (FailureKind, String)> {
     if let Some(error) = pgtk_oracle::parse_error(rendered) {
         return Err((Oracle, error));
     }
-    Ok(true)
+    Ok(())
 }
 
 fn run(attempts: usize) -> Report {
@@ -338,8 +279,7 @@ fn run(attempts: usize) -> Report {
             continue;
         }
         match check(&rendered) {
-            Ok(true) => report.checked += 1,
-            Ok(false) => *report.skips.entry(Skip::AgreedRejection).or_default() += 1,
+            Ok(()) => report.checked += 1,
             Err((kind, detail)) => {
                 report.checked += 1;
                 report.failures.push(Failure {
@@ -480,6 +420,6 @@ fn the_long_names_that_no_sample_holds_round_trip() {
         let mut input = lexed.input();
         let parsed = Statement::parse(&mut input).unwrap_or_else(|error| panic!("{sql}: {error}"));
         let rendered = format_tokens_sql(parsed.ast(), PrettyConfig::default());
-        assert_eq!(check(&rendered), Ok(true), "{sql}");
+        assert_eq!(check(&rendered), Ok(()), "{sql}");
     }
 }
