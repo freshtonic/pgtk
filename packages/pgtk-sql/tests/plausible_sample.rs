@@ -13,6 +13,7 @@ use std::ops::ControlFlow;
 
 use bumpalo::Bump;
 use pgtk_sql::ast::Statement;
+use pgtk_sql::ast::ddl::aggregate::CreateAggregateArgLists;
 use pgtk_sql::ast::shared::names::{AnyColumnName, AnyName};
 use recursa::plausible::{Unstructured, UnstructuredExt};
 use recursa::{InArena, TotalVisitor, Visit, VisitBreak, Visitor};
@@ -119,4 +120,33 @@ fn a_sample_holds_no_name_that_postgresql_always_refuses() {
         found.four_part_columns > 0,
         "`database.schema.table.column` is correct, but {ATTEMPTS} attempts give none"
     );
+}
+
+/// Samples aggregate arguments, and counts the values with a `VARIADIC` direct
+/// argument.
+fn variadic_ordered_set_arguments() -> usize {
+    let mut arena = Bump::new();
+    let mut count = 0;
+    for attempt in 0..1_000 {
+        arena.reset();
+        let sampled =
+            Unstructured::new(&entropy(attempt)).arbitrary_in(&mut InArena::new(&arena, ()));
+        if let Ok(CreateAggregateArgLists::Variadic(_)) = sampled {
+            count += 1;
+        }
+    }
+    count
+}
+
+/// The two `VARIADIC` types of an ordered-set aggregate must be the same, which
+/// two samples seldom are. The sampler of the field makes one type for both.
+#[test]
+fn a_sample_can_hold_variadic_ordered_set_arguments() {
+    let found = std::thread::Builder::new()
+        .stack_size(STACK_BYTES)
+        .spawn(variadic_ordered_set_arguments)
+        .expect("the sampling thread starts")
+        .join()
+        .expect("the sampling thread does not panic");
+    assert!(found > 100, "1,000 attempts give only {found}");
 }

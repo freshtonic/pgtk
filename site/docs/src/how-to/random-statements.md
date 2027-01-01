@@ -13,10 +13,12 @@ The same bytes always give the same statement, so you can repeat a failure. With
 Statements can be deeply nested. Run the code on a thread with a large stack, such as 64 MiB, or it may
 overflow.
 
-PostgreSQL's parser rejects about 1 in 10,000 of the statements. Those break a rule that the types don't
-express, and pgtk-sql rejects them with the same error. If your test needs valid syntax every time, parse
-each statement first and skip those that are rejected. The names of tables and columns are made up, so most
-statements won't run on a real database.
+The statements have valid syntax: pgtk-sql's tests check 100,000 attempts against PostgreSQL's own parser, and
+it must accept every statement. The names of tables and columns are made up, so most statements won't run on a
+real database.
+
+Some bytes give an error instead of a statement, mostly because there are too few of them. Skip those, as the
+example does.
 
 Names that are too long, such as `a.b.c.d` in statements like `DROP TABLE`, are left out. They parse, but
 PostgreSQL refuses them when it looks for the table.

@@ -9,7 +9,7 @@
 
 // rustdoc finds the auto traits of the generated types, which are deeply nested.
 #![recursion_limit = "256"]
-// The samplers that recursa 0.3.1 generates have a `match` that Clippy wants to be a `map`.
+// The samplers that recursa generates have a `match` that Clippy wants to be a `map`.
 #![cfg_attr(feature = "plausible", allow(clippy::manual_map))]
 
 // Keep the optional sampling recipe aligned with the facade capability.
