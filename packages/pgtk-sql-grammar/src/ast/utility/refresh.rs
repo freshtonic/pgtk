@@ -13,6 +13,7 @@ recursa::ast_node! {
     /// `CREATE TABLE AS … WITH [NO] DATA`).
     #[derive(Debug)]
     #[prefix(REFRESH MATERIALIZED VIEW)]
+    #[meta(description = "Replace the contents of a materialized view.")]
     pub struct RefreshStmt {
         #[presence(CONCURRENTLY)]
         pub concurrently: bool,

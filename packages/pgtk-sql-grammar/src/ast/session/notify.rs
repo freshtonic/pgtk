@@ -14,6 +14,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// NOTIFY channel [, payload]
     #[derive(Debug)]
+    #[meta(description = "Send a notification.")]
     pub struct NotifyStmt {
         #[prefix(NOTIFY)]
         pub channel: crate::tokens::ColId,
@@ -24,6 +25,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// LISTEN channel
     #[derive(Debug)]
+    #[meta(description = "Listen for a notification.")]
     pub struct ListenStmt {
         #[prefix(LISTEN)]
         pub channel: crate::tokens::ColId,
@@ -45,6 +47,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// UNLISTEN channel | *
     #[derive(Debug)]
+    #[meta(description = "Stop listening for a notification.")]
     pub struct UnlistenStmt {
         #[prefix(UNLISTEN)]
         pub target: UnlistenTarget,

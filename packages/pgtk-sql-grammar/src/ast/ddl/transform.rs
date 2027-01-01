@@ -52,6 +52,7 @@ recursa::ast_node! {
     /// `Seq1` of `TransformElement` separated by `Comma`, and relies on PG to reject duplicates and
     /// empty lists at semantic-analysis time.
     #[derive(Debug)]
+    #[meta(description = "Define a new transform.")]
     pub struct CreateTransformStmt {
         #[prefix(CREATE)]
         #[suffix(TRANSFORM FOR)]
@@ -70,6 +71,7 @@ recursa::ast_node! {
     /// `DROP TRANSFORM [IF EXISTS] FOR Typename LANGUAGE name [CASCADE|RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP TRANSFORM)]
+    #[meta(description = "Remove a transform.")]
     pub struct DropTransformStmt {
         pub if_exists: Option<IfExists>,
         #[prefix(FOR)]

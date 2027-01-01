@@ -22,6 +22,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `name [AUTHORIZATION role]` — schema name with optional authorization.
     #[derive(Debug)]
+    #[meta(name = "Schema Name And Authorization")]
     pub struct SchemaNameAndAuth {
         pub name: crate::tokens::ColId,
         pub authorization: Option<SchemaAuthorization>,
@@ -73,6 +74,7 @@ recursa::ast_node! {
     /// gram.y `CreateSchemaStmt` (REL_17_11 gram.y 1527-1585).
     #[derive(Debug)]
     #[prefix(CREATE SCHEMA)]
+    #[meta(description = "Define a new schema.")]
     pub struct CreateSchemaStmt {
         pub form: CreateSchemaForm,
     }
@@ -163,6 +165,7 @@ recursa::ast_node! {
     /// `DROP SCHEMA [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP SCHEMA)]
+    #[meta(description = "Remove a schema.")]
     pub struct DropSchemaStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -188,6 +191,7 @@ recursa::ast_node! {
     /// `ALTER SCHEMA name action` — Postgres' `RenameStmt` /
     /// `AlterOwnerStmt` branches for schemas.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a schema.")]
     pub struct AlterSchemaStmt {
         #[prefix(ALTER SCHEMA)]
         pub name: crate::tokens::ColId,

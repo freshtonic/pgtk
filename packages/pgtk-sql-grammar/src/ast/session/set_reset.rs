@@ -76,6 +76,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// PostgreSQL's `var_list`: one or more comma-separated `var_value`.
     #[derive(Debug, derive_more::Deref)]
+    #[meta(name = "Parameter Value List")]
     pub struct VarList(
         #[sep(COMMA)]
         #[deref]
@@ -179,6 +180,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Role target in `SET SESSION AUTHORIZATION`.
     #[derive(Debug)]
+    #[meta(name = "Set Session Authorization Target")]
     pub enum SetSessionAuthTarget {
         #[token(DEFAULT)]
         Default,
@@ -196,6 +198,7 @@ recursa::ast_node! {
     /// prefix. This also retains PostgreSQL's `SET SESSION SESSION
     /// AUTHORIZATION` spelling.
     #[derive(Debug)]
+    #[meta(name = "Set Session Authorization Statement")]
     pub struct SetSessionAuthStmt {
         #[prefix(SESSION AUTHORIZATION)]
         pub target: SetSessionAuthTarget,
@@ -420,6 +423,7 @@ recursa::ast_node! {
     /// an unconditional `ereport(ERROR)`, so the raw parser of every target
     /// version rejects `SET CATALOG 'x'`.
     #[derive(Debug)]
+    #[meta(name = "Set Parameter Rest")]
     pub enum VariableSetRest {
         // `TRANSACTION SNAPSHOT` before `TRANSACTION transaction_mode_list`:
         // only the token after `TRANSACTION` tells them apart.
@@ -453,6 +457,7 @@ recursa::ast_node! {
     /// after `SET SESSION`, `CHARACTERISTICS` can continue the unscoped
     /// `set_rest`, while every other following token enters the scoped one.
     #[derive(Debug)]
+    #[meta(name = "Set Parameter Statement", description = "Change a run-time parameter.")]
     pub enum VariableSetStmt {
         Unscoped(SetUnscoped),
         Local(SetLocal),
@@ -523,6 +528,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// PostgreSQL's `VariableResetStmt`: `RESET reset_rest`.
     #[derive(Debug)]
+    #[meta(description = "Restore a run-time parameter to its default value.")]
     pub struct ResetStmt {
         #[prefix(RESET)]
         pub target: ResetTarget,
@@ -553,6 +559,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// SHOW statement: `SHOW { name | ALL | TIME ZONE | SESSION AUTHORIZATION | TRANSACTION ISOLATION LEVEL }`.
     #[derive(Debug)]
+    #[meta(description = "Show the value of a run-time parameter.")]
     pub struct ShowStmt {
         #[prefix(SHOW)]
         pub target: ShowTarget,
@@ -562,6 +569,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// LOAD statement: `LOAD 'filename'` — forces loading of a shared library.
     #[derive(Debug)]
+    #[meta(description = "Load a shared library file.")]
     pub struct LoadStmt {
         #[prefix(LOAD)]
         pub filename: crate::ast::shared::expr::Sconst,

@@ -43,6 +43,7 @@ recursa::ast_node! {
     /// `AlterSystemStmt`. Every target version has the same two forms; only
     /// `generic_set` moves, with the `NULL` value that 19 adds.
     #[derive(Debug)]
+    #[meta(description = "Change a server configuration parameter.")]
     pub struct AlterSystemStmt {
         #[prefix(ALTER SYSTEM)]
         pub action: AlterSystemAction,

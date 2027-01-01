@@ -50,6 +50,7 @@ recursa::ast_node! {
     /// syntax as 18.
     #[derive(Debug)]
     #[prefix(REPACK)]
+    #[meta(description = "Rewrite a table to reclaim disk space.")]
     pub struct RepackStmt {
         pub options: Option<UtilityOptionList>,
         pub target: Option<RepackTarget>,

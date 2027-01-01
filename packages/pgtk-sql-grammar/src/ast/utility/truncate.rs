@@ -23,6 +23,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(TRUNCATE optional(TABLE))]
+    #[meta(description = "Empty a table or a set of tables.")]
     pub struct TruncateStmt {
         #[sep(COMMA)]
         pub relations: one_or_many!(crate::ast::shared::names::RelationExpr),

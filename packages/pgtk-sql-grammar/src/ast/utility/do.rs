@@ -13,6 +13,7 @@ recursa::ast_node! {
     /// `ExecuteDoStmt`, not by gram.y.
     #[derive(Debug)]
     #[prefix(DO)]
+    #[meta(description = "Execute an anonymous code block.")]
     pub struct DoStmt {
         pub items: DoOptList,
     }

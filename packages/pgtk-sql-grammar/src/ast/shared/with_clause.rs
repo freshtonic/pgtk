@@ -205,6 +205,10 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[validate(
         crate::ast::validation::with_statement)]
+    #[meta(
+        name = "WITH Statement",
+        description = "A query or a data-changing statement with a WITH clause in front.",
+    )]
     pub struct WithStatement {
         pub with_clause: WithClause,
         #[pretty(break_before = soft)]

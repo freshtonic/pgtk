@@ -1,0 +1,4 @@
+[alias]
+# Release, because the grammar analysis is too slow without optimization.
+# `packages/pgtk-catalog` has an alias of the same name for its own tasks.
+xtask = "run --quiet --release --package pgtk-sql-xtask --"

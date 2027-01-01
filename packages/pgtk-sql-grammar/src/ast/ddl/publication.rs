@@ -47,6 +47,7 @@ recursa::ast_node! {
     /// `TABLE [ONLY] name [*] [(cols)] [WHERE (expr)]` — the `TABLE`-prefixed
     /// publication object.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct PublicationObjTable {
         /// gram.y `PublicationObjSpec: TABLE relation_expr ...`.
         #[prefix(TABLE)]
@@ -210,6 +211,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TABLE relation [(cols)] [WHERE (expr)]` and the objects after it.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct PublicationTableGroup {
         pub table: PublicationObjTable,
         pub rest: Option<PublicationTableRest>,
@@ -280,6 +282,7 @@ recursa::ast_node! {
         message = "invalid table name",
         cite = "REL_15_19 gram.y 18816; REL_17_11 gram.y 19372; REL_19_0 gram.y 19925, preprocess_pubobj_list",
     )]
+    #[meta(since = "pg14")]
     pub enum PublicationTableName {
         /// `CURRENT_SCHEMA`, which is no table, so PostgreSQL refuses it.
         #[token(CURRENT_SCHEMA)]
@@ -472,6 +475,7 @@ recursa::ast_node! {
     /// `FOR pub_obj_list` — Postgres' `CREATE PUBLICATION ... FOR pub_obj_list`.
     #[derive(Debug)]
     #[prefix(FOR)]
+    #[meta(since = "pg14")]
     pub struct PublicationForObjects {
         pub objects: PublicationObjGroup,
     }
@@ -531,6 +535,7 @@ recursa::ast_node! {
     /// `FOR pub_all_obj_type_list` on CREATE PUBLICATION, added in 19.
     #[derive(Debug)]
     #[prefix(FOR)]
+    #[meta(since = "pg14")]
     pub struct PublicationForAllObjects {
         /// Boxed so that `Statement` stays small.
         pub objects: boxed!(PublicationAllObjects),
@@ -571,6 +576,7 @@ recursa::ast_node! {
     /// `PublicationAllObjSpec` (b73d13c:10907).
     #[derive(Debug)]
     #[prefix(ALL TABLES)]
+    #[meta(since = "pg14")]
     pub struct PublicationAllTables {
         /// Added in 19: the `EXCEPT` list has no form before 19, so its
         /// presence is what needs 19 (gram.y b73d13c:10902).
@@ -583,6 +589,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALL TABLES [EXCEPT (...)] [, ALL SEQUENCES]`.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct PublicationAllTablesFirst {
         pub tables: PublicationAllTables,
         /// Added in 19: `ALL SEQUENCES` beside `ALL TABLES` (gram.y
@@ -624,6 +631,7 @@ recursa::ast_node! {
         message = "invalid publication object list",
         cite = "REL_19_0 gram.y 19882, preprocess_pub_all_objtype_list",
     )]
+    #[meta(since = "pg14")]
     pub enum PublicationAllObjects {
         /// A list that starts with `ALL TABLES` and names a kind twice, which
         /// PostgreSQL refuses.
@@ -652,6 +660,7 @@ recursa::ast_node! {
     /// `CREATE PUBLICATION name [FOR ALL TABLES | FOR pub_obj_list]
     /// [WITH (def_list)]` — Postgres' `CreatePublicationStmt`.
     #[derive(Debug)]
+    #[meta(description = "Define a new publication.")]
     pub struct CreatePublicationStmt {
         #[prefix(CREATE PUBLICATION)]
         pub name: crate::tokens::ColId,
@@ -664,6 +673,7 @@ recursa::ast_node! {
     /// `DROP PUBLICATION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP PUBLICATION)]
+    #[meta(description = "Remove a publication.")]
     pub struct DropPublicationStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -696,6 +706,7 @@ recursa::ast_node! {
     /// object list (TABLE / TABLES IN SCHEMA / bare name), not a def_list.
     #[derive(Debug)]
     #[prefix(SET)]
+    #[meta(since = "pg14")]
     pub struct AlterPublicationSetObjects {
         pub objects: PublicationObjGroup,
     }
@@ -709,6 +720,7 @@ recursa::ast_node! {
     /// `ADD pub_obj_list` — Postgres' `ALTER PUBLICATION ... ADD pub_obj_list`.
     #[derive(Debug)]
     #[prefix(ADD)]
+    #[meta(since = "pg14")]
     pub struct AlterPublicationAddObjects {
         pub objects: PublicationObjGroup,
     }
@@ -722,6 +734,7 @@ recursa::ast_node! {
     /// `DROP pub_obj_list` — Postgres' `ALTER PUBLICATION ... DROP pub_obj_list`.
     #[derive(Debug)]
     #[prefix(DROP)]
+    #[meta(since = "pg14")]
     pub struct AlterPublicationDropObjects {
         pub objects: PublicationObjGroup,
     }
@@ -823,6 +836,7 @@ recursa::ast_node! {
     /// `ALTER PUBLICATION name action` — Postgres' `AlterPublicationStmt`
     /// plus the publication branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a publication.")]
     pub struct AlterPublicationStmt {
         #[prefix(ALTER PUBLICATION)]
         pub name: crate::tokens::ColId,

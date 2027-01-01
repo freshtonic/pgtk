@@ -2459,6 +2459,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[pretty(group = none)]
     #[prefix(SELECT)]
+    #[meta(description = "Retrieve rows from tables and views.")]
     pub struct SelectStmt {
         /// gram.y `simple_select: SELECT opt_all_clause opt_target_list ...`.
         /// `opt_target_list` is nullable, so a bare `SELECT` with no targets,

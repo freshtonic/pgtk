@@ -108,3 +108,8 @@ debug = 2
 lto = "off"
 codegen-units = 1
 incremental = false
+
+# Until recursa releases `#[meta(...)]` and `diagram_plan` (freshtonic/recursa#214).
+[patch.crates-io]
+recursa = { git = "https://github.com/freshtonic/recursa", rev = "b935e02dbbbdb813e3afb2f4632004d4466ad1c8" }
+recursa-codegen = { git = "https://github.com/freshtonic/recursa", rev = "b935e02dbbbdb813e3afb2f4632004d4466ad1c8" }

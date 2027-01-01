@@ -15,6 +15,7 @@ recursa::ast_node! {
     /// newline-concatenated sequence. The sequence is one lexical token so ignored
     /// block-comment trivia cannot disappear between its fragments.
     #[derive(Debug)]
+    #[meta(name = "Plain String Literal")]
     pub enum StringLitSeq0 {
         Sequence(literal::StringLitSequence),
         Single(literal::StringLit),
@@ -61,6 +62,7 @@ recursa::ast_node! {
     /// (`SELECT`, `VALUES`, `TABLE`, `WITH`), where only `Subquery` has an LR
     /// action.
     #[derive(Debug)]
+    #[meta(name = "IN Operand")]
     pub enum InContent {
         Exprs(#[sep(COMMA)] one_or_many!(Expr)),
         Subquery(boxed!(Subquery)),
@@ -87,6 +89,7 @@ recursa::ast_node! {
     #[derive(Debug, PartialEq, Eq, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(name = "Integer Precision")]
     pub struct IconstPrecision {
         #[deref]
         pub value: literal::IntegerLit,
@@ -2065,6 +2068,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(NULLIF LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(name = "NULLIF Expression")]
     pub struct NullIfExpr {
         pub left: boxed!(Expr),
         #[prefix(COMMA)]
@@ -2498,6 +2502,7 @@ recursa::ast_node! {
     /// disjoint from the `JSON ( ... )` SQL/JSON value constructor at the second
     /// token.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct JsonTypeCastFunc {
         #[prefix(JSON)]
         pub value: Sconst,
@@ -2761,6 +2766,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `xmlpi(NAME ident [, content])`.
     #[derive(Debug)]
+    #[meta(name = "XML Processing Instruction")]
     pub struct XmlPi {
         #[prefix(XMLPI LPAREN)]
         #[suffix(RPAREN)]
@@ -2771,6 +2777,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Inner contents of an `xmlpi(...)` call.
     #[derive(Debug)]
+    #[meta(name = "XML Processing Instruction Inner")]
     pub struct XmlPiInner {
         #[prefix(NAME)]
         pub target: literal::AliasName,
@@ -2781,6 +2788,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Optional `, content_expr` tail of `xmlpi`.
     #[derive(Debug)]
+    #[meta(name = "XML Processing Instruction Content Tail")]
     pub struct XmlPiContentTail {
         #[prefix(COMMA)]
         pub expr: boxed!(Expr),
@@ -2795,6 +2803,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DOCUMENT` / `CONTENT` — the XML value category in `XMLSERIALIZE` / `XMLPARSE`.
     #[derive(Debug)]
+    #[meta(name = "XML Document Or Content")]
     pub enum XmlDocOrContent {
         #[token(DOCUMENT)]
         Document,
@@ -4452,6 +4461,7 @@ recursa::ast_node! {
         cite = "gram.y REL_17_11 15007, a_expr: row OVERLAPS row",
         at = 1,
     )]
+    #[meta(description = "A value, or an operation that computes one.")]
     pub enum Expr {
         // --- Prefix ---
         /// gram.y:14853 `NOT a_expr` and gram.y:14855 `NOT_LA a_expr %prec NOT`:

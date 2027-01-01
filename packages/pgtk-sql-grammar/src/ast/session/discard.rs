@@ -25,6 +25,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// DISCARD { ALL | PLANS | SEQUENCES | TEMP | TEMPORARY }
     #[derive(Debug)]
+    #[meta(description = "Discard session state.")]
     pub struct DiscardStmt {
         #[prefix(DISCARD)]
         pub target: DiscardTarget,

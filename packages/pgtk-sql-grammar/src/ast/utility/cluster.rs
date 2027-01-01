@@ -100,6 +100,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: `Options` continues with `(` after `CLUSTER`.
     #[derive(Debug)]
+    #[meta(description = "Put a table in the order of an index.")]
     pub enum ClusterStmt {
         Options(ClusterWithOptions),
         Plain(ClusterWithoutOptions),

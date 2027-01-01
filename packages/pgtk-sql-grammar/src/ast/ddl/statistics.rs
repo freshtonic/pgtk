@@ -90,6 +90,7 @@ recursa::ast_node! {
     /// `CreateStatsStmt`; b73d13c gram.y `CreateStatsStmt`).
     #[derive(Debug)]
     #[prefix(CREATE STATISTICS)]
+    #[meta(description = "Define extended statistics.")]
     pub struct CreateStatisticsStmt {
         // The name is optional from 16: research, PostgreSQL 16, "Changes to
         // existing statements" (commit 624aa2a13). REL_15_19 gram.y has
@@ -154,6 +155,7 @@ recursa::ast_node! {
     /// `DROP STATISTICS [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP STATISTICS)]
+    #[meta(description = "Remove extended statistics.")]
     pub struct DropStatisticsStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -218,6 +220,7 @@ recursa::ast_node! {
     /// other action (issue #58).
     #[derive(Debug)]
     #[prefix(ALTER STATISTICS)]
+    #[meta(description = "Change the definition of an extended statistics object.")]
     pub struct AlterStatisticsStmt {
         pub form: AlterStatisticsForm,
     }

@@ -271,6 +271,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TEXT SEARCH CONFIGURATION name` comment object.
     #[derive(Debug)]
+    #[meta(name = "Comment Text Search Configuration Object")]
     pub struct CommentTsConfigObject {
         #[prefix(TEXT SEARCH CONFIGURATION)]
         pub name: crate::ast::shared::names::AnyName,
@@ -513,6 +514,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `COMMENT ON object IS { 'text' | NULL }`
     #[derive(Debug)]
+    #[meta(description = "Define or change the comment of an object.")]
     pub struct CommentStmt {
         #[prefix(COMMENT ON)]
         pub object: CommentObject,
@@ -602,6 +604,7 @@ recursa::ast_node! {
     /// ([`SecurityLabelObject`]).
     #[derive(Debug)]
     #[prefix(SECURITY LABEL)]
+    #[meta(description = "Define or change a security label of an object.")]
     pub struct SecurityLabelStmt {
         pub provider: Option<SecurityLabelProvider>,
         #[prefix(ON)]

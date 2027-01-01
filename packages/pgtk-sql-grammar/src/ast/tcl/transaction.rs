@@ -66,6 +66,7 @@ recursa::ast_node! {
     /// BEGIN [WORK | TRANSACTION] [transaction_mode [, ...]]
     #[derive(Debug)]
     #[prefix(BEGIN)]
+    #[meta(description = "Start a transaction block.")]
     pub struct BeginStmt {
         pub work: Option<WorkOrTransaction>,
         pub modes: Option<TransactionModeList>,
@@ -76,6 +77,7 @@ recursa::ast_node! {
     /// `END [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for COMMIT.
     #[derive(Debug)]
     #[prefix(END)]
+    #[meta(description = "Commit the current transaction.")]
     pub struct EndStmt {
         pub work: Option<WorkOrTransaction>,
         pub chain: Option<TransactionChain>,
@@ -86,6 +88,7 @@ recursa::ast_node! {
     /// `ABORT [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for ROLLBACK.
     #[derive(Debug)]
     #[prefix(ABORT)]
+    #[meta(description = "Abort the current transaction.")]
     pub struct AbortStmt {
         pub work: Option<WorkOrTransaction>,
         pub chain: Option<TransactionChain>,
@@ -96,6 +99,7 @@ recursa::ast_node! {
     /// START TRANSACTION [transaction_mode [, ...]]
     #[derive(Debug)]
     #[prefix(START TRANSACTION)]
+    #[meta(description = "Start a transaction block.")]
     pub struct StartTransactionStmt {
         pub modes: Option<TransactionModeList>,
     }
@@ -155,6 +159,7 @@ impl TransactionModeList<'_> {
 recursa::ast_node! {
     /// `SET CONSTRAINTS { ALL | name [, …] } { DEFERRED | IMMEDIATE }`
     #[derive(Debug)]
+    #[meta(description = "Set when the constraints of the current transaction are checked.")]
     pub struct SetConstraintsStmt {
         #[prefix(SET CONSTRAINTS)]
         pub target: SetConstraintsTarget,
@@ -210,6 +215,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `PREPARED 'gid'` — the two-phase-commit form of `COMMIT` / `ROLLBACK`.
     #[derive(Debug)]
+    #[meta(name = "Prepared Transaction Identifier")]
     pub struct PreparedGid {
         #[prefix(PREPARED)]
         pub gid: crate::ast::shared::expr::Sconst,
@@ -234,6 +240,7 @@ recursa::ast_node! {
     /// COMMIT PREPARED 'gid'
     #[derive(Debug)]
     #[prefix(COMMIT)]
+    #[meta(description = "Commit the current transaction, or a prepared transaction.")]
     pub struct CommitStmt {
         pub body: Option<CommitBody>,
     }
@@ -291,6 +298,9 @@ recursa::ast_node! {
     /// ROLLBACK PREPARED 'gid'
     #[derive(Debug)]
     #[prefix(ROLLBACK)]
+    #[meta(
+        description = "Abort the current transaction, roll back to a savepoint, or cancel a prepared transaction.",
+    )]
     pub struct RollbackStmt {
         pub body: Option<RollbackBody>,
     }

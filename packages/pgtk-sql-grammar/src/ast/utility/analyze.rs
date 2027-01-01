@@ -12,6 +12,7 @@ recursa::ast_node! {
     /// parenthesized options, never both (REL_17_11 gram.y 11832-11855), so
     /// they are the two variants of [`AnalyzeForm`] (issue #58).
     #[derive(Debug)]
+    #[meta(description = "Collect statistics about a database.")]
     pub struct AnalyzeStmt {
         pub keyword: AnalyzeKeyword,
         pub form: AnalyzeForm,

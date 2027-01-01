@@ -77,7 +77,7 @@ or a language server. These are **in scope**:
 These are **out of scope**:
 
 - The development crates, which are not published: `pgtk-oracle`, `pgtk-psql-oracle`,
-  `pgtk-test-server`, `pgtk-test-features` and `pgtk-catalog-xtask`. We are still grateful for
+  `pgtk-test-server`, `pgtk-test-features`, `pgtk-catalog-xtask` and `pgtk-sql-xtask`. We are still grateful for
   reports about them.
 - Vulnerabilities in PostgreSQL itself, including the source in `vendor/postgres`. Report them to
   the [PostgreSQL Security Team](https://www.postgresql.org/support/security/).

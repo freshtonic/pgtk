@@ -36,6 +36,7 @@ recursa::ast_node! {
     /// recursive form is its own body (issues #55 and #57).
     #[derive(Debug)]
     #[prefix(CREATE)]
+    #[meta(description = "Define a new view.")]
     pub struct CreateViewStmt {
         #[presence(OR REPLACE)]
         pub or_replace: bool,
@@ -162,6 +163,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DROP VIEW)]
+    #[meta(description = "Remove a view.")]
     pub struct DropViewStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -213,6 +215,7 @@ recursa::ast_node! {
     /// `RenameStmt` / `AlterObjectSchemaStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
     #[prefix(ALTER VIEW)]
+    #[meta(description = "Change the definition of a view.")]
     pub struct AlterViewStmt {
         pub if_exists: Option<IfExists>,
         pub name: QualifiedName,

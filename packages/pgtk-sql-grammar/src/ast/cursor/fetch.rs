@@ -99,6 +99,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(FETCH)]
+    #[meta(description = "Retrieve rows from a query through a cursor.")]
     pub struct FetchStmt {
         pub direction: Option<FetchDirection>,
         pub source: Option<FetchSource>,
@@ -125,6 +126,7 @@ recursa::ast_node! {
     /// CLOSE { cursor_name | ALL }
     /// ```
     #[derive(Debug)]
+    #[meta(description = "Close a cursor.")]
     pub struct CloseStmt {
         #[prefix(CLOSE)]
         pub target: CloseTarget,
@@ -137,6 +139,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(MOVE)]
+    #[meta(description = "Move a cursor.")]
     pub struct MoveStmt {
         pub direction: Option<FetchDirection>,
         pub source: Option<FetchSource>,

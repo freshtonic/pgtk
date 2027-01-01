@@ -11,6 +11,7 @@ recursa::ast_node! {
     /// `[CONSTRAINT name]` prefix of an `ALTER DOMAIN ... ADD` constraint —
     /// gram.y `DomainConstraint: CONSTRAINT name DomainConstraintElem`.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct DomainConstraintName {
         #[prefix(CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -24,6 +25,7 @@ recursa::ast_node! {
     /// come after `DEFAULT` or a constraint. Execution, not the raw parser,
     /// rejects the constraint kinds that a domain cannot hold.
     #[derive(Debug)]
+    #[meta(description = "Define a new domain.")]
     pub struct CreateDomainStmt {
         #[prefix(CREATE DOMAIN)]
         pub name: crate::ast::shared::names::AnyName,
@@ -37,6 +39,7 @@ recursa::ast_node! {
     /// `DROP DOMAIN [IF EXISTS] type [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP DOMAIN)]
+    #[meta(description = "Remove a domain.")]
     pub struct DropDomainStmt {
         pub if_exists: Option<IfExists>,
         pub types: TypeNameList,
@@ -80,6 +83,7 @@ recursa::ast_node! {
         message = "CHECK constraints cannot be marked ENFORCED",
         cite = "REL_18_6 gram.y 4384 and 4399, DomainConstraintElem and 19447, processCASbits",
     ))]
+    #[meta(since = "pg14")]
     pub enum DomainCheckAttr {
         #[token(NOT DEFERRABLE)]
         NotDeferrable,
@@ -191,6 +195,7 @@ recursa::ast_node! {
     /// CREATE DOMAIN's `ColConstraintElem` CHECK by carrying the full
     /// `ConstraintAttributeSpec` (e.g. `NOT VALID`) instead of `opt_no_inherit`.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct AlterDomainCheckConstraint {
         #[prefix(CHECK LPAREN)]
         #[suffix(RPAREN)]
@@ -229,6 +234,7 @@ recursa::ast_node! {
     /// Variant ordering: variants begin with distinct keywords (`CHECK` /
     /// `NOT`), so order is for clarity only.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub enum AlterDomainConstraintElem {
         Check(AlterDomainCheckConstraint),
         /// Added in 17: the shape that the widening of `ALTER DOMAIN ... ADD`
@@ -247,6 +253,7 @@ recursa::ast_node! {
     /// `[CONSTRAINT name] DomainConstraintElem` on ALTER DOMAIN ADD —
     /// reuses the shared `DomainConstraintName` prefix from CREATE DOMAIN.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct AlterDomainConstraint {
         pub name: Option<DomainConstraintName>,
         pub elem: AlterDomainConstraintElem,
@@ -380,6 +387,7 @@ recursa::ast_node! {
     /// `ALTER DOMAIN any_name action` — Postgres' `AlterDomainStmt`,
     /// `RenameStmt`, `AlterOwnerStmt`, and `AlterObjectSchemaStmt` branches.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a domain.")]
     pub struct AlterDomainStmt {
         #[prefix(ALTER DOMAIN)]
         pub name: crate::ast::shared::names::AnyName,

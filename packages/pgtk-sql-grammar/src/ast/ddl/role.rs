@@ -346,6 +346,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SYSID iconst` — legacy noise option preserved for backward compat.
     #[derive(Debug)]
+    #[meta(name = "System Identifier Option")]
     pub struct SysIdOption {
         #[prefix(SYSID)]
         pub value: literal::IntegerLit,
@@ -437,6 +438,9 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(
+        description = "Define a new database role. CREATE GROUP is an older form of CREATE ROLE.",
+    )]
     pub struct CreateGroupStmt {
         #[prefix(CREATE GROUP)]
         pub name: RoleId,
@@ -453,6 +457,7 @@ recursa::ast_node! {
     /// `DROP GROUP [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP GROUP)]
+    #[meta(description = "Remove a database role. DROP GROUP is an older form of DROP ROLE.")]
     pub struct DropGroupStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -461,6 +466,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(description = "Define a new database role.")]
     pub struct CreateRoleStmt {
         #[prefix(CREATE ROLE)]
         pub name: RoleId,
@@ -477,6 +483,7 @@ recursa::ast_node! {
     /// `DROP ROLE [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP ROLE)]
+    #[meta(description = "Remove a database role.")]
     pub struct DropRoleStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -485,6 +492,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(description = "Define a new database role that can log in.")]
     pub struct CreateUserStmt {
         #[prefix(CREATE USER)]
         pub name: RoleId,
@@ -501,6 +509,7 @@ recursa::ast_node! {
     /// `DROP USER [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP USER)]
+    #[meta(description = "Remove a database role.")]
     pub struct DropUserStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -716,6 +725,7 @@ recursa::ast_node! {
     /// `ALTER GROUP …` — Postgres' `AlterGroupStmt` (`add_drop USER
     /// role_list`) plus the `RENAME TO` branch from `RenameStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change the name or the members of a role.")]
     pub struct AlterGroupStmt {
         #[prefix(ALTER GROUP)]
         pub body: AlterGroupBody,
@@ -752,6 +762,7 @@ recursa::ast_node! {
     /// `ALTER ROLE …` — Postgres' `AlterRoleStmt`, `AlterRoleSetStmt`, and
     /// the `RENAME TO` branch from `RenameStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change a database role.")]
     pub struct AlterRoleStmt {
         #[prefix(ALTER ROLE)]
         pub body: AlterRoleBody,
@@ -783,6 +794,7 @@ recursa::ast_node! {
     /// [OPTIONS (...)]` — Postgres' `CreateUserMappingStmt`.
     #[derive(Debug)]
     #[prefix(CREATE USER MAPPING)]
+    #[meta(description = "Define a new mapping of a user to a foreign server.")]
     pub struct CreateUserMappingStmt {
         pub if_not_exists: Option<IfNotExists>,
         #[prefix(FOR)]
@@ -798,6 +810,7 @@ recursa::ast_node! {
     /// Postgres' `AlterUserMappingStmt`. The `OPTIONS` clause is mandatory
     /// in gram.y.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a user mapping.")]
     pub struct AlterUserMappingStmt {
         #[prefix(ALTER USER MAPPING FOR)]
         pub auth_ident: UserMappingFor,
@@ -815,6 +828,7 @@ recursa::ast_node! {
     /// show one.").
     #[derive(Debug)]
     #[prefix(DROP USER MAPPING)]
+    #[meta(description = "Remove a user mapping for a foreign server.")]
     pub struct DropUserMappingStmt {
         pub if_exists: Option<IfExists>,
         #[prefix(FOR)]
@@ -834,6 +848,7 @@ recursa::ast_node! {
     /// `Statement` enum dispatches on the three-keyword `ALTER USER
     /// MAPPING` lead before the bare `ALTER USER` variant.
     #[derive(Debug)]
+    #[meta(description = "Change a database role.")]
     pub struct AlterUserStmt {
         #[prefix(ALTER USER)]
         pub body: AlterRoleBody,

@@ -22,6 +22,7 @@ The rest are for developing and testing pgtk:
 | [pgtk-sql-bench](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql-bench) | Runs the [parser benchmark](../benchmarks/latest/). |
 | [pgtk-proto-burn-in](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-proto/pgtk-proto-burn-in) | Runs pgtk-proto under load for a long time. |
 | [pgtk-catalog-xtask](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-catalog-xtask) | Generates the built-in catalogs. |
+| [pgtk-sql-xtask](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-sql-xtask) | Draws the SQL grammar as railroad diagrams on web pages. |
 | [pgtk-test-features](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-test-features) | Turns on the features that the tests need. |
 | [pgtk-skills](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-skills) | Tests the code in the [agent skills](https://github.com/freshtonic/pgtk/tree/main/skills). |
 | [pgtk-site](https://github.com/freshtonic/pgtk/tree/main/packages/pgtk-site) | Runs the code samples on this website. |

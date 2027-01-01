@@ -195,6 +195,7 @@ recursa::ast_node! {
     /// the `TruncateRelation` / `LockRelation` shape).
     #[derive(Debug)]
     #[pretty(group = consistent)]
+    #[meta(description = "Change rows of a table.")]
     pub struct UpdateStmt {
         /// gram.y `UPDATE relation_expr_opt_alias`.
         #[prefix(UPDATE)]

@@ -20,6 +20,7 @@ recursa::ast_node! {
     /// `CopyBody` enum. The query form is selected by the `(` lookahead immediately
     /// after `COPY`, before the table form's optional `BINARY` keyword.
     #[derive(Debug)]
+    #[meta(description = "Copy data between a file and a table.")]
     pub struct CopyStmt {
         #[prefix(COPY)]
         pub body: CopyBody,

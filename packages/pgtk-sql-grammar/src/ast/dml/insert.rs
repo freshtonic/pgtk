@@ -276,6 +276,7 @@ recursa::ast_node! {
     /// INSERT INTO statement with optional ON CONFLICT and RETURNING.
     #[derive(Debug)]
     #[pretty(group = consistent)]
+    #[meta(description = "Create new rows in a table.")]
     pub struct InsertStmt {
         #[prefix(INSERT INTO)]
         pub table_name: QualifiedName,

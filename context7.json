@@ -38,6 +38,6 @@
     "Analysis never changes the Session. Apply analysis.session_effect to the Session yourself before you analyse the next statement.",
     "AnalyzeError::Unsupported means that pgtk-analyze cannot analyse the statement yet. It is not a PostgreSQL error. AnalyzeError::Diagnostic is the error that PostgreSQL gives.",
     "The build script of pgtk-sql generates the parser and is slow at opt-level 0. Set opt-level = 3 in [profile.dev.build-override] and [profile.release.build-override] of your workspace root.",
-    "pgtk-oracle, pgtk-psql-oracle, pgtk-test-server, pgtk-test-features and pgtk-catalog-xtask are for development and tests of pgtk. Do not add them as dependencies of your crate."
+    "pgtk-oracle, pgtk-psql-oracle, pgtk-test-server, pgtk-test-features, pgtk-catalog-xtask and pgtk-sql-xtask are for development and tests of pgtk. Do not add them as dependencies of your crate."
   ]
 }

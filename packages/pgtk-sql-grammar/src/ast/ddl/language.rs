@@ -56,6 +56,7 @@ recursa::ast_node! {
     /// Postgres' `CreatePLangStmt`. The handler-less form is silently treated as
     /// `CREATE EXTENSION` by PG; structurally it is still a CREATE LANGUAGE.
     #[derive(Debug)]
+    #[meta(description = "Define a new procedural language.")]
     pub struct CreateLanguageStmt {
         #[prefix(CREATE)]
         #[presence(OR REPLACE)]
@@ -72,6 +73,7 @@ recursa::ast_node! {
     /// `DROP [PROCEDURAL] LANGUAGE [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP optional(PROCEDURAL) LANGUAGE)]
+    #[meta(description = "Remove a procedural language.")]
     pub struct DropLanguageStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -97,6 +99,7 @@ recursa::ast_node! {
     /// `ALTER [PROCEDURAL] LANGUAGE name action` — Postgres' `RenameStmt`
     /// and `AlterOwnerStmt` branches for procedural languages.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a procedural language.")]
     pub struct AlterLanguageStmt {
         #[prefix(ALTER optional(PROCEDURAL) LANGUAGE)]
         pub name: crate::tokens::ColId,

@@ -1343,6 +1343,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(since = "pg14")]
     pub struct ForeignKeyReferencedColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -1367,6 +1368,7 @@ recursa::ast_node! {
     /// opt_column_and_period_list key_match key_actions`. The fields have the
     /// names of [`ReferencesConstraint`].
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct ForeignKeyReferences {
         #[prefix(REFERENCES)]
         pub table: crate::ast::shared::names::QualifiedName,
@@ -1950,6 +1952,7 @@ recursa::ast_node! {
     /// together are a syntax error (REL_17_11 gram.y 3705-3725; issue #57).
     #[derive(Debug)]
     #[prefix(CREATE)]
+    #[meta(description = "Define a new table.")]
     pub struct CreateTableStmt {
         pub persistence: Option<crate::ast::ddl::sequence::CreatePersistence>,
         pub table: TableKeyword,
@@ -2277,6 +2280,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DROP TABLE)]
+    #[meta(description = "Remove a table.")]
     pub struct DropTableStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -2310,6 +2314,7 @@ recursa::ast_node! {
     /// The two top-level shapes — the bulk `ALL IN TABLESPACE …` form and the
     /// per-relation form — are split into an enum body.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a table.")]
     pub struct AlterTableStmt {
         #[prefix(ALTER TABLE)]
         pub body: AlterTableBody,
@@ -3140,6 +3145,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET WITHOUT OIDS`.
     #[derive(Debug)]
+    #[meta(name = "Set Without OIDs Command")]
     pub enum SetWithoutOidsCmd {
         #[token(SET WITHOUT OIDS)]
         Value,

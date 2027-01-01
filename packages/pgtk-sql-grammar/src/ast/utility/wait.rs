@@ -18,6 +18,7 @@ recursa::ast_node! {
     /// `WAIT FOR LSN 'lsn' [WITH (option [, ...])]` — gram.y `WaitStmt`.
     #[derive(Debug)]
     #[prefix(WAIT FOR LSN)]
+    #[meta(description = "Wait until the server reaches a write-ahead log position.")]
     pub struct WaitStmt {
         /// gram.y `Sconst`.
         pub lsn: Sconst,

@@ -98,6 +98,7 @@ recursa::ast_node! {
     /// [FOR cmd] [TO role_list] [USING (expr)] [WITH CHECK (expr)]` —
     /// Postgres' `CreatePolicyStmt`.
     #[derive(Debug)]
+    #[meta(description = "Define a new row-level security policy for a table.")]
     pub struct CreatePolicyStmt {
         #[prefix(CREATE POLICY)]
         pub name: crate::tokens::ColId,
@@ -115,6 +116,7 @@ recursa::ast_node! {
     /// `DROP POLICY [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP POLICY)]
+    #[meta(description = "Remove a row-level security policy from a table.")]
     pub struct DropPolicyStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -183,6 +185,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALTER POLICY ...`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a row-level security policy.")]
     pub enum AlterPolicyStmt {
         IfExists(AlterPolicyIfExists),
         Named(AlterPolicyNamed),

@@ -1486,6 +1486,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(ColId)
             )]
             // A hand-written `Plausible` impl below (`arb_non_keyword_ident`) produces realistic
@@ -1577,10 +1578,12 @@ recursa::ast_node! {
     /// lexical kind of its own. It admits no keyword, and it has no escape
     /// check of its own: the escape character is the one of the clause.
     #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+    #[meta(name = "Unicode Quoted Identifier")]
     pub enum UidentName {
         Text(
             #[lex(
                 pattern = r#"[Uu]&"(?:[^"]|"")+""#,
+                diagram = "Unicode Quoted Identifier",
                 admits(UescapedName)
             )]
             UidentNameText,
@@ -1606,6 +1609,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(ColLabel)
             )]
             // A hand-written `Plausible` impl below (`arb_non_keyword_ident`) produces realistic
@@ -1648,6 +1652,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(NonReservedWord)
             )]
             NonReservedWordText,
@@ -1687,6 +1692,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(RoleSpecWord)
             )]
             RoleSpecWordText,
@@ -1712,10 +1718,12 @@ recursa::ast_node! {
     #[allow(non_camel_case_types)]
     #[derive(Debug)]
     #[validate(crate::ast::validation::ident_type_function_name)]
+    #[meta(name = "Type Or Function Name")]
     pub enum type_function_name {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(type_function_name)
             )]
             TypeFunctionNameText,
@@ -1752,10 +1760,12 @@ recursa::ast_node! {
     #[allow(non_camel_case_types)]
     #[derive(Debug)]
     #[validate(crate::ast::validation::ident_table_function_name)]
+    #[meta(name = "Table Or Function Name")]
     pub enum table_function_name {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(TableFunctionName)
             )]
             TableFunctionNameText,
@@ -1788,10 +1798,12 @@ recursa::ast_node! {
     #[allow(non_camel_case_types)]
     #[derive(Debug)]
     #[validate(crate::ast::validation::ident_type_name_ident)]
+    #[meta(name = "Type Name Word")]
     pub enum type_name_ident {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(TypeNameIdent)
             )]
             TypeNameIdentText,
@@ -1820,6 +1832,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(BareColLabel)
             )]
             BareColLabelText,
@@ -1864,6 +1877,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(RoleRevokeOptionWord)
             )]
             RoleRevokeOptionWordText,
@@ -1895,6 +1909,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(ParallelModeWord)
             )]
             ParallelModeWordText,
@@ -1930,6 +1945,7 @@ recursa::ast_node! {
         Text(
             #[lex(
                 pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                diagram = "Identifier",
                 admits(RoleGrantOptionWord)
             )]
             RoleGrantOptionWordText,
@@ -2144,6 +2160,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(UnquotedIdent)
                 )]
                 // A hand-written `Plausible` impl below (`arb_non_keyword_ident`) produces realistic
@@ -2191,6 +2208,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(CreateDbOptWord)
                 )]
                 CreateDbOptWordText,
@@ -2223,6 +2241,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(ExtractFieldWord)
                 )]
                 ExtractFieldWordText,
@@ -2275,6 +2294,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(UtilityOptionName)
                 )]
                 UtilityOptionNameText,
@@ -2310,6 +2330,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(IdentOnly)
                 )]
                 IdentOnlyText,
@@ -2344,6 +2365,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(RelationAliasName)
                 )]
                 RelationAliasNameText,
@@ -2377,6 +2399,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(SelectBareAliasName)
                 )]
                 SelectBareAliasNameText,
@@ -2412,6 +2435,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(WindowRefName)
                 )]
                 WindowRefNameText,
@@ -2445,6 +2469,7 @@ pub mod literal {
             Text(
                 #[lex(
                     pattern = r#""(?:[^"]|"")+"|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*"#,
+                    diagram = "Identifier",
                     admits(BareAliasName)
                 )]
                 // A hand-written `Plausible` impl below (`arb_ident_str`) produces realistic random
