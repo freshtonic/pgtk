@@ -22,6 +22,10 @@ use crate::{
 
 const CONCURRENCY: usize = 4;
 const EXPECTED_FAILURE_BUDGET: usize = 2;
+/// How long a checkpoint waits for closed connections to be released. A
+/// resource that is still held after this is growth.
+const DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+const DRAIN_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(10);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -939,34 +943,21 @@ async fn execute(
         return Err("expected soak intermediary ready event".into());
     };
     let intermediary_pid = intermediary.id().ok_or("intermediary PID unavailable")?;
+    // No connection has been made yet, so this is what a drained intermediary holds.
+    let idle = sample_process(intermediary_pid);
     let mut resource_checkpoints = Vec::new();
-    resource_checkpoints
-        .push(checkpoint(executable, listen_addr, intermediary_pid, "startup-drained").await?);
+    resource_checkpoints.push(checkpoint(executable, listen_addr, &idle, "startup-drained").await?);
     let mut completed = 0;
     if !long.is_empty() {
         completed += run_child(executable, listen_addr, &long, pace).await?;
     }
-    resource_checkpoints.push(
-        checkpoint(
-            executable,
-            listen_addr,
-            intermediary_pid,
-            "long-lived-drained",
-        )
-        .await?,
-    );
+    resource_checkpoints
+        .push(checkpoint(executable, listen_addr, &idle, "long-lived-drained").await?);
     for entry in churn {
         completed += run_child(executable, listen_addr, &[entry], pace).await?;
     }
-    resource_checkpoints.push(
-        checkpoint(
-            executable,
-            listen_addr,
-            intermediary_pid,
-            "connection-churn-drained",
-        )
-        .await?,
-    );
+    resource_checkpoints
+        .push(checkpoint(executable, listen_addr, &idle, "connection-churn-drained").await?);
     for batch in concurrent.chunks(CONCURRENCY) {
         let futures = batch.iter().cloned().map(|entry| {
             let batch_pace = pace.map(|value| value * u32::try_from(batch.len()).unwrap());
@@ -981,21 +972,14 @@ async fn execute(
         checkpoint(
             executable,
             listen_addr,
-            intermediary_pid,
+            &idle,
             "bounded-concurrency-drained",
         )
         .await?,
     );
     abrupt_termination(executable, listen_addr).await?;
-    resource_checkpoints.push(
-        checkpoint(
-            executable,
-            listen_addr,
-            intermediary_pid,
-            "abrupt-termination-drained",
-        )
-        .await?,
-    );
+    resource_checkpoints
+        .push(checkpoint(executable, listen_addr, &idle, "abrupt-termination-drained").await?);
     run_child(executable, listen_addr, &[], None).await?;
     let ChildEvent::Completed { .. } = read_event(&mut intermediary).await? else {
         return Err("expected soak intermediary completion event".into());
@@ -1064,7 +1048,7 @@ async fn run_child(
 async fn checkpoint(
     executable: &str,
     address: SocketAddr,
-    intermediary_pid: u32,
+    idle: &ProcessResources,
     stage: &str,
 ) -> Result<ResourceCheckpoint, Box<dyn Error>> {
     let output = timeout(
@@ -1089,11 +1073,31 @@ async fn checkpoint(
         "abrupt-termination-drained" => Some("abrupt-termination".into()),
         _ => None,
     };
-    // The checkpoint driver has closed before this sample, so the intermediary
-    // has drained the connection that performed the PostgreSQL observation.
-    checkpoint.intermediary = sample_process(intermediary_pid);
+    // The checkpoint driver has closed its connection, but the intermediary
+    // releases its two sockets for that connection a little later.
+    checkpoint.intermediary =
+        sample_drained(idle, DRAIN_TIMEOUT, || sample_process(idle.pid)).await;
     checkpoint.quiescent = checkpoint.postgres.connections == 0 && checkpoint.postgres.locks == 0;
     Ok(checkpoint)
+}
+
+/// Samples until the process holds no more tasks and descriptors than `idle`,
+/// or until `limit`. The last sample is the result, so a leak stays visible.
+async fn sample_drained(
+    idle: &ProcessResources,
+    limit: std::time::Duration,
+    mut sample: impl FnMut() -> ProcessResources,
+) -> ProcessResources {
+    let deadline = tokio::time::Instant::now() + limit;
+    loop {
+        let current = sample();
+        let drained =
+            current.tasks <= idle.tasks && current.file_descriptors <= idle.file_descriptors;
+        if drained || current.sampling_gap.is_some() || tokio::time::Instant::now() >= deadline {
+            return current;
+        }
+        sleep(DRAIN_POLL_INTERVAL).await;
+    }
 }
 
 async fn abrupt_termination(executable: &str, address: SocketAddr) -> Result<(), Box<dyn Error>> {
@@ -1142,22 +1146,32 @@ pub(crate) async fn run_resource_driver_child(arguments: &[String]) -> Result<()
         .dbname("postgres");
     let (client, connection) = config.connect(tokio_postgres::NoTls).await?;
     let connection_task = tokio::spawn(connection);
-    client
-        .simple_query("SELECT pg_stat_clear_snapshot()")
-        .await?;
-    let row = client
-        .query_one(
-            "SELECT
-                (SELECT count(*)::bigint FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()),
-                (SELECT count(*)::bigint FROM pg_locks WHERE pid IN
-                    (SELECT pid FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid())),
-                (SELECT COALESCE(sum(temp_bytes), 0)::bigint FROM pg_stat_database),
-                (SELECT COALESCE(wal_bytes, 0)::text FROM pg_stat_wal),
-                pg_backend_pid(),
-                (SELECT COALESCE(sum(total_bytes), 0)::bigint FROM pg_backend_memory_contexts)",
-            &[],
-        )
-        .await?;
+    // A backend exits a little after its connection closes, so the query runs
+    // until the earlier backends are gone, or until the limit.
+    let deadline = tokio::time::Instant::now() + DRAIN_TIMEOUT;
+    let row = loop {
+        client
+            .simple_query("SELECT pg_stat_clear_snapshot()")
+            .await?;
+        let row = client
+            .query_one(
+                "SELECT
+                    (SELECT count(*)::bigint FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()),
+                    (SELECT count(*)::bigint FROM pg_locks WHERE pid IN
+                        (SELECT pid FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid())),
+                    (SELECT COALESCE(sum(temp_bytes), 0)::bigint FROM pg_stat_database),
+                    (SELECT COALESCE(wal_bytes, 0)::text FROM pg_stat_wal),
+                    pg_backend_pid(),
+                    (SELECT COALESCE(sum(total_bytes), 0)::bigint FROM pg_backend_memory_contexts)",
+                &[],
+            )
+            .await?;
+        let drained = row.get::<_, i64>(0) == 0 && row.get::<_, i64>(1) == 0;
+        if drained || tokio::time::Instant::now() >= deadline {
+            break row;
+        }
+        sleep(DRAIN_POLL_INTERVAL).await;
+    };
     let postgres_pid: i32 = row.get(4);
     let postgres_process = sample_process(postgres_pid.try_into()?);
     let checkpoint = ResourceCheckpoint {
@@ -1560,5 +1574,31 @@ mod tests {
         } else {
             assert!(sample.sampling_gap.is_some());
         }
+    }
+
+    fn resources(file_descriptors: u64) -> ProcessResources {
+        ProcessResources {
+            tasks: 1,
+            file_descriptors,
+            ..ProcessResources::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_checkpoint_waits_until_closed_connections_are_released() {
+        let mut samples = [12, 12, 11, 10].map(resources).into_iter();
+        let sample = sample_drained(&resources(10), DRAIN_TIMEOUT, || {
+            samples.next().expect("no sample after the drained one")
+        })
+        .await;
+        assert_eq!(sample.file_descriptors, 10);
+        assert!(samples.next().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_checkpoint_reports_descriptors_that_are_never_released() {
+        let limit = DRAIN_POLL_INTERVAL * 3;
+        let sample = sample_drained(&resources(10), limit, || resources(12)).await;
+        assert_eq!(sample.file_descriptors, 12);
     }
 }
