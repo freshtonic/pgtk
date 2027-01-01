@@ -9,6 +9,7 @@ description = "A semantic Rust model of a PostgreSQL database's system catalog"
 keywords = ["postgresql", "catalog", "types", "schema"]
 categories = ["database"]
 documentation = "https://docs.rs/pgtk-catalog"
+homepage.workspace = true
 repository.workspace = true
 readme = "README.md"
 publish = true

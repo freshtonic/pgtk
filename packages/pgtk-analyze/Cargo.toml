@@ -6,6 +6,7 @@ rust-version = "1.88"
 description = "PostgreSQL parse analysis in Rust: the types, columns and errors of a statement, with no server"
 license = "MIT"
 documentation = "https://docs.rs/pgtk-analyze"
+homepage.workspace = true
 repository.workspace = true
 keywords = ["postgresql", "postgres", "sql", "type-checker", "analysis"]
 categories = ["database", "development-tools"]
