@@ -8,10 +8,12 @@
 //! built the Node, in the value and arena parses alike, and a refusal
 //! ends the parse with PostgreSQL's SQLSTATE and message.
 
-use recursa::{Pretty as _, Refusal, RejectionNote};
+use recursa::{Refusal, RejectionNote};
 
 use crate::ast::ddl::aggregate::{AggregateArg, AggregateArgMode, CreateAggregateArgLists};
-use crate::ast::ddl::function::{ArgMode, CreateFunctionStmt, FuncReturnType, FunctionArg};
+use crate::ast::ddl::function::{
+    ArgMode, CreateFunctionStmt, FuncArgType, FuncReturnType, FunctionArg,
+};
 #[cfg(feature = "since-pg17")]
 use crate::ast::dml::select::JsonTableInner;
 use crate::ast::dml::select::{
@@ -24,6 +26,7 @@ use crate::ast::shared::expr::{
     Sconst, UnicodeStringLitWithEscape,
 };
 use crate::ast::shared::with_clause::{WithBody, WithStatement};
+use crate::ast::type_identity::same_type;
 use crate::ident::{
     FoldError, escape_string_error, unicode_identifier_error, unicode_string_error,
 };
@@ -263,17 +266,14 @@ pub fn table_function_arguments(stmt: &CreateFunctionStmt<'_>) -> Result<(), Ref
 
 // --- aggr_args_list ORDER BY aggr_args_list ---
 
-/// The mode of one aggregate argument, and its type as Pretty renders it.
-fn aggregate_arg(arg: &AggregateArg<'_>) -> (bool, String) {
+/// Whether one aggregate argument is `VARIADIC`, and its type.
+fn aggregate_arg<'a, 'input>(arg: &'a AggregateArg<'input>) -> (bool, &'a FuncArgType<'input>) {
     let (mode, type_name) = match arg {
         AggregateArg::NameMode(arg) => (Some(&arg.mode), &arg.type_name),
         AggregateArg::Named(arg) => (arg.mode.as_ref(), &arg.type_name),
         AggregateArg::Unnamed(arg) => (arg.mode.as_ref(), &arg.type_name),
     };
-    (
-        matches!(mode, Some(AggregateArgMode::Variadic)),
-        type_name.render(),
-    )
+    (matches!(mode, Some(AggregateArgMode::Variadic)), type_name)
 }
 
 /// gram.y `makeOrderedSetArgs`: when the last direct argument is `VARIADIC`,
@@ -282,9 +282,8 @@ fn aggregate_arg(arg: &AggregateArg<'_>) -> (bool, String) {
 /// from 18 it is at the first aggregated argument (REL_18_6 gram.y 19007),
 /// which `crate::rejection` finds.
 ///
-/// Two types are the same when Pretty renders them the same way. PostgreSQL
-/// compares the parsed type names, so a pair of synonyms such as `int` and
-/// `integer` is the same type there and another type here.
+/// Two spellings of one type, such as `int` and `integer`, are the same:
+/// PostgreSQL compares the parsed type names (see `same_type`).
 pub fn ordered_set_arguments(args: &CreateAggregateArgLists<'_>) -> Result<(), Refusal> {
     let Some(ordered) = &args.ordered else {
         return Ok(());
@@ -294,7 +293,7 @@ pub fn ordered_set_arguments(args: &CreateAggregateArgLists<'_>) -> Result<(), R
         return Ok(());
     }
     let (first_variadic, first_type) = aggregate_arg(ordered.ordered.first());
-    if ordered.ordered.len() != 1 || !first_variadic || first_type != last_type {
+    if ordered.ordered.len() != 1 || !first_variadic || !same_type(first_type, last_type) {
         return Err(Refusal::new(&ORDERED_SET_VARIADIC).at_field(1));
     }
     Ok(())

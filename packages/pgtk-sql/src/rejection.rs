@@ -987,6 +987,13 @@ fn first_ordered_type(source: &str, span: std::ops::Range<usize>) -> Option<usiz
         }
         argument.push((*text, range.start));
     }
+    // `U&"..." UESCAPE 'c'` is one word.
+    while let Some(name) = argument.windows(3).position(|window| {
+        window[0].0.to_ascii_lowercase().starts_with("u&\"")
+            && window[1].0.eq_ignore_ascii_case("UESCAPE")
+    }) {
+        argument.drain(name + 1..name + 3);
+    }
     let is_mode =
         |text: &str| text.eq_ignore_ascii_case("IN") || text.eq_ignore_ascii_case("VARIADIC");
     let mut rest = &argument[..];
