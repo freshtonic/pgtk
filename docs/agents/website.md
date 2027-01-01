@@ -1,6 +1,6 @@
 # The website
 
-`site/` is the website at <https://freshtonic.github.io/pgtk/>. `site/build.py` builds it into
+`site/` is the website at <https://pgtk.dev/>. `site/build.py` builds it into
 `site/out` and checks every internal link and anchor. It needs
 [mdBook](https://github.com/rust-lang/mdBook/releases) at the version in `.github/workflows/site.yml`.
 

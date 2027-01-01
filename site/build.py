@@ -14,6 +14,7 @@ Usage: site/build.py    (needs mdbook on the PATH)
 """
 
 import html
+import os
 import re
 import shutil
 import subprocess
@@ -25,8 +26,10 @@ from urllib.parse import unquote, urlsplit
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 OUT = SITE / "out"
-# The path of the site on GitHub Pages.
-BASE = "/pgtk/"
+# The path of the site on its domain, https://pgtk.dev.
+BASE = "/"
+# The site was at this path on freshtonic.github.io. Benchmark reports published then link to it.
+OLD_BASE = "pgtk"
 # The logo with the letters. logo.svg is the page icon, which has only the first letter.
 WORDMARK = (SITE / "wordmark.svg").read_text().strip()
 KEYWORDS = {
@@ -99,13 +102,26 @@ def dedent_samples():
 def link_title():
     """Replaces the book's title on each page with the logo, as a link to the home page."""
     title = '<h1 class="menu-title">pgtk</h1>'
-    link = f'<h1 class="menu-title"><a href="{BASE}" aria-label="pgtk home">{WORDMARK}</a></h1>'
     for path in (OUT / "docs").rglob("*.html"):
         text = path.read_text()
+        home = os.path.relpath(OUT, path.parent)
+        link = f'<h1 class="menu-title"><a href="{home}/index.html" aria-label="pgtk home">{WORDMARK}</a></h1>'
         if title in text:
             path.write_text(text.replace(title, link))
         elif 'class="menu-title"' in text:
             raise SystemExit(f"error: {path} has a title that the build can't link")
+
+
+def redirect_old_paths():
+    """Sends the old addresses of the home page and the benchmark list to the new ones."""
+    for name in ("", "benchmarks/"):
+        path = OUT / OLD_BASE / name / "index.html"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">\n<title>pgtk</title>\n'
+            f'<meta http-equiv="refresh" content="0; url={BASE}{name}">\n</head><body>\n'
+            f'<p>This page moved to <a href="{BASE}{name}">pgtk.dev{BASE}{name}</a>.</p>\n</body></html>\n'
+        )
 
 
 class Page(HTMLParser):
@@ -171,6 +187,7 @@ def main():
     subprocess.run(["mdbook", "build", SITE / "docs", "--dest-dir", OUT / "docs"], check=True)
     dedent_samples()
     link_title()
+    redirect_old_paths()
     check_links()
 
 

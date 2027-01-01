@@ -664,7 +664,7 @@ impl<'a> Report<'a> {
             "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
              <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
              <title>{title}</title>\n<style>{CSS}</style>\n</head>\n<body>\n\
-             <nav><a href=\"/pgtk/\">pgtk</a> <a href=\"/pgtk/benchmarks/\">All benchmarks</a></nav>\n<main>\n{body}</main>\n\
+             <nav><a href=\"/\">pgtk</a> <a href=\"/benchmarks/\">All benchmarks</a></nav>\n<main>\n{body}</main>\n\
              </body>\n</html>\n",
             title = escape(&self.title()),
         )

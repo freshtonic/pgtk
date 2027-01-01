@@ -67,7 +67,7 @@ span, small {{ color: #5a4d51; }}
 </style>
 </head>
 <body>
-<nav><a href="/pgtk/">pgtk</a></nav>
+<nav><a href="/">pgtk</a></nav>
 <main>
 <h1>pgtk parser benchmarks</h1>
 <p>pgtk-sql, its flat AST, PostgreSQL's raw parser, pg_query.rs and sqlparser-rs on the whole
