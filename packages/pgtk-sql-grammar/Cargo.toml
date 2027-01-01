@@ -40,6 +40,10 @@ since-pg18 = []
 since-pg19 = []
 plausible = ["recursa/plausible"]
 spans = ["recursa/spans", "recursa-codegen/spans"]
+# Put the railroad diagrams in the documentation of the types also when this crate is a
+# dependency, so that the Rustdoc of a crate that re-exports them shows the diagrams. The build
+# script sets `cfg(doc)`, which the generated diagram attributes need.
+rustdoc-diagrams = []
 
 [dependencies]
 recursa = { workspace = true, features = ["diagrams", "explorer"] }
@@ -47,3 +51,7 @@ derive_more = { workspace = true, features = ["deref"] }
 
 [build-dependencies]
 recursa-codegen = { workspace = true, features = ["diagrams", "explorer"] }
+
+# The build script sets `cfg(doc)` for the feature `rustdoc-diagrams`.
+[lints.rust]
+explicit_builtin_cfgs_in_flags = "allow"

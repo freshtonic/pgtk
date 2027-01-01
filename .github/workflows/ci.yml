@@ -245,9 +245,17 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -j 2 -- -D warnings
       # The pgtk-sql flame bench has `bench = false`, so `--all-targets` skips it.
       - run: cargo clippy --locked --workspace --bench flame -j 2 -- -D warnings
-      - run: cargo doc --locked --workspace --no-deps -j 2
+      - run: cargo doc --locked --workspace --no-deps --features pgtk-sql/rustdoc-diagrams -j 2
         env:
           RUSTDOCFLAGS: -D warnings
+      # The AST types of pgtk-sql come from pgtk-sql-grammar. docs.rs must show their diagrams on
+      # the pages of pgtk-sql too.
+      - name: The pages of pgtk-sql have railroad diagrams
+        run: |
+          grep -q '<svg' target/doc/pgtk_sql/ast/enum.Statement.html
+          cargo metadata --locked --no-deps --format-version 1 | jq -e '.packages[]
+            | select(.name == "pgtk-sql").metadata.docs.rs.features
+            | index("rustdoc-diagrams") != null'
 
   # The parser benchmark (packages/pgtk-sql-bench) is a Cargo workspace of its own, outside the
   # root workspace, so the jobs above do not see it. This job keeps it building against pgtk-sql;

@@ -21,9 +21,9 @@ exclude = ["baselines/suites"]
 test = false
 
 # docs.rs builds the default version (pg19). `spans` adds the document interface, and `miette`
-# the miette Diagnostic of a Rejection.
+# the miette Diagnostic of a Rejection. `rustdoc-diagrams` shows the railroad diagrams.
 [package.metadata.docs.rs]
-features = ["miette", "spans"]
+features = ["miette", "rustdoc-diagrams", "spans"]
 
 [features]
 # Target version (ADR 0009). Enable exactly one version feature; the build
@@ -65,6 +65,9 @@ since-pg19 = ["pgtk-sql-grammar/since-pg19"]
 plausible = ["recursa/plausible", "pgtk-sql-grammar/plausible"]
 postgres-oracle = ["pgtk-oracle/parser"]
 spans = ["recursa/spans", "pgtk-sql-grammar/spans"]
+# Show the railroad diagram of each AST type in the Rustdoc of pgtk-sql. Only a documentation build
+# needs it.
+rustdoc-diagrams = ["pgtk-sql-grammar/rustdoc-diagrams"]
 # A Rejection implements `miette::Diagnostic`, so a terminal can render its Explanation.
 miette = ["dep:miette"]
 
