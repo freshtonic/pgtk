@@ -22,6 +22,7 @@ nav a{padding:10px 0}.brand{margin-right:auto;color:var(--ink)}.brand svg{displa
 .btn{font:600 17px "Source Sans 3",sans-serif;min-height:48px;padding:10px 22px;border:1px solid var(--ink);background:none;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .btn.go,.btn[aria-selected=true]{background:var(--ink);color:var(--paper)}.btn:hover{border-color:var(--accent);background:var(--accent);color:var(--paper)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.row.gap{margin-top:24px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.badges a{display:block;font-size:15px;line-height:20px}.badges img{display:block}
 pre{margin:0;background:var(--plate);padding:18px 22px;overflow-x:auto;font:15px/1.6 "Source Code Pro",monospace}
 code{font-family:"Source Code Pro",monospace;font-size:.92em;overflow-wrap:anywhere}pre code{font-size:inherit;overflow-wrap:normal}
 .plate pre{background:var(--paper)}.install{margin-top:22px;width:fit-content;max-width:100%}
