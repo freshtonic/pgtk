@@ -42,6 +42,8 @@ enough:
 ```rust,ignore
 #[meta(name = "Query", description = "Retrieve or compute rows.")]
 pub enum QueryBody {
+    // ...
+}
 ```
 
 | Key | Meaning |
