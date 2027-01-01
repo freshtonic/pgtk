@@ -6,6 +6,7 @@
 
 - `site/home.html` is the home page. Each file in `site/crates/` is the page of one crate, and
   `site/crate.html` gives all of them the same layout. Change the layout there, never in one crate.
+  The badges on a crate's page come from the README of that crate.
 - `site/style.css` is the only style sheet of those pages. `site/docs/theme/pgtk.css` applies the same
   colours to the documentation.
 - `site/wordmark.svg` is the logo, and `site/wordmark-dark.svg` is the copy that the README shows on a

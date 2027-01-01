@@ -5,7 +5,8 @@ The home page, the crate pages and 404.html use page.html and style.css. home.ht
 Each file in crates/ holds the content of one crate, and crate.html puts it in the order that all
 crate pages share. A file is divided into parts by lines such as `<!-- hero -->`. The build fails if
 a part is missing. `{{include:FILE:ANCHOR}}` is the text between the `ANCHOR` lines of that file of
-the repository, or the whole file if it names no anchor.
+the repository, or the whole file if it names no anchor. `{{badges}}` is the badges at the top of the
+crate's README.
 
 The other pages are the mdBook in site/docs, built into out/docs. The build fails if an internal link
 or anchor is broken. The benchmark reports are published separately, so links to them aren't checked.
@@ -55,6 +56,18 @@ def include(match):
             raise SystemExit(f"error: {name} has no anchor {anchor}")
         text = found[1]
     return html.escape(textwrap.dedent(text).strip(), quote=False)
+
+
+def badges(name):
+    """Returns the badges of a crate's README, which are lines such as `[![text](image)](link)`."""
+    text = (ROOT / "packages" / name / "README.md").read_text()
+    found = re.findall(r"^\[!\[([^\]]+)\]\(([^)\s]+)\)\]\(([^)\s]+)\)$", text, flags=re.M)
+    if not found:
+        raise SystemExit(f"error: the README of {name} has no badges")
+    return "".join(
+        f'<a href="{html.escape(link)}"><img src="{html.escape(image)}" alt="{html.escape(label)}" height="20"></a>'
+        for label, image, link in found
+    )
 
 
 def colour(match):
@@ -161,7 +174,7 @@ def main():
           "Rust libraries that parse and type-check SQL the way PostgreSQL does, without a server.", home, "")
     template = (SITE / "crate.html").read_text()
     for source in sorted((SITE / "crates").glob("*.html")):
-        crate = {"name": source.stem, **parts(source.read_text())}
+        crate = {"name": source.stem, "badges": badges(source.stem), **parts(source.read_text())}
         write(OUT / source.stem / "index.html", source.stem, crate["lead"], parts(fill(template, crate)), "../")
     missing = parts((SITE / "404.html").read_text())
     write(OUT / "404.html", "Page not found - pgtk", "There is no page at this address.", missing, BASE)
