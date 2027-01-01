@@ -13,7 +13,7 @@ The grammar is the crate `pgtk-sql-grammar` (`packages/pgtk-sql-grammar`). It ho
 `recursa::grammar!` invocation, the build script, and the modules that the grammar names: `ast`,
 `tokens` and `ident` (the folds and checks that `#[classify]` and the validators call). pgtk-sql
 depends on it, re-exports all of it with `pub use pgtk_sql_grammar::*`, and forwards its version
-features, `spans` and `arbitrary`. pgtk-sql keeps the modules that only read the AST: `document`,
+features, `spans` and `plausible`. pgtk-sql keeps the modules that only read the AST: `document`,
 `explanation`, `formatter`, `minimum_version`, `rejection`, `target_version` and `bench_data`.
 
 Every path stays `pgtk_sql::...`, so no consumer changes. The tests stay in pgtk-sql and test the
@@ -38,4 +38,4 @@ minority of edits; sharding the generated code (freshtonic/pgtk#190) is the chan
 
 ## Note, 2026-12-31
 
-The feature that pgtk-sql forwards for sampling is now `plausible`, not `arbitrary`.
+The `plausible` feature replaced the `arbitrary` feature. This record now uses the new name.

@@ -80,7 +80,8 @@ change.
     no-`spans` and `arbitrary` combinations on `pg17` only. The local edit
     loop uses `pg17`. *Superseded 2026-10-15 by ADR 0011: the merge gate
     proves `pg17` with `spans` and `arbitrary` only, and the six-version run
-    is the release gate.*
+    is the release gate.* The `plausible` feature has since replaced
+    `arbitrary`.
 14. **Principle 5** in `CLAUDE.md` changes to "test against the target
     version's raw-parser oracle".
 

@@ -50,7 +50,7 @@ pgtk gives a fifth way: **the answer of the server, without the server.**
 | Pure Rust | ✅ | ❌ links C | ✅ |
 | AST types that match the PostgreSQL grammar | ✅ | ❌ one node enum | ❌ shared by all dialects |
 | Visitor | ✅ | ❌ a flat list of nodes | ✅ |
-| Random (`Plausible`) values that are typed statements | ✅ over 99.99% parse | ❌ | ❌ |
+| Random (`Plausible`) values that are typed statements | ✅ | ❌ | ❌ |
 | Minimum PostgreSQL version of a statement | ✅ | ❌ | ❌ |
 | Types, result columns and errors (parse analysis) | ✅ | ❌ | ❌ |
 | Query fingerprints | ✅ | ✅ | ❌ |

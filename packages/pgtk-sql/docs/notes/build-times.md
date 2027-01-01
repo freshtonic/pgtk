@@ -47,7 +47,7 @@ Tried, with `cargo check` on an idle machine (noise about plus or minus 2 s):
 | Change | Effect |
 |---|---|
 | Strip 5.7 MB of repeated doc comments and 8.3 MB of repeated `#[allow]` attributes from the generated files | none |
-| The `arbitrary` feature off | 2 s |
+| The `arbitrary` feature (now `plausible`) off | 2 s |
 | The `spans` feature off | at most 2 s |
 | The `explorer` feature off | not possible: document framing requires the explorer plan (recursa RCA9105) |
 | Flat types with `Clone, Copy` only, not `Debug, Eq, Hash, PartialEq` | 1 to 2 s; reverted, recursa's fixture crates format and compare Flat values |
