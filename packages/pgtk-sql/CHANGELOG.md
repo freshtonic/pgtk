@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.11.0...pgtk-sql-v0.11.1) - 2027-01-01
+
+### Fixed
+
+- *(pgtk-sql)* show the railroad diagrams on docs.rs again ([#281](https://github.com/freshtonic/pgtk/pull/281))
+
 ### Fixed
 
 - the documentation on docs.rs shows the railroad diagram of each AST type again. They were

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.11.0...pgtk-analyze-v0.11.1) - 2027-01-01
+
+### Other
+
+- updated the following local packages: pgtk-sql
+
 ## [0.11.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.10.0...pgtk-analyze-v0.11.0) - 2026-12-31
 
 ### Other
