@@ -13,25 +13,25 @@
 <line x1="600.0" y1="62.0" x2="600.0" y2="232.0" stroke="#e5e7eb"/><text x="600.0" y="247.0" font-size="11" fill="#4b5563" text-anchor="middle">80</text>
 <text x="400.0" y="263.0" font-size="11" fill="#4b5563" text-anchor="middle">MiB/s</text>
 <text x="190.0" y="83.0" font-size="12" fill="#111827" text-anchor="end">pgtk-sql</text>
-<rect x="200.0" y="69.0" width="195.5" height="20" fill="#2563eb"/>
-<path d="M394.7 79.0H395.9M394.7 75.0V83.0M395.9 75.0V83.0" stroke="#111827" stroke-width="1.2" fill="none"/>
-<text x="401.9" y="83.0" font-size="12" fill="#111827">39.1 MiB/s</text>
+<rect x="200.0" y="69.0" width="162.2" height="20" fill="#2563eb"/>
+<path d="M360.6 79.0H363.2M360.6 75.0V83.0M363.2 75.0V83.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="369.2" y="83.0" font-size="12" fill="#111827">32.4 MiB/s</text>
 <text x="190.0" y="117.0" font-size="12" fill="#111827" text-anchor="end">PostgreSQL 18.6</text>
-<rect x="200.0" y="103.0" width="309.2" height="20" fill="#059669"/>
-<path d="M508.7 113.0H509.6M508.7 109.0V117.0M509.6 109.0V117.0" stroke="#111827" stroke-width="1.2" fill="none"/>
-<text x="515.6" y="117.0" font-size="12" fill="#111827">61.8 MiB/s</text>
+<rect x="200.0" y="103.0" width="248.7" height="20" fill="#059669"/>
+<path d="M446.1 113.0H449.2M446.1 109.0V117.0M449.2 109.0V117.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="455.2" y="117.0" font-size="12" fill="#111827">49.7 MiB/s</text>
 <text x="190.0" y="151.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs</text>
-<rect x="200.0" y="137.0" width="68.9" height="20" fill="#db2777"/>
-<path d="M268.7 147.0H268.9M268.7 143.0V151.0M268.9 143.0V151.0" stroke="#111827" stroke-width="1.2" fill="none"/>
-<text x="274.9" y="151.0" font-size="12" fill="#111827">13.8 MiB/s</text>
+<rect x="200.0" y="137.0" width="53.6" height="20" fill="#db2777"/>
+<path d="M253.2 147.0H253.9M253.2 143.0V151.0M253.9 143.0V151.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="259.9" y="151.0" font-size="12" fill="#111827">10.7 MiB/s</text>
 <text x="190.0" y="185.0" font-size="12" fill="#111827" text-anchor="end">pg_query.rs (raw parse)</text>
-<rect x="200.0" y="171.0" width="328.7" height="20" fill="#0891b2"/>
-<path d="M527.8 181.0H529.1M527.8 177.0V185.0M529.1 177.0V185.0" stroke="#111827" stroke-width="1.2" fill="none"/>
-<text x="535.1" y="185.0" font-size="12" fill="#111827">65.7 MiB/s</text>
+<rect x="200.0" y="171.0" width="311.5" height="20" fill="#0891b2"/>
+<path d="M509.1 181.0H513.7M509.1 177.0V185.0M513.7 177.0V185.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="519.7" y="185.0" font-size="12" fill="#111827">62.3 MiB/s</text>
 <text x="190.0" y="219.0" font-size="12" fill="#111827" text-anchor="end">sqlparser-rs</text>
-<rect x="200.0" y="205.0" width="85.0" height="20" fill="url(#hatch-sqlparser)" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 2"/>
-<path d="M284.8 215.0H285.2M284.8 211.0V219.0M285.2 211.0V219.0" stroke="#111827" stroke-width="1.2" fill="none"/>
-<text x="291.2" y="219.0" font-size="12" fill="#111827" font-style="italic">17.0 MiB/s · 91.8% of corpus</text>
+<rect x="200.0" y="205.0" width="71.4" height="20" fill="url(#hatch-sqlparser)" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 2"/>
+<path d="M270.8 215.0H271.7M270.8 211.0V219.0M271.7 211.0V219.0" stroke="#111827" stroke-width="1.2" fill="none"/>
+<text x="277.7" y="219.0" font-size="12" fill="#111827" font-style="italic">14.3 MiB/s · 91.8% of corpus</text>
 <rect x="10" y="274.0" width="14" height="12" fill="#4b5563"/><text x="30" y="284.0" font-size="12" fill="#111827">Full corpus (100%)</text><rect x="170" y="274.0" width="14" height="12" fill="url(#hatch-legend)" stroke="#4b5563" stroke-dasharray="4 2"/><text x="190" y="284.0" font-size="12" fill="#111827">Partial coverage: timed on its own accepted subset only, not comparable</text>
-<text x="10" y="302.0" font-size="11" fill="#4b5563">Whiskers: the p25–p75 spread of 31 rounds. Commit 272a741e.</text>
+<text x="10" y="302.0" font-size="11" fill="#4b5563">Whiskers: the p25–p75 spread of 31 rounds. Commit 9ad3f652.</text>
 </svg>
