@@ -37,8 +37,8 @@ quote = "1.0.47"
 railroad = { version = "0.3.6", default-features = false }
 rand = "0.10.2"
 rcgen = "0.14.8"
-recursa = { version = "0.3.2", default-features = false }
-recursa-codegen = { version = "0.3.2", default-features = false }
+recursa = { version = "0.3.4", default-features = false }
+recursa-codegen = { version = "0.3.4", default-features = false }
 regex = "1"
 rustls = "0.23.43"
 # Pure-Rust zstd decoder. pgtk-catalog decompresses its Fixtures with it, so the `fixture`
@@ -108,8 +108,3 @@ debug = 2
 lto = "off"
 codegen-units = 1
 incremental = false
-
-# Until recursa releases `#[meta(...)]` and `diagram_plan` (freshtonic/recursa#214).
-[patch.crates-io]
-recursa = { git = "https://github.com/freshtonic/recursa", rev = "b935e02dbbbdb813e3afb2f4632004d4466ad1c8" }
-recursa-codegen = { git = "https://github.com/freshtonic/recursa", rev = "b935e02dbbbdb813e3afb2f4632004d4466ad1c8" }

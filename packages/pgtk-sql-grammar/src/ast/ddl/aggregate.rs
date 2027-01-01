@@ -271,13 +271,18 @@ pub fn sample_variadic_ordered_args<'a, 'arena, C>(
     /// The bytes that one type gets.
     const TYPE_ENTROPY: usize = 32;
 
-    let mut args: recursa::ArenaBox<'arena, VariadicOrderedArgs<'arena>> =
-        input.arbitrary_in(cx)?;
+    // Sample the two parts, not the whole Node: the sampler of the Node runs
+    // `ordered_set_arguments`, which refuses two types that are not the same.
+    let mut direct: VariadicDirectArgs<'arena> = input.arbitrary_in(cx)?;
+    let mut ordered: VariadicOrderedTail<'arena> = input.arbitrary_in(cx)?;
     let bytes = input.bytes(TYPE_ENTROPY.min(input.len()))?;
-    let (VariadicDirectArgs::Only(last) | VariadicDirectArgs::After(_, last)) = &mut args.direct;
+    let (VariadicDirectArgs::Only(last) | VariadicDirectArgs::After(_, last)) = &mut direct;
     *last.type_name_mut() = Unstructured::new(bytes).arbitrary_in(cx)?;
-    *args.ordered.arg.type_name_mut() = Unstructured::new(bytes).arbitrary_in(cx)?;
-    Ok(args)
+    *ordered.arg.type_name_mut() = Unstructured::new(bytes).arbitrary_in(cx)?;
+    Ok(recursa::ArenaBox::new_in(
+        VariadicOrderedArgs { direct, ordered },
+        cx.arena,
+    ))
 }
 
 recursa::ast_node! {

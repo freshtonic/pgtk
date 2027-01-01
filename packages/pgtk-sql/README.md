@@ -61,12 +61,12 @@ The design gives three results:
 
 - **Your `match` is the specification.** When you handle each variant, you handle each form
   that PostgreSQL accepts, and the compiler tells you when you forget one.
-- **Generated SQL is almost always valid.** With the `plausible` feature, each AST type
+- **Generated SQL is valid.** With the `plausible` feature, each AST type
   derives `recursa::plausible::Plausible`, so a fuzz test or a property test gets typed statements, not
-  random bytes. PostgreSQL's raw parser accepts more than 99.99% of the random statements. The
-  others break a rule that PostgreSQL checks in the code of a grammar action, which a type cannot
-  express. pgtk-sql refuses them too, with the same error. A test checks this against PostgreSQL
-  on each run. The sampler also leaves out dotted names that are too long, such as
+  random bytes. A test makes 100,000 attempts on each run, and it fails if PostgreSQL's raw parser
+  refuses one of the statements. A few rules are in the code of PostgreSQL's grammar actions, and a
+  type cannot express them, so a value that you build yourself can break one. The sampler checks
+  these rules. It also leaves out dotted names that are too long, such as
   `DROP TABLE a.b.c.d`, which pass the parser and always fail in a later PostgreSQL step.
 - **Traversal is free.** Each AST type derives `Visit` and `VisitMut`, so a lint or a rewrite
   is a visitor, not a recursive function for each node type.

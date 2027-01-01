@@ -2,11 +2,10 @@
 //! target version: the same SQLSTATE, message and cursor position (issue
 //! #76).
 //!
-//! `differential.rs` checks the rejections of the frozen corpus, and
-//! `plausible_roundtrip.rs` the declared rejections of the sampled
-//! statements. This suite checks the forms that neither meets: each lexical
-//! error of `scan.l`, the Unicode escapes, the end of input, and the
-//! statement parse that `pgtk-analyze` uses.
+//! `differential.rs` checks the rejections of the frozen corpus. This suite
+//! checks the forms that the corpus does not have: each lexical error of
+//! `scan.l`, the Unicode escapes, the end of input, the rules of the grammar
+//! actions, and the statement parse that `pgtk-analyze` uses.
 
 #![cfg(feature = "spans")]
 
@@ -168,6 +167,13 @@ fn declared_rejections() {
         "CREATE TRIGGER t BEFORE UPDATE OR DELETE OR UPDATE ON x FOR EACH ROW EXECUTE FUNCTION f()",
         "CREATE TRIGGER t BEFORE DELETE OR UPDATE OF a OR DELETE ON x FOR EACH ROW EXECUTE FUNCTION f()",
         "SELECT * FROM t FETCH FIRST 1 ROW WITH TIES",
+        "(SELECT 1 ORDER BY 1) ORDER BY 2",
+        "(SELECT 1 OFFSET 1) OFFSET 2",
+        "(SELECT 1 LIMIT 1) LIMIT 2",
+        "WITH a AS (SELECT 1) (WITH b AS (SELECT 2) SELECT 3)",
+        "SELECT a FROM t ORDER BY a FETCH FIRST 1 ROW WITH TIES FOR UPDATE SKIP LOCKED",
+        "SELECT char(a => 20) 'x'",
+        "SELECT char(20 ORDER BY 1) 'x'",
     ]);
     // Before 16 the raw parser accepts a partitioning strategy of any name.
     #[cfg(feature = "since-pg16")]

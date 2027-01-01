@@ -1548,7 +1548,8 @@ dependencies = [
 [[package]]
 name = "recursa"
 version = "0.3.4"
-source = "git+https://github.com/freshtonic/recursa?rev=b935e02dbbbdb813e3afb2f4632004d4466ad1c8#b935e02dbbbdb813e3afb2f4632004d4466ad1c8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "037ee873f029c491c447e2558ea0de7d856660d555774da001780b2514a22959"
 dependencies = [
  "recursa-core",
  "recursa-macros",
@@ -1557,7 +1558,8 @@ dependencies = [
 [[package]]
 name = "recursa-codegen"
 version = "0.3.4"
-source = "git+https://github.com/freshtonic/recursa?rev=b935e02dbbbdb813e3afb2f4632004d4466ad1c8#b935e02dbbbdb813e3afb2f4632004d4466ad1c8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2beb631ed4438889017dd8e2e806b57abf6f8019da16d5ca5897e7c103be480"
 dependencies = [
  "phf_codegen",
  "prettyplease",
@@ -1573,7 +1575,8 @@ dependencies = [
 [[package]]
 name = "recursa-core"
 version = "0.3.4"
-source = "git+https://github.com/freshtonic/recursa?rev=b935e02dbbbdb813e3afb2f4632004d4466ad1c8#b935e02dbbbdb813e3afb2f4632004d4466ad1c8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f9314383962a964cadf6acc9bec704b0479c991800ef0dac2388c606017e480"
 dependencies = [
  "bumpalo",
  "logos",
@@ -1586,7 +1589,8 @@ dependencies = [
 [[package]]
 name = "recursa-diagrams"
 version = "0.3.4"
-source = "git+https://github.com/freshtonic/recursa?rev=b935e02dbbbdb813e3afb2f4632004d4466ad1c8#b935e02dbbbdb813e3afb2f4632004d4466ad1c8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2ec305962474dfd032df509cc553941f536973323cb503b3a4ce49474a634171"
 dependencies = [
  "railroad",
 ]
@@ -1594,7 +1598,8 @@ dependencies = [
 [[package]]
 name = "recursa-macros"
 version = "0.3.4"
-source = "git+https://github.com/freshtonic/recursa?rev=b935e02dbbbdb813e3afb2f4632004d4466ad1c8#b935e02dbbbdb813e3afb2f4632004d4466ad1c8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "370ffb0750e527ea44592160fa629ba689dd3087d5d690cebb3f2747e91e6496"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
