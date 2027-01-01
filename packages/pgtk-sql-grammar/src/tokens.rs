@@ -2050,6 +2050,20 @@ pub mod literal {
         }
     }
 
+    /// The value of the source text of an `IntegerLit`: decimal digits, and
+    /// from 16 also `0x`, `0o` and `0b` prefixes and `_` separators (REL_16_15
+    /// scan.l 395-410).
+    pub(crate) fn integer_value(raw: &str) -> Option<i64> {
+        let digits = raw.replace('_', "");
+        let (radix, digits) = match digits.get(..2) {
+            Some("0x" | "0X") => (16, &digits[2..]),
+            Some("0o" | "0O") => (8, &digits[2..]),
+            Some("0b" | "0B") => (2, &digits[2..]),
+            _ => (10, digits.as_str()),
+        };
+        i64::from_str_radix(digits, radix).ok()
+    }
+
     /// Folds the `Iconst` of `FLOAT(p)` to the range that the `opt_float`
     /// action checks (REL_17_11 gram.y 14473-14486): `"below_1"`, `"fits"` or
     /// `"above_53"`. The `#[classify]` of `FloatPrecision` reads it.
@@ -2059,15 +2073,7 @@ pub mod literal {
     /// `0b` prefixes and `_` separators (REL_16_15 scan.l 395-410). The value
     /// fits in `int32`, because a larger integer lexes as `NumericLit`.
     pub fn float_precision_class(raw: &str) -> Option<&'static str> {
-        let digits = raw.replace('_', "");
-        let (radix, digits) = match digits.get(..2) {
-            Some("0x" | "0X") => (16, &digits[2..]),
-            Some("0o" | "0O") => (8, &digits[2..]),
-            Some("0b" | "0B") => (2, &digits[2..]),
-            _ => (10, digits.as_str()),
-        };
-        let value = u64::from_str_radix(digits, radix).ok()?;
-        Some(match value {
+        Some(match integer_value(raw)? {
             0 => "below_1",
             1..=53 => "fits",
             _ => "above_53",
@@ -2080,15 +2086,7 @@ pub mod literal {
     /// `"out_of_range"`. The `#[classify]` of `ColumnNumber` reads it. The
     /// text has the forms of `float_precision_class`.
     pub fn column_number_class(raw: &str) -> Option<&'static str> {
-        let digits = raw.replace('_', "");
-        let (radix, digits) = match digits.get(..2) {
-            Some("0x" | "0X") => (16, &digits[2..]),
-            Some("0o" | "0O") => (8, &digits[2..]),
-            Some("0b" | "0B") => (2, &digits[2..]),
-            _ => (10, digits.as_str()),
-        };
-        let value = u64::from_str_radix(digits, radix).ok()?;
-        Some(match value {
+        Some(match integer_value(raw)? {
             1..=32767 => "fits",
             _ => "out_of_range",
         })
@@ -2469,6 +2467,15 @@ pub mod literal {
             match self {
                 AliasName::Text(text) => text.text(),
                 Self::Unicode(ident) => ident.name.text(),
+            }
+        }
+
+        /// The name PostgreSQL's scanner gives this identifier: see
+        /// [`crate::ident::fold_identifier`].
+        pub fn folded(&self) -> Result<crate::ident::Folded<'_>, crate::ident::FoldError> {
+            match self {
+                Self::Text(text) => crate::ident::fold_identifier(text.text()),
+                Self::Unicode(ident) => ident.folded(),
             }
         }
     }

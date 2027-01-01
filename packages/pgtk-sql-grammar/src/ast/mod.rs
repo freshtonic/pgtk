@@ -5,6 +5,7 @@ pub mod file;
 pub mod session;
 pub mod shared;
 pub mod tcl;
+mod type_identity;
 pub mod utility;
 pub mod validation;
 
