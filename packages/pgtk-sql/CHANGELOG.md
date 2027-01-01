@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- the documentation on docs.rs shows the railroad diagram of each AST type again. They were
+  missing since 0.5.0. To see them in your own build, use `cargo doc --features rustdoc-diagrams`.
+
 ## [0.11.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.10.0...pgtk-sql-v0.11.0) - 2026-12-31
 
 ### Added

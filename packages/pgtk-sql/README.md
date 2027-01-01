@@ -211,6 +211,7 @@ cargo run -p pgtk-sql --features spans --example migration_lint -- migrations/*.
 | `spans` | Keeps the source span of each node, and adds the `document` and `fingerprint` modules and `format_sql`. The generated `parse_without_spans` entry points skip that cost in any build. |
 | `plausible` | Derives `recursa::plausible::Plausible` for the AST. |
 | `miette` | A `Rejection` implements `miette::Diagnostic`: the SQLSTATE is the code, PostgreSQL's message is the message, and the labels, notes and help are the Explanation's. |
+| `rustdoc-diagrams` | Shows the railroad diagram of each AST type in `cargo doc`, as on docs.rs. Only a documentation build needs it. |
 | `postgres-oracle` | Development only: builds PostgreSQL's raw parser for the differential tests. |
 
 ## Build time
