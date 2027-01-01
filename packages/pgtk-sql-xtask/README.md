@@ -13,22 +13,33 @@ Run the task in the root of the repository:
 cargo xtask railroad --pg18 --out target/railroad
 ```
 
-Open `target/railroad/index.html`. It is the diagram of an SQL statement, and each other node has its
+Open `target/railroad/index.html`. It lists each SQL statement, and each node of the grammar has its
 own page.
 
 - The version is required. It has the name of the version feature of `pgtk-sql`: `--pg14` to `--pg19`.
 - `--out` is required. The task replaces the pages of an earlier run, and refuses a directory that
   holds anything else.
-- The output is HTML with inline SVG, and one CSS file. Each link is relative, so the directory works
-  from a disk or below any URL.
+- The output is HTML, one style sheet and its fonts. The pages hold no styles and no script. Each link
+  is relative, so the directory works from a disk or below any URL.
 
 ## What a diagram shows
 
-- A box for a node links to the page of that node. A small node is drawn in place, as in the
-  Rustdoc of `pgtk-sql`, and its label is the link.
+- The straight line takes the first alternative. What is optional, another alternative or a repeat
+  drops below it.
+- A red box links to the page of its node. A small node is drawn in place, as in the Rustdoc of
+  `pgtk-sql`, with a bracket below it, and the name at the bracket is the link.
+- A diagram that is too wide for a page links to its parts. Each part has a card below the diagram, and
+  the title of the card links to the page of the node.
+- A diagram wraps to the width of the page. Its line is dashed, with an arrow, where it leaves a row
+  and where it comes back in.
 - A keyword or symbol has no link.
 - A token with no fixed text, such as a literal, has a dashed box. Point at it to see its regular
   expression. For a dollar-quoted string, the expression matches only the opening delimiter.
+
+The page of a statement also gives its shortest form, which counts each box as one word. A page lists
+what later versions added to its diagram, and the diagrams that use its node.
+
+`src/diagram.rs` writes a diagram as nested HTML elements, and `src/style.css` draws every line.
 
 "Since" is the first version whose grammar has the node. `pgtk-sql` starts at PostgreSQL 14, so the
 oldest nodes say "PostgreSQL 14 or earlier".
@@ -57,4 +68,4 @@ Two nodes cannot have the same name. The name of a token comes from `diagram = "
 
 ## Licence
 
-MIT.
+MIT. The fonts in `src/fonts` have the SIL Open Font License 1.1: see `src/fonts/OFL.txt`.

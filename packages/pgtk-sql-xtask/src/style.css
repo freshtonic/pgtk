@@ -1,4 +1,10 @@
-/* The colors and fonts of https://pgtk.dev. */
+/* The one style sheet of every page. The colors are those of https://pgtk.dev. */
+@font-face { font-family: "Source Code Pro"; font-weight: 400; src: url("fonts/source-code-pro-400.woff2") format("woff2"); }
+@font-face { font-family: "Source Code Pro"; font-weight: 600; src: url("fonts/source-code-pro-600.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 400; src: url("fonts/source-sans-3-400.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 600; src: url("fonts/source-sans-3-600.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-weight: 200 900; src: url("fonts/source-serif-4.woff2") format("woff2"); }
+
 :root {
   color-scheme: light dark;
   --paper: light-dark(#fff, #171214);
@@ -7,82 +13,155 @@
   --soft: light-dark(#5a4d51, #bfb1b5);
   --accent: light-dark(#9b1030, #f0899b);
   --line: light-dark(#d6cccf, #443a3e);
+  --wash: light-dark(#f8e6ea, #3d1a24);
+  --sans: "Source Sans 3", system-ui, sans-serif;
+  --code: "Source Code Pro", ui-monospace, monospace;
+  --edge: clamp(16px, 4vw, 56px);
 }
 
-body {
-  margin: 0;
-  padding: 20px clamp(16px, 3vw, 40px) 48px;
-  background: var(--paper);
-  color: var(--ink);
-  font: 18px/1.5 "Source Sans 3", system-ui, sans-serif;
-}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.5 var(--sans); }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+a:hover { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3 { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 600; line-height: 1.1; letter-spacing: -.018em; text-wrap: balance; }
+h1 { padding-top: 28px; font-size: clamp(38px, 5vw, 68px); overflow-wrap: break-word; }
+h2 { margin-bottom: 20px; font-size: 34px; }
+h3 { font-size: 24px; }
+p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+.in { max-width: 1440px; margin: auto; padding: 0 var(--edge); }
 
-a {
-  color: var(--accent);
-}
+/* The top of a page. */
+nav { display: flex; flex-wrap: wrap; gap: 0 32px; justify-content: space-between; padding: 18px 0; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
+nav a, nav b { display: inline-block; padding: 10px 0; }
+nav b { font-weight: 600; box-shadow: inset 0 -2px var(--accent); }
+.description { margin-top: 12px; font-size: 22px; max-width: 60ch; }
+.since { margin-top: 4px; padding-bottom: 48px; color: var(--soft); }
+figure { margin-top: -14px; padding-bottom: 48px; }
+figcaption { margin-bottom: 10px; color: var(--soft); }
+.form { display: flex; flex-wrap: wrap; gap: 14px .6em; align-items: flex-start; color: var(--soft); font: clamp(18px, 2.3vw, 32px)/1.2 var(--code); }
+.form b { color: var(--ink); font-weight: 600; }
+.typed { display: flex; flex-direction: column; }
+.typed a { margin-top: 5px; color: var(--accent); font: 600 17px/1.3 var(--sans); text-align: center; text-decoration: none; }
+.typed a::before { content: ""; display: block; height: 9px; margin-bottom: 6px; border: solid var(--accent); border-width: 0 2px 2px; }
+.key { padding: 16px 0 52px; color: var(--soft); }
 
-a:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
+/* The boxes of a diagram. */
+.keyword, .token, .node { position: relative; flex: none; display: flex; align-items: center; width: max-content; height: 32px; margin: 0 9px; padding: 0 13px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); font: 600 16px/1 var(--sans); white-space: nowrap; }
+.keyword { border-radius: 16px; font: 600 15px/1 var(--code); }
+.node { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.node:hover { background: var(--accent); color: var(--paper); }
+.token { border-style: dashed; cursor: help; }
+.pattern { display: none; position: absolute; z-index: 5; top: 36px; left: -2px; width: max-content; max-width: 300px; padding: 10px 12px; background: var(--ink); color: var(--paper); font: 400 14px/1.5 var(--code); white-space: normal; overflow-wrap: anywhere; }
+.token:hover .pattern, .token:focus .pattern { display: block; }
+.dated { flex: none; display: flex; flex-direction: column; }
+.added { margin: 6px 9px 0; color: var(--soft); font: 600 14px/1.2 var(--sans); white-space: nowrap; }
 
-h1 {
-  margin: 20px 0 8px;
-  font: 600 clamp(28px, 4vw, 42px)/1.15 "Source Serif 4", Georgia, serif;
-}
+/* The line runs 15px below the top of every piece, so pieces join without a measured layout. */
+.line, .dated, .group, .branch:first-child { background: linear-gradient(var(--ink), var(--ink)) 0 15px / 100% 2px no-repeat; }
+.line { display: flex; align-items: flex-start; width: max-content; min-width: 100%; }
+.choice, .repeat { flex: none; display: flex; flex-direction: column; }
+.branch { position: relative; min-height: 32px; padding: 0 24px 12px; }
+.branch:last-child { padding-bottom: 0; }
+.branch.skip { min-height: 34px; padding-bottom: 0; }
+.branch:not(:first-child) { background: linear-gradient(var(--ink), var(--ink)) 24px 15px / calc(100% - 48px) 2px no-repeat; }
+.back { display: flex; justify-content: center; }
 
-p {
-  margin: 0 0 8px;
-}
+/* The curves that join the rows: ::before is a quarter circle, and ::after goes down to the next row. */
+.curve { position: absolute; top: 0; bottom: 0; width: 13px; pointer-events: none; }
+.left { left: 11px; }
+.right { right: 11px; }
+.curve::before, .curve::after { content: ""; position: absolute; border: 0 solid var(--ink); }
+.branch:not(:first-child) > .curve::before { inset: 0 0 auto; height: 17px; border-bottom-width: 2px; }
+.branch:not(:first-child) > .left::before { border-left-width: 2px; border-bottom-left-radius: 12px; }
+.branch:not(:first-child) > .right::before { border-right-width: 2px; border-bottom-right-radius: 12px; }
+.branch:not(:last-child) > .curve::after { top: 0; bottom: 0; width: 0; }
+.branch:not(:last-child) > .left::after { left: 0; border-left-width: 2px; }
+.branch:not(:last-child) > .right::after { right: 0; border-right-width: 2px; }
+.branch:first-child > .curve::after { top: 26px; }
+.branch:first-child > .curve::before { top: 15px; width: 13px; height: 13px; border-top-width: 2px; }
+.choice > .branch:first-child > .left::before { left: -11px; border-right-width: 2px; border-top-right-radius: 12px; }
+.choice > .branch:first-child > .right::before { right: -11px; border-left-width: 2px; border-top-left-radius: 12px; }
+.repeat > .branch:first-child > .left::before { border-left-width: 2px; border-top-left-radius: 12px; }
+.repeat > .branch:first-child > .right::before { border-right-width: 2px; border-top-right-radius: 12px; }
 
-.since {
-  margin-bottom: 20px;
-  color: var(--soft);
-}
+/* The bracket of the pgtk logo, under each group. */
+.group { flex: none; display: flex; flex-direction: column; }
+.bracket { height: 9px; margin: 7px 9px 0; border: solid var(--accent); border-width: 0 2px 2px; }
+.label { align-self: center; margin: 5px 9px 2px; color: var(--accent); font: 600 15px/1.3 var(--sans); text-decoration: none; white-space: nowrap; }
+.label:hover, .typed a:hover { text-decoration: underline; }
+.group > .added { align-self: center; margin-top: 0; }
 
-/* A wide diagram scrolls in its own box, so the title stays in view. */
-.diagram {
-  overflow-x: auto;
-  border-top: 2px solid var(--accent);
-  background: var(--plate);
-}
+/* A diagram wraps. Behind its pieces, each row has a line from edge to edge. `.rows::before` makes
+   dashes of it, and each piece covers it with a solid line. So the line is dashed only where it
+   leaves a row and where it comes back in. An arrow beside a piece shows only there too, because
+   the next piece covers it. */
+.rail { min-width: min-content; max-width: 1440px; margin: auto; padding: 0 clamp(28px, 4vw, 56px); overflow-x: clip; }
+.rows { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; row-gap: 32px; align-items: flex-start; }
+.rows::before { content: ""; position: absolute; z-index: -3; inset: 0 -2000px; background: repeating-linear-gradient(90deg, transparent 0 5px, var(--ground) 5px 9px); }
+.piece { position: relative; flex: none; display: flex; align-items: flex-start; }
+.piece::before { content: ""; position: absolute; z-index: -4; top: 15px; left: -4000px; width: 8000px; height: 2px; background: var(--ink); }
+.piece::after { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 32px; background: linear-gradient(var(--ink), var(--ink)) 0 15px / 100% 2px no-repeat var(--ground); }
+.enter, .leave { position: absolute; z-index: -2; top: 10px; width: 9px; height: 12px; background: var(--ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.enter { right: 100%; }
+.leave { left: 100%; }
+.start, .end { position: relative; flex: none; width: 8px; height: 32px; }
+.start::before, .end::before { content: ""; position: absolute; z-index: 1; top: 5px; width: 8px; height: 22px; border: solid var(--ink); border-width: 0 2px; background: var(--ground); }
+.start::after, .end::after { content: ""; position: absolute; top: 10px; width: 4000px; height: 12px; background: var(--ground); }
+.start::after { right: 0; }
+.end::after { left: 0; }
 
-/* `.diagram` makes these rules stronger than the style inside each SVG. */
-.diagram svg.railroad {
-  background: none;
-}
+.main { --ground: var(--plate); padding: 38px 0 42px; border-top: 2px solid var(--accent); background: var(--ground); overflow-x: auto; }
+.parts { display: flex; flex-wrap: wrap; gap: 20px; }
+.part { --ground: var(--paper); flex: 1 1 auto; display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 100%; padding: 20px 0 24px; border: 1px solid var(--line); background: var(--ground); scroll-margin: 20px; }
+.part:target { --ground: var(--wash); border-color: var(--accent); }
+.part header { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; padding: 0 24px; }
+.part header span { color: var(--soft); font-size: 16px; }
+.part .rail { padding: 0 24px; }
+.scroll { padding-bottom: 4px; overflow-x: auto; }
+/* A box that scrolls would cut off the expression of a token. */
+@media (min-width: 1100px) { .main:has(.token:is(:hover, :focus)), .scroll:has(.token:is(:hover, :focus)) { overflow: visible; } }
 
-.diagram svg.railroad path {
-  stroke: var(--ink);
-  stroke-width: 2px;
-}
+/* The end of a page. */
+.foot { display: flex; flex-wrap: wrap; gap: 48px 72px; padding: 72px 0 88px; }
+.versions { flex: 999 1 640px; }
+.versions ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 20px 0; }
+.versions li { padding: 10px 16px 0 0; border-top: 2px solid var(--line); }
+.versions strong { display: block; color: var(--soft); font: 600 20px/1.4 var(--code); }
+.versions span { display: block; font-size: 16px; line-height: 1.35; }
+.versions .new { border-color: var(--accent); }
+.versions .new strong { color: var(--accent); }
+.users { flex: 1 1 200px; }
+.users ul { columns: 4 220px; column-gap: 32px; }
+.users li { padding: 10px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+.users summary { padding: 10px 0; cursor: pointer; }
 
-.diagram svg.railroad text {
-  fill: var(--ink);
-}
+/* The start page. */
+.verbs { margin-bottom: 88px; }
+.verb { position: relative; display: grid; grid-template-columns: 170px minmax(0, 1fr); padding: 0 0 40px 40px; }
+.verb::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--ink); }
+.verb::after { content: ""; position: absolute; top: 3px; left: 0; width: 40px; height: 14px; border: solid var(--ink); border-width: 0 0 2px 2px; border-bottom-left-radius: 12px; }
+.verb:first-child::before { top: 15px; }
+.verb:first-child::after { top: 15px; height: 2px; border-width: 2px 0 0; border-radius: 0; }
+.verb:last-child { padding-bottom: 0; }
+.verb:last-child::before { bottom: auto; height: 5px; }
+.verb h2 { height: 32px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) 0 15px / 100% 2px no-repeat; letter-spacing: 0; }
+.verb .keyword, .others .node { margin: 0; }
+.verb ul { columns: 4 220px; column-gap: 28px; padding-left: 24px; border-left: 2px solid var(--ink); }
+.verb li { padding: 4px 0 5px; break-inside: avoid; }
+.verb a { color: var(--accent); text-decoration: none; }
+.verb a:hover { text-decoration: underline; }
+small { color: var(--soft); font-size: 16px; }
+.others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 0 56px; margin-bottom: 88px; }
+.others li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 6px 16px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); line-height: 1.35; }
 
-.diagram svg.railroad rect {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 1.5px;
-}
-
-.diagram svg.railroad g.labeledbox > rect {
-  fill: color-mix(in srgb, var(--ink) 4%, transparent);
-  stroke: var(--soft);
-  stroke-width: 1px;
-}
-
-.diagram svg.railroad rect.railroad_canvas {
-  fill: none;
-  stroke: none;
-}
-
-.diagram svg.railroad a text {
-  fill: var(--accent);
-}
-
-/* A token with no fixed text: its regular expression shows on hover. */
-.diagram svg.railroad g.annotated rect {
-  stroke-dasharray: 4px 3px;
+@media (max-width: 640px) {
+  .verb { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-left: 24px; }
+  .verb::after { width: 24px; }
+  .verb h2 { background: none; }
+  .verb ul { columns: 2 130px; padding: 0; border: 0; }
+  .others li { grid-template-columns: minmax(0, 1fr); }
+  .part { flex-basis: 100%; }
 }
