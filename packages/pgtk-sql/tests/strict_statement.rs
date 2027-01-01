@@ -459,7 +459,7 @@ fn repaired_clauses_accept_the_ordinary_multi_element_spelling() {
         "CREATE TABLE t (a int GENERATED ALWAYS AS IDENTITY (START WITH 44 INCREMENT BY 2))",
         // DeleteUsingClause.tables.
         "DELETE FROM t USING a, b",
-        // CreateAggregateArgLists.
+        // CreateAggregateArgLists::Plain.
         "DROP AGGREGATE ag(int, text)",
     ] {
         let lexed = lex(source);

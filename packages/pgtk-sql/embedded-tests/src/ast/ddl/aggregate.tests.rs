@@ -249,10 +249,10 @@ mod tests {
         let mut input = lexed.input();
         let stmt_parsed = crate::ast::test_support::parse_node::<CreateAggregateStmt>(&mut input).unwrap();
         let stmt = stmt_parsed.ast();
-        let AggregateForm::Modern(ModernAggregateDefinition { args: CreateAggregateArgs::Args(lists), .. }) = &stmt.signature.form else {
+        let AggregateForm::Modern(ModernAggregateDefinition { args: CreateAggregateArgs::Args(CreateAggregateArgLists::Plain(args)), .. }) = &stmt.signature.form else {
             panic!("expected a plain argument group");
         };
-        assert_eq!(lists.direct.len(), 2);
+        assert_eq!(args.len(), 2);
         assert!(matches!(stmt.signature.form, AggregateForm::Modern(_)));
         assert!(input.is_eof());
     }

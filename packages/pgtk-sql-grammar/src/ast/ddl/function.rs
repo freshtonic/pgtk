@@ -79,15 +79,6 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// RETURNS clause for functions: `RETURNS [SETOF] type`.
-    #[derive(Debug)]
-    pub struct FuncReturnsClause {
-        #[prefix(RETURNS)]
-        pub return_type: FuncReturnType,
-    }
-}
-
-recursa::ast_node! {
     /// A single column in `RETURNS TABLE(col type, ...)`: `name type`.
     #[derive(Debug)]
     pub struct TableColumn {
@@ -135,11 +126,20 @@ recursa::ast_node! {
 // --- Function parameters ---
 
 recursa::ast_node! {
-    /// Argument mode prefix: `IN | OUT | INOUT | VARIADIC`.
+    /// An argument mode that takes a value in: `IN | VARIADIC`.
     #[derive(Debug)]
-    pub enum ArgMode {
+    pub enum InputArgMode {
         #[token(IN)]
         In,
+        #[token(VARIADIC)]
+        Variadic,
+    }
+}
+
+recursa::ast_node! {
+    /// An argument mode that gives a value back: `OUT | INOUT | IN OUT`.
+    #[derive(Debug)]
+    pub enum OutputArgMode {
         #[token(INOUT)]
         Inout,
         /// gram.y `arg_class: IN_P OUT_P`, another spelling of `INOUT`.
@@ -147,8 +147,6 @@ recursa::ast_node! {
         InOut,
         #[token(OUT)]
         Out,
-        #[token(VARIADIC)]
-        Variadic,
     }
 }
 
@@ -302,33 +300,104 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// `[mode] name type [default]` -- a named function parameter with mode first.
+    /// `[mode] name type`: an input argument with the mode first.
     #[derive(Debug)]
-    pub struct NamedArg {
-        pub mode: Option<ArgMode>,
+    pub struct InputNamedArg {
+        pub mode: Option<InputArgMode>,
         pub name: crate::tokens::type_function_name,
         pub type_name: FuncArgType,
     }
 }
 
 recursa::ast_node! {
-    /// `name mode type [default]` -- a named function parameter with mode after name.
-    ///
-    /// Postgres allows `f2 OUT anyelement` where the mode follows the name.
+    /// `name mode type`: an input argument with the mode after the name.
     #[derive(Debug)]
-    pub struct NameModeArg {
+    pub struct InputNameModeArg {
         pub name: crate::tokens::type_function_name,
-        pub mode: ArgMode,
+        pub mode: InputArgMode,
         pub type_name: FuncArgType,
     }
 }
 
 recursa::ast_node! {
-    /// `[mode] type [default]` -- an unnamed function parameter.
+    /// `[mode] type`: an input argument with no name.
     #[derive(Debug)]
-    pub struct UnnamedArg {
-        pub mode: Option<ArgMode>,
+    pub struct InputUnnamedArg {
+        pub mode: Option<InputArgMode>,
         pub type_name: FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// gram.y `func_arg` with no `OUT` or `INOUT` mode.
+    #[derive(Debug)]
+    pub enum InputArg {
+        /// `param_name arg_class func_type`.
+        NameMode(InputNameModeArg),
+        /// `[arg_class] param_name func_type`.
+        Named(InputNamedArg),
+        /// `[arg_class] func_type`.
+        Unnamed(InputUnnamedArg),
+    }
+}
+
+recursa::ast_node! {
+    /// An input argument and its default value.
+    #[derive(Debug)]
+    pub struct InputParam {
+        pub arg: InputArg,
+        pub default: Option<ParamDefault>,
+    }
+}
+
+recursa::ast_node! {
+    /// `mode name type`: an output argument with the mode first.
+    #[derive(Debug)]
+    pub struct OutputNamedArg {
+        pub mode: OutputArgMode,
+        pub name: crate::tokens::type_function_name,
+        pub type_name: FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// `name mode type`: an output argument with the mode after the name.
+    #[derive(Debug)]
+    pub struct OutputNameModeArg {
+        pub name: crate::tokens::type_function_name,
+        pub mode: OutputArgMode,
+        pub type_name: FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// `mode type`: an output argument with no name.
+    #[derive(Debug)]
+    pub struct OutputUnnamedArg {
+        pub mode: OutputArgMode,
+        pub type_name: FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// gram.y `func_arg` with an `OUT` or `INOUT` mode.
+    #[derive(Debug)]
+    pub enum OutputArg {
+        /// `param_name arg_class func_type`.
+        NameMode(OutputNameModeArg),
+        /// `arg_class param_name func_type`.
+        Named(OutputNamedArg),
+        /// `arg_class func_type`.
+        Unnamed(OutputUnnamedArg),
+    }
+}
+
+recursa::ast_node! {
+    /// An output argument and its default value.
+    #[derive(Debug)]
+    pub struct OutputParam {
+        pub arg: OutputArg,
+        pub default: Option<ParamDefault>,
     }
 }
 
@@ -353,31 +422,20 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// gram.y `func_arg: arg_class param_name func_type | param_name arg_class
-    /// func_type | param_name func_type | arg_class func_type | func_type`; a
-    /// `param_name` is one `type_function_name`, never a type.
-    ///
-    /// Variant ordering: `NameMode` and `Named` start with a name; the token
-    /// after it (an argument mode, a type, or the end of the argument) decides.
+    /// gram.y `func_arg`, in any mode.
     #[derive(Debug)]
     pub enum FunctionArg {
-        /// `param_name arg_class func_type`.
-        NameMode(NameModeArg),
-        /// `[arg_class] param_name func_type`.
-        Named(NamedArg),
-        /// `[arg_class] func_type`.
-        Unnamed(UnnamedArg),
+        Input(InputArg),
+        Output(OutputArg),
     }
 }
 
 recursa::ast_node! {
-    /// gram.y `func_arg_with_default: func_arg | func_arg DEFAULT a_expr |
-    /// func_arg '=' a_expr`, the parameter of `CREATE FUNCTION` / `CREATE
-    /// PROCEDURE`. Aggregates take a bare `func_arg`.
+    /// gram.y `func_arg_with_default`, in any mode.
     #[derive(Debug)]
-    pub struct FuncParam {
-        pub arg: FunctionArg,
-        pub default: Option<ParamDefault>,
+    pub enum FuncParam {
+        Input(InputParam),
+        Output(OutputParam),
     }
 }
 
@@ -842,12 +900,103 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
+    /// The parameters of a function with no `OUT` or `INOUT` parameter.
+    #[derive(Debug, derive_more :: Deref)]
+    #[prefix(LPAREN)]
+    #[suffix(RPAREN)]
+    pub struct InputParameters(
+        #[sep(COMMA)]
+        #[deref]
+        pub zero_or_many!(InputParam),
+    );
+}
+
+recursa::ast_node! {
+    /// The parameters of a function with an `OUT` or `INOUT` parameter.
+    #[derive(Debug)]
+    pub enum OutputParameters {
+        /// The first parameter is an output parameter.
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        First(OutputParam, #[prefix_each(COMMA)] zero_or_many!(FuncParam)),
+        /// Input parameters, the first output parameter, and the rest.
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        After(
+            #[sep(COMMA)] one_or_many!(InputParam),
+            #[prefix(COMMA)] OutputParam,
+            #[prefix_each(COMMA)] zero_or_many!(FuncParam),
+        ),
+    }
+}
+
+recursa::ast_node! {
+    /// `CREATE FUNCTION` after the name.
+    ///
+    /// The return type depends on the parameters: a function with an output
+    /// parameter can't be `RETURNS TABLE`. The options are in here because an
+    /// option can start with `RETURNS` too (`RETURNS NULL ON NULL INPUT`).
+    #[derive(Debug)]
+    #[refused(
+        syntax(
+            OutputParameters,
+            #[prefix(RETURNS)] FuncReturnsTable,
+            zero_or_many!(FuncOption),
+            Option<RoutineBody>,
+        ),
+        code = "42601",
+        message = "OUT and INOUT arguments aren't allowed in TABLE functions",
+        cite = "gram.y REL_17_11 19129, mergeTableFuncParameters",
+    )]
+    pub enum FunctionDefinition {
+        /// No parameter is `OUT` or `INOUT`.
+        Inputs(boxed!(InputFunctionDefinition)),
+        /// A parameter is `OUT` or `INOUT`.
+        Outputs(boxed!(OutputFunctionDefinition)),
+    }
+}
+
+recursa::ast_node! {
+    /// The definition of a function with no output parameter.
+    #[derive(Debug)]
+    pub struct InputFunctionDefinition {
+        pub args: InputParameters,
+        #[prefix(RETURNS)]
+        pub returns: Option<FuncReturnType>,
+        pub options: zero_or_many!(FuncOption),
+        /// gram.y `opt_routine_body`, after `opt_createfunc_opt_list`.
+        pub body: Option<RoutineBody>,
+    }
+}
+
+recursa::ast_node! {
+    /// The definition of a function with an output parameter.
+    #[derive(Debug)]
+    pub struct OutputFunctionDefinition {
+        pub args: OutputParameters,
+        #[prefix(RETURNS)]
+        pub returns: Option<OutputReturnType>,
+        pub options: zero_or_many!(FuncOption),
+        /// gram.y `opt_routine_body`, after `opt_createfunc_opt_list`.
+        pub body: Option<RoutineBody>,
+    }
+}
+
+recursa::ast_node! {
+    /// The return type of a function with an output parameter.
+    #[derive(Debug)]
+    pub enum OutputReturnType {
+        Setof(FuncSetofReturn),
+        Plain(FuncReturnTypeName),
+    }
+}
+
+recursa::ast_node! {
     /// CREATE [OR REPLACE] FUNCTION statement.
     ///
-    /// Function options after the signature/RETURNS may appear in any order.
+    /// Function options after the signature may appear in any order.
     #[derive(Debug)]
     #[prefix(CREATE)]
-    #[validate(crate::ast::validation::table_function_arguments)]
     pub struct CreateFunctionStmt {
         #[presence(OR REPLACE)]
         pub or_replace: bool,
@@ -856,28 +1005,32 @@ recursa::ast_node! {
         /// names a function only when qualified.
         #[prefix(FUNCTION)]
         pub name: crate::ast::shared::expr::FuncCallName,
-        pub args: FunctionParameters,
-        pub returns: Option<FuncReturnsClause>,
-        pub options: zero_or_many!(FuncOption),
-        /// gram.y `opt_routine_body`, after `opt_createfunc_opt_list`.
-        pub body: Option<RoutineBody>,
+        pub definition: FunctionDefinition,
     }
 }
 
 impl<'input> CreateFunctionStmt<'input> {
+    /// The options, in the order that they were written.
+    pub fn options(&self) -> &[FuncOption<'input>] {
+        match &self.definition {
+            FunctionDefinition::Inputs(definition) => &definition.options,
+            FunctionDefinition::Outputs(definition) => &definition.options,
+        }
+    }
+
     /// Extract the function body and language from the unordered option list.
     ///
     /// Scans for `AS body` and `LANGUAGE name` options; returns `None` if
     /// either is missing (e.g. a `RETURN expr` form has no AS clause).
     pub fn func_body(&self) -> Option<ExtractedFuncBody<'_>> {
-        let lang = self.options.iter().find_map(|opt| match opt {
+        let lang = self.options().iter().find_map(|opt| match opt {
             FuncOption::Language(l) => Some(match &l.name {
                 LanguageName::Ident(id) => id.text(),
                 LanguageName::String(s) => strip_body_delimiters(s),
             }),
             _ => None,
         })?;
-        let body = self.options.iter().find_map(|opt| match opt {
+        let body = self.options().iter().find_map(|opt| match opt {
             FuncOption::As(a) => Some(strip_body_delimiters(&a.body.obj_file)),
             _ => None,
         })?;

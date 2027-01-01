@@ -309,6 +309,22 @@ fn json_table_path_that_is_no_string_constant() {
     }
 }
 
+/// A row of `OVERLAPS` with any number of values but two. The left row goes first.
+#[test]
+fn rows_of_overlaps() {
+    assert_agrees(&[
+        "SELECT ROW() OVERLAPS (1, 2)",
+        "SELECT ROW(1) OVERLAPS (1, 2)",
+        "SELECT (1, 2, 3) OVERLAPS (1, 2)",
+        "SELECT ROW(1, 2, 3) OVERLAPS (1, 2, 3)",
+        "SELECT (1, 2) OVERLAPS ROW()",
+        "SELECT (1, 2) OVERLAPS ROW(1)",
+        "SELECT ROW(1, 2) OVERLAPS (1, 2, 3, 4)",
+        "SELECT (1) OVERLAPS (1, 2)",
+        "SELECT (1, 2, 3) OVERLAPS (1, 2",
+    ]);
+}
+
 /// The first argument of a `RETURNS TABLE` function with an output mode.
 #[test]
 fn output_arguments_of_a_table_function() {
@@ -318,6 +334,10 @@ fn output_arguments_of_a_table_function() {
         "CREATE FUNCTION f(IN OUT a int) RETURNS TABLE(b int) LANGUAGE sql",
         "CREATE FUNCTION f(a IN OUT int) RETURNS TABLE(b int) LANGUAGE sql",
         "CREATE FUNCTION f(int DEFAULT out, a IN OUT int) RETURNS TABLE(b int) LANGUAGE sql",
+        "CREATE FUNCTION f(int, text, OUT a int, int) RETURNS TABLE(b int) LANGUAGE sql",
+        "CREATE OR REPLACE FUNCTION f(OUT a int, OUT b int) RETURNS TABLE(c int) RETURN 1",
+        // The check runs at the end of the statement, so a syntax error after the table wins.
+        "CREATE FUNCTION f(OUT a int) RETURNS TABLE(b int) LANGUAGE sql nonsense",
     ]);
 }
 
@@ -333,6 +353,9 @@ fn aggregated_arguments_after_a_variadic_argument() {
         "DROP AGGREGATE a(VARIADIC int ORDER BY b VARIADIC SETOF text)",
         "DROP AGGREGATE a(VARIADIC int ORDER BY b IN SETOF c.d%TYPE)",
         "DROP AGGREGATE a(VARIADIC int ORDER BY SETOF c.d%TYPE)",
+        "DROP AGGREGATE a(text, VARIADIC int ORDER BY VARIADIC text)",
+        "DROP AGGREGATE a(text, b int, VARIADIC int ORDER BY VARIADIC int, text)",
+        "DROP AGGREGATE a(VARIADIC int ORDER BY int, VARIADIC int)",
     ]);
 }
 

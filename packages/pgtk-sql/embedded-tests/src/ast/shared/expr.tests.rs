@@ -1982,7 +1982,7 @@ mod tests {
         // indirection.
         assert!(matches!(
             expr,
-            Expr::ImplicitRow(ImplicitRow { rest, .. }) if rest.len() == 1
+            Expr::ImplicitRow(ImplicitRow::Two(..))
         ));
         assert!(input.is_eof());
     }

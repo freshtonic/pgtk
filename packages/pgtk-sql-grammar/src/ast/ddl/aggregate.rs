@@ -84,96 +84,238 @@ recursa::ast_node! {
 }
 
 recursa::ast_node! {
-    /// One entry of `CREATE AGGREGATE`'s first parenthesized group — an
-    /// `aggr_arg`, or an `old_aggr_elem` when it carries a `= value` tail.
-    ///
-    /// gram.y keeps the two apart in separate productions (`DefineStmt: CREATE
-    /// AGGREGATE func_name aggr_args definition` versus `... func_name
-    /// old_aggr_definition`), but on the surface both are one comma-separated
-    /// group directly after the aggregate name, and they are told apart only by
-    /// the `=` that follows the first name. Parse the shared `[mode] [name]
-    /// type` prefix once and let the optional tail decide, avoiding two LR
-    /// productions with an arbitrarily long shared prefix.
-    #[derive(Debug)]
-    pub struct CreateAggregateArg {
-        /// gram.y `aggr_arg: func_arg`.
-        pub arg: AggregateArg,
-    }
-}
-
-recursa::ast_node! {
     /// gram.y `aggr_arg: func_arg`. Its action rejects the modes `OUT` and
     /// `INOUT` ("aggregates cannot have output arguments", REL_17_11 gram.y
-    /// 8529; REL_14_24 gram.y 7742), so the modes are [`AggregateArgMode`]
-    /// (issue #55). The shapes are those of
-    /// [`FunctionArg`](crate::ast::ddl::function::FunctionArg).
-    ///
-    /// Variant ordering: `NameMode` and `Named` start with a name; the token
-    /// after it decides.
+    /// 8529; REL_14_24 gram.y 7742), so the modes are `IN` and `VARIADIC`
+    /// (issue #55).
     #[derive(Debug)]
     pub enum AggregateArg {
-        /// `param_name arg_class func_type`.
-        NameMode(AggregateNameModeArg),
-        /// `[arg_class] param_name func_type`.
-        Named(AggregateNamedArg),
-        /// `[arg_class] func_type`.
-        Unnamed(AggregateUnnamedArg),
+        Input(AggregateInputArg),
+        Variadic(AggregateVariadicArg),
     }
 }
 
 recursa::ast_node! {
-    /// The argument modes that gram.y `aggr_arg` admits: `IN` and
+    /// `name IN type`.
+    #[derive(Debug)]
+    pub struct AggregateInputNameModeArg {
+        pub name: crate::tokens::type_function_name,
+        #[prefix(IN)]
+        pub type_name: crate::ast::ddl::function::FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// `[IN] name type`.
+    #[derive(Debug)]
+    pub struct AggregateInputNamedArg {
+        #[presence(IN)]
+        pub explicit_in: bool,
+        pub name: crate::tokens::type_function_name,
+        pub type_name: crate::ast::ddl::function::FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// `[IN] type`.
+    #[derive(Debug)]
+    pub struct AggregateInputUnnamedArg {
+        #[presence(IN)]
+        pub explicit_in: bool,
+        pub type_name: crate::ast::ddl::function::FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// An `aggr_arg` that is not `VARIADIC`.
+    #[derive(Debug)]
+    pub enum AggregateInputArg {
+        NameMode(AggregateInputNameModeArg),
+        Named(AggregateInputNamedArg),
+        Unnamed(AggregateInputUnnamedArg),
+    }
+}
+
+recursa::ast_node! {
+    /// `name VARIADIC type`.
+    #[derive(Debug)]
+    pub struct AggregateVariadicNameModeArg {
+        pub name: crate::tokens::type_function_name,
+        #[prefix(VARIADIC)]
+        pub type_name: crate::ast::ddl::function::FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// `VARIADIC name type`.
+    #[derive(Debug)]
+    pub struct AggregateVariadicNamedArg {
+        #[prefix(VARIADIC)]
+        pub name: crate::tokens::type_function_name,
+        pub type_name: crate::ast::ddl::function::FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// `VARIADIC type`.
+    #[derive(Debug)]
+    pub struct AggregateVariadicUnnamedArg {
+        #[prefix(VARIADIC)]
+        pub type_name: crate::ast::ddl::function::FuncArgType,
+    }
+}
+
+recursa::ast_node! {
+    /// An `aggr_arg` that is `VARIADIC`.
+    #[derive(Debug)]
+    pub enum AggregateVariadicArg {
+        NameMode(AggregateVariadicNameModeArg),
+        Named(AggregateVariadicNamedArg),
+        Unnamed(AggregateVariadicUnnamedArg),
+    }
+}
+
+impl<'input> AggregateVariadicArg<'input> {
+    /// The type of the argument.
+    pub fn type_name(&self) -> &crate::ast::ddl::function::FuncArgType<'input> {
+        match self {
+            AggregateVariadicArg::NameMode(arg) => &arg.type_name,
+            AggregateVariadicArg::Named(arg) => &arg.type_name,
+            AggregateVariadicArg::Unnamed(arg) => &arg.type_name,
+        }
+    }
+
+    /// The type of the argument, to change it.
+    pub fn type_name_mut(&mut self) -> &mut crate::ast::ddl::function::FuncArgType<'input> {
+        match self {
+            AggregateVariadicArg::NameMode(arg) => &mut arg.type_name,
+            AggregateVariadicArg::Named(arg) => &mut arg.type_name,
+            AggregateVariadicArg::Unnamed(arg) => &mut arg.type_name,
+        }
+    }
+}
+
+recursa::ast_node! {
+    /// The direct arguments of an ordered-set aggregate, when the last one is
+    /// not `VARIADIC`.
+    #[derive(Debug)]
+    pub enum InputDirectArgs {
+        /// One direct argument.
+        Only(AggregateInputArg),
+        /// The arguments before the last one, and the last one.
+        After(
+            #[sep(COMMA)] one_or_many!(AggregateArg),
+            #[prefix(COMMA)] AggregateInputArg,
+        ),
+    }
+}
+
+recursa::ast_node! {
+    /// The direct arguments of an ordered-set aggregate, when the last one is
     /// `VARIADIC`.
     #[derive(Debug)]
-    pub enum AggregateArgMode {
-        #[token(IN)]
-        In,
-        #[token(VARIADIC)]
-        Variadic,
+    pub enum VariadicDirectArgs {
+        /// One direct argument.
+        Only(AggregateVariadicArg),
+        /// The arguments before the last one, and the last one.
+        After(
+            #[sep(COMMA)] one_or_many!(AggregateArg),
+            #[prefix(COMMA)] AggregateVariadicArg,
+        ),
     }
 }
 
 recursa::ast_node! {
-    /// `name mode type`.
+    /// `ORDER BY VARIADIC type`: the only aggregated argument that can follow a
+    /// `VARIADIC` direct argument.
     #[derive(Debug)]
-    pub struct AggregateNameModeArg {
-        pub name: crate::tokens::type_function_name,
-        pub mode: AggregateArgMode,
-        pub type_name: crate::ast::ddl::function::FuncArgType,
+    #[prefix(ORDER BY)]
+    pub struct VariadicOrderedTail {
+        pub arg: AggregateVariadicArg,
     }
 }
 
 recursa::ast_node! {
-    /// `[mode] name type`.
+    /// The aggregated arguments that can't follow a `VARIADIC` direct argument.
     #[derive(Debug)]
-    pub struct AggregateNamedArg {
-        pub mode: Option<AggregateArgMode>,
-        pub name: crate::tokens::type_function_name,
-        pub type_name: crate::ast::ddl::function::FuncArgType,
+    pub enum OtherOrderedTail {
+        #[prefix(ORDER BY)]
+        Input(AggregateInputArg, #[prefix_each(COMMA)] zero_or_many!(AggregateArg)),
+        #[prefix(ORDER BY)]
+        Several(AggregateVariadicArg, #[prefix_each(COMMA)] one_or_many!(AggregateArg)),
     }
 }
 
 recursa::ast_node! {
-    /// `[mode] type`.
-    #[derive(Debug)]
-    pub struct AggregateUnnamedArg {
-        pub mode: Option<AggregateArgMode>,
-        pub type_name: crate::ast::ddl::function::FuncArgType,
-    }
-}
-
-recursa::ast_node! {
-    /// `(aggr_args_list [ORDER BY aggr_args_list])` — regular arguments with an
-    /// optional ordered-set tail, or the old-style `(name = value, ...)`
-    /// definition list, which occupies the same position.
+    /// `(..., VARIADIC type ORDER BY VARIADIC type)`. The two types are the
+    /// same.
     #[derive(Debug)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
     #[validate(crate::ast::validation::ordered_set_arguments)]
-    pub struct CreateAggregateArgLists {
-        #[sep(COMMA)]
-        pub direct: one_or_many!(CreateAggregateArg),
-        pub ordered: Option<CreateAggregateOrderedTail>,
+    pub struct VariadicOrderedArgs {
+        pub direct: VariadicDirectArgs,
+        pub ordered: VariadicOrderedTail,
+    }
+}
+
+/// Samples the arguments with one type in both places: reading the same bytes
+/// twice gives the same type.
+#[cfg(feature = "plausible")]
+pub fn sample_variadic_ordered_args<'a, 'arena, C>(
+    input: &mut recursa::plausible::Unstructured<'a>,
+    cx: &mut recursa::InArena<'arena, C>,
+) -> recursa::plausible::Result<recursa::ArenaBox<'arena, VariadicOrderedArgs<'arena>>> {
+    use recursa::plausible::{Unstructured, UnstructuredExt};
+
+    /// The bytes that one type gets.
+    const TYPE_ENTROPY: usize = 32;
+
+    let mut args: recursa::ArenaBox<'arena, VariadicOrderedArgs<'arena>> =
+        input.arbitrary_in(cx)?;
+    let bytes = input.bytes(TYPE_ENTROPY.min(input.len()))?;
+    let (VariadicDirectArgs::Only(last) | VariadicDirectArgs::After(_, last)) = &mut args.direct;
+    *last.type_name_mut() = Unstructured::new(bytes).arbitrary_in(cx)?;
+    *args.ordered.arg.type_name_mut() = Unstructured::new(bytes).arbitrary_in(cx)?;
+    Ok(args)
+}
+
+recursa::ast_node! {
+    /// `(aggr_args_list [ORDER BY aggr_args_list])`.
+    ///
+    /// gram.y `makeOrderedSetArgs`: when the last direct argument is
+    /// `VARIADIC`, one `VARIADIC` argument of the same type must follow
+    /// `ORDER BY`.
+    #[derive(Debug)]
+    #[refused(
+        syntax(
+            #[prefix(LPAREN)]
+            VariadicDirectArgs,
+            #[suffix(RPAREN)]
+            OtherOrderedTail,
+        ),
+        code = "0A000",
+        message = "an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated argument of the same data type",
+        cite = "gram.y REL_17_11 18843, makeOrderedSetArgs",
+        at = 1,
+    )]
+    pub enum CreateAggregateArgLists {
+        /// No `ORDER BY`.
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        Plain(#[sep(COMMA)] one_or_many!(AggregateArg)),
+        /// The last direct argument is not `VARIADIC`.
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        Ordered(boxed!(InputDirectArgs), CreateAggregateOrderedTail),
+        /// The last direct argument is `VARIADIC`.
+        Variadic(
+            #[cfg_attr(
+                feature = "plausible",
+                plausible(with = crate::ast::ddl::aggregate::sample_variadic_ordered_args)
+            )]
+            boxed!(VariadicOrderedArgs),
+        ),
     }
 }
 

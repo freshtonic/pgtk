@@ -1212,29 +1212,89 @@ recursa::ast_node! {
     /// indirection: `(a, b).x` is a syntax error, because only `'(' a_expr ')'
     /// opt_indirection` has one (gram.y 15378).
     ///
-    /// The fields hold `a_expr ',' expr_list`, which is the same language as
-    /// gram.y's `expr_list ',' a_expr`, so that the row is the first value
-    /// and a non-empty list of the rest.
+    /// A row of two values has its own variant, because `OVERLAPS` takes only
+    /// those ([`RowPair`]).
     #[derive(Debug)]
-    #[prefix(LPAREN)]
-    #[suffix(RPAREN)]
-    pub struct ImplicitRow {
-        #[suffix(COMMA)]
-        pub first: boxed!(Expr),
-        #[sep(COMMA)]
-        pub rest: one_or_many!(Expr),
+    pub enum ImplicitRow {
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        Two(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr)),
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        More(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr), MoreRowValues),
+    }
+}
+
+impl<'input> ImplicitRow<'input> {
+    /// The values of the row, in order.
+    pub fn values(&self) -> Vec<&Expr<'input>> {
+        match self {
+            ImplicitRow::Two(first, second) => vec![first, second],
+            ImplicitRow::More(first, second, more) => more.after(first, second),
+        }
     }
 }
 
 recursa::ast_node! {
-    /// gram.y `row` (REL_17_11 gram.y 16457-16460), the operand of `a_expr:
-    /// row OVERLAPS row`: an explicit row (`ROW(...)`) or an implicit row
-    /// (`(a, b)`). A parenthesized value that is not a row, such as `(a)`,
-    /// is no operand of `OVERLAPS`.
+    /// The values of a row after the second one.
     #[derive(Debug)]
-    pub enum Row {
-        Explicit(RowExpr),
-        Implicit(ImplicitRow),
+    pub struct MoreRowValues {
+        #[prefix_each(COMMA)]
+        pub values: one_or_many!(Expr),
+    }
+}
+
+impl<'input> MoreRowValues<'input> {
+    /// The two first values of the row, and then these.
+    fn after<'a>(
+        &'a self,
+        first: &'a Expr<'input>,
+        second: &'a Expr<'input>,
+    ) -> Vec<&'a Expr<'input>> {
+        [first, second].into_iter().chain(&*self.values).collect()
+    }
+}
+
+recursa::ast_node! {
+    /// The operand of `a_expr: row OVERLAPS row`: a gram.y `row` (REL_17_11
+    /// gram.y 16457-16460) of two values, `ROW(a, b)` or `(a, b)`. gram.y
+    /// refuses a row of any other number of values (14997-15012).
+    #[derive(Debug)]
+    pub enum RowPair {
+        #[prefix(ROW LPAREN)]
+        #[suffix(RPAREN)]
+        Explicit(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr)),
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        Implicit(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr)),
+    }
+}
+
+impl<'input> RowPair<'input> {
+    /// The two values of the row.
+    pub fn values(&self) -> [&Expr<'input>; 2] {
+        let (RowPair::Explicit(first, second) | RowPair::Implicit(first, second)) = self;
+        [first, second]
+    }
+}
+
+recursa::ast_node! {
+    /// A gram.y `row` that `OVERLAPS` refuses, because it doesn't hold two
+    /// values. The grammar matches it to give PostgreSQL's error, so no parsed
+    /// statement holds one.
+    #[derive(Debug)]
+    pub enum OtherRow {
+        #[token(ROW LPAREN RPAREN)]
+        Empty,
+        #[prefix(ROW LPAREN)]
+        #[suffix(RPAREN)]
+        One(boxed!(Expr)),
+        #[prefix(ROW LPAREN)]
+        #[suffix(RPAREN)]
+        Explicit(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr), MoreRowValues),
+        #[prefix(LPAREN)]
+        #[suffix(RPAREN)]
+        Implicit(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr), MoreRowValues),
     }
 }
 
@@ -2049,15 +2109,33 @@ recursa::ast_node! {
     /// ROW constructor: `ROW(expr, ...)` or the empty `ROW()`.
     ///
     /// PostgreSQL's `row` production keeps `ROW '(' expr_list ')'` and
-    /// `ROW '(' ')'` as separate alternatives, so the field list is nullable
-    /// here. The `ROW` keyword still leads the node, so the empty form does not
-    /// hide the opening parenthesis from FIRST-k analysis.
+    /// `ROW '(' ')'` as separate alternatives. A row of two values has its own
+    /// variant, because `OVERLAPS` takes only those ([`RowPair`]).
     #[derive(Debug)]
-    #[prefix(ROW LPAREN)]
-    #[suffix(RPAREN)]
-    pub struct RowExpr {
-        #[sep(COMMA)]
-        pub values: Option<one_or_many!(Expr)>,
+    pub enum RowExpr {
+        #[token(ROW LPAREN RPAREN)]
+        Empty,
+        #[prefix(ROW LPAREN)]
+        #[suffix(RPAREN)]
+        One(boxed!(Expr)),
+        #[prefix(ROW LPAREN)]
+        #[suffix(RPAREN)]
+        Two(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr)),
+        #[prefix(ROW LPAREN)]
+        #[suffix(RPAREN)]
+        More(boxed!(Expr), #[prefix(COMMA)] boxed!(Expr), MoreRowValues),
+    }
+}
+
+impl<'input> RowExpr<'input> {
+    /// The values of the row, in order.
+    pub fn values(&self) -> Vec<&Expr<'input>> {
+        match self {
+            RowExpr::Empty => Vec::new(),
+            RowExpr::One(value) => vec![value],
+            RowExpr::Two(first, second) => vec![first, second],
+            RowExpr::More(first, second, more) => more.after(first, second),
+        }
     }
 }
 
@@ -4353,6 +4431,27 @@ recursa::ast_node! {
     // one line puts each `AND` on its own line, one level in. Each Node inside an
     // expression, such as a function call, still has its own group.
     #[pretty(group = none)]
+    #[refused(
+        syntax(boxed!(OtherRow), #[prefix(OVERLAPS)] boxed!(RowPair)),
+        code = "42601",
+        message = "wrong number of parameters on left side of OVERLAPS expression",
+        cite = "gram.y REL_17_11 15002, a_expr: row OVERLAPS row",
+        at = 0,
+    )]
+    #[refused(
+        syntax(boxed!(OtherRow), #[prefix(OVERLAPS)] boxed!(OtherRow)),
+        code = "42601",
+        message = "wrong number of parameters on left side of OVERLAPS expression",
+        cite = "gram.y REL_17_11 15002, a_expr: row OVERLAPS row",
+        at = 0,
+    )]
+    #[refused(
+        syntax(boxed!(RowPair), #[prefix(OVERLAPS)] boxed!(OtherRow)),
+        code = "42601",
+        message = "wrong number of parameters on right side of OVERLAPS expression",
+        cite = "gram.y REL_17_11 15007, a_expr: row OVERLAPS row",
+        at = 1,
+    )]
     pub enum Expr {
         // --- Prefix ---
         /// gram.y:14853 `NOT a_expr` and gram.y:14855 `NOT_LA a_expr %prec NOT`:
@@ -4646,9 +4745,8 @@ recursa::ast_node! {
         LikeOp(boxed!(Self), #[prefix(TILDETILDE)] boxed!(Self)),
         /// `(start, end) OVERLAPS (start, end)` — SQL time-period overlap test.
         /// gram.y `a_expr: row OVERLAPS row` (REL_17_11 gram.y 14997): each
-        /// operand is a [`Row`], not an expression.
-        #[validate(crate::ast::validation::overlaps)]
-        Overlaps(boxed!(Row), #[prefix(OVERLAPS)] boxed!(Row)),
+        /// operand is a [`RowPair`], not an expression.
+        Overlaps(boxed!(RowPair), #[prefix(OVERLAPS)] boxed!(RowPair)),
         /// Record comparison operators: `expr *= expr`, `*<>`, `*<`, `*<=`,
         /// `*>`, `*>=` — compare ROW/composite values field by field.
         RecordLte(boxed!(Self), #[prefix(STARLTE)] boxed!(Self)),

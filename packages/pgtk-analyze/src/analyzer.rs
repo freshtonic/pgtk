@@ -8745,7 +8745,7 @@ impl<'a, 'c> Walker<'a, 'c> {
         grouping: &mut Grouping<'a>,
     ) -> Result<Vec<usize>> {
         let elements = match self.get(expr) {
-            Expr::ImplicitRow(row) => self.implicit_row_values(row),
+            Expr::ImplicitRow(row) => self.get(row).values(),
             _ => vec![expr],
         };
         let mut refs = Vec::new();
@@ -12836,33 +12836,6 @@ impl<'a, 'c> Walker<'a, 'c> {
         None
     }
 
-    /// The values of an operand of `OVERLAPS`, gram.y `row`.
-    fn overlaps_row_values(
-        &self,
-        row: &'a pgtk_sql::ast::shared::expr::Row<'a>,
-    ) -> Vec<&'a Expr<'a>> {
-        match self.get(row) {
-            pgtk_sql::ast::shared::expr::Row::Explicit(r) => self
-                .get(r)
-                .values
-                .as_ref()
-                .map_or_else(Vec::new, |v| self.refs(v)),
-            pgtk_sql::ast::shared::expr::Row::Implicit(r) => self.implicit_row_values(r),
-        }
-    }
-
-    /// The values of an implicit row, `(a, b, ...)`: the first value and the
-    /// rest, in order.
-    fn implicit_row_values(
-        &self,
-        row: &'a pgtk_sql::ast::shared::expr::ImplicitRow<'a>,
-    ) -> Vec<&'a Expr<'a>> {
-        let row = self.get(row);
-        let mut values: Vec<&'a Expr<'a>> = vec![self.get(&row.first)];
-        values.extend(self.refs(&row.rest));
-        values
-    }
-
     /// `ExpandRowReference` for `(expr).*` in a target list: one entry per
     /// column of the row.
     fn expand_row_reference(
@@ -13033,13 +13006,8 @@ impl<'a, 'c> Walker<'a, 'c> {
     /// list of two or more expressions.
     fn row_elements(&self, e: &'a Expr<'a>) -> Option<Vec<&'a Expr<'a>>> {
         match self.get(e) {
-            Expr::RowExpr(r) => Some(
-                self.get(r)
-                    .values
-                    .as_ref()
-                    .map_or_else(Vec::new, |v| self.refs(v)),
-            ),
-            Expr::ImplicitRow(row) => Some(self.implicit_row_values(row)),
+            Expr::RowExpr(r) => Some(self.get(r).values()),
+            Expr::ImplicitRow(row) => Some(self.get(row).values()),
             _ => None,
         }
     }
@@ -14798,7 +14766,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.expr(scope, &p.expr)
             }
             Expr::ImplicitRow(row) => {
-                let elements = self.implicit_row_values(row);
+                let elements = self.get(row).values();
                 self.row_expr(scope, handle, &elements, location)
             }
             Expr::SubSelect(q) => {
@@ -14820,11 +14788,7 @@ impl<'a, 'c> Walker<'a, 'c> {
                 self.indirection(scope, handle, base, None, &parts, at)
             }
             Expr::RowExpr(r) => {
-                let elements = self
-                    .get(r)
-                    .values
-                    .as_ref()
-                    .map_or_else(Vec::new, |v| self.refs(v));
+                let elements = self.get(r).values();
                 self.row_expr(scope, handle, &elements, location)
             }
             Expr::Exists(e) => {
@@ -15734,25 +15698,9 @@ impl<'a, 'c> Walker<'a, 'c> {
             // gram.y: `row OVERLAPS row` is the function overlaps(l1, l2, r1, r2).
             Expr::Overlaps(l, r) => {
                 let (l, r) = (l, r);
-                let left = self.overlaps_row_values(l);
-                let right = self.overlaps_row_values(r);
-                if left.len() != 2 {
-                    return Err(Diagnostic::new(
-                        "42601",
-                        "wrong number of parameters on left side of OVERLAPS expression",
-                    )
-                    .at(self.span(&l).start)
-                    .into());
-                }
-                if right.len() != 2 {
-                    return Err(Diagnostic::new(
-                        "42601",
-                        "wrong number of parameters on right side of OVERLAPS expression",
-                    )
-                    .at(self.span(&r).start)
-                    .into());
-                }
-                let handles: [&'a Expr<'a>; 4] = [left[0], left[1], right[0], right[1]];
+                let [l1, l2] = self.get(l).values();
+                let [r1, r2] = self.get(r).values();
+                let handles: [&'a Expr<'a>; 4] = [l1, l2, r1, r2];
                 let mut args = Vec::with_capacity(4);
                 for &h in &handles {
                     args.push(self.expr(scope, h)?);
