@@ -67,8 +67,9 @@ jobs:
         with:
           name: website
           path: website
-      - name: Replace everything except the benchmarks
-        run: rsync -a --delete --exclude=/.git --exclude=/.nojekyll --exclude=/benchmarks website/ pages/
+      # GitHub keeps the custom domain (Settings > Pages) in CNAME, so a publish must not delete it.
+      - name: Replace everything except the benchmarks and the custom domain
+        run: rsync -a --delete --exclude=/.git --exclude=/.nojekyll --exclude=/CNAME --exclude=/benchmarks website/ pages/
       - name: Push gh-pages
         working-directory: pages
         run: |
