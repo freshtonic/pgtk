@@ -63,7 +63,7 @@ The design gives three results:
   that PostgreSQL accepts, and the compiler tells you when you forget one.
 - **Generated SQL is almost always valid.** With the `plausible` feature, each AST type
   derives `recursa::plausible::Plausible`, so a fuzz test or a property test gets typed statements, not
-  random bytes. PostgreSQL's raw parser accepts about 99.8% of the random statements. The
+  random bytes. PostgreSQL's raw parser accepts more than 99.99% of the random statements. The
   others break a rule that PostgreSQL checks in the code of a grammar action, which a type cannot
   express. pgtk-sql refuses them too, with the same error. A test checks this against PostgreSQL
   on each run. The sampler also leaves out dotted names that are too long, such as

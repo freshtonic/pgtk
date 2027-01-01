@@ -441,7 +441,7 @@ fn a_type_modifier_has_no_order_by() {
 
 /// gram.y `mergeTableFuncParameters` refuses an `OUT` or `INOUT` argument of
 /// a `RETURNS TABLE` function (REL_17_11 gram.y 19129; issue #55). The error
-/// has no position, so the span is the statement.
+/// has no position, so the span is the definition after the name.
 #[test]
 fn a_table_function_has_no_output_argument() {
     for source in [
@@ -452,7 +452,7 @@ fn a_table_function_has_no_output_argument() {
             source,
             "42601",
             "OUT and INOUT arguments aren't allowed in TABLE functions",
-            source,
+            source.strip_prefix("CREATE FUNCTION f").unwrap(),
         );
     }
     assert_postgres_accepts(

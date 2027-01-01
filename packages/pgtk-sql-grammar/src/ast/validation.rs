@@ -10,8 +10,7 @@
 
 use recursa::{Pretty as _, Refusal, RejectionNote};
 
-use crate::ast::ddl::aggregate::{AggregateArg, AggregateArgMode, CreateAggregateArgLists};
-use crate::ast::ddl::function::{ArgMode, CreateFunctionStmt, FuncReturnType, FunctionArg};
+use crate::ast::ddl::aggregate::{VariadicDirectArgs, VariadicOrderedArgs};
 #[cfg(feature = "since-pg17")]
 use crate::ast::dml::select::JsonTableInner;
 use crate::ast::dml::select::{
@@ -20,8 +19,8 @@ use crate::ast::dml::select::{
 };
 use crate::ast::dml::values::{QueryBody, SelectClause, Subquery};
 use crate::ast::shared::expr::{
-    Expr, FuncArg, FunctionCallApplication, FunctionCallSuffix, FunctionTypedLiteralTail, Row,
-    Sconst, UnicodeStringLitWithEscape,
+    Expr, FuncArg, FunctionCallApplication, FunctionCallSuffix, FunctionTypedLiteralTail, Sconst,
+    UnicodeStringLitWithEscape,
 };
 use crate::ast::shared::with_clause::{WithBody, WithStatement};
 use crate::ident::{
@@ -37,24 +36,6 @@ use crate::tokens::{
 };
 #[cfg(feature = "since-pg16")]
 use crate::tokens::{RoleGrantOptionWord, RoleRevokeOptionWord};
-
-/// `wrong number of parameters on left side of OVERLAPS expression`.
-pub static OVERLAPS_LEFT: RejectionNote = RejectionNote::new(
-    "Expr",
-    Some("42601"),
-    "wrong number of parameters on left side of OVERLAPS expression",
-    None,
-    "gram.y REL_17_11 15002, a_expr: row OVERLAPS row",
-);
-
-/// `wrong number of parameters on right side of OVERLAPS expression`.
-pub static OVERLAPS_RIGHT: RejectionNote = RejectionNote::new(
-    "Expr",
-    Some("42601"),
-    "wrong number of parameters on right side of OVERLAPS expression",
-    None,
-    "gram.y REL_17_11 15007, a_expr: row OVERLAPS row",
-);
 
 /// `type modifier cannot have parameter name`.
 pub static TYPE_MODIFIER_NAME: RejectionNote = RejectionNote::new(
@@ -74,19 +55,10 @@ pub static TYPE_MODIFIER_ORDER_BY: RejectionNote = RejectionNote::new(
     "gram.y REL_17_11 17258, AexprConst: func_name '(' func_arg_list opt_sort_clause ')' Sconst",
 );
 
-/// `OUT and INOUT arguments aren't allowed in TABLE functions`.
-pub static TABLE_FUNCTION_MODES: RejectionNote = RejectionNote::new(
-    "CreateFunctionStmt",
-    Some("42601"),
-    "OUT and INOUT arguments aren't allowed in TABLE functions",
-    None,
-    "gram.y REL_17_11 19129, mergeTableFuncParameters",
-);
-
 /// The message of an ordered-set aggregate whose last direct argument is
 /// `VARIADIC`.
 pub static ORDERED_SET_VARIADIC: RejectionNote = RejectionNote::new(
-    "CreateAggregateArgLists",
+    "VariadicOrderedArgs",
     Some("0A000"),
     "an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated \
      argument of the same data type",
@@ -158,31 +130,6 @@ pub static JSON_TABLE_PATH: RejectionNote = RejectionNote::new(
     "gram.y REL_17_11 14154, json_table",
 );
 
-// --- row OVERLAPS row ---
-
-/// The number of values of one `OVERLAPS` row.
-fn row_len(row: &Row<'_>) -> usize {
-    match row {
-        Row::Explicit(row) => row.values.as_ref().map_or(0, |values| values.len()),
-        Row::Implicit(row) => 1 + row.rest.len(),
-    }
-}
-
-/// gram.y `a_expr: row OVERLAPS row`: each row holds exactly two values
-/// (REL_17_11 gram.y 14997-15012). The error is at the row.
-pub fn overlaps(expr: &Expr<'_>) -> Result<(), Refusal> {
-    let Expr::Overlaps(left, right) = expr else {
-        return Ok(());
-    };
-    if row_len(left) != 2 {
-        return Err(Refusal::new(&OVERLAPS_LEFT).at_field(0));
-    }
-    if row_len(right) != 2 {
-        return Err(Refusal::new(&OVERLAPS_RIGHT).at_field(1));
-    }
-    Ok(())
-}
-
 // --- JSON_TABLE '(' json_value_expr ',' a_expr ... ')' ---
 
 /// Reports whether gram.y makes an `A_Const` string of an expression: each
@@ -234,70 +181,22 @@ pub fn typed_literal_arguments(tail: &FunctionTypedLiteralTail<'_>) -> Result<()
     Ok(())
 }
 
-// --- CREATE FUNCTION ... RETURNS TABLE ---
-
-/// Reports whether a function argument is `OUT` or `INOUT`.
-fn is_output(arg: &FunctionArg<'_>) -> bool {
-    let mode = match arg {
-        FunctionArg::NameMode(arg) => Some(&arg.mode),
-        FunctionArg::Named(arg) => arg.mode.as_ref(),
-        FunctionArg::Unnamed(arg) => arg.mode.as_ref(),
-    };
-    matches!(mode, Some(ArgMode::Out | ArgMode::Inout | ArgMode::InOut))
-}
-
-/// gram.y `mergeTableFuncParameters`: a function that `RETURNS TABLE`
-/// refuses an `OUT` or `INOUT` argument (REL_17_11 gram.y 19115-19132). The
-/// error has no position before 18, and from 18 it is at the argument
-/// (REL_18_6 gram.y 19296), which `crate::rejection` finds.
-pub fn table_function_arguments(stmt: &CreateFunctionStmt<'_>) -> Result<(), Refusal> {
-    let table = stmt
-        .returns
-        .as_ref()
-        .is_some_and(|returns| matches!(returns.return_type, FuncReturnType::Table(_)));
-    if table && stmt.args.iter().any(|param| is_output(&param.arg)) {
-        return Err(Refusal::new(&TABLE_FUNCTION_MODES));
-    }
-    Ok(())
-}
-
 // --- aggr_args_list ORDER BY aggr_args_list ---
 
-/// The mode of one aggregate argument, and its type as Pretty renders it.
-fn aggregate_arg(arg: &AggregateArg<'_>) -> (bool, String) {
-    let (mode, type_name) = match arg {
-        AggregateArg::NameMode(arg) => (Some(&arg.mode), &arg.type_name),
-        AggregateArg::Named(arg) => (arg.mode.as_ref(), &arg.type_name),
-        AggregateArg::Unnamed(arg) => (arg.mode.as_ref(), &arg.type_name),
-    };
-    (
-        matches!(mode, Some(AggregateArgMode::Variadic)),
-        type_name.render(),
-    )
-}
-
 /// gram.y `makeOrderedSetArgs`: when the last direct argument is `VARIADIC`,
-/// the aggregated arguments must be one `VARIADIC` argument of the same type
-/// (REL_17_11 gram.y 18822-18852). The error has no position before 18, and
-/// from 18 it is at the first aggregated argument (REL_18_6 gram.y 19007),
-/// which `crate::rejection` finds.
+/// the aggregated argument has the same type (REL_17_11 gram.y 18822-18852).
+/// The error has no position before 18, and from 18 it is at the aggregated
+/// argument (REL_18_6 gram.y 19007), which `crate::rejection` finds.
 ///
 /// Two types are the same when Pretty renders them the same way. PostgreSQL
 /// compares the parsed type names, so a pair of synonyms such as `int` and
 /// `integer` is the same type there and another type here.
-pub fn ordered_set_arguments(args: &CreateAggregateArgLists<'_>) -> Result<(), Refusal> {
-    let Some(ordered) = &args.ordered else {
-        return Ok(());
-    };
-    let (last_variadic, last_type) = aggregate_arg(&args.direct.last().arg);
-    if !last_variadic {
+pub fn ordered_set_arguments(args: &VariadicOrderedArgs<'_>) -> Result<(), Refusal> {
+    let (VariadicDirectArgs::Only(last) | VariadicDirectArgs::After(_, last)) = &args.direct;
+    if last.type_name().render() == args.ordered.arg.type_name().render() {
         return Ok(());
     }
-    let (first_variadic, first_type) = aggregate_arg(ordered.ordered.first());
-    if ordered.ordered.len() != 1 || !first_variadic || first_type != last_type {
-        return Err(Refusal::new(&ORDERED_SET_VARIADIC).at_field(1));
-    }
-    Ok(())
+    Err(Refusal::new(&ORDERED_SET_VARIADIC).at_field(1))
 }
 
 // --- insertSelectOptions ---
