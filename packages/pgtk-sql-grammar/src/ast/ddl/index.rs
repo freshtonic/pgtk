@@ -219,6 +219,7 @@ recursa::ast_node! {
     ///
     /// The index name is optional (Postgres allows it to be omitted).
     #[derive(Debug)]
+    #[meta(description = "Define a new index.")]
     pub struct CreateIndexStmt {
         #[prefix(CREATE)]
         #[suffix(INDEX)]
@@ -308,6 +309,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DROP INDEX)]
+    #[meta(description = "Remove an index.")]
     pub struct DropIndexStmt {
         #[presence(CONCURRENTLY)]
         pub concurrently: bool,
@@ -500,6 +502,7 @@ recursa::ast_node! {
     /// branches that begin with `ALTER INDEX …`, plus the index branches of
     /// `RenameStmt` / `AlterObjectDependsStmt` (single form).
     #[derive(Debug)]
+    #[meta(description = "Change the definition of an index.")]
     pub struct AlterIndexStmt {
         #[prefix(ALTER INDEX)]
         pub body: AlterIndexBody,

@@ -68,6 +68,7 @@ recursa::ast_node! {
     /// the `TruncateRelation` / `LockRelation` shape).
     #[derive(Debug)]
     #[pretty(group = consistent)]
+    #[meta(description = "Delete rows of a table.")]
     pub struct DeleteStmt {
         /// gram.y `DELETE FROM relation_expr_opt_alias`.
         #[prefix(DELETE FROM)]

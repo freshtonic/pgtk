@@ -13,6 +13,7 @@ recursa::ast_node! {
     /// attribute is owner; large objects have no rename / set-schema /
     /// other actions.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a large object.")]
     pub struct AlterLargeObjectStmt {
         #[prefix(ALTER LARGE OBJECT)]
         pub oid: NumericOnly,

@@ -47,6 +47,7 @@ recursa::ast_node! {
     /// [WITH [NO] DATA]` — Postgres' `CreateMatViewStmt`. `target` carries the
     /// optional column list, access method, storage options, and tablespace.
     #[derive(Debug)]
+    #[meta(description = "Define a new materialized view.")]
     pub struct CreateMaterializedViewStmt {
         #[prefix(CREATE)]
         #[suffix(MATERIALIZED VIEW)]
@@ -64,6 +65,7 @@ recursa::ast_node! {
     /// `DROP MATERIALIZED VIEW [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP MATERIALIZED VIEW)]
+    #[meta(description = "Remove a materialized view.")]
     pub struct DropMaterializedViewStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -189,6 +191,7 @@ recursa::ast_node! {
     /// `ALTER MATERIALIZED VIEW [IF EXISTS] name action`: the
     /// `alter_table_cmds` plus the bulk `ALL IN TABLESPACE` form.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a materialized view.")]
     pub struct AlterMaterializedViewStmt {
         #[prefix(ALTER MATERIALIZED VIEW)]
         pub body: AlterMatViewBody,

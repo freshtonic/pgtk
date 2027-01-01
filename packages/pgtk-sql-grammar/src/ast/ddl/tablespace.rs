@@ -23,6 +23,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CREATE TABLESPACE name [OWNER role] LOCATION 'path' [WITH (params)]`
     #[derive(Debug)]
+    #[meta(description = "Define a new tablespace.")]
     pub struct CreateTablespaceStmt {
         #[prefix(CREATE TABLESPACE)]
         pub name: crate::tokens::ColId,
@@ -94,6 +95,7 @@ recursa::ast_node! {
     /// `ALTER TABLESPACE name { RENAME TO new_name | OWNER TO new_owner
     ///                         | SET (params) | RESET (params) }`
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a tablespace.")]
     pub struct AlterTablespaceStmt {
         #[prefix(ALTER TABLESPACE)]
         pub name: crate::tokens::ColId,
@@ -105,6 +107,7 @@ recursa::ast_node! {
     /// `DROP TABLESPACE [IF EXISTS] name`
     #[derive(Debug)]
     #[prefix(DROP TABLESPACE)]
+    #[meta(description = "Remove a tablespace.")]
     pub struct DropTablespaceStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,

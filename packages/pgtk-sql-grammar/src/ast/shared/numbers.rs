@@ -4,6 +4,7 @@ use crate::tokens::literal;
 recursa::ast_node! {
     /// Leading `+` or `-` sign on a number.
     #[derive(Debug)]
+    #[meta(name = "Numeric Sign Symbol")]
     pub enum NumericSignToken {
         #[token(MINUS)]
         Neg,
@@ -39,6 +40,7 @@ recursa::ast_node! {
     /// and `'-' FCONST`. With [`SignedIconst`] they make all of `NumericOnly`.
     /// An integer above `int32` is an `FCONST` too (issue #88).
     #[derive(Debug)]
+    #[meta(name = "Signed Numeric Constant", since = "pg14")]
     pub struct SignedFconst {
         pub sign: Option<NumericSignToken>,
         pub value: literal::NumericLit,
@@ -49,6 +51,7 @@ recursa::ast_node! {
     /// Postgres' `SignedIconst`: optionally signed integer literal. Used by
     /// `SYSID n` in CREATE ROLE.
     #[derive(Debug)]
+    #[meta(name = "Signed Integer Constant")]
     pub struct SignedIconst {
         pub sign: Option<NumericSignToken>,
         pub value: literal::IntegerLit,

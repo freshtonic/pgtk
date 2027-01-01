@@ -100,6 +100,7 @@ recursa::ast_node! {
     /// `SEQUENCE NAME qualified_name` sequence option — used to set the
     /// underlying sequence relation's `relname` during pg_dump restores.
     #[derive(Debug)]
+    #[meta(name = "Sequence Name Option")]
     pub struct SeqSequenceNameOption {
         #[prefix(SEQUENCE NAME)]
         pub name: crate::ast::shared::names::AnyName,
@@ -149,6 +150,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(CREATE)]
+    #[meta(description = "Define a new sequence generator.")]
     pub struct CreateSequenceStmt {
         /// Optional temporary persistence modifier: `TEMP`, `TEMPORARY`, or
         /// `UNLOGGED`. Postgres' `OptTemp` covers all three between `CREATE` and
@@ -197,6 +199,7 @@ recursa::ast_node! {
     /// `DROP SEQUENCE [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP SEQUENCE)]
+    #[meta(description = "Remove a sequence.")]
     pub struct DropSequenceStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -247,6 +250,7 @@ recursa::ast_node! {
     /// and `RenameStmt` / `AlterObjectSchemaStmt` branches for sequences.
     #[derive(Debug)]
     #[prefix(ALTER SEQUENCE)]
+    #[meta(description = "Change the definition of a sequence generator.")]
     pub struct AlterSequenceStmt {
         pub if_exists: Option<IfExists>,
         pub name: QualifiedName,

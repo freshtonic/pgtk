@@ -91,6 +91,7 @@ recursa::ast_node! {
     /// rejects a name of more than three parts. So a name of four parts or
     /// more takes no composite body (issue #50).
     #[derive(Debug)]
+    #[meta(description = "Define a new data type.")]
     pub struct CreateTypeStmt {
         #[prefix(CREATE TYPE)]
         pub target: CreateTypeTarget,
@@ -147,6 +148,7 @@ recursa::ast_node! {
     /// `DROP TYPE [IF EXISTS] type [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP TYPE)]
+    #[meta(description = "Remove a data type.")]
     pub struct DropTypeStmt {
         pub if_exists: Option<IfExists>,
         pub types: TypeNameList,
@@ -342,6 +344,7 @@ recursa::ast_node! {
     /// three parts. So a name of four parts or more takes neither (issue
     /// #50).
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a data type.")]
     pub struct AlterTypeStmt {
         #[prefix(ALTER TYPE)]
         pub target: AlterTypeTarget,

@@ -99,6 +99,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(REINDEX)]
+    #[meta(description = "Rebuild indexes.")]
     pub struct ReindexStmt {
         pub options: Option<VacuumOptions>,
         pub target: ReindexTarget,

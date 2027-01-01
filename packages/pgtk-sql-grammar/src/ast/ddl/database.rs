@@ -78,6 +78,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(description = "Create a new database.")]
     pub struct CreateDatabaseStmt {
         #[prefix(CREATE DATABASE)]
         pub name: crate::tokens::ColId,
@@ -120,6 +121,7 @@ recursa::ast_node! {
     /// `DROP DATABASE [IF EXISTS] name [[WITH] (FORCE)]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP DATABASE)]
+    #[meta(description = "Remove a database.")]
     pub struct DropDatabaseStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -210,6 +212,7 @@ recursa::ast_node! {
     /// and `AlterOwnerStmt` branches for databases. With no action, it is the
     /// `ALTER DATABASE name createdb_opt_list` arm with an empty list.
     #[derive(Debug)]
+    #[meta(description = "Change a database.")]
     pub struct AlterDatabaseStmt {
         #[prefix(ALTER DATABASE)]
         pub name: crate::tokens::ColId,

@@ -206,6 +206,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(name = "Trigger Execute Arguments")]
     pub struct TriggerExecArgs {
         pub args: Option<TriggerFuncArgList>,
     }
@@ -249,6 +250,7 @@ recursa::ast_node! {
     /// EXECUTE {FUNCTION|PROCEDURE} func_name(args)` — Postgres' `CreateTrigStmt`
     /// (non-constraint form).
     #[derive(Debug)]
+    #[meta(description = "Define a new trigger.")]
     pub struct CreateTriggerStmt {
         #[prefix(CREATE)]
         #[suffix(TRIGGER)]
@@ -299,6 +301,7 @@ recursa::ast_node! {
     /// `AlterObjectDependsStmt` branches for triggers. There is no OWNER /
     /// SET SCHEMA / ENABLE branch on triggers in gram.y.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a trigger.")]
     pub struct AlterTriggerStmt {
         #[prefix(ALTER TRIGGER)]
         pub name: crate::tokens::ColId,
@@ -444,6 +447,7 @@ recursa::ast_node! {
     /// version (REL_14_24 gram.y `CreateTrigStmt`; b73d13c gram.y 6096). Only
     /// the plain-trigger arm, [`CreateTriggerStmt`], keeps `OR REPLACE`.
     #[derive(Debug)]
+    #[meta(description = "Define a new constraint trigger.")]
     pub struct CreateConstraintTriggerStmt {
         #[prefix(CREATE CONSTRAINT TRIGGER)]
         #[suffix(AFTER)]
@@ -472,6 +476,7 @@ recursa::ast_node! {
     /// `DROP TRIGGER [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP TRIGGER)]
+    #[meta(description = "Remove a trigger.")]
     pub struct DropTriggerStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -518,6 +523,7 @@ recursa::ast_node! {
     /// `CREATE EVENT TRIGGER name ON event_name [WHEN filters]
     /// EXECUTE {FUNCTION|PROCEDURE} func_name()` — Postgres' `CreateEventTrigStmt`.
     #[derive(Debug)]
+    #[meta(description = "Define a new event trigger.")]
     pub struct CreateEventTriggerStmt {
         #[prefix(CREATE EVENT TRIGGER)]
         pub name: crate::tokens::ColId,
@@ -540,6 +546,7 @@ recursa::ast_node! {
     /// `DROP EVENT TRIGGER [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP EVENT TRIGGER)]
+    #[meta(description = "Remove an event trigger.")]
     pub struct DropEventTriggerStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -586,6 +593,7 @@ recursa::ast_node! {
     /// `ALTER EVENT TRIGGER name action` — Postgres' `AlterEventTrigStmt` plus
     /// the event-trigger branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of an event trigger.")]
     pub struct AlterEventTriggerStmt {
         #[prefix(ALTER EVENT TRIGGER)]
         pub name: crate::tokens::ColId,

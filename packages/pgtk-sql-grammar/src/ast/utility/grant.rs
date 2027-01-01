@@ -617,6 +617,7 @@ recursa::ast_node! {
     /// `GRANT privileges ON target TO … | GRANT privilege_list TO roles …` —
     /// Postgres' `GrantStmt`/`GrantRoleStmt` unified.
     #[derive(Debug)]
+    #[meta(description = "Define access privileges.")]
     pub struct GrantStmt {
         #[prefix(GRANT)]
         pub body: GrantBody,
@@ -775,6 +776,7 @@ recursa::ast_node! {
     /// `REVOKE` keyword they share.
     #[derive(Debug)]
     #[prefix(REVOKE)]
+    #[meta(description = "Remove access privileges.")]
     pub struct RevokeStmt {
         pub form: RevokeForm,
     }
@@ -791,6 +793,7 @@ recursa::ast_node! {
     /// (REL_17_11 gram.y 8075-8082; REL_14_24 gram.y `defacl_privilege_target`),
     /// so `PROCEDURES` has no variant (issue #58).
     #[derive(Debug)]
+    #[meta(name = "Default Privileges Target")]
     pub enum DefAclTarget {
         #[token(TABLES)]
         Tables,
@@ -817,6 +820,7 @@ recursa::ast_node! {
     /// `GRANT privileges ON defacl_target TO grantees [WITH GRANT OPTION]` — the
     /// inner GRANT of ALTER DEFAULT PRIVILEGES.
     #[derive(Debug)]
+    #[meta(name = "Default Privileges Grant")]
     pub struct DefAclGrant {
         #[prefix(GRANT)]
         pub privileges: Privileges,
@@ -834,6 +838,7 @@ recursa::ast_node! {
     /// no `GRANTED BY` in ADP's revoke per `gram.y`'s `DefACLAction`.
     #[derive(Debug)]
     #[prefix(REVOKE)]
+    #[meta(name = "Default Privileges Revoke")]
     pub struct DefAclRevoke {
         pub grant_option_for: Option<RevokeGrantOptionFor>,
         pub privileges: Privileges,
@@ -848,6 +853,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The inner action of `ALTER DEFAULT PRIVILEGES`.
     #[derive(Debug)]
+    #[meta(name = "Default Privileges Action")]
     pub enum DefAclAction {
         Grant(DefAclGrant),
         Revoke(DefAclRevoke),
@@ -869,6 +875,7 @@ recursa::ast_node! {
     /// `FOR { ROLE | USER } role [, …]` — restricts the default privileges to
     /// the listed role(s).
     #[derive(Debug)]
+    #[meta(name = "Default Privileges For Role Option")]
     pub struct DefAclForRoleOption {
         #[prefix(FOR)]
         pub role_or_user: ForRoleOrUser,
@@ -880,6 +887,7 @@ recursa::ast_node! {
     /// `IN SCHEMA name [, …]` — restricts the default privileges to listed
     /// schema(s).
     #[derive(Debug)]
+    #[meta(name = "Default Privileges In Schema Option")]
     pub struct DefAclInSchemaOption {
         #[prefix(IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
@@ -891,6 +899,7 @@ recursa::ast_node! {
     /// grammar allows them to repeat in arbitrary order, so an unordered list of
     /// these covers every legal form.
     #[derive(Debug)]
+    #[meta(name = "Default Privileges Option")]
     pub enum DefAclOption {
         ForRole(DefAclForRoleOption),
         InSchema(DefAclInSchemaOption),
@@ -901,6 +910,7 @@ recursa::ast_node! {
     /// `ALTER DEFAULT PRIVILEGES [DefACLOption …] (GRANT … | REVOKE …)`.
     #[derive(Debug)]
     #[prefix(ALTER DEFAULT PRIVILEGES)]
+    #[meta(description = "Define the default access privileges of objects that are created later.")]
     pub struct AlterDefaultPrivilegesStmt {
         pub options: zero_or_many!(DefAclOption),
         pub action: DefAclAction,

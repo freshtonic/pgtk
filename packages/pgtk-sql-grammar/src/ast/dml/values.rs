@@ -89,6 +89,7 @@ recursa::ast_node! {
     /// `SELECT 1 UNION SELECT 2 ORDER BY 1` sorts the union.
     #[derive(Debug)]
     #[validate(crate::ast::validation::query_options)]
+    #[meta(name = "Query", description = "Retrieve or compute rows, with no WITH clause in front.")]
     pub struct QueryBody {
         pub clause: SelectClause,
         #[pretty(break_before = soft)]

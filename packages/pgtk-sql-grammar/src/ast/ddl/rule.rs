@@ -164,6 +164,7 @@ recursa::ast_node! {
     /// `CREATE [OR REPLACE] RULE name AS ON event TO qualified_name [WHERE expr]
     /// DO [INSTEAD|ALSO] RuleActionList` — Postgres' `RuleStmt`.
     #[derive(Debug)]
+    #[meta(description = "Define a new rewrite rule.")]
     pub struct CreateRuleStmt {
         #[prefix(CREATE)]
         #[suffix(RULE)]
@@ -183,6 +184,7 @@ recursa::ast_node! {
     /// `DROP RULE [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP RULE)]
+    #[meta(description = "Remove a rewrite rule.")]
     pub struct DropRuleStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -197,6 +199,7 @@ recursa::ast_node! {
     /// `RenameStmt` branch for rules. Rules have no OWNER / SET SCHEMA
     /// actions in gram.y, so RENAME is the only branch.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a rule.")]
     pub struct AlterRuleStmt {
         #[prefix(ALTER RULE)]
         pub name: crate::tokens::ColId,

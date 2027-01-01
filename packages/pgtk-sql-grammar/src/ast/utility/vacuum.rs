@@ -119,6 +119,7 @@ recursa::ast_node! {
     /// trailing relation list.
     #[derive(Debug)]
     #[prefix(VACUUM)]
+    #[meta(description = "Remove dead rows from a database, and optionally analyze it.")]
     pub struct VacuumStmt {
         pub form: VacuumForm,
         #[sep(COMMA)]

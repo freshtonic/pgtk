@@ -12,6 +12,7 @@ recursa::ast_node! {
     /// `CREATE TEXT SEARCH { PARSER | DICTIONARY | TEMPLATE | CONFIGURATION }
     /// name (def_list)`.
     #[derive(Debug)]
+    #[meta(description = "Define a new text search configuration, dictionary, parser or template.")]
     pub struct CreateTextSearchStmt {
         #[prefix(CREATE TEXT SEARCH)]
         pub kind: TextSearchObjectKind,
@@ -39,6 +40,7 @@ recursa::ast_node! {
     /// `DROP TEXT SEARCH {CONFIGURATION | DICTIONARY | PARSER | TEMPLATE}
     /// [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
+    #[meta(description = "Remove a text search configuration, dictionary, parser or template.")]
     pub struct DropTextSearchStmt {
         #[prefix(DROP TEXT SEARCH)]
         pub kind: TextSearchObjectKind,
@@ -279,6 +281,9 @@ recursa::ast_node! {
     /// `AlterTSDictionaryStmt`, and the text-search branches of
     /// `RenameStmt` / `AlterOwnerStmt` / `AlterObjectSchemaStmt`.
     #[derive(Debug)]
+    #[meta(
+        description = "Change the definition of a text search configuration, dictionary, parser or template.",
+    )]
     pub struct AlterTextSearchStmt {
         #[prefix(ALTER TEXT SEARCH)]
         pub body: AlterTextSearchBody,

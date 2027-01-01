@@ -1,0 +1,88 @@
+/* The colors and fonts of https://pgtk.dev. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #171214);
+  --plate: light-dark(#f3f0f1, #211a1d);
+  --ink: light-dark(#1d1417, #f0e8ea);
+  --soft: light-dark(#5a4d51, #bfb1b5);
+  --accent: light-dark(#9b1030, #f0899b);
+  --line: light-dark(#d6cccf, #443a3e);
+}
+
+body {
+  margin: 0;
+  padding: 20px clamp(16px, 3vw, 40px) 48px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 18px/1.5 "Source Sans 3", system-ui, sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1 {
+  margin: 20px 0 8px;
+  font: 600 clamp(28px, 4vw, 42px)/1.15 "Source Serif 4", Georgia, serif;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+.since {
+  margin-bottom: 20px;
+  color: var(--soft);
+}
+
+/* A wide diagram scrolls in its own box, so the title stays in view. */
+.diagram {
+  overflow-x: auto;
+  border-top: 2px solid var(--accent);
+  background: var(--plate);
+}
+
+/* `.diagram` makes these rules stronger than the style inside each SVG. */
+.diagram svg.railroad {
+  background: none;
+}
+
+.diagram svg.railroad path {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.diagram svg.railroad text {
+  fill: var(--ink);
+}
+
+.diagram svg.railroad rect {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.diagram svg.railroad g.labeledbox > rect {
+  fill: color-mix(in srgb, var(--ink) 4%, transparent);
+  stroke: var(--soft);
+  stroke-width: 1px;
+}
+
+.diagram svg.railroad rect.railroad_canvas {
+  fill: none;
+  stroke: none;
+}
+
+.diagram svg.railroad a text {
+  fill: var(--accent);
+}
+
+/* A token with no fixed text: its regular expression shows on hover. */
+.diagram svg.railroad g.annotated rect {
+  stroke-dasharray: 4px 3px;
+}

@@ -83,6 +83,9 @@ recursa::ast_node! {
     /// PREPARE TRANSACTION 'gid'
     /// ```
     #[derive(Debug)]
+    #[meta(
+        description = "Prepare a statement to execute later, or prepare the current transaction for two-phase commit.",
+    )]
     pub struct PrepareStmt {
         #[prefix(PREPARE)]
         pub body: PrepareStmtBody,
@@ -106,6 +109,7 @@ recursa::ast_node! {
     /// EXECUTE name [ (expr [, ...]) ]
     /// ```
     #[derive(Debug)]
+    #[meta(description = "Execute a prepared statement.")]
     pub struct ExecuteStmt {
         #[prefix(EXECUTE)]
         pub name: crate::tokens::ColId,
@@ -132,6 +136,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DEALLOCATE)]
+    #[meta(description = "Remove a prepared statement.")]
     pub struct DeallocateStmt {
         #[presence(PREPARE)]
         pub prepare: bool,

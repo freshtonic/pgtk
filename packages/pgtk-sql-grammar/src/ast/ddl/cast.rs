@@ -40,6 +40,7 @@ recursa::ast_node! {
     /// longer specific match; the actual second-token disambiguation is handled
     /// by the combined peek regex.
     #[derive(Debug)]
+    #[meta(name = "Cast Implementation")]
     pub enum CastImpl {
         WithFunction(CastWithFunction),
         #[token(WITH INOUT)]
@@ -71,6 +72,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(description = "Define a new cast.")]
     pub struct CreateCastStmt {
         #[prefix(CREATE CAST LPAREN)]
         #[suffix(RPAREN)]
@@ -94,6 +96,7 @@ recursa::ast_node! {
     /// `DROP CAST [IF EXISTS] (source AS target) [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP CAST)]
+    #[meta(description = "Remove a cast.")]
     pub struct DropCastStmt {
         pub if_exists: Option<IfExists>,
         #[prefix(LPAREN)]

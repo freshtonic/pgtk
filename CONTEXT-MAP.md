@@ -13,7 +13,7 @@
   through a proxy.
 
 The tooling crates (`pgtk-oracle`, `pgtk-psql-oracle`, `pgtk-test-server`, `pgtk-test-features`,
-`pgtk-catalog-xtask`) have no domain language and no context.
+`pgtk-catalog-xtask`, `pgtk-sql-xtask`) have no domain language and no context.
 
 ## Relationships
 

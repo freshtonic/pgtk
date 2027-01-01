@@ -23,6 +23,7 @@ recursa::ast_node! {
     /// Postgres' `CreateAmStmt`. `handler_name` is a possibly-qualified function
     /// name (`name [.name …]`).
     #[derive(Debug)]
+    #[meta(description = "Define a new access method.")]
     pub struct CreateAccessMethodStmt {
         #[prefix(CREATE ACCESS METHOD)]
         pub name: crate::tokens::ColId,
@@ -37,6 +38,7 @@ recursa::ast_node! {
     /// `DROP ACCESS METHOD [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP ACCESS METHOD)]
+    #[meta(description = "Remove an access method.")]
     pub struct DropAccessMethodStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,

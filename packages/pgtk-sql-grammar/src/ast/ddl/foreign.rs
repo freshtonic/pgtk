@@ -50,6 +50,7 @@ recursa::ast_node! {
     /// `IMPORT FOREIGN SCHEMA remote [LIMIT TO ... | EXCEPT ...] FROM SERVER
     /// server INTO local [OPTIONS (...)]` — Postgres' `ImportForeignSchemaStmt`.
     #[derive(Debug)]
+    #[meta(description = "Import table definitions from a foreign server.")]
     pub struct ImportForeignSchemaStmt {
         #[prefix(IMPORT FOREIGN SCHEMA)]
         pub remote: crate::tokens::ColId,
@@ -106,6 +107,7 @@ recursa::ast_node! {
     /// [OPTIONS (...)]` — Postgres' `CreateForeignServerStmt`.
     #[derive(Debug)]
     #[prefix(CREATE SERVER)]
+    #[meta(description = "Define a new foreign server.")]
     pub struct CreateServerStmt {
         pub if_not_exists: Option<IfNotExists>,
         pub name: crate::tokens::ColId,
@@ -120,6 +122,7 @@ recursa::ast_node! {
     /// `DROP SERVER [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP SERVER)]
+    #[meta(description = "Remove a foreign server.")]
     pub struct DropServerStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -242,6 +245,7 @@ recursa::ast_node! {
     /// least one of `version` or `options`, so the bare `ALTER SERVER name`
     /// is a syntax error (issue #56).
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a foreign server.")]
     pub struct AlterServerStmt {
         #[prefix(ALTER SERVER)]
         pub name: crate::tokens::ColId,
@@ -388,6 +392,7 @@ recursa::ast_node! {
     /// `ALTER FOREIGN DATA WRAPPER ...` (Postgres' `AlterFdwStmt`) and
     /// `ALTER FOREIGN TABLE ...` (Postgres' `AlterForeignTableStmt`).
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a foreign-data wrapper or foreign table.")]
     pub struct AlterForeignStmt {
         #[prefix(ALTER FOREIGN)]
         pub body: AlterForeignBody,
@@ -577,6 +582,7 @@ recursa::ast_node! {
     /// `CREATE FOREIGN ...` umbrella statement covering both
     /// `CREATE FOREIGN DATA WRAPPER ...` and `CREATE FOREIGN TABLE ...`.
     #[derive(Debug)]
+    #[meta(description = "Define a new foreign-data wrapper or foreign table.")]
     pub struct CreateForeignStmt {
         #[prefix(CREATE FOREIGN)]
         pub body: CreateForeignBody,
@@ -617,6 +623,7 @@ recursa::ast_node! {
     /// `DROP FOREIGN {DATA WRAPPER | TABLE} [IF EXISTS] name [, ...]
     /// [CASCADE | RESTRICT]`.
     #[derive(Debug)]
+    #[meta(description = "Remove a foreign-data wrapper or foreign table.")]
     pub struct DropForeignStmt {
         #[prefix(DROP FOREIGN)]
         pub kind: ForeignObjectKind,

@@ -266,6 +266,7 @@ recursa::ast_node! {
     /// takes no type modifiers: `f(json(1))` is a syntax error.
     #[derive(Debug)]
     #[prefix(JSON)]
+    #[meta(since = "pg14")]
     pub struct FunctionJsonType {
         pub array: Option<TypeArray>,
     }
@@ -424,6 +425,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `func_arg`, in any mode.
     #[derive(Debug)]
+    #[meta(name = "Routine Parameter")]
     pub enum FunctionArg {
         Input(InputArg),
         Output(OutputArg),
@@ -997,6 +999,7 @@ recursa::ast_node! {
     /// Function options after the signature may appear in any order.
     #[derive(Debug)]
     #[prefix(CREATE)]
+    #[meta(description = "Define a new function.")]
     pub struct CreateFunctionStmt {
         #[presence(OR REPLACE)]
         pub or_replace: bool,
@@ -1146,6 +1149,7 @@ recursa::ast_node! {
     /// unambiguous in the current schema, Postgres allows omitting the signature.
     #[derive(Debug)]
     #[prefix(DROP FUNCTION)]
+    #[meta(description = "Remove a function.")]
     pub struct DropFunctionStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -1161,6 +1165,7 @@ recursa::ast_node! {
     /// that dispatches by name/signature at lookup time.
     #[derive(Debug)]
     #[prefix(DROP ROUTINE)]
+    #[meta(description = "Remove a routine.")]
     pub struct DropRoutineStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -1341,6 +1346,7 @@ recursa::ast_node! {
     /// `function_with_argtypes`), which already covers both the `name(args)`
     /// and bare-`name` shapes.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a function.")]
     pub struct AlterFunctionStmt {
         #[prefix(ALTER FUNCTION)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
@@ -1353,6 +1359,7 @@ recursa::ast_node! {
     /// [`AlterFunctionStmt`]. `ROUTINE` is gram.y's dispatch-at-lookup
     /// synonym that resolves to a function or procedure by name/signature.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a routine.")]
     pub struct AlterRoutineStmt {
         #[prefix(ALTER ROUTINE)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,

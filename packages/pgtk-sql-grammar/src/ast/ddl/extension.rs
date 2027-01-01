@@ -54,6 +54,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(CREATE EXTENSION)]
+    #[meta(description = "Install an extension.")]
     pub struct CreateExtensionStmt {
         pub if_not_exists: Option<crate::ast::shared::flags::IfNotExists>,
         pub name: crate::tokens::ColId,
@@ -70,6 +71,7 @@ recursa::ast_node! {
     /// `DROP EXTENSION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP EXTENSION)]
+    #[meta(description = "Remove an extension.")]
     pub struct DropExtensionStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -276,6 +278,7 @@ recursa::ast_node! {
     /// `AlterExtensionContentsStmt` plus the extension branch of
     /// `AlterObjectSchemaStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of an extension.")]
     pub struct AlterExtensionStmt {
         #[prefix(ALTER EXTENSION)]
         pub name: crate::tokens::ColId,

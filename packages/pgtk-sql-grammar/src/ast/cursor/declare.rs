@@ -43,6 +43,7 @@ recursa::ast_node! {
     /// `query` is `Subquery` — Postgres' `SelectStmt`, which already covers
     /// `SELECT`, set operations, `VALUES`, `TABLE`, and `WITH`.
     #[derive(Debug)]
+    #[meta(description = "Define a cursor.")]
     pub struct DeclareStmt {
         #[prefix(DECLARE)]
         pub name: crate::tokens::ColId,

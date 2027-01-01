@@ -108,6 +108,11 @@ release = false
 publish = false
 
 [[package]]
+name = "pgtk-sql-xtask"
+release = false
+publish = false
+
+[[package]]
 name = "pgtk-skills"
 release = false
 publish = false

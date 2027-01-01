@@ -1,0 +1,13 @@
+[package]
+name = "pgtk-sql-xtask"
+version = "0.0.0"
+edition = "2024"
+readme = "README.md"
+publish = false
+
+[dependencies]
+# The grammar requests both features.
+recursa-codegen = { workspace = true, features = ["diagrams", "explorer"] }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -232,6 +232,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// MERGE statement.
     #[derive(Debug)]
+    #[meta(description = "Insert, update or delete rows of a table, by a condition on each row.")]
     pub struct MergeStmt {
         #[prefix(MERGE INTO)]
         pub target: boxed!(MergeTarget),

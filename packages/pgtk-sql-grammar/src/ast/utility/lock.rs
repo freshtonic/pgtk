@@ -44,6 +44,7 @@ recursa::ast_node! {
     /// LOCK [TABLE] name [, ...] [IN mode MODE] [NOWAIT]
     /// ```
     #[derive(Debug)]
+    #[meta(description = "Lock a table.")]
     pub struct LockStmt {
         #[prefix(LOCK)]
         #[presence(TABLE)]

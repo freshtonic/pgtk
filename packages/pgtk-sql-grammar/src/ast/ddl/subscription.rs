@@ -61,6 +61,7 @@ recursa::ast_node! {
     /// PUBLICATION name_list [WITH (def_list)]` — Postgres'
     /// `CreateSubscriptionStmt`. The `SERVER` form is 19 only.
     #[derive(Debug)]
+    #[meta(description = "Define a new subscription.")]
     pub struct CreateSubscriptionStmt {
         #[prefix(CREATE SUBSCRIPTION)]
         pub name: crate::tokens::ColId,
@@ -76,6 +77,7 @@ recursa::ast_node! {
     /// Postgres' `DropSubscriptionStmt` rule takes a single `name`, not a list.
     #[derive(Debug)]
     #[prefix(DROP SUBSCRIPTION)]
+    #[meta(description = "Remove a subscription.")]
     pub struct DropSubscriptionStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -195,6 +197,7 @@ recursa::ast_node! {
     /// `ALTER SUBSCRIPTION name action` — Postgres' `AlterSubscriptionStmt`
     /// plus the subscription branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a subscription.")]
     pub struct AlterSubscriptionStmt {
         #[prefix(ALTER SUBSCRIPTION)]
         pub name: crate::tokens::ColId,

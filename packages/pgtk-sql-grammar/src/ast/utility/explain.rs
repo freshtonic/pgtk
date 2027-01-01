@@ -138,6 +138,7 @@ recursa::ast_node! {
     /// statement`.
     #[derive(Debug)]
     #[prefix(EXPLAIN)]
+    #[meta(description = "Show the execution plan of a statement.")]
     pub struct ExplainStmt {
         pub input: ExplainInput,
     }
@@ -170,6 +171,7 @@ recursa::ast_node! {
     /// NonReservedWord | Sconst`; `NumericOnly` is a numeric constant with an
     /// optional sign.
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub enum UtilityOptionArg {
         #[token(TRUE)]
         True,
@@ -190,6 +192,7 @@ recursa::ast_node! {
     /// (b73d13c:1175). The argument is optional (`utility_option_arg` has an
     /// empty arm).
     #[derive(Debug)]
+    #[meta(since = "pg14")]
     pub struct UtilityOptionElem {
         pub name: literal::UtilityOptionName,
         pub value: Option<UtilityOptionArg>,
@@ -208,6 +211,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(since = "pg14")]
     pub struct UtilityOptionList(
         #[sep(COMMA)]
         #[deref]

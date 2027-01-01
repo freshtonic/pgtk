@@ -33,6 +33,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(CREATE COLLATION)]
+    #[meta(description = "Define a new collation.")]
     pub struct CreateCollationStmt {
         pub if_not_exists: Option<IfNotExists>,
         pub name: crate::ast::shared::names::AnyName,
@@ -44,6 +45,7 @@ recursa::ast_node! {
     /// `DROP COLLATION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP COLLATION)]
+    #[meta(description = "Remove a collation.")]
     pub struct DropCollationStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -81,6 +83,7 @@ recursa::ast_node! {
     /// (REFRESH VERSION) plus the collation branches of `RenameStmt` /
     /// `AlterOwnerStmt` / `AlterObjectSchemaStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of a collation.")]
     pub struct AlterCollationStmt {
         #[prefix(ALTER COLLATION)]
         pub name: crate::ast::shared::names::AnyName,

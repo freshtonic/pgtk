@@ -378,6 +378,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(description = "Define a new aggregate function.")]
     pub struct CreateAggregateStmt {
         #[prefix(CREATE)]
         #[suffix(AGGREGATE)]
@@ -402,6 +403,7 @@ recursa::ast_node! {
     /// `DROP AGGREGATE [IF EXISTS] name(args) [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP AGGREGATE)]
+    #[meta(description = "Remove an aggregate function.")]
     pub struct DropAggregateStmt {
         pub if_exists: Option<IfExists>,
         #[sep(COMMA)]
@@ -436,6 +438,7 @@ recursa::ast_node! {
     /// forms) — reuses [`CreateAggregateArgs`] from the CREATE AGGREGATE
     /// path.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of an aggregate function.")]
     pub struct AlterAggregateStmt {
         /// gram.y `aggregate_with_argtypes: func_name aggr_args`.
         #[prefix(ALTER AGGREGATE)]

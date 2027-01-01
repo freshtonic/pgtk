@@ -27,6 +27,7 @@ recursa::ast_node! {
     /// as a file-level parse error (also rejected by Postgres,
     /// so the differential oracle stays valid).
     #[derive(Debug)]
+    #[meta(description = "Define a new operator.")]
     pub struct CreateOperatorStmt {
         #[prefix(CREATE OPERATOR)]
         pub name: QualifiedOperatorName,
@@ -43,6 +44,7 @@ recursa::ast_node! {
     /// Postgres' `RemoveOperStmt`.
     #[derive(Debug)]
     #[prefix(DROP OPERATOR)]
+    #[meta(description = "Remove an operator.")]
     pub struct DropOperatorStmt {
         pub if_exists: Option<IfExists>,
         #[sep(COMMA)]
@@ -236,6 +238,7 @@ recursa::ast_node! {
     /// [FAMILY family_name] AS opclass_item [, ...]` — Postgres'
     /// `CreateOpClassStmt`.
     #[derive(Debug)]
+    #[meta(description = "Define a new operator class.")]
     pub struct CreateOperatorClassStmt {
         #[prefix(CREATE OPERATOR CLASS)]
         pub name: crate::ast::shared::names::AnyName,
@@ -254,6 +257,7 @@ recursa::ast_node! {
     /// `CREATE OPERATOR FAMILY any_name USING access_method` — Postgres'
     /// `CreateOpFamilyStmt`.
     #[derive(Debug)]
+    #[meta(description = "Define a new operator family.")]
     pub struct CreateOperatorFamilyStmt {
         #[prefix(CREATE OPERATOR FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
@@ -304,6 +308,7 @@ recursa::ast_node! {
     /// `AlterOpFamilyStmt` plus the operator-family branches of `RenameStmt` /
     /// `AlterOwnerStmt` / `AlterObjectSchemaStmt`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of an operator family.")]
     pub struct AlterOperatorFamilyStmt {
         #[prefix(ALTER OPERATOR FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
@@ -336,6 +341,7 @@ recursa::ast_node! {
     /// / `AlterObjectSchemaStmt`. The ADD/DROP body lives only on the
     /// `AlterOpFamilyStmt` (FAMILY) production.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of an operator class.")]
     pub struct AlterOperatorClassStmt {
         #[prefix(ALTER OPERATOR CLASS)]
         pub name: crate::ast::shared::names::AnyName,
@@ -350,6 +356,7 @@ recursa::ast_node! {
     /// [CASCADE | RESTRICT]` — Postgres' `DropOpClassStmt`.
     #[derive(Debug)]
     #[prefix(DROP OPERATOR CLASS)]
+    #[meta(description = "Remove an operator class.")]
     pub struct DropOperatorClassStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::ast::shared::names::AnyName,
@@ -364,6 +371,7 @@ recursa::ast_node! {
     /// [CASCADE | RESTRICT]` — Postgres' `DropOpFamilyStmt`.
     #[derive(Debug)]
     #[prefix(DROP OPERATOR FAMILY)]
+    #[meta(description = "Remove an operator family.")]
     pub struct DropOperatorFamilyStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::ast::shared::names::AnyName,
@@ -451,6 +459,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALTER OPERATOR op(args) { SET (...) | SET SCHEMA name | OWNER TO role }`.
     #[derive(Debug)]
+    #[meta(description = "Change the definition of an operator.")]
     pub struct AlterOperatorStmt {
         #[prefix(ALTER OPERATOR)]
         pub target: OperatorWithArgtypes,
