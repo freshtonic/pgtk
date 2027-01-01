@@ -8,7 +8,7 @@
 //! built the Node, in the value and arena parses alike, and a refusal
 //! ends the parse with PostgreSQL's SQLSTATE and message.
 
-use recursa::{Pretty as _, Refusal, RejectionNote};
+use recursa::{Refusal, RejectionNote};
 
 use crate::ast::ddl::aggregate::{VariadicDirectArgs, VariadicOrderedArgs};
 #[cfg(feature = "since-pg17")]
@@ -23,6 +23,7 @@ use crate::ast::shared::expr::{
     UnicodeStringLitWithEscape,
 };
 use crate::ast::shared::with_clause::{WithBody, WithStatement};
+use crate::ast::type_identity::same_type;
 use crate::ident::{
     FoldError, escape_string_error, unicode_identifier_error, unicode_string_error,
 };
@@ -188,12 +189,11 @@ pub fn typed_literal_arguments(tail: &FunctionTypedLiteralTail<'_>) -> Result<()
 /// The error has no position before 18, and from 18 it is at the aggregated
 /// argument (REL_18_6 gram.y 19007), which `crate::rejection` finds.
 ///
-/// Two types are the same when Pretty renders them the same way. PostgreSQL
-/// compares the parsed type names, so a pair of synonyms such as `int` and
-/// `integer` is the same type there and another type here.
+/// Two spellings of one type, such as `int` and `integer`, are the same:
+/// PostgreSQL compares the parsed type names (see `same_type`).
 pub fn ordered_set_arguments(args: &VariadicOrderedArgs<'_>) -> Result<(), Refusal> {
     let (VariadicDirectArgs::Only(last) | VariadicDirectArgs::After(_, last)) = &args.direct;
-    if last.type_name().render() == args.ordered.arg.type_name().render() {
+    if same_type(last.type_name(), args.ordered.arg.type_name()) {
         return Ok(());
     }
     Err(Refusal::new(&ORDERED_SET_VARIADIC).at_field(1))
