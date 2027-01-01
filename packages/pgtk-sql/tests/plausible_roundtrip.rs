@@ -13,7 +13,8 @@
 //! (`#[validate(...)]`, `crate::ast::validation`), because the sampler cannot
 //! run the check. The test skips such a statement when pgtk-sql refuses its
 //! rendering with a declared rejection and PostgreSQL refuses it with the same
-//! SQLSTATE, message and cursor position: both parsers agree.
+//! SQLSTATE, message and cursor position: both parsers agree. Only the rules of
+//! `RULES_OUTSIDE_THE_TYPES` get this skip. The AST types rule out the others.
 //!
 //! The test reports the yield: the attempts, the statements that it checked
 //! and the count of each skip reason. A yield below `MIN_YIELD_PER_MILLE`
@@ -46,6 +47,22 @@ use regex::Regex;
 /// The attempts of the merge gate (`cargo loop`, `scripts/merge-gate`).
 const DEFAULT_ATTEMPTS: usize = 100_000;
 
+/// The rules that an AST value can still break (issue #282): each one has the
+/// message of its rejection. A rejection with another message fails the test.
+const RULES_OUTSIDE_THE_TYPES: [&str; 8] = [
+    // gram.y `insertSelectOptions`: a clause can be inside or outside the
+    // parentheses of a query.
+    "multiple ORDER BY clauses not allowed",
+    "multiple OFFSET clauses not allowed",
+    "multiple LIMIT clauses not allowed",
+    "multiple WITH clauses not allowed",
+    "WITH TIES cannot be specified without ORDER BY clause",
+    "SKIP LOCKED and WITH TIES options cannot be used together",
+    // The argument list of `f(...) 'x'` is that of every function call.
+    "type modifier cannot have parameter name",
+    "type modifier cannot have ORDER BY",
+];
+
 /// The bytes that one attempt gives to `Plausible`. Fewer bytes give
 /// shallower statements, because `Plausible` chooses a leaf when it has no
 /// bytes.
@@ -55,8 +72,8 @@ const ENTROPY_PER_ATTEMPT: usize = 256;
 const SEED: u64 = 0x5047_544b_5f53_514c;
 
 /// The lowest yield, in statements checked for each 1,000 attempts. The
-/// measured yield is 871 (pg19, 100,000 attempts).
-const MIN_YIELD_PER_MILLE: usize = 860;
+/// measured yield is 871 on pg19 and 859 on pg15, the lowest (100,000 attempts).
+const MIN_YIELD_PER_MILLE: usize = 850;
 
 /// The stack of the thread that samples and parses. `recursa-explorer`
 /// samples on a 64 MiB stack for the same grammar.
@@ -246,7 +263,13 @@ fn check(rendered: &str) -> Result<bool, (FailureKind, String)> {
     let mut input = lexed.input();
     let parsed = match Statement::parse(&mut input) {
         Ok(parsed) => parsed,
-        Err(error) if agreed_rejection(rendered, &error) => return Ok(false),
+        Err(error) if agreed_rejection(rendered, &error) => {
+            let message = error.rejection().map_or("", |note| note.message());
+            if RULES_OUTSIDE_THE_TYPES.contains(&message) {
+                return Ok(false);
+            }
+            return Err((Parse, format!("the types allow a refused form: {message}")));
+        }
         #[cfg(feature = "postgres-oracle")]
         Err(error) if error.rejection().is_some() => {
             let ours = pgtk_sql::rejection::postgres_error(rendered, &error);
