@@ -9,8 +9,8 @@ description = "Session-typed PostgreSQL wire protocol"
 keywords = ["postgresql", "protocol", "proxy", "typestate", "async"]
 categories = ["database", "network-programming", "asynchronous"]
 documentation = "https://docs.rs/pgtk-proto"
-homepage = "https://github.com/freshtonic/pgtk"
 readme = "README.md"
+homepage.workspace = true
 repository.workspace = true
 # The files that only the development of the crate uses.
 exclude = [

@@ -6,6 +6,7 @@ rust-version = "1.88"
 description = "A PostgreSQL SQL parser for the grammar of PostgreSQL 14 to 19, tested against PostgreSQL's own parser"
 license = "MIT"
 documentation = "https://docs.rs/pgtk-sql"
+homepage.workspace = true
 repository.workspace = true
 keywords = ["postgresql", "postgres", "sql", "parser", "ast"]
 categories = ["parser-implementations", "database"]
