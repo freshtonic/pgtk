@@ -15,6 +15,7 @@
 <pre class="install"><code>cargo add pgtk-analyze
 cargo add pgtk-catalog --features fixture</code></pre>
 <div class="row gap"><a class="btn go" href="../docs/getting-started.html">Get started</a><a class="btn" href="https://docs.rs/pgtk-analyze">API reference</a></div>
+<div class="badges"><a href="https://crates.io/crates/pgtk-analyze"><img src="https://img.shields.io/crates/v/pgtk-analyze.svg" alt="crates.io" height="20"></a><a href="https://docs.rs/pgtk-analyze"><img src="https://img.shields.io/docsrs/pgtk-analyze" alt="docs.rs" height="20"></a><a href="https://github.com/freshtonic/pgtk/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue.svg" alt="MIT licence" height="20"></a></div>
 </div>
 <div><div class="answer"><div class="q"><span>SELECT</span><span><b>c.relname<small>name</small></b>,</span><b>c.relpages * 8192<small>int4</small></b><span>AS bytes,</span><i></i><b>now() - s.last_seq_scan<small>interval</small></b><span>AS idle</span><i></i><span>FROM</span><span>pg_class c</span><span>JOIN</span><span>pg_stat_user_tables s</span><i></i><span>ON</span><b>s.relid = c.oid<small>bool</small></b><span>WHERE c.relkind =</span><b>$1<small>"char"</small></b></div></div></div></div>
 </div></header>
