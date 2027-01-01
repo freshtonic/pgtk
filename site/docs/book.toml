@@ -9,6 +9,6 @@ preferred-dark-theme = "coal"
 additional-css = ["theme/pgtk.css"]
 git-repository-url = "https://github.com/freshtonic/pgtk"
 edit-url-template = "https://github.com/freshtonic/pgtk/edit/main/site/docs/{path}"
-site-url = "/pgtk/docs/"
+site-url = "/docs/"
 smart-punctuation = false
 no-section-label = true

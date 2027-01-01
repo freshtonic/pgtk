@@ -63,7 +63,7 @@ API that a skill uses, update the skill in the same change.
 
 ### Website
 
-`site/` is the website at <https://freshtonic.github.io/pgtk/>. Read `docs/agents/website.md` before you
+`site/` is the website at <https://pgtk.dev/>. Read `docs/agents/website.md` before you
 change it. `packages/pgtk-site` compiles and runs its samples. When a change makes a page wrong,
 update the page in the same change.
 
