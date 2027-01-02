@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Alter Domain Add - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Alter Domain Add</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Alter Domain Add diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><span class="keyword">ADD</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><a class="node" href="#part-alter-domain-constraint">Alter Domain Constraint</a><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line continues on the next row. Select a red box to see its part.</p>
+<h2>Parts</h2>
+<div class="parts">
+<section class="part" id="part-alter-domain-constraint"><header><h3><a href="alter-domain-constraint.html">Alter Domain Constraint</a></h3><span>Required</span></header>
+<div class="scroll" role="group" aria-label="Alter Domain Constraint diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">CONSTRAINT</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="group"><div class="line"><span class="token" tabindex="0">Unicode Quoted Identifier<span class="pattern" role="tooltip">[Uu]&amp;&quot;(?:[^&quot;]|&quot;&quot;)+&quot;</span></span></div><div class="bracket"></div><a class="label" href="unicode-quoted-identifier.html">Unicode Quoted Identifier</a></div><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">UESCAPE</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Escape String Literal<span class="pattern" role="tooltip">(?i:E)'(?:[^'\\]|\\[\s\S]|'')*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'(?:[^'\\]|\\[\s\S]|'')*')*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Dollar String Literal<span class="pattern" role="tooltip">\$(?:[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_\u{0080}-\u{10FFFF}]*)?\$</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal Sequence<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'[^']*(?:''[^']*)*')+</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'</span></span></div></div></div></div><div class="bracket"></div><a class="label" href="uescape-string.html">UESCAPE String</a></div></div><div class="bracket"></div><a class="label" href="uescape-suffix.html">UESCAPE Suffix</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="column-identifier.html">Column Identifier</a></div></div><div class="bracket"></div><a class="label" href="domain-constraint-name.html">Domain Constraint Name</a></div></div></div></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">CHECK</span><span class="keyword">(</span><a class="node" href="expression.html">Expression</a><span class="keyword">)</span><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="domain-check-attribute.html">Domain Check Attribute</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div></div></div><div class="bracket"></div><a class="label" href="alter-domain-check-constraint.html">Alter Domain Check Constraint</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">NOT</span><span class="keyword">NULL</span><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="dated"><a class="node" href="domain-not-null-attribute.html">Domain Not Null Attribute</a><span class="added">since 17</span></div></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div></div></div><div class="bracket"></div><a class="label" href="alter-domain-not-null-constraint.html">Alter Domain Not Null Constraint</a><span class="added">since 17</span></div></div></div></div></div><div class="bracket"></div><a class="label" href="alter-domain-constraint-element.html">Alter Domain Constraint Element</a></div><i class="end"></i></div></div></div></div></section>
+</div>
+<div class="foot">
+<section class="versions"><h2>New in each version</h2>
+<ol>
+<li class="new"><strong>14</strong><span>Alter Domain Add, in this version or earlier</span></li>
+<li><strong>15</strong><span></span></li>
+<li><strong>16</strong><span></span></li>
+<li class="new"><strong>17</strong><span>Alter Domain Not Null Constraint, Domain Not Null Attribute</span></li>
+<li><strong>18</strong><span></span></li>
+<li><strong>19</strong><span></span></li>
+</ol></section>
+<section class="users"><h2>Used in</h2>
+<ul>
+<li><a href="alter-domain-action.html">Alter Domain Action</a></li>
+</ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>

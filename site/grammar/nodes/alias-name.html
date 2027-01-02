@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Alias Name - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Alias Name</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Alias Name diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="group"><div class="line"><span class="token" tabindex="0">Unicode Quoted Identifier<span class="pattern" role="tooltip">[Uu]&amp;&quot;(?:[^&quot;]|&quot;&quot;)+&quot;</span></span></div><div class="bracket"></div><a class="label" href="unicode-quoted-identifier.html">Unicode Quoted Identifier</a></div><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">UESCAPE</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Escape String Literal<span class="pattern" role="tooltip">(?i:E)'(?:[^'\\]|\\[\s\S]|'')*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'(?:[^'\\]|\\[\s\S]|'')*')*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Dollar String Literal<span class="pattern" role="tooltip">\$(?:[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_\u{0080}-\u{10FFFF}]*)?\$</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal Sequence<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'[^']*(?:''[^']*)*')+</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'</span></span></div></div></div></div><div class="bracket"></div><a class="label" href="uescape-string.html">UESCAPE String</a></div></div><div class="bracket"></div><a class="label" href="uescape-suffix.html">UESCAPE Suffix</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row.</p>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<details><summary>Show all 181 diagrams</summary>
+<ul>
+<li><a href="add-column-bare-command.html">Add Column Bare Command</a></li>
+<li><a href="add-column-command.html">Add Column Command</a></li>
+<li><a href="add-column-if-not-exists-command.html">Add Column If Not Exists Command</a></li>
+<li><a href="add-if-not-exists-command.html">Add If Not Exists Command</a></li>
+<li><a href="aggregate-form.html">Aggregate Form</a></li>
+<li><a href="aggregate-signature.html">Aggregate Signature</a></li>
+<li><a href="alias.html">Alias</a></li>
+<li><a href="alter-column-action.html">Alter Column Action</a></li>
+<li><a href="alter-foreign-data-wrapper-action.html">Alter Foreign-Data Wrapper Action</a></li>
+<li><a href="alter-foreign-data-wrapper-body.html">Alter Foreign-Data Wrapper Body</a></li>
+<li><a href="alter-foreign-data-wrapper-options-action.html">Alter Foreign-Data Wrapper Options Action</a></li>
+<li><a href="alter-generic-option.html">Alter Generic Option</a></li>
+<li><a href="alter-generic-option-add.html">Alter Generic Option Add</a></li>
+<li><a href="alter-generic-option-drop.html">Alter Generic Option Drop</a></li>
+<li><a href="alter-generic-option-set.html">Alter Generic Option Set</a></li>
+<li><a href="alter-generic-options.html">Alter Generic Options</a></li>
+<li><a href="alter-long-type-action.html">Alter Long Type Action</a></li>
+<li><a href="alter-operator-action.html">Alter Operator Action</a></li>
+<li><a href="alter-operator-set-options.html">Alter Operator Set Options</a></li>
+<li><a href="alter-operator-statement.html">Alter Operator Statement</a></li>
+<li><a href="alter-publication-action.html">Alter Publication Action</a></li>
+<li><a href="alter-server-action.html">Alter Server Action</a></li>
+<li><a href="alter-server-statement.html">Alter Server Statement</a></li>
+<li><a href="alter-server-version-action.html">Alter Server Version Action</a></li>
+<li><a href="alter-subscription-action.html">Alter Subscription Action</a></li>
+<li><a href="alter-subscription-add-publication.html">Alter Subscription Add Publication</a></li>
+<li><a href="alter-subscription-drop-publication.html">Alter Subscription Drop Publication</a></li>
+<li><a href="alter-subscription-refresh.html">Alter Subscription Refresh</a></li>
+<li><a href="alter-subscription-set-publication.html">Alter Subscription Set Publication</a></li>
+<li><a href="alter-subscription-skip.html">Alter Subscription Skip</a></li>
+<li><a href="alter-tablespace-action.html">Alter Tablespace Action</a></li>
+<li><a href="alter-tablespace-reset-action.html">Alter Tablespace Reset Action</a></li>
+<li><a href="alter-tablespace-set-action.html">Alter Tablespace Set Action</a></li>
+<li><a href="alter-tablespace-statement.html">Alter Tablespace Statement</a></li>
+<li><a href="alter-text-search-dictionary-action.html">Alter Text Search Dictionary Action</a></li>
+<li><a href="alter-text-search-dictionary-body.html">Alter Text Search Dictionary Body</a></li>
+<li><a href="alter-type-action.html">Alter Type Action</a></li>
+<li><a href="alter-user-mapping-statement.html">Alter User Mapping Statement</a></li>
+<li><a href="as-alias.html">As Alias</a></li>
+<li><a href="as-query-body.html">As Query Body</a></li>
+<li><a href="column-definition.html">Column Definition</a></li>
+<li><a href="column-list.html">Column List</a></li>
+<li><a href="column-reference.html">Column Reference</a></li>
+<li><a href="columns-storage-parameters.html">Columns Storage Parameters</a></li>
+<li><a href="columns-with-clause.html">Columns With Clause</a></li>
+<li><a href="copy-from-tail.html">Copy From Tail</a></li>
+<li><a href="copy-generic-option.html">Copy Generic Option</a></li>
+<li><a href="copy-generic-option-name.html">Copy Generic Option Name</a></li>
+<li><a href="copy-generic-options.html">Copy Generic Options</a></li>
+<li><a href="copy-options.html">Copy Options</a></li>
+<li><a href="copy-table-transfer.html">Copy Table Transfer</a></li>
+<li><a href="copy-to-tail.html">Copy To Tail</a></li>
+<li><a href="copy-to-where-tail.html">Copy To Where Tail</a></li>
+<li><a href="create-collation-body.html">Create Collation Body</a></li>
+<li><a href="create-collation-statement.html">Create Collation Statement</a></li>
+<li><a href="create-event-trigger-statement.html">Create Event Trigger Statement</a></li>
+<li><a href="create-foreign-body.html">Create Foreign Body</a></li>
+<li><a href="create-foreign-statement.html">Create Foreign Statement</a></li>
+<li><a href="create-foreign-table-body.html">Create Foreign Table Body</a></li>
+<li><a href="create-foreign-data-wrapper-body.html">Create Foreign-Data Wrapper Body</a></li>
+<li><a href="create-generic-options.html">Create Generic Options</a></li>
+<li><a href="create-index-statement.html">Create Index Statement</a></li>
+<li><a href="create-long-type.html">Create Long Type</a></li>
+<li><a href="create-long-type-body.html">Create Long Type Body</a></li>
+<li><a href="create-materialized-view-target.html">Create Materialized View Target</a></li>
+<li><a href="create-operator-statement.html">Create Operator Statement</a></li>
+<li><a href="create-publication-statement.html">Create Publication Statement</a></li>
+<li><a href="create-server-statement.html">Create Server Statement</a></li>
+<li><a href="create-short-type.html">Create Short Type</a></li>
+<li><a href="create-subscription-statement.html">Create Subscription Statement</a></li>
+<li><a href="create-tablespace-statement.html">Create Tablespace Statement</a></li>
+<li><a href="create-text-search-statement.html">Create Text Search Statement</a></li>
+<li><a href="create-type-body.html">Create Type Body</a></li>
+<li><a href="create-type-range.html">Create Type Range</a></li>
+<li><a href="create-type-target.html">Create Type Target</a></li>
+<li><a href="create-user-mapping-statement.html">Create User Mapping Statement</a></li>
+<li><a href="create-view-body.html">Create View Body</a></li>
+<li><a href="create-view-statement.html">Create View Statement</a></li>
+<li><a href="cycle-clause.html">Cycle Clause</a></li>
+<li><a href="cycle-mark-value.html">Cycle Mark Value</a></li>
+<li><a href="cycle-set-column.html">Cycle Set Column</a></li>
+<li><a href="cycle-to-default.html">Cycle To Default</a></li>
+<li><a href="definition-element.html">Definition Element</a></li>
+<li><a href="definition-list.html">Definition List</a></li>
+<li><a href="do-update-action.html">Do Update Action</a></li>
+<li><a href="foreign-table-columns-body.html">Foreign Table Columns Body</a></li>
+<li><a href="foreign-table-partition-body.html">Foreign Table Partition Body</a></li>
+<li><a href="function-identifier-type.html">Function Identifier Type</a></li>
+<li><a href="function-identifier-type-rest.html">Function Identifier Type Rest</a></li>
+<li><a href="function-qualified-type.html">Function Qualified Type</a></li>
+<li><a href="function-type-name-part.html">Function Type Name Part</a></li>
+<li><a href="generic-option.html">Generic Option</a></li>
+<li><a href="import-foreign-schema-statement.html">Import Foreign Schema Statement</a></li>
+<li><a href="indexed-constraint-body.html">Indexed Constraint Body</a></li>
+<li><a href="indexed-constraint-columns.html">Indexed Constraint Columns</a></li>
+<li><a href="indirection.html">Indirection</a></li>
+<li><a href="indirection-element.html">Indirection Element</a></li>
+<li><a href="indirection-field.html">Indirection Field</a></li>
+<li><a href="insert-action.html">Insert Action</a></li>
+<li><a href="insert-column-item.html">Insert Column Item</a></li>
+<li><a href="json-exists.html">JSON Exists</a></li>
+<li><a href="json-exists-inner.html">JSON Exists Inner</a></li>
+<li><a href="json-passing.html">JSON Passing</a></li>
+<li><a href="json-passing-argument.html">JSON Passing Argument</a></li>
+<li><a href="json-query.html">JSON Query</a></li>
+<li><a href="json-query-inner.html">JSON Query Inner</a></li>
+<li><a href="json-table.html">JSON Table</a></li>
+<li><a href="json-table-inner.html">JSON Table Inner</a></li>
+<li><a href="json-table-reference.html">JSON Table Reference</a></li>
+<li><a href="json-value.html">JSON Value</a></li>
+<li><a href="json-value-inner.html">JSON Value Inner</a></li>
+<li><a href="matched-action.html">Matched Action</a></li>
+<li><a href="merge-insert-column-list.html">Merge Insert Column List</a></li>
+<li><a href="merge-insert-values.html">Merge Insert Values</a></li>
+<li><a href="modern-aggregate-definition.html">Modern Aggregate Definition</a></li>
+<li><a href="not-matched-action.html">Not Matched Action</a></li>
+<li><a href="operator-class-options.html">Operator Class Options</a></li>
+<li><a href="operator-class-specification.html">Operator Class Specification</a></li>
+<li><a href="operator-definition-element.html">Operator Definition Element</a></li>
+<li><a href="operator-definition-list.html">Operator Definition List</a></li>
+<li><a href="parenthesized-expression.html">Parenthesized Expression</a></li>
+<li><a href="plain-view-body.html">Plain View Body</a></li>
+<li><a href="positional-parameter.html">Positional Parameter</a></li>
+<li><a href="primary-key-constraint.html">Primary Key Constraint</a></li>
+<li><a href="qualified-attributes.html">Qualified Attributes</a></li>
+<li><a href="qualified-path.html">Qualified Path</a></li>
+<li><a href="qualified-reference.html">Qualified Reference</a></li>
+<li><a href="qualified-typed-literal.html">Qualified Typed Literal</a></li>
+<li><a href="recursive-view-body.html">Recursive View Body</a></li>
+<li><a href="reset-storage-parameters.html">Reset Storage Parameters</a></li>
+<li><a href="returning-clause.html">Returning Clause</a></li>
+<li><a href="../index.html">SQL Statement</a></li>
+<li><a href="select-distinct-on-targets.html">Select Distinct On Targets</a></li>
+<li><a href="select-distinct-targets.html">Select Distinct Targets</a></li>
+<li><a href="select-expression-item.html">Select Expression Item</a></li>
+<li><a href="select-item.html">Select Item</a></li>
+<li><a href="select-target-list.html">Select Target List</a></li>
+<li><a href="set-assignment.html">Set Assignment</a></li>
+<li><a href="set-clause.html">Set Clause</a></li>
+<li><a href="set-definition-clause.html">Set Definition Clause</a></li>
+<li><a href="set-storage-parameters.html">Set Storage Parameters</a></li>
+<li><a href="set-target.html">Set Target</a></li>
+<li><a href="set-target-list.html">Set Target List</a></li>
+<li><a href="single-assignment.html">Single Assignment</a></li>
+<li><a href="storage-parameter.html">Storage Parameter</a></li>
+<li><a href="storage-parameter-name.html">Storage Parameter Name</a></li>
+<li><a href="storage-parameter-qualified-tail.html">Storage Parameter Qualified Tail</a></li>
+<li><a href="sub-select-indirection-expression.html">Sub Select Indirection Expression</a></li>
+<li><a href="subscripted-indirection.html">Subscripted Indirection</a></li>
+<li><a href="table-exclude.html">Table Exclude</a></li>
+<li><a href="table-primary-key.html">Table Primary Key</a></li>
+<li><a href="table-unique.html">Table Unique</a></li>
+<li><a href="table-unique-body.html">Table Unique Body</a></li>
+<li><a href="table-unique-columns.html">Table Unique Columns</a></li>
+<li><a href="trigger-execute-arguments.html">Trigger Execute Arguments</a></li>
+<li><a href="trigger-execute-clause.html">Trigger Execute Clause</a></li>
+<li><a href="trigger-function-argument.html">Trigger Function Argument</a></li>
+<li><a href="trigger-function-argument-list.html">Trigger Function Argument List</a></li>
+<li><a href="tuple-assignment.html">Tuple Assignment</a></li>
+<li><a href="unique-constraint.html">Unique Constraint</a></li>
+<li><a href="update-action.html">Update Action</a></li>
+<li><a href="when-matched.html">When Matched</a></li>
+<li><a href="when-not-matched.html">When Not Matched</a></li>
+<li><a href="with-definition.html">With Definition</a></li>
+<li><a href="with-storage.html">With Storage</a></li>
+<li><a href="xml-attributes.html">XML Attributes</a></li>
+<li><a href="xml-element.html">XML Element</a></li>
+<li><a href="xml-element-attributes-tail.html">XML Element Attributes Tail</a></li>
+<li><a href="xml-element-inner.html">XML Element Inner</a></li>
+<li><a href="xml-element-tail.html">XML Element Tail</a></li>
+<li><a href="xml-forest.html">XML Forest</a></li>
+<li><a href="xml-named-argument.html">XML Named Argument</a></li>
+<li><a href="xml-named-argument-alias.html">XML Named Argument Alias</a></li>
+<li><a href="xml-namespace-item.html">XML Namespace Item</a></li>
+<li><a href="xml-namespace-named.html">XML Namespace Named</a></li>
+<li><a href="xml-processing-instruction.html">XML Processing Instruction</a></li>
+<li><a href="xml-processing-instruction-inner.html">XML Processing Instruction Inner</a></li>
+<li><a href="xml-table.html">XML Table</a></li>
+<li><a href="xml-table-inner.html">XML Table Inner</a></li>
+<li><a href="xml-table-namespaces.html">XML Table Namespaces</a></li>
+<li><a href="xml-table-reference.html">XML Table Reference</a></li>
+</ul></details></section>
+</div>
+</div>
+</main>
+</body>
+</html>

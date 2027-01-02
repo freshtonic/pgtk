@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Transaction Mode - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Transaction Mode</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Transaction Mode diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">ISOLATION</span><span class="keyword">LEVEL</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">REPEATABLE</span><span class="keyword">READ</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">READ</span><span class="keyword">COMMITTED</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">READ</span><span class="keyword">UNCOMMITTED</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">SERIALIZABLE</span></div></div></div></div><div class="bracket"></div><a class="label" href="isolation-level-kind.html">Isolation Level Kind</a></div></div><div class="bracket"></div><a class="label" href="isolation-level-mode.html">Isolation Level Mode</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">READ</span><span class="keyword">ONLY</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">READ</span><span class="keyword">WRITE</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NOT</span><span class="keyword">DEFERRABLE</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">DEFERRABLE</span></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row.</p>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<ul>
+<li><a href="begin-statement.html">Begin Statement</a></li>
+<li><a href="leading-transaction-mode.html">Leading Transaction Mode</a></li>
+<li><a href="set-parameter-rest.html">Set Parameter Rest</a></li>
+<li><a href="set-session-characteristics-rest.html">Set Session Characteristics Rest</a></li>
+<li><a href="set-transaction-rest.html">Set Transaction Rest</a></li>
+<li><a href="start-transaction-statement.html">Start Transaction Statement</a></li>
+<li><a href="transaction-mode-list.html">Transaction Mode List</a></li>
+</ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Any Name - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Any Name</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Any Name diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-long-any-name">Long Any Name</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-qualified-name">Qualified Name</a></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row. Select a red box to see its part.</p>
+<h2>Parts</h2>
+<div class="parts">
+<section class="part" id="part-long-any-name"><header><h3><a href="long-any-name.html">Long Any Name</a></h3><span>Alternative</span></header>
+<div class="scroll" role="group" aria-label="Long Any Name diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="group"><div class="line"><span class="token" tabindex="0">Unicode Quoted Identifier<span class="pattern" role="tooltip">[Uu]&amp;&quot;(?:[^&quot;]|&quot;&quot;)+&quot;</span></span></div><div class="bracket"></div><a class="label" href="unicode-quoted-identifier.html">Unicode Quoted Identifier</a></div><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">UESCAPE</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Escape String Literal<span class="pattern" role="tooltip">(?i:E)'(?:[^'\\]|\\[\s\S]|'')*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'(?:[^'\\]|\\[\s\S]|'')*')*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Dollar String Literal<span class="pattern" role="tooltip">\$(?:[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_\u{0080}-\u{10FFFF}]*)?\$</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal Sequence<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'[^']*(?:''[^']*)*')+</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'</span></span></div></div></div></div><div class="bracket"></div><a class="label" href="uescape-string.html">UESCAPE String</a></div></div><div class="bracket"></div><a class="label" href="uescape-suffix.html">UESCAPE Suffix</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="column-identifier.html">Column Identifier</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="group"><div class="line"><span class="keyword">.</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div><div class="bracket"></div><a class="label" href="column-label.html">Column Label</a></div></div><div class="bracket"></div><a class="label" href="qualified-name-part.html">Qualified Name Part</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><a class="node" href="qualified-name-part.html">Qualified Name Part</a><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="qualified-name-part.html">Qualified Name Part</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-qualified-name"><header><h3><a href="qualified-name.html">Qualified Name</a></h3><span>Alternative</span></header>
+<div class="scroll" role="group" aria-label="Qualified Name diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><a class="node" href="column-identifier.html">Column Identifier</a><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><a class="node" href="qualified-name-part.html">Qualified Name Part</a><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="qualified-name-part.html">Qualified Name Part</a></div></div></div></div><div class="bracket"></div><a class="label" href="qualified-name-rest.html">Qualified Name Rest</a></div></div></div></div><i class="end"></i></div></div></div></div></section>
+</div>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<details><summary>Show all 160 diagrams</summary>
+<ul>
+<li><a href="alter-collation-statement.html">Alter Collation Statement</a></li>
+<li><a href="alter-column-action.html">Alter Column Action</a></li>
+<li><a href="alter-column-set-data-type.html">Alter Column Set Data Type</a></li>
+<li><a href="alter-column-type-bare.html">Alter Column Type Bare</a></li>
+<li><a href="alter-conversion-statement.html">Alter Conversion Statement</a></li>
+<li><a href="alter-domain-statement.html">Alter Domain Statement</a></li>
+<li><a href="alter-extension-any-name-member.html">Alter Extension Any Name Member</a></li>
+<li><a href="alter-extension-member.html">Alter Extension Member</a></li>
+<li><a href="alter-function-support-item.html">Alter Function Support Item</a></li>
+<li><a href="alter-operator-class-statement.html">Alter Operator Class Statement</a></li>
+<li><a href="alter-operator-family-add.html">Alter Operator Family Add</a></li>
+<li><a href="alter-operator-family-statement.html">Alter Operator Family Statement</a></li>
+<li><a href="alter-statistics-form.html">Alter Statistics Form</a></li>
+<li><a href="alter-statistics-if-exists.html">Alter Statistics If Exists</a></li>
+<li><a href="alter-statistics-plain.html">Alter Statistics Plain</a></li>
+<li><a href="alter-statistics-statement.html">Alter Statistics Statement</a></li>
+<li><a href="alter-table-command.html">Alter Table Command</a></li>
+<li><a href="alter-text-search-body.html">Alter Text Search Body</a></li>
+<li><a href="alter-text-search-configuration-action.html">Alter Text Search Configuration Action</a></li>
+<li><a href="alter-text-search-configuration-body.html">Alter Text Search Configuration Body</a></li>
+<li><a href="alter-text-search-dictionary-body.html">Alter Text Search Dictionary Body</a></li>
+<li><a href="alter-text-search-parser-body.html">Alter Text Search Parser Body</a></li>
+<li><a href="alter-text-search-statement.html">Alter Text Search Statement</a></li>
+<li><a href="alter-text-search-template-body.html">Alter Text Search Template Body</a></li>
+<li><a href="alter-type-add-attribute.html">Alter Type Add Attribute</a></li>
+<li><a href="alter-type-alter-attribute.html">Alter Type Alter Attribute</a></li>
+<li><a href="alter-type-command.html">Alter Type Command</a></li>
+<li><a href="alter-type-command-list.html">Alter Type Command List</a></li>
+<li><a href="collate-clause.html">Collate Clause</a></li>
+<li><a href="collation-from-clause.html">Collation From Clause</a></li>
+<li><a href="column-definition.html">Column Definition</a></li>
+<li><a href="column-qualifier-collate.html">Column Qualifier Collate</a></li>
+<li><a href="column-qualifier-list.html">Column Qualifier List</a></li>
+<li><a href="columns-body.html">Columns Body</a></li>
+<li><a href="comment-collation-object.html">Comment Collation Object</a></li>
+<li><a href="comment-constraint-object.html">Comment Constraint Object</a></li>
+<li><a href="comment-conversion-object.html">Comment Conversion Object</a></li>
+<li><a href="comment-foreign-table-object.html">Comment Foreign Table Object</a></li>
+<li><a href="comment-index-object.html">Comment Index Object</a></li>
+<li><a href="comment-materialized-view-object.html">Comment Materialized View Object</a></li>
+<li><a href="comment-object.html">Comment Object</a></li>
+<li><a href="comment-operator-class-object.html">Comment Operator Class Object</a></li>
+<li><a href="comment-operator-family-object.html">Comment Operator Family Object</a></li>
+<li><a href="comment-policy-object.html">Comment Policy Object</a></li>
+<li><a href="comment-rule-object.html">Comment Rule Object</a></li>
+<li><a href="comment-sequence-object.html">Comment Sequence Object</a></li>
+<li><a href="comment-statistics-object.html">Comment Statistics Object</a></li>
+<li><a href="comment-table-object.html">Comment Table Object</a></li>
+<li><a href="comment-text-search-configuration-object.html">Comment Text Search Configuration Object</a></li>
+<li><a href="comment-text-search-dictionary-object.html">Comment Text Search Dictionary Object</a></li>
+<li><a href="comment-text-search-parser-object.html">Comment Text Search Parser Object</a></li>
+<li><a href="comment-text-search-template-object.html">Comment Text Search Template Object</a></li>
+<li><a href="comment-trigger-object.html">Comment Trigger Object</a></li>
+<li><a href="comment-view-object.html">Comment View Object</a></li>
+<li><a href="common-function-option-item.html">Common Function Option Item</a></li>
+<li><a href="composite-type-collate.html">Composite Type Collate</a></li>
+<li><a href="composite-type-column.html">Composite Type Column</a></li>
+<li><a href="conflict-index-target.html">Conflict Index Target</a></li>
+<li><a href="conflict-target.html">Conflict Target</a></li>
+<li><a href="conflict-target-item.html">Conflict Target Item</a></li>
+<li><a href="conflict-target-list.html">Conflict Target List</a></li>
+<li><a href="create-access-method-statement.html">Create Access Method Statement</a></li>
+<li><a href="create-collation-body.html">Create Collation Body</a></li>
+<li><a href="create-collation-statement.html">Create Collation Statement</a></li>
+<li><a href="create-conversion-statement.html">Create Conversion Statement</a></li>
+<li><a href="create-domain-statement.html">Create Domain Statement</a></li>
+<li><a href="create-index-statement.html">Create Index Statement</a></li>
+<li><a href="create-language-statement.html">Create Language Statement</a></li>
+<li><a href="create-operator-class-family-clause.html">Create Operator Class Family Clause</a></li>
+<li><a href="create-operator-class-item-list.html">Create Operator Class Item List</a></li>
+<li><a href="create-operator-class-statement.html">Create Operator Class Statement</a></li>
+<li><a href="create-operator-family-statement.html">Create Operator Family Statement</a></li>
+<li><a href="create-plain-table-body.html">Create Plain Table Body</a></li>
+<li><a href="create-plain-table-statement.html">Create Plain Table Statement</a></li>
+<li><a href="create-statistics-statement.html">Create Statistics Statement</a></li>
+<li><a href="create-table-body.html">Create Table Body</a></li>
+<li><a href="create-table-statement.html">Create Table Statement</a></li>
+<li><a href="create-text-search-statement.html">Create Text Search Statement</a></li>
+<li><a href="create-type-body.html">Create Type Body</a></li>
+<li><a href="create-type-composite.html">Create Type Composite</a></li>
+<li><a href="domain-target.html">Domain Target</a></li>
+<li><a href="drop-collation-statement.html">Drop Collation Statement</a></li>
+<li><a href="drop-conversion-statement.html">Drop Conversion Statement</a></li>
+<li><a href="drop-foreign-statement.html">Drop Foreign Statement</a></li>
+<li><a href="drop-foreign-table-names.html">Drop Foreign Table Names</a></li>
+<li><a href="drop-index-statement.html">Drop Index Statement</a></li>
+<li><a href="drop-materialized-view-statement.html">Drop Materialized View Statement</a></li>
+<li><a href="drop-operator-class-statement.html">Drop Operator Class Statement</a></li>
+<li><a href="drop-operator-family-statement.html">Drop Operator Family Statement</a></li>
+<li><a href="drop-policy-statement.html">Drop Policy Statement</a></li>
+<li><a href="drop-rule-statement.html">Drop Rule Statement</a></li>
+<li><a href="drop-sequence-statement.html">Drop Sequence Statement</a></li>
+<li><a href="drop-statistics-statement.html">Drop Statistics Statement</a></li>
+<li><a href="drop-table-statement.html">Drop Table Statement</a></li>
+<li><a href="drop-text-search-statement.html">Drop Text Search Statement</a></li>
+<li><a href="drop-trigger-statement.html">Drop Trigger Statement</a></li>
+<li><a href="drop-view-statement.html">Drop View Statement</a></li>
+<li><a href="exclusion-constraint-element.html">Exclusion Constraint Element</a></li>
+<li><a href="exclusion-constraint-list.html">Exclusion Constraint List</a></li>
+<li><a href="expression.html">Expression</a></li>
+<li><a href="foreign-object-kind.html">Foreign Object Kind</a></li>
+<li><a href="foreign-data-wrapper-connection-option.html">Foreign-Data Wrapper Connection Option</a></li>
+<li><a href="foreign-data-wrapper-handler-option.html">Foreign-Data Wrapper Handler Option</a></li>
+<li><a href="foreign-data-wrapper-option.html">Foreign-Data Wrapper Option</a></li>
+<li><a href="foreign-data-wrapper-validator-option.html">Foreign-Data Wrapper Validator Option</a></li>
+<li><a href="function-option.html">Function Option</a></li>
+<li><a href="function-table-alias.html">Function Table Alias</a></li>
+<li><a href="function-table-alias-after-as.html">Function Table Alias After As</a></li>
+<li><a href="function-table-alias-as-named.html">Function Table Alias As Named</a></li>
+<li><a href="function-table-alias-column-list.html">Function Table Alias Column List</a></li>
+<li><a href="function-table-alias-columns.html">Function Table Alias Columns</a></li>
+<li><a href="function-table-alias-named.html">Function Table Alias Named</a></li>
+<li><a href="function-table-alias-with-as.html">Function Table Alias With As</a></li>
+<li><a href="function-table-column-definition.html">Function Table Column Definition</a></li>
+<li><a href="function-table-definition-list.html">Function Table Definition List</a></li>
+<li><a href="identity-sequence-option.html">Identity Sequence Option</a></li>
+<li><a href="include-clause.html">Include Clause</a></li>
+<li><a href="index-collate.html">Index Collate</a></li>
+<li><a href="index-element.html">Index Element</a></li>
+<li><a href="index-element-list.html">Index Element List</a></li>
+<li><a href="keyword-function-table-reference.html">Keyword Function Table Reference</a></li>
+<li><a href="language-handler-clause.html">Language Handler Clause</a></li>
+<li><a href="language-inline-handler.html">Language Inline Handler</a></li>
+<li><a href="language-validator.html">Language Validator</a></li>
+<li><a href="language-validator-clause.html">Language Validator Clause</a></li>
+<li><a href="name-list.html">Name List</a></li>
+<li><a href="named-function-table-tail.html">Named Function Table Tail</a></li>
+<li><a href="of-command.html">Of Command</a></li>
+<li><a href="of-type-body.html">Of Type Body</a></li>
+<li><a href="on-conflict-clause.html">On Conflict Clause</a></li>
+<li><a href="operator-class-item.html">Operator Class Item</a></li>
+<li><a href="operator-class-item-operator.html">Operator Class Item Operator</a></li>
+<li><a href="operator-class-purpose.html">Operator Class Purpose</a></li>
+<li><a href="operator-class-purpose-order-by.html">Operator Class Purpose Order By</a></li>
+<li><a href="operator-class-specification.html">Operator Class Specification</a></li>
+<li><a href="partition-by-clause.html">Partition By Clause</a></li>
+<li><a href="partition-column-option-definition.html">Partition Column Option Definition</a></li>
+<li><a href="partition-key-item.html">Partition Key Item</a></li>
+<li><a href="partition-key-list.html">Partition Key List</a></li>
+<li><a href="partition-of-body.html">Partition Of Body</a></li>
+<li><a href="privilege-target.html">Privilege Target</a></li>
+<li><a href="rows-from-column-definition.html">Rows From Column Definition</a></li>
+<li><a href="rows-from-item.html">Rows From Item</a></li>
+<li><a href="rows-from-item-list.html">Rows From Item List</a></li>
+<li><a href="../index.html">SQL Statement</a></li>
+<li><a href="security-label-object.html">Security Label Object</a></li>
+<li><a href="sequence-name-option.html">Sequence Name Option</a></li>
+<li><a href="sequence-option.html">Sequence Option</a></li>
+<li><a href="statistics-if-not-exists-name.html">Statistics If Not Exists Name</a></li>
+<li><a href="statistics-name.html">Statistics Name</a></li>
+<li><a href="support-option.html">Support Option</a></li>
+<li><a href="table-exclude.html">Table Exclude</a></li>
+<li><a href="text-search-configuration-add-mapping.html">Text Search Configuration Add Mapping</a></li>
+<li><a href="text-search-configuration-alter-mapping.html">Text Search Configuration Alter Mapping</a></li>
+<li><a href="text-search-configuration-alter-mapping-for.html">Text Search Configuration Alter Mapping For</a></li>
+<li><a href="text-search-configuration-alter-mapping-for-tail.html">Text Search Configuration Alter Mapping For Tail</a></li>
+<li><a href="text-search-configuration-alter-mapping-kind.html">Text Search Configuration Alter Mapping Kind</a></li>
+<li><a href="text-search-configuration-replace-clause.html">Text Search Configuration Replace Clause</a></li>
+<li><a href="text-search-with-dictionaries.html">Text Search With Dictionaries</a></li>
+<li><a href="type-target.html">Type Target</a></li>
+</ul></details></section>
+</div>
+</div>
+</main>
+</body>
+</html>

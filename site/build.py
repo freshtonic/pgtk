@@ -8,6 +8,9 @@ a part is missing. `{{include:FILE:ANCHOR}}` is the text between the `ANCHOR` li
 the repository, or the whole file if it names no anchor. `{{badges}}` is the badges at the top of the
 crate's README.
 
+The pages in grammar/ are the output of `cargo xtask railroad`. The build copies them to
+out/pgtk-sql/grammar and puts the menu of page.html above each one.
+
 The other pages are the mdBook in site/docs, built into out/docs. The build fails if an internal link
 or anchor is broken. The benchmark reports are published separately, so links to them aren't checked.
 
@@ -93,6 +96,25 @@ def write(path, title, description, content, root):
     page = re.sub(r'<pre class="(rust)"><code>(.*?)</code></pre>', colour, page, flags=re.S)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page)
+
+
+def grammar():
+    """Copies the railroad diagrams of the SQL grammar, and adds the site's menu and icon to each page."""
+    out = OUT / "pgtk-sql" / "grammar"
+    shutil.copytree(SITE / "grammar", out)
+    with (out / "style.css").open("a") as style:
+        style.write((SITE / "grammar.css").read_text())
+    menu = re.search(r"<nav .*?</nav>", (SITE / "page.html").read_text(), flags=re.S)[0]
+    for path in out.rglob("*.html"):
+        text = path.read_text()
+        root = os.path.relpath(OUT, path.parent) + "/"
+        icon = f'<link rel="icon" href="{root}logo.svg" type="image/svg+xml">\n'
+        header = f'<div class="site"><div class="in">{fill(menu, {"root": root, "wordmark": WORDMARK})}</div></div>\n'
+        for mark, added in (("</head>\n", icon + "</head>\n"), ("<body>\n", "<body>\n" + header)):
+            if text.count(mark) != 1:
+                raise SystemExit(f"error: {path} has no single {mark.strip()} for the site's menu")
+            text = text.replace(mark, added)
+        path.write_text(text)
 
 
 def dedent_samples():
@@ -192,6 +214,7 @@ def main():
     for source in sorted((SITE / "crates").glob("*.html")):
         crate = {"name": source.stem, "badges": badges(source.stem), **parts(source.read_text())}
         write(OUT / source.stem / "index.html", source.stem, crate["lead"], parts(fill(template, crate)), "../")
+    grammar()
     missing = parts((SITE / "404.html").read_text())
     write(OUT / "404.html", "Page not found - pgtk", "There is no page at this address.", missing, BASE)
 

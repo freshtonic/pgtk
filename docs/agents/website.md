@@ -14,6 +14,10 @@
   need no font. Keep the word PostgreSQL and any elephant out of the logo:
   [PostgreSQL's trademark policy](https://www.postgresql.org/about/policies/trademarks/) covers both.
 - `site/docs` is an mdBook. Give each topic its own page, and add it to `site/docs/src/SUMMARY.md`.
+- `site/grammar` is the output of `cargo xtask railroad`, and the website shows it at `/pgtk-sql/grammar/`.
+  Never edit it by hand. After a change to the grammar or to `packages/pgtk-sql-xtask`, run
+  `cargo xtask railroad --pg19 --out site/grammar` and commit the result. No workflow runs the task.
+  `site/build.py` adds the site's menu to each page, and `site/grammar.css` is the style of that menu.
 - `packages/pgtk-site/src/bin` holds the code samples, and `site/output` holds what they print. A test
   compares the two. After an intended change, run
   `UPDATE_SITE_OUTPUT=1 cargo test -p pgtk-site --test output`. The pictures at the top of the home page

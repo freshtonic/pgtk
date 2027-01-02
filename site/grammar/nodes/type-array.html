@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Type Array - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Type Array</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Type Array diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">[</span><span class="token" tabindex="0">Integer Literal<span class="pattern" role="tooltip">(?:0[xX](?:_?[0-9a-fA-F])+|0[oO](?:_?[0-7])+|0[bB](?:_?[01])+|[0-9](?:_?[0-9])*)</span></span><span class="keyword">]</span></div><div class="bracket"></div><a class="label" href="array-suffix-sized.html">Array Suffix Sized</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">[</span><span class="keyword">]</span></div><div class="bracket"></div><a class="label" href="array-suffix-empty.html">Array Suffix Empty</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="array-suffix.html">Array Suffix</a></div></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">ARRAY</span><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="array-suffix-sized.html">Array Suffix Sized</a></div></div></div></div><div class="bracket"></div><a class="label" href="array-keyword-suffix.html">Array Keyword Suffix</a></div></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row.</p>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<details><summary>Show all 160 diagrams</summary>
+<ul>
+<li><a href="add-column-bare-command.html">Add Column Bare Command</a></li>
+<li><a href="add-column-command.html">Add Column Command</a></li>
+<li><a href="add-column-if-not-exists-command.html">Add Column If Not Exists Command</a></li>
+<li><a href="add-if-not-exists-command.html">Add If Not Exists Command</a></li>
+<li><a href="aggregate-argument.html">Aggregate Argument</a></li>
+<li><a href="aggregate-input-argument.html">Aggregate Input Argument</a></li>
+<li><a href="aggregate-input-name-mode-argument.html">Aggregate Input Name Mode Argument</a></li>
+<li><a href="aggregate-input-named-argument.html">Aggregate Input Named Argument</a></li>
+<li><a href="aggregate-input-unnamed-argument.html">Aggregate Input Unnamed Argument</a></li>
+<li><a href="aggregate-variadic-argument.html">Aggregate Variadic Argument</a></li>
+<li><a href="aggregate-variadic-name-mode-argument.html">Aggregate Variadic Name Mode Argument</a></li>
+<li><a href="aggregate-variadic-named-argument.html">Aggregate Variadic Named Argument</a></li>
+<li><a href="aggregate-variadic-unnamed-argument.html">Aggregate Variadic Unnamed Argument</a></li>
+<li><a href="alter-column-action.html">Alter Column Action</a></li>
+<li><a href="alter-column-set-data-type.html">Alter Column Set Data Type</a></li>
+<li><a href="alter-column-type-bare.html">Alter Column Type Bare</a></li>
+<li><a href="alter-extension-member.html">Alter Extension Member</a></li>
+<li><a href="alter-operator-family-action.html">Alter Operator Family Action</a></li>
+<li><a href="alter-operator-family-add.html">Alter Operator Family Add</a></li>
+<li><a href="alter-operator-family-drop.html">Alter Operator Family Drop</a></li>
+<li><a href="alter-operator-statement.html">Alter Operator Statement</a></li>
+<li><a href="alter-table-command.html">Alter Table Command</a></li>
+<li><a href="alter-type-add-attribute.html">Alter Type Add Attribute</a></li>
+<li><a href="alter-type-alter-attribute.html">Alter Type Alter Attribute</a></li>
+<li><a href="alter-type-command.html">Alter Type Command</a></li>
+<li><a href="alter-type-command-list.html">Alter Type Command List</a></li>
+<li><a href="cast-as-inner.html">Cast As Inner</a></li>
+<li><a href="cast-call.html">Cast Call</a></li>
+<li><a href="cast-signature.html">Cast Signature</a></li>
+<li><a href="cast-type.html">Cast Type</a></li>
+<li><a href="column-definition.html">Column Definition</a></li>
+<li><a href="column-or-constraint.html">Column Or Constraint</a></li>
+<li><a href="comment-cast-object.html">Comment Cast Object</a></li>
+<li><a href="comment-domain-object.html">Comment Domain Object</a></li>
+<li><a href="comment-object.html">Comment Object</a></li>
+<li><a href="comment-operator-object.html">Comment Operator Object</a></li>
+<li><a href="comment-transform-object.html">Comment Transform Object</a></li>
+<li><a href="comment-type-object.html">Comment Type Object</a></li>
+<li><a href="composite-type-column.html">Composite Type Column</a></li>
+<li><a href="create-aggregate-order-by.html">Create Aggregate Order By</a></li>
+<li><a href="create-aggregate-order-by-inner.html">Create Aggregate Order By Inner</a></li>
+<li><a href="create-aggregate-ordered-tail.html">Create Aggregate Ordered Tail</a></li>
+<li><a href="create-cast-signature.html">Create Cast Signature</a></li>
+<li><a href="create-cast-statement.html">Create Cast Statement</a></li>
+<li><a href="create-domain-statement.html">Create Domain Statement</a></li>
+<li><a href="create-operator-class-item-list.html">Create Operator Class Item List</a></li>
+<li><a href="create-operator-class-statement.html">Create Operator Class Statement</a></li>
+<li><a href="create-short-type.html">Create Short Type</a></li>
+<li><a href="create-transform-statement.html">Create Transform Statement</a></li>
+<li><a href="create-type-body.html">Create Type Body</a></li>
+<li><a href="create-type-composite.html">Create Type Composite</a></li>
+<li><a href="definition-argument.html">Definition Argument</a></li>
+<li><a href="drop-cast-statement.html">Drop Cast Statement</a></li>
+<li><a href="drop-domain-statement.html">Drop Domain Statement</a></li>
+<li><a href="drop-operator-statement.html">Drop Operator Statement</a></li>
+<li><a href="drop-transform-statement.html">Drop Transform Statement</a></li>
+<li><a href="drop-type-statement.html">Drop Type Statement</a></li>
+<li><a href="expression.html">Expression</a></li>
+<li><a href="foreign-table-column-list.html">Foreign Table Column List</a></li>
+<li><a href="foreign-table-columns-body.html">Foreign Table Columns Body</a></li>
+<li><a href="function-argument-type.html">Function Argument Type</a></li>
+<li><a href="function-builtin-type.html">Function Builtin Type</a></li>
+<li><a href="function-generic-type-tail.html">Function Generic Type Tail</a></li>
+<li><a href="function-identifier-type.html">Function Identifier Type</a></li>
+<li><a href="function-identifier-type-rest.html">Function Identifier Type Rest</a></li>
+<li><a href="function-identifier-type-suffix.html">Function Identifier Type Suffix</a></li>
+<li><a href="function-json-type.html">Function JSON Type</a></li>
+<li><a href="function-qualified-type.html">Function Qualified Type</a></li>
+<li><a href="function-return-type.html">Function Return Type</a></li>
+<li><a href="function-return-type-name.html">Function Return Type Name</a></li>
+<li><a href="function-returns-table.html">Function Returns Table</a></li>
+<li><a href="function-setof-return.html">Function SETOF Return</a></li>
+<li><a href="function-table-alias.html">Function Table Alias</a></li>
+<li><a href="function-table-alias-after-as.html">Function Table Alias After As</a></li>
+<li><a href="function-table-alias-as-named.html">Function Table Alias As Named</a></li>
+<li><a href="function-table-alias-column-list.html">Function Table Alias Column List</a></li>
+<li><a href="function-table-alias-columns.html">Function Table Alias Columns</a></li>
+<li><a href="function-table-alias-named.html">Function Table Alias Named</a></li>
+<li><a href="function-table-alias-with-as.html">Function Table Alias With As</a></li>
+<li><a href="function-table-column-definition.html">Function Table Column Definition</a></li>
+<li><a href="function-table-definition-list.html">Function Table Definition List</a></li>
+<li><a href="function-type.html">Function Type</a></li>
+<li><a href="input-argument.html">Input Argument</a></li>
+<li><a href="input-direct-arguments.html">Input Direct Arguments</a></li>
+<li><a href="input-name-mode-argument.html">Input Name Mode Argument</a></li>
+<li><a href="input-named-argument.html">Input Named Argument</a></li>
+<li><a href="input-parameter.html">Input Parameter</a></li>
+<li><a href="input-parameters.html">Input Parameters</a></li>
+<li><a href="input-unnamed-argument.html">Input Unnamed Argument</a></li>
+<li><a href="json-aggregate-function.html">JSON Aggregate Function</a></li>
+<li><a href="json-array.html">JSON Array</a></li>
+<li><a href="json-array-aggregate.html">JSON Array Aggregate</a></li>
+<li><a href="json-array-aggregate-inner.html">JSON Array Aggregate Inner</a></li>
+<li><a href="json-array-arguments.html">JSON Array Arguments</a></li>
+<li><a href="json-array-elements-arguments.html">JSON Array Elements Arguments</a></li>
+<li><a href="json-array-empty-arguments.html">JSON Array Empty Arguments</a></li>
+<li><a href="json-array-query-arguments.html">JSON Array Query Arguments</a></li>
+<li><a href="json-object.html">JSON Object</a></li>
+<li><a href="json-object-aggregate.html">JSON Object Aggregate</a></li>
+<li><a href="json-object-aggregate-inner.html">JSON Object Aggregate Inner</a></li>
+<li><a href="json-object-arguments.html">JSON Object Arguments</a></li>
+<li><a href="json-query.html">JSON Query</a></li>
+<li><a href="json-query-inner.html">JSON Query Inner</a></li>
+<li><a href="json-returning.html">JSON Returning</a></li>
+<li><a href="json-serialize.html">JSON Serialize</a></li>
+<li><a href="json-serialize-inner.html">JSON Serialize Inner</a></li>
+<li><a href="json-table-column.html">JSON Table Column</a></li>
+<li><a href="json-table-column-kind.html">JSON Table Column Kind</a></li>
+<li><a href="json-table-column-list.html">JSON Table Column List</a></li>
+<li><a href="json-table-nested-column.html">JSON Table Nested Column</a></li>
+<li><a href="json-table-typed-column.html">JSON Table Typed Column</a></li>
+<li><a href="json-table-valued-column.html">JSON Table Valued Column</a></li>
+<li><a href="json-value.html">JSON Value</a></li>
+<li><a href="json-value-inner.html">JSON Value Inner</a></li>
+<li><a href="keyword-function-table-reference.html">Keyword Function Table Reference</a></li>
+<li><a href="named-function-table-tail.html">Named Function Table Tail</a></li>
+<li><a href="operator-argument-pair.html">Operator Argument Pair</a></li>
+<li><a href="operator-argument-type.html">Operator Argument Type</a></li>
+<li><a href="operator-argument-types.html">Operator Argument Types</a></li>
+<li><a href="operator-class-drop.html">Operator Class Drop</a></li>
+<li><a href="operator-class-drop-function.html">Operator Class Drop Function</a></li>
+<li><a href="operator-class-drop-operator.html">Operator Class Drop Operator</a></li>
+<li><a href="operator-class-item.html">Operator Class Item</a></li>
+<li><a href="operator-class-item-function.html">Operator Class Item Function</a></li>
+<li><a href="operator-class-item-function-body.html">Operator Class Item Function Body</a></li>
+<li><a href="operator-class-item-function-class-arguments.html">Operator Class Item Function Class Arguments</a></li>
+<li><a href="operator-class-item-operator.html">Operator Class Item Operator</a></li>
+<li><a href="operator-class-item-storage.html">Operator Class Item Storage</a></li>
+<li><a href="operator-with-argument-types.html">Operator With Argument Types</a></li>
+<li><a href="output-argument.html">Output Argument</a></li>
+<li><a href="output-function-definition.html">Output Function Definition</a></li>
+<li><a href="output-name-mode-argument.html">Output Name Mode Argument</a></li>
+<li><a href="output-named-argument.html">Output Named Argument</a></li>
+<li><a href="output-parameter.html">Output Parameter</a></li>
+<li><a href="output-return-type.html">Output Return Type</a></li>
+<li><a href="output-unnamed-argument.html">Output Unnamed Argument</a></li>
+<li><a href="prepare-standard-body.html">Prepare Standard Body</a></li>
+<li><a href="prepare-statement-body.html">Prepare Statement Body</a></li>
+<li><a href="prepare-types.html">Prepare Types</a></li>
+<li><a href="routine-parameter.html">Routine Parameter</a></li>
+<li><a href="rows-from-column-definition.html">Rows From Column Definition</a></li>
+<li><a href="rows-from-function.html">Rows From Function</a></li>
+<li><a href="rows-from-item.html">Rows From Item</a></li>
+<li><a href="rows-from-item-list.html">Rows From Item List</a></li>
+<li><a href="security-label-object.html">Security Label Object</a></li>
+<li><a href="special-table-function.html">Special Table Function</a></li>
+<li><a href="table-column.html">Table Column</a></li>
+<li><a href="table-element-list.html">Table Element List</a></li>
+<li><a href="transform-for-type.html">Transform For Type</a></li>
+<li><a href="transform-option.html">Transform Option</a></li>
+<li><a href="treat-call.html">Treat Call</a></li>
+<li><a href="type-name-list.html">Type Name List</a></li>
+<li><a href="variadic-direct-arguments.html">Variadic Direct Arguments</a></li>
+<li><a href="variadic-ordered-arguments.html">Variadic Ordered Arguments</a></li>
+<li><a href="variadic-ordered-tail.html">Variadic Ordered Tail</a></li>
+<li><a href="xml-table-column.html">XML Table Column</a></li>
+<li><a href="xml-table-column-kind.html">XML Table Column Kind</a></li>
+<li><a href="xml-table-column-list.html">XML Table Column List</a></li>
+<li><a href="xml-table-inner.html">XML Table Inner</a></li>
+<li><a href="xml-table-typed-column.html">XML Table Typed Column</a></li>
+</ul></details></section>
+</div>
+</div>
+</main>
+</body>
+</html>
