@@ -8,13 +8,13 @@ a part is missing. `{{include:FILE:ANCHOR}}` is the text between the `ANCHOR` li
 the repository, or the whole file if it names no anchor. `{{badges}}` is the badges at the top of the
 crate's README.
 
-The pages in grammar/ are the output of `cargo xtask railroad`. The build copies them to
-out/pgtk-sql/grammar and puts the menu of page.html above each one.
+`cargo xtask railroad` draws the SQL grammar into out/pgtk-sql/grammar. The build puts the menu of
+page.html above each of its pages.
 
 The other pages are the mdBook in site/docs, built into out/docs. The build fails if an internal link
 or anchor is broken. The benchmark reports are published separately, so links to them aren't checked.
 
-Usage: site/build.py    (needs mdbook on the PATH)
+Usage: site/build.py    (needs cargo, and mdbook on the PATH)
 """
 
 import html
@@ -32,6 +32,8 @@ ROOT = SITE.parent
 OUT = SITE / "out"
 # The path of the site on its domain, https://pgtk.dev.
 BASE = "/"
+# The PostgreSQL version whose grammar the site shows, as an option of `cargo xtask railroad`.
+GRAMMAR_VERSION = "--pg19"
 # The site was at this path on freshtonic.github.io. Benchmark reports published then link to it.
 OLD_BASE = "pgtk"
 # The logo with the letters. logo.svg is the page icon, which has only the first letter.
@@ -99,9 +101,9 @@ def write(path, title, description, content, root):
 
 
 def grammar():
-    """Copies the railroad diagrams of the SQL grammar, and adds the site's menu and icon to each page."""
+    """Draws the railroad diagrams of the SQL grammar, and adds the site's menu and icon to each page."""
     out = OUT / "pgtk-sql" / "grammar"
-    shutil.copytree(SITE / "grammar", out)
+    subprocess.run(["cargo", "--locked", "xtask", "railroad", GRAMMAR_VERSION, "--out", out], cwd=ROOT, check=True)
     with (out / "style.css").open("a") as style:
         style.write((SITE / "grammar.css").read_text())
     menu = re.search(r"<nav .*?</nav>", (SITE / "page.html").read_text(), flags=re.S)[0]

@@ -1,2 +1,0 @@
-# The output of `cargo xtask railroad`. Pull requests fold it, and the language figures leave it out.
-grammar/** linguist-generated -whitespace
