@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- *(deps)* [**breaking**] use recursa 0.4.1 ([#300](https://github.com/freshtonic/pgtk/pull/300))
 - set the homepage of the published crates to pgtk.dev ([#284](https://github.com/freshtonic/pgtk/pull/284))
 
 ## [0.11.1](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.11.0...pgtk-analyze-v0.11.1) - 2027-01-01
