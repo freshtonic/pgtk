@@ -1,5 +1,7 @@
 # pgtk-sql-grammar
 
+[![docs.rs](https://img.shields.io/docsrs/pgtk-sql-grammar)](https://docs.rs/pgtk-sql-grammar)
+
 The generated PostgreSQL grammar of [pgtk-sql](https://crates.io/crates/pgtk-sql): the AST node
 types, the tokens and the identifier folding that the grammar calls.
 

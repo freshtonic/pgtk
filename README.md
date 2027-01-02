@@ -7,6 +7,12 @@
 
 **PostgreSQL's own understanding of SQL, as Rust libraries.**
 
+[![pgtk-sql docs](https://img.shields.io/docsrs/pgtk-sql?label=pgtk-sql%20docs)](https://docs.rs/pgtk-sql)
+[![pgtk-catalog docs](https://img.shields.io/docsrs/pgtk-catalog?label=pgtk-catalog%20docs)](https://docs.rs/pgtk-catalog)
+[![pgtk-analyze docs](https://img.shields.io/docsrs/pgtk-analyze?label=pgtk-analyze%20docs)](https://docs.rs/pgtk-analyze)
+[![pgtk-psql docs](https://img.shields.io/docsrs/pgtk-psql?label=pgtk-psql%20docs)](https://docs.rs/pgtk-psql)
+[![pgtk-proto docs](https://img.shields.io/docsrs/pgtk-proto?label=pgtk-proto%20docs)](https://docs.rs/pgtk-proto)
+
 [Website](https://freshtonic.github.io/pgtk/) · [Getting started](https://freshtonic.github.io/pgtk/docs/getting-started.html) ·
 [Playground](https://freshtonic.github.io/pgtk-playground/)
 
