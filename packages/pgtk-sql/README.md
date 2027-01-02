@@ -6,7 +6,9 @@
 [![docs.rs](https://img.shields.io/docsrs/pgtk-sql)](https://docs.rs/pgtk-sql)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/freshtonic/pgtk/blob/main/LICENSE)
 
-[Website and guides](https://freshtonic.github.io/pgtk/pgtk-sql/)
+[Website and guides](https://freshtonic.github.io/pgtk/pgtk-sql/) ·
+[Announcement](https://underspecified.dev/posts/announcing-pgtk-sql.html) ·
+[How it was built](https://underspecified.dev/posts/how-pgtk-sql-was-built.html)
 
 Most SQL parsers speak "approximately PostgreSQL". pgtk-sql speaks the PostgreSQL of one exact
 release. Its goal is to accept each statement that PostgreSQL's `gram.y` accepts, and to reject each
@@ -301,6 +303,8 @@ We know of no statement for which pgtk-sql and PostgreSQL's parser give a differ
 some: the regression suite does not use every form of `gram.y`. Outside the suite, we compared the two
 parsers on statements that a program generated from `gram.y`, and `tests/keyword_positions.rs` puts each
 keyword of both parsers in each of about 260 positions, on each version from 14 to 19.
+["What PostgreSQL's tests don't test"](https://underspecified.dev/posts/what-postgresqls-tests-dont-test.html)
+describes 65 forms of SQL that the suite does not use.
 
 If you find a difference, [open an issue](https://github.com/freshtonic/pgtk/issues).
 
