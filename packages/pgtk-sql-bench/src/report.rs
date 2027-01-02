@@ -1166,10 +1166,10 @@ fn inline(text: &str) -> String {
 /// page has no dark theme.
 const CSS: &str = "
 @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap');
-:root { color-scheme: light; --ink: #1d1417; --muted: #5a4d51; --line: #d6cccf; --bg: #ffffff; --soft: #f3f0f1; --link: #9b1030; }
+:root { color-scheme: light; --ink: #2a1533; --muted: #62506a; --line: #ddd0df; --bg: #ffffff; --soft: #f8f3f7; --link: #b8246f; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 'Source Sans 3', system-ui, sans-serif; }
-nav { background: #f3f0f1; padding: 14px 16px; }
+nav { background: #f8f3f7; padding: 14px 16px; }
 nav a { color: var(--ink); margin-right: 20px; }
 nav a:first-child { font: 600 22px 'Source Serif 4', Georgia, serif; text-decoration: none; }
 h1, h2 { font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; }

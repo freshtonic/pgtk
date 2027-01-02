@@ -36,7 +36,7 @@ BASE = "/"
 GRAMMAR_VERSION = "--pg19"
 # The site was at this path on freshtonic.github.io. Benchmark reports published then link to it.
 OLD_BASE = "pgtk"
-# The logo with the letters. logo.svg is the page icon, which has only the first letter.
+# The logo with the letters. logo.svg is the page icon, which has only the dots.
 WORDMARK = (SITE / "wordmark.svg").read_text().strip()
 KEYWORDS = {
     "rust": r"\b(?:use|let|if|for|in|fn|pub|struct|impl|mut|self)\b",

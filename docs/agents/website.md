@@ -10,8 +10,8 @@
 - `site/style.css` is the only style sheet of those pages. `site/docs/theme/pgtk.css` applies the same
   colours to the documentation.
 - `site/wordmark.svg` is the logo, and `site/wordmark-dark.svg` is the copy that the README shows on a
-  dark page. `site/logo.svg` is the page icon. Their letters are outlines from Source Serif 4, so they
-  need no font. Keep the word PostgreSQL and any elephant out of the logo:
+  dark page. `site/logo.svg` is the page icon. The four dots are two colons, the cast operator `::`. The
+  letters are outlines from Outfit, so they need no font. Keep the word PostgreSQL and any elephant out of the logo:
   [PostgreSQL's trademark policy](https://www.postgresql.org/about/policies/trademarks/) covers both.
 - `site/docs` is an mdBook. Give each topic its own page, and add it to `site/docs/src/SUMMARY.md`.
 - `/pgtk-sql/grammar/` is the output of `cargo xtask railroad`, which `site/build.py` runs for the version in

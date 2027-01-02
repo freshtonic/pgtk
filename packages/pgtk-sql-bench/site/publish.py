@@ -56,14 +56,14 @@ def write_index(benchmarks: Path, entries: list) -> None:
 <title>pgtk parser benchmarks</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap');
-body {{ margin: 0; background: #fff; color: #1d1417; font: 16px/1.55 'Source Sans 3', system-ui, sans-serif; }}
-nav {{ background: #f3f0f1; padding: 14px 16px; }}
-nav a {{ color: #1d1417; font: 600 22px 'Source Serif 4', Georgia, serif; text-decoration: none; }}
+body {{ margin: 0; background: #fff; color: #2a1533; font: 16px/1.55 'Source Sans 3', system-ui, sans-serif; }}
+nav {{ background: #f8f3f7; padding: 14px 16px; }}
+nav a {{ color: #2a1533; font: 600 22px 'Source Serif 4', Georgia, serif; text-decoration: none; }}
 h1 {{ font-family: 'Source Serif 4', Georgia, serif; font-weight: 600; }}
 main {{ max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }}
-main a {{ color: #9b1030; }}
+main a {{ color: #b8246f; }}
 li {{ margin: 10px 0; }}
-span, small {{ color: #5a4d51; }}
+span, small {{ color: #62506a; }}
 </style>
 </head>
 <body>
