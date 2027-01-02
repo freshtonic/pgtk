@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="Array Expression diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-array-bracket">Array Bracket</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-array-subquery">Array Subquery</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SQL-SYNTAX-ARRAY-CONSTRUCTORS">Array Constructors</a></h3>
+<p>An array constructor is an expression that builds an array value using values for its member elements. A simple array constructor consists of the key word <code>ARRAY</code>, a left square bracket <code>[</code>, a list of expressions (separated by commas) for the array element values, and finally a right square bracket <code>]</code>. For example:</p>
+<pre>SELECT ARRAY[1,2,3+4];&#10;  array&#10;---------&#10; {1,2,7}&#10;(1 row)</pre>
+<p>By default, the array element type is the common type of the member expressions, determined using the same rules as for <code>UNION</code> or <code>CASE</code> constructs (see <a href="https://www.postgresql.org/docs/19/typeconv-union-case.html">UNION, CASE, and Related Constructs</a>). You can override this by explicitly casting the array constructor to the desired type, for example:</p>
+<pre>SELECT ARRAY[1,2,22.7]::integer[];&#10;  array&#10;----------&#10; {1,2,23}&#10;(1 row)</pre>
+<p>This has the same effect as casting each expression to the array element type individually. For more on casting, see <a href="https://www.postgresql.org/docs/19/sql-expressions.html#SQL-SYNTAX-TYPE-CASTS">Type Casts</a>.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SQL-SYNTAX-ARRAY-CONSTRUCTORS">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-array-bracket"><header><h3><a href="array-bracket.html">Array Bracket</a></h3><span>Alternative</span></header>

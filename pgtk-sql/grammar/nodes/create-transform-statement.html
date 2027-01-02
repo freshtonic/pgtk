@@ -31,6 +31,19 @@
 <div class="main" role="group" aria-label="Create Transform Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">CREATE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">OR</span><span class="keyword">REPLACE</span></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">TRANSFORM</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">FOR</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-cast-type">Cast Type</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">LANGUAGE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-column-identifier">Column Identifier</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-transform-element-list">Transform Element List</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtransform.html">CREATE TRANSFORM</a></h3>
+<p><code>CREATE TRANSFORM</code> defines a new transform. <code>CREATE OR REPLACE TRANSFORM</code> will either create a new transform, or replace an existing definition.</p>
+<p>A transform specifies how to adapt a data type to a procedural language. For example, when writing a function in PL/Python using the <code>hstore</code> type, PL/Python has no prior knowledge how to present <code>hstore</code> values in the Python environment. Language implementations usually default to using the text representation, but that is inconvenient when, for example, an associative array or a list would be more appropriate.</p>
+<p>A transform specifies two functions:</p>
+<ul><li><p>A “from SQL” function that converts the type from the SQL environment to the language. This function will be invoked on the arguments of a function written in the language.</p></li><li><p>A “to SQL” function that converts the type from the language to the SQL environment. This function will be invoked on the return value of a function written in the language.</p></li></ul>
+<p>It is not necessary to provide both of these functions. If one is not specified, the language-specific default behavior will be used if necessary. (To prevent a transformation in a certain direction from happening at all, you could also write a transform function that always errors out.)</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtransform.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-cast-type"><header><h3><a href="cast-type.html">Cast Type</a></h3><span>Required</span></header>

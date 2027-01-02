@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Exclusion Where Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">WHERE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-EXCLUDE">CREATE TABLE: EXCLUDE</a></h3>
+<p>The <code>EXCLUDE</code> clause defines an exclusion constraint, which guarantees that if any two rows are compared on the specified column(s) or expression(s) using the specified operator(s), not all of these comparisons will return <code>TRUE</code>. If all of the specified operators test for equality, this is equivalent to a <code>UNIQUE</code> constraint, although an ordinary unique constraint will be faster. However, exclusion constraints can specify constraints that are more general than simple equality. For example, you can specify a constraint that no two rows in the table contain overlapping circles (see <a href="https://www.postgresql.org/docs/19/datatype-geometric.html">Geometric Types</a>) by using the <code>&amp;&amp;</code> operator. The operator(s) are required to be commutative.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-EXCLUDE">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

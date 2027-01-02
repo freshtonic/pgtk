@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Do Update Action diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">DO</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">UPDATE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">SET</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-set-assignment">Set Assignment</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-where-clause">Where Clause</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-insert.html">INSERT: conflict_action</a></h3>
+<p><em>conflict_action</em> specifies an alternative <code>ON CONFLICT</code> action. It can be <code>DO NOTHING</code>, a <code>DO SELECT</code> clause that allows conflicting rows to be returned, or a <code>DO UPDATE</code> clause specifying the exact details of the <code>UPDATE</code> action to be performed in case of a conflict.</p>
+<p>The <code>SET</code> clause in <code>DO UPDATE</code> and the <code>WHERE</code> clause in both <code>DO SELECT</code> and <code>DO UPDATE</code> have access to the existing row using the table's name (or an alias), and to the row proposed for insertion using the special <code>excluded</code> table. <code>SELECT</code> privilege is required on any column in the target table where corresponding <code>excluded</code> columns are read.</p>
+<p>Note that the effects of all per-row <code>BEFORE INSERT</code> triggers are reflected in <code>excluded</code> values, since those effects may have contributed to the row being excluded from insertion.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-set-assignment"><header><h3><a href="set-assignment.html">Set Assignment</a></h3><span>Required</span></header>

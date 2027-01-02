@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Attach Partition Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ATTACH</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">PARTITION</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-qualified-name">Qualified Name</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-alterindex.html">ALTER INDEX: ATTACH PARTITION index_name</a></h3>
+<p>Causes the named index (possibly schema-qualified) to become attached to the altered index. The named index must be on a partition of the table containing the index being altered, and have an equivalent definition. An attached index cannot be dropped by itself, and will automatically be dropped if its parent index is dropped.</p>
+<p>If the named index is already attached to the altered index, the command will attempt to validate the parent index if the parent is currently invalid.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-qualified-name"><header><h3><a href="qualified-name.html">Qualified Name</a></h3><span>Required</span></header>

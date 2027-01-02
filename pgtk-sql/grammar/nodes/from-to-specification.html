@@ -20,6 +20,14 @@
 <div class="main" role="group" aria-label="From To Specification diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">FROM</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="group"><div class="line"><span class="keyword">(</span><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="expression.html">Expression</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><span class="keyword">)</span></div><div class="bracket"></div><a class="label" href="partition-values.html">Partition Values</a></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">TO</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="partition-values.html">Partition Values</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/ddl-partitioning.html#DDL-PARTITIONING-OVERVIEW-RANGE">Range Partitioning</a></h3>
+<p>The table is partitioned into “ranges” defined by a key column or set of columns, with no overlap between the ranges of values assigned to different partitions. For example, one might partition by date ranges, or by ranges of identifiers for particular business objects. Each range's bounds are understood as being inclusive at the lower end and exclusive at the upper end. For example, if one partition's range is from <code>1</code> to <code>10</code>, and the next one's range is from <code>10</code> to <code>20</code>, then value <code>10</code> belongs to the second partition not the first.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

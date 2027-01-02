@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Include Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">INCLUDE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-index-element">Index Element</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createindex.html">CREATE INDEX: INCLUDE</a></h3>
+<p>The optional <code>INCLUDE</code> clause specifies a list of columns which will be included in the index as <em>non-key</em> columns. A non-key column cannot be used in an index scan search qualification, and it is disregarded for purposes of any uniqueness or exclusion constraint enforced by the index. However, an index-only scan can return the contents of non-key columns without having to visit the index's table, since they are available directly from the index entry. Thus, addition of non-key columns allows index-only scans to be used for queries that otherwise could not use them.</p>
+<p>It's wise to be conservative about adding non-key columns to an index, especially wide columns. If an index tuple exceeds the maximum size allowed for the index type, data insertion will fail. In any case, non-key columns duplicate data from the index's table and bloat the size of the index, thus potentially slowing searches. Furthermore, B-tree deduplication is never used with indexes that have a non-key column.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createindex.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-index-element"><header><h3><a href="index-element.html">Index Element</a></h3><span>Required</span></header>

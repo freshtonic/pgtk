@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="XML Table diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">XMLTABLE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-xml-table-inner">XML Table Inner</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-xml.html#FUNCTIONS-XML-PROCESSING-XMLTABLE">xmltable</a></h3>
+<pre><code>XMLTABLE</code> (&#10;    [ <code>XMLNAMESPACES</code> ( <em>namespace_uri</em> <code>AS</code> <em>namespace_name</em> [, ...] ), ]&#10;    <em>row_expression</em> <code>PASSING</code> [<code>BY</code> {<code>REF</code>|<code>VALUE</code>}] <em>document_expression</em> [<code>BY</code> {<code>REF</code>|<code>VALUE</code>}]&#10;    <code>COLUMNS</code> <em>name</em> { <em>type</em> [<code>PATH</code> <em>column_expression</em>] [<code>DEFAULT</code> <em>default_expression</em>] [<code>NOT NULL</code> | <code>NULL</code>]&#10;                  | <code>FOR ORDINALITY</code> }&#10;            [, ...]&#10;) → <code>setof record</code></pre>
+<p>The <code>xmltable</code> expression produces a table based on an XML value, an XPath filter to extract rows, and a set of column definitions. Although it syntactically resembles a function, it can only appear as a table in a query's <code>FROM</code> clause.</p>
+<p>The optional <code>XMLNAMESPACES</code> clause gives a comma-separated list of namespace definitions, where each <em>namespace_uri</em> is a <code>text</code> expression and each <em>namespace_name</em> is a simple identifier. It specifies the XML namespaces used in the document and their aliases. A default namespace specification is not currently supported.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/functions-xml.html#FUNCTIONS-XML-PROCESSING-XMLTABLE">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-xml-table-inner"><header><h3><a href="xml-table-inner.html">XML Table Inner</a></h3><span>Required</span></header>

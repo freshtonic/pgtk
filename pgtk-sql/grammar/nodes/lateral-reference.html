@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Lateral Reference diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">LATERAL</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-lateral-body">Lateral Body</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">FROM Clause: LATERAL</a></h3>
+<p>The <code>LATERAL</code> key word can precede a sub-<code>SELECT</code> <code>FROM</code> item. This allows the sub-<code>SELECT</code> to refer to columns of <code>FROM</code> items that appear before it in the <code>FROM</code> list. (Without <code>LATERAL</code>, each sub-<code>SELECT</code> is evaluated independently and so cannot cross-reference any other <code>FROM</code> item.)</p>
+<p><code>LATERAL</code> can also precede a function-call <code>FROM</code> item, but in this case it is a noise word, because the function expression can refer to earlier <code>FROM</code> items in any case.</p>
+<p>A <code>LATERAL</code> item can appear at top level in the <code>FROM</code> list, or within a <code>JOIN</code> tree. In the latter case it can also refer to any items that are on the left-hand side of a <code>JOIN</code> that it is on the right-hand side of.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-lateral-body"><header><h3><a href="lateral-body.html">Lateral Body</a></h3><span>Required</span></header>

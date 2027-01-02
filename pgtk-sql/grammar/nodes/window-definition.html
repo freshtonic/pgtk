@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="Window Definition diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-column-identifier">Column Identifier</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">AS</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-inline-window-specification">Inline Window Specification</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-WINDOW">WINDOW Clause</a></h3>
+<p>The optional <code>WINDOW</code> clause has the general form</p>
+<pre>WINDOW <em>window_name</em> AS ( <em>window_definition</em> ) [, ...]</pre>
+<p>where <em>window_name</em> is a name that can be referenced from <code>OVER</code> clauses or subsequent window definitions, and <em>window_definition</em> is</p>
+<pre>[ <em>existing_window_name</em> ]&#10;[ PARTITION BY <em>expression</em> [, ...] ]&#10;[ ORDER BY <em>expression</em> [ ASC | DESC | USING <em>operator</em> ] [ NULLS { FIRST | LAST } ] [, ...] ]&#10;[ <em>frame_clause</em> ]</pre>
+<p>If an <em>existing_window_name</em> is specified it must refer to an earlier entry in the <code>WINDOW</code> list; the new window copies its partitioning clause from that entry, as well as its ordering clause if any. In this case the new window cannot specify its own <code>PARTITION BY</code> clause, and it can specify <code>ORDER BY</code> only if the copied window does not have one. The new window always uses its own frame clause; the copied window must not specify a frame clause.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-WINDOW">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-column-identifier"><header><h3><a href="column-identifier.html">Column Identifier</a></h3><span>Required</span></header>

@@ -26,6 +26,15 @@
 <div class="main" role="group" aria-label="Reindex Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">REINDEX</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-vacuum-options">Vacuum Options</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-reindex-target">Reindex Target</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-reindex.html">REINDEX</a></h3>
+<p><code>REINDEX</code> rebuilds an index using the data stored in the index's table, replacing the old copy of the index. There are several scenarios in which to use <code>REINDEX</code>:</p>
+<ul><li><p>An index has become corrupted, and no longer contains valid data. Although in theory this should never happen, in practice indexes can become corrupted due to software bugs or hardware failures. <code>REINDEX</code> provides a recovery method.</p></li><li><p>An index has become “bloated”, that is it contains many empty or nearly-empty pages. This can occur with B-tree indexes in PostgreSQL under certain uncommon access patterns. <code>REINDEX</code> provides a way to reduce the space consumption of the index by writing a new version of the index without the dead pages. See <a href="https://www.postgresql.org/docs/19/routine-reindex.html">Routine Reindexing</a> for more information.</p></li><li><p>You have altered a storage parameter (such as fillfactor) for an index, and wish to ensure that the change has taken full effect.</p></li><li><p>If an index build fails with the <code>CONCURRENTLY</code> option, this index is left as “invalid”. Such indexes are useless but it can be convenient to use <code>REINDEX</code> to rebuild them. Note that only <code>REINDEX INDEX</code> is able to perform a concurrent build on an invalid index.</p></li></ul>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-vacuum-options"><header><h3><a href="vacuum-options.html">Vacuum Options</a></h3><span>Optional</span></header>

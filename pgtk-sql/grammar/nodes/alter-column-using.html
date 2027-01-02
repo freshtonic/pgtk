@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Alter Column Using diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">USING</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-SET-DATA-TYPE">ALTER TABLE: SET DATA TYPE</a></h3>
+<p>This form changes the type of a column of a table. Indexes and simple table constraints involving the column will be automatically converted to use the new column type by reparsing the originally supplied expression. The optional <code>COLLATE</code> clause specifies a collation for the new column; if omitted, the collation is the default for the new column type. The optional <code>USING</code> clause specifies how to compute the new column value from the old; if omitted, the default conversion is the same as an assignment cast from old data type to new. A <code>USING</code> clause must be provided if there is no implicit or assignment cast from old to new type.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-SET-DATA-TYPE">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

@@ -26,6 +26,18 @@
 <div class="main" role="group" aria-label="Reset Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">RESET</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-reset-target">Reset Target</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-reset.html">RESET</a></h3>
+<p><code>RESET</code> restores run-time parameters to their default values. <code>RESET</code> is an alternative spelling for</p>
+<pre>SET <em>configuration_parameter</em> TO DEFAULT</pre>
+<p>Refer to <a href="https://www.postgresql.org/docs/19/sql-set.html">SET</a> for details.</p>
+<p>The default value is defined as the value that the parameter would have had, if no <code>SET</code> had ever been issued for it in the current session. The actual source of this value might be a compiled-in default, the configuration file, command-line options, or per-database or per-user default settings. This is subtly different from defining it as “the value that the parameter had at session start”, because if the value came from the configuration file, it will be reset to whatever is specified by the configuration file now. See <a href="https://www.postgresql.org/docs/19/runtime-config.html">Server Configuration</a> for details.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-reset.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-reset-target"><header><h3><a href="reset-target.html">Reset Target</a></h3><span>Required</span></header>

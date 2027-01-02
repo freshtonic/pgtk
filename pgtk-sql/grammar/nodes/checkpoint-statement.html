@@ -25,6 +25,16 @@
 <div class="main" role="group" aria-label="Checkpoint Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="dated"><a class="node" href="#part-checkpoint-with-options">Checkpoint With Options</a><span class="added">since 19</span></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">CHECKPOINT</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-checkpoint.html">CHECKPOINT</a></h3>
+<p>A checkpoint is a point in the write-ahead log sequence at which all data files for permanent relations have been updated to reflect the information in the log. All data for permanent relation files will be flushed to disk. Dirty buffers of unlogged relations are not flushed unless <code>FLUSH_UNLOGGED</code> is specified. Refer to <a href="https://www.postgresql.org/docs/19/wal-configuration.html">WAL Configuration</a> for more details about what happens during a checkpoint.</p>
+<p>By default, the <code>CHECKPOINT</code> command forces a fast checkpoint when the command is issued, without waiting for a regular checkpoint scheduled by the system (controlled by the settings in <a href="https://www.postgresql.org/docs/19/runtime-config-wal.html#RUNTIME-CONFIG-WAL-CHECKPOINTS">Checkpoints</a>). To request the checkpoint be spread over a longer interval, set the <code>MODE</code> option to <code>SPREAD</code>. <code>CHECKPOINT</code> is not intended for use during normal operation.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-checkpoint.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-checkpoint-with-options"><header><h3><a href="checkpoint-with-options.html">Checkpoint With Options</a></h3><span>Alternative, since PostgreSQL 19</span></header>

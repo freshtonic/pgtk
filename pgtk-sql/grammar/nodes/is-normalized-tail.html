@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Is Normalized Tail diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">NOT</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NFKC</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NFKD</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NFC</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NFD</span></div></div></div></div><div class="bracket"></div><a class="label" href="unicode-normal-form.html">Unicode Normal Form</a></div><span class="keyword">NORMALIZED</span></div><div class="bracket"></div><a class="label" href="is-not-form-normalized-tail.html">Is Not Form Normalized Tail</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NOT</span><span class="keyword">NORMALIZED</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><a class="node" href="unicode-normal-form.html">Unicode Normal Form</a><span class="keyword">NORMALIZED</span></div><div class="bracket"></div><a class="label" href="is-form-normalized-tail.html">Is Form Normalized Tail</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NORMALIZED</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-string.html">String Functions and Operators: normalized</a></h3>
+<p><code>text</code> <code>IS</code> [<code>NOT</code>] [<em>form</em>] <code>NORMALIZED</code> → <code>boolean</code></p>
+<p>Checks whether the string is in the specified Unicode normalization form. The optional <em>form</em> key word specifies the form: <code>NFC</code> (the default), <code>NFD</code>, <code>NFKC</code>, or <code>NFKD</code>. This expression can only be used when the server encoding is <code>UTF8</code>. Note that checking for normalization using this expression is often faster than normalizing possibly already normalized strings.</p>
+<p><code>U&amp;'\0061\0308bc' IS NFD NORMALIZED</code> → <code>t</code></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

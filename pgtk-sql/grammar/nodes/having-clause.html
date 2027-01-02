@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="Having Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">HAVING</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-HAVING">HAVING Clause</a></h3>
+<p>The optional <code>HAVING</code> clause has the general form</p>
+<pre>HAVING <em>condition</em></pre>
+<p>where <em>condition</em> is the same as specified for the <code>WHERE</code> clause.</p>
+<p><code>HAVING</code> eliminates group rows that do not satisfy the condition. <code>HAVING</code> is different from <code>WHERE</code>: <code>WHERE</code> filters individual rows before the application of <code>GROUP BY</code>, while <code>HAVING</code> filters group rows created by <code>GROUP BY</code>. Each column referenced in <em>condition</em> must unambiguously reference a grouping column, unless the reference appears within an aggregate function or the ungrouped column is functionally dependent on the grouping columns.</p>
+<p>The presence of <code>HAVING</code> turns a query into a grouped query even if there is no <code>GROUP BY</code> clause. This is the same as what happens when the query contains aggregate functions but no <code>GROUP BY</code> clause. All the selected rows are considered to form a single group, and the <code>SELECT</code> list and <code>HAVING</code> clause can only reference table columns from within aggregate functions. Such a query will emit a single row if the <code>HAVING</code> condition is true, zero rows if it is not true.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-HAVING">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

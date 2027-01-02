@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Values Body diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">VALUES</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">(</span><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="expression.html">Expression</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><span class="keyword">)</span></div><div class="bracket"></div><a class="label" href="values-row.html">Values Row</a></div></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-values.html">VALUES</a></h3>
+<p><code>VALUES</code> computes a row value or set of row values specified by value expressions. It is most commonly used to generate a “constant table” within a larger command, but it can be used on its own.</p>
+<p>When more than one row is specified, all the rows must have the same number of elements. The data types of the resulting table's columns are determined by combining the explicit or inferred types of the expressions appearing in that column, using the same rules as for <code>UNION</code> (see <a href="https://www.postgresql.org/docs/19/typeconv-union-case.html">UNION, CASE, and Related Constructs</a>).</p>
+<p>Within larger commands, <code>VALUES</code> is syntactically allowed anywhere that <code>SELECT</code> is. Because it is treated like a <code>SELECT</code> by the grammar, it is possible to use the <code>ORDER BY</code>, <code>LIMIT</code> (or equivalently <code>FETCH FIRST</code>), and <code>OFFSET</code> clauses with a <code>VALUES</code> command.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

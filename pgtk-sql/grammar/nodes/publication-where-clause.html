@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Publication Where Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">WHERE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createpublication.html#SQL-CREATEPUBLICATION-PARAMS-FOR-TABLE">CREATE PUBLICATION: FOR TABLE</a></h3>
+<p>Specifies a list of tables to add to the publication. If <code>ONLY</code> is specified before the table name, only that table is added to the publication. If <code>ONLY</code> is not specified, the table and all its descendant tables (if any) are added. Optionally, <code>*</code> can be specified after the table name to explicitly indicate that descendant tables are included. This does not apply to a partitioned table, however. The partitions of a partitioned table are always implicitly considered part of the publication, so they are never explicitly added to the publication.</p>
+<p>If the optional <code>WHERE</code> clause is specified, it defines a <em>row filter</em> expression. Rows for which the <em>expression</em> evaluates to false or null will not be published. Note that parentheses are required around the expression. It has no effect on <code>TRUNCATE</code> commands.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createpublication.html#SQL-CREATEPUBLICATION-PARAMS-FOR-TABLE">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

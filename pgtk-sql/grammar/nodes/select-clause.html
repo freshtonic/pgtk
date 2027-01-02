@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="Select Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="select-clause.html">Select Clause</a><a class="node" href="#part-union-operator">Union Operator</a><a class="node" href="select-clause.html">Select Clause</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="select-clause.html">Select Clause</a><a class="node" href="#part-except-operator">Except Operator</a><a class="node" href="select-clause.html">Select Clause</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="select-clause.html">Select Clause</a><a class="node" href="#part-intersect-operator">Intersect Operator</a><a class="node" href="select-clause.html">Select Clause</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-select-statement">Select Statement</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-values-body">Values Body</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-table-statement">Table Statement</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-select-with-parentheses">Select With Parentheses</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/queries-union.html">Combining Queries (UNION, INTERSECT, EXCEPT)</a></h3>
+<p>The results of two queries can be combined using the set operations union, intersection, and difference. The syntax is</p>
+<pre><em>query1</em> UNION [ALL] <em>query2</em>&#10;<em>query1</em> INTERSECT [ALL] <em>query2</em>&#10;<em>query1</em> EXCEPT [ALL] <em>query2</em></pre>
+<p>where <em>query1</em> and <em>query2</em> are queries that can use any of the features discussed up to this point.</p>
+<p><code>UNION</code> effectively appends the result of <em>query2</em> to the result of <em>query1</em> (although there is no guarantee that this is the order in which the rows are actually returned). Furthermore, it eliminates duplicate rows from its result, in the same way as <code>DISTINCT</code>, unless <code>UNION ALL</code> is used.</p>
+<p><code>INTERSECT</code> returns all rows that are both in the result of <em>query1</em> and in the result of <em>query2</em>. Duplicate rows are eliminated unless <code>INTERSECT ALL</code> is used.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/queries-union.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-union-operator"><header><h3><a href="union-operator.html">Union Operator</a></h3><span>Alternative</span></header>

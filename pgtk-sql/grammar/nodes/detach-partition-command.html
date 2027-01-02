@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Detach Partition Command diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">DETACH</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">PARTITION</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-qualified-name">Qualified Name</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-detach-partition-mode">Detach Partition Mode</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DETACH-PARTITION">ALTER TABLE: DETACH PARTITION partition_name</a></h3>
+<p>This form detaches the specified partition of the target table. The detached partition continues to exist as a standalone table, but no longer has any ties to the table from which it was detached. Any indexes that were attached to the target table's indexes are detached. Any triggers that were created as clones of those in the target table are removed. <code>SHARE</code> lock is obtained on any tables that reference this partitioned table in foreign key constraints.</p>
+<p>If <code>CONCURRENTLY</code> is specified, it runs using a reduced lock level to avoid blocking other sessions that might be accessing the partitioned table. In this mode, two transactions are used internally. During the first transaction, a <code>SHARE UPDATE EXCLUSIVE</code> lock is taken on both parent table and partition, and the partition is marked as undergoing detach; at that point, the transaction is committed and all other transactions using the partitioned table are waited for. Once all those transactions have completed, the second transaction acquires <code>SHARE UPDATE EXCLUSIVE</code> on the partitioned table and <code>ACCESS EXCLUSIVE</code> on the partition, and the detach process completes. <code>CONCURRENTLY</code> cannot be run in a transaction block and is not allowed if the partitioned table contains a default partition.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DETACH-PARTITION">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-qualified-name"><header><h3><a href="qualified-name.html">Qualified Name</a></h3><span>Required</span></header>

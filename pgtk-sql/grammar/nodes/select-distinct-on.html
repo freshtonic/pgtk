@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="Select Distinct On diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">DISTINCT</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">ON</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="expression.html">Expression</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-DISTINCT">DISTINCT Clause</a></h3>
+<p>If <code>SELECT DISTINCT</code> is specified, all duplicate rows are removed from the result set (one row is kept from each group of duplicates). <code>SELECT ALL</code> specifies the opposite: all rows are kept; that is the default.</p>
+<p><code>SELECT DISTINCT ON ( <em>expression</em> [, ...] )</code> keeps only the first row of each set of rows where the given expressions evaluate to equal. The <code>DISTINCT ON</code> expressions are interpreted using the same rules as for <code>ORDER BY</code> (see above). Note that the “first row” of each set is unpredictable unless <code>ORDER BY</code> is used to ensure that the desired row appears first. For example:</p>
+<pre>SELECT DISTINCT ON (location) location, time, report&#10;    FROM weather_reports&#10;    ORDER BY location, time DESC;</pre>
+<p>retrieves the most recent weather report for each location. But if we had not used <code>ORDER BY</code> to force descending order of time values for each location, we'd have gotten a report from an unpredictable time for each location.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-DISTINCT">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

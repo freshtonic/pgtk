@@ -20,6 +20,22 @@
 <div class="main" role="group" aria-label="Create Persistence diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">TEMPORARY</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">TEMP</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">LOCAL</span><span class="keyword">TEMPORARY</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">LOCAL</span><span class="keyword">TEMP</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">GLOBAL</span><span class="keyword">TEMPORARY</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">GLOBAL</span><span class="keyword">TEMP</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">UNLOGGED</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-TEMPORARY">CREATE TABLE: TEMPORARY or TEMP</a></h3>
+<p>If specified, the table is created as a temporary table. Temporary tables are automatically dropped at the end of a session, or optionally at the end of the current transaction (see <code>ON COMMIT</code> below). The default search_path includes the temporary schema first and so identically named existing permanent tables are not chosen for new plans while the temporary table exists, unless they are referenced with schema-qualified names. Any indexes created on a temporary table are automatically temporary as well.</p>
+<p>The <a href="https://www.postgresql.org/docs/19/routine-vacuuming.html#AUTOVACUUM">autovacuum daemon</a> cannot access and therefore cannot vacuum or analyze temporary tables. For this reason, appropriate vacuum and analyze operations should be performed via session SQL commands. For example, if a temporary table is going to be used in complex queries, it is wise to run <code>ANALYZE</code> on the temporary table after it is populated.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-TEMPORARY">Read more on postgresql.org</a></p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-UNLOGGED">CREATE TABLE: UNLOGGED</a></h3>
+<p>If specified, the table is created as an unlogged table. Data written to unlogged tables is not written to the write-ahead log (see <a href="https://www.postgresql.org/docs/19/wal.html">Reliability and the Write-Ahead Log</a>), which makes them considerably faster than ordinary tables. However, they are not crash-safe: an unlogged table is automatically truncated after a crash or unclean shutdown. The contents of an unlogged table are also not replicated to standby servers. Any indexes created on an unlogged table are automatically unlogged as well.</p>
+<p>If this is specified, any sequences created together with the unlogged table (for identity or serial columns) are also created as unlogged.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-UNLOGGED">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

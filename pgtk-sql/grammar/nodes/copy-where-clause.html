@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Copy Where Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">WHERE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-copy.html#SQL-COPY-PARAMS-WHERE">COPY: WHERE</a></h3>
+<p>The optional <code>WHERE</code> clause has the general form</p>
+<pre>WHERE <em>condition</em></pre>
+<p>where <em>condition</em> is any expression that evaluates to a result of type <code>boolean</code>. Any row that does not satisfy this condition will not be inserted to the table. A row satisfies the condition if it returns true when the actual row values are substituted for any variable references.</p>
+<p>Currently, subqueries, system columns, and generated columns are not allowed in <code>WHERE</code> expressions, and the evaluation does not see any changes made by the <code>COPY</code> itself (this matters when the expression contains calls to <code>VOLATILE</code> functions).</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

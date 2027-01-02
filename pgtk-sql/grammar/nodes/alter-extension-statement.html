@@ -28,6 +28,17 @@
 <div class="main" role="group" aria-label="Alter Extension Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ALTER</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">EXTENSION</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-column-identifier">Column Identifier</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-alter-extension-action">Alter Extension Action</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-alterextension.html">ALTER EXTENSION</a></h3>
+<p><code>ALTER EXTENSION</code> changes the definition of an installed extension. There are several subforms:</p>
+<dl><dt><code>UPDATE</code></dt><dd><p>This form updates the extension to a newer version. The extension must supply a suitable update script (or series of scripts) that can modify the currently-installed version into the requested version.</p></dd><dt><code>SET SCHEMA</code></dt><dd><p>This form moves the extension's objects into another schema. The extension has to be <em>relocatable</em> for this command to succeed.</p></dd><dt><code>ADD <em>member_object</em></code></dt><dd><p>This form adds an existing object to the extension. This is mainly useful in extension update scripts. The object will subsequently be treated as a member of the extension; notably, it can only be dropped by dropping the extension.</p></dd><dt><code>DROP <em>member_object</em></code></dt><dd><p>This form removes a member object from the extension. This is mainly useful in extension update scripts. The object is not dropped, only disassociated from the extension.</p></dd></dl>
+<p>See <a href="https://www.postgresql.org/docs/19/extend-extensions.html">Packaging Related Objects into an Extension</a> for more information about these operations.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-alterextension.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-column-identifier"><header><h3><a href="column-identifier.html">Column Identifier</a></h3><span>Required</span></header>

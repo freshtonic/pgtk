@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Set Time Zone Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">TIME</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">ZONE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="set-time-zone-target.html">Set Time Zone Target</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-set.html">SET: TIME ZONE</a></h3>
+<p><code>SET TIME ZONE '<em>value</em>'</code> is an alias for <code>SET timezone TO '<em>value</em>'</code>. The syntax <code>SET TIME ZONE</code> allows special syntax for the time zone specification. Here are examples of valid values:</p>
+<dl><dt><code>'America/Los_Angeles'</code></dt><dd><p>The time zone for Berkeley, California.</p></dd><dt><code>'Europe/Rome'</code></dt><dd><p>The time zone for Italy.</p></dd><dt><code>-7</code></dt><dd><p>The time zone 7 hours west from UTC (equivalent to PDT). Positive values are east from UTC.</p></dd><dt><code>INTERVAL '-08:00' HOUR TO MINUTE</code></dt><dd><p>The time zone 8 hours west from UTC (equivalent to PST).</p></dd><dt><code>LOCAL</code></dt><dt><code>DEFAULT</code></dt><dd><p>Set the time zone to your local time zone (that is, the server's default value of <code>timezone</code>).</p></dd></dl>
+<p>Timezone settings given as numbers or intervals are internally translated to POSIX timezone syntax. For example, after <code>SET TIME ZONE -7</code>, <code>SHOW TIME ZONE</code> would report <code>&lt;-07&gt;+07</code>.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-set.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

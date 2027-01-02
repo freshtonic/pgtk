@@ -25,6 +25,16 @@
 <div class="main" role="group" aria-label="Alter Policy Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-alter-policy-if-exists">Alter Policy If Exists</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-alter-policy-named">Alter Policy Named</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-alterpolicy.html">ALTER POLICY</a></h3>
+<p><code>ALTER POLICY</code> changes the definition of an existing row-level security policy. Note that <code>ALTER POLICY</code> only allows the set of roles to which the policy applies and the <code>USING</code> and <code>WITH CHECK</code> expressions to be modified. To change other properties of a policy, such as the command to which it applies or whether it is permissive or restrictive, the policy must be dropped and recreated.</p>
+<p>To use <code>ALTER POLICY</code>, you must own the table that the policy applies to.</p>
+<p>In the second form of <code>ALTER POLICY</code>, the role list, <em>using_expression</em>, and <em>check_expression</em> are replaced independently if specified. When one of those clauses is omitted, the corresponding part of the policy is unchanged.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-alter-policy-if-exists"><header><h3><a href="alter-policy-if-exists.html">Alter Policy If Exists</a></h3><span>Alternative</span></header>

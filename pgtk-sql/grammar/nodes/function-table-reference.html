@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Function Table Reference diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-function-application-expression">Function Application Expression</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">WITH</span><span class="keyword">ORDINALITY</span></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-function-table-alias">Function Table Alias</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">FROM Clause: function_name</a></h3>
+<p>Function calls can appear in the <code>FROM</code> clause. (This is especially useful for functions that return result sets, but any function can be used.) This acts as though the function's output were created as a temporary table for the duration of this single <code>SELECT</code> command. If the function's result type is composite (including the case of a function with multiple <code>OUT</code> parameters), each attribute becomes a separate column in the implicit table.</p>
+<p>When the optional <code>WITH ORDINALITY</code> clause is added to the function call, an additional column of type <code>bigint</code> will be appended to the function's result column(s). This column numbers the rows of the function's result set, starting from 1. By default, this column is named <code>ordinality</code>.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-function-application-expression"><header><h3><a href="function-application-expression.html">Function Application Expression</a></h3><span>Required</span></header>

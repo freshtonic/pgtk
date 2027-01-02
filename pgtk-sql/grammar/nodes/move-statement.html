@@ -26,6 +26,15 @@
 <div class="main" role="group" aria-label="Move Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">MOVE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="fetch-direction.html">Fetch Direction</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-fetch-source">Fetch Source</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-column-identifier">Column Identifier</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-move.html">MOVE</a></h3>
+<p><code>MOVE</code> repositions a cursor without retrieving any data. <code>MOVE</code> works exactly like the <code>FETCH</code> command, except it only positions the cursor and does not return rows.</p>
+<p>The parameters for the <code>MOVE</code> command are identical to those of the <code>FETCH</code> command; refer to <a href="https://www.postgresql.org/docs/19/sql-fetch.html">FETCH</a> for details on syntax and usage.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-fetch-source"><header><h3><a href="fetch-source.html">Fetch Source</a></h3><span>Optional</span></header>

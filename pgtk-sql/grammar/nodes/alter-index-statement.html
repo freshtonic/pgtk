@@ -27,6 +27,15 @@
 <div class="main" role="group" aria-label="Alter Index Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ALTER</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">INDEX</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-alter-index-body">Alter Index Body</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-alterindex.html">ALTER INDEX</a></h3>
+<p><code>ALTER INDEX</code> changes the definition of an existing index. There are several subforms described below. Note that the lock level required may differ for each subform. An <code>ACCESS EXCLUSIVE</code> lock is held unless explicitly noted. When multiple subcommands are listed, the lock held will be the strictest one required from any subcommand.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-alterindex.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-alter-index-body"><header><h3><a href="alter-index-body.html">Alter Index Body</a></h3><span>Required</span></header>

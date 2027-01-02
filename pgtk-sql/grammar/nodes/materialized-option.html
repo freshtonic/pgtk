@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Materialized Option diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NOT</span><span class="keyword">MATERIALIZED</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">MATERIALIZED</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-CTE-MATERIALIZATION">Common Table Expression Materialization</a></h3>
+<p>A useful property of <code>WITH</code> queries is that they are normally evaluated only once per execution of the parent query, even if they are referred to more than once by the parent query or sibling <code>WITH</code> queries. Thus, expensive calculations that are needed in multiple places can be placed within a <code>WITH</code> query to avoid redundant work. Another possible application is to prevent unwanted multiple evaluations of functions with side-effects. However, the other side of this coin is that the optimizer is not able to push restrictions from the parent query down into a multiply-referenced <code>WITH</code> query, since that might affect all uses of the <code>WITH</code> query's output when it should affect only one. The multiply-referenced <code>WITH</code> query will be evaluated as written, without suppression of rows that the parent query might discard afterwards. (But, as mentioned above, evaluation might stop early if the reference(s) to the query demand only a limited number of rows.)</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-CTE-MATERIALIZATION">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <details><summary>Show all 36 diagrams</summary>

@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Grant Privilege Body diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-privileges">Privileges</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">ON</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="privilege-target.html">Privilege Target</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">TO</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-grantee-list">Grantee List</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-with-grant-option">With Grant Option</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-granted-by">Granted By</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-grant.html#SQL-GRANT-DESCRIPTION-OBJECTS">GRANT on Database Objects</a></h3>
+<p>This variant of the <code>GRANT</code> command gives specific privileges on a database object to one or more roles. These privileges are added to those already granted, if any.</p>
+<p>The key word <code>PUBLIC</code> indicates that the privileges are to be granted to all roles, including those that might be created later. <code>PUBLIC</code> can be thought of as an implicitly defined group that always includes all roles. Any particular role will have the sum of privileges granted directly to it, privileges granted to any role it is presently a member of, and privileges granted to <code>PUBLIC</code>.</p>
+<p>If <code>WITH GRANT OPTION</code> is specified, the recipient of the privilege can in turn grant it to others. Without a grant option, the recipient cannot do that. Grant options cannot be granted to <code>PUBLIC</code>.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-grant.html#SQL-GRANT-DESCRIPTION-OBJECTS">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-privileges"><header><h3><a href="privileges.html">Privileges</a></h3><span>Required</span></header>

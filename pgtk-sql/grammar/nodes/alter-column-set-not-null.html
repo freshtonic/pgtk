@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Alter Column Set Not Null diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">SET</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">NOT</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">NULL</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-SET-DROP-NOT-NULL">ALTER TABLE: SET/DROP NOT NULL</a></h3>
+<p>These forms change whether a column is marked to allow or to reject null values by creating, validating, or removing a not-null constraint.</p>
+<p><code>SET NOT NULL</code> may only be applied to a column provided none of the records in the table contain a <code>NULL</code> value for the column. Ordinarily this is checked during the <code>ALTER TABLE</code> by scanning the entire table; however, if a valid <code>CHECK</code> constraint exists (and is not dropped in the same command) which proves no <code>NULL</code> can exist, then the table scan is skipped.</p>
+<p>If the column has an invalid not-null constraint, <code>SET NOT NULL</code> validates it by scanning the table. Unless <code>ONLY</code> is given, descendant tables' constraints that are not already valid are validated too; if the table has descendants, <code>ONLY</code> is an error, unless the constraint is <code>NO INHERIT</code>, which can only be validated using <code>ONLY</code>.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-SET-DROP-NOT-NULL">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

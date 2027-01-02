@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Prepare Standard Body diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-column-identifier">Column Identifier</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-prepare-types">Prepare Types</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">AS</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-preparable-statement">Preparable Statement</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-prepare.html">PREPARE</a></h3>
+<p><code>PREPARE</code> creates a prepared statement. A prepared statement is a server-side object that can be used to optimize performance. When the <code>PREPARE</code> statement is executed, the specified statement is parsed, analyzed, and rewritten. When an <code>EXECUTE</code> command is subsequently issued, the prepared statement is planned and executed. This division of labor avoids repetitive parse analysis work, while allowing the execution plan to depend on the specific parameter values supplied.</p>
+<p>Prepared statements can take parameters: values that are substituted into the statement when it is executed. When creating the prepared statement, refer to parameters by position, using <code>$1</code>, <code>$2</code>, etc. A corresponding list of parameter data types can optionally be specified. When a parameter's data type is not specified or is declared as <code>unknown</code>, the type is inferred from the context in which the parameter is first referenced (if possible). When executing the statement, specify the actual values for these parameters in the <code>EXECUTE</code> statement. Refer to <a href="https://www.postgresql.org/docs/19/sql-execute.html">EXECUTE</a> for more information about that.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-prepare.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-column-identifier"><header><h3><a href="column-identifier.html">Column Identifier</a></h3><span>Required</span></header>

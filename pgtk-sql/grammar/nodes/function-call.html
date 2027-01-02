@@ -20,6 +20,21 @@
 <div class="main" role="group" aria-label="Function Call diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-type-or-function-name">Type Or Function Name</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-function-call-tail">Function Call Tail</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SQL-EXPRESSIONS-FUNCTION-CALLS">Function Calls</a></h3>
+<p>The syntax for a function call is the name of a function (possibly qualified with a schema name), followed by its argument list enclosed in parentheses:</p>
+<pre><em>function_name</em> ([<em>expression</em> [, <em>expression</em> ... ]] )</pre>
+<p>For example, the following computes the square root of 2:</p>
+<pre>sqrt(2)</pre>
+<p>The list of built-in functions is in <a href="https://www.postgresql.org/docs/19/functions.html">Functions and Operators</a>. Other functions can be added by the user.</p>
+<p>When issuing queries in a database where some users mistrust other users, observe security precautions from <a href="https://www.postgresql.org/docs/19/typeconv-func.html">Functions</a> when writing function calls.</p>
+<p>The arguments can optionally have names attached. See <a href="https://www.postgresql.org/docs/19/sql-syntax-calling-funcs.html">Calling Functions</a> for details.</p>
+<aside><p>A function that takes a single argument of composite type can optionally be called using field-selection syntax, and conversely field selection can be written in functional style. That is, the notations <code>col(table)</code> and <code>table.col</code> are interchangeable. This behavior is not SQL-standard but is provided in PostgreSQL because it allows use of functions to emulate “computed fields”. For more information see <a href="https://www.postgresql.org/docs/19/rowtypes.html#ROWTYPES-USAGE">Using Composite Types in Queries</a>.</p></aside>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-type-or-function-name"><header><h3><a href="type-or-function-name.html">Type Or Function Name</a></h3><span>Required</span></header>

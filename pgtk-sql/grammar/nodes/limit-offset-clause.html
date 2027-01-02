@@ -20,6 +20,21 @@
 <div class="main" role="group" aria-label="Limit Offset Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-limit-then-offset">Limit Then Offset</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-offset-then-limit">Offset Then Limit</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-LIMIT">LIMIT Clause</a></h3>
+<p>The <code>LIMIT</code> clause consists of two independent sub-clauses:</p>
+<pre>LIMIT { <em>count</em> | ALL }&#10;OFFSET <em>start</em></pre>
+<p>The parameter <em>count</em> specifies the maximum number of rows to return, while <em>start</em> specifies the number of rows to skip before starting to return rows. When both are specified, <em>start</em> rows are skipped before starting to count the <em>count</em> rows to be returned.</p>
+<p>If the <em>count</em> expression evaluates to NULL, it is treated as <code>LIMIT ALL</code>, i.e., no limit. If <em>start</em> evaluates to NULL, it is treated the same as <code>OFFSET 0</code>.</p>
+<p>SQL:2008 introduced a different syntax to achieve the same result, which PostgreSQL also supports. It is:</p>
+<pre>OFFSET <em>start</em> { ROW | ROWS }&#10;FETCH { FIRST | NEXT } [ <em>count</em> ] { ROW | ROWS } { ONLY | WITH TIES }</pre>
+<p>In this syntax, the <em>start</em> or <em>count</em> value is required by the standard to be a literal constant, a parameter, or a variable name; as a PostgreSQL extension, other expressions are allowed, but will generally need to be enclosed in parentheses to avoid ambiguity. If <em>count</em> is omitted in a <code>FETCH</code> clause, it defaults to 1. The <code>WITH TIES</code> option is used to return any additional rows that tie for the last place in the result set according to the <code>ORDER BY</code> clause; <code>ORDER BY</code> is mandatory in this case, and <code>SKIP LOCKED</code> is not allowed. <code>ROW</code> and <code>ROWS</code> as well as <code>FIRST</code> and <code>NEXT</code> are noise words that don't influence the effects of these clauses. According to the standard, the <code>OFFSET</code> clause must come before the <code>FETCH</code> clause if both are present; but PostgreSQL is laxer and allows either order.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-LIMIT">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-limit-then-offset"><header><h3><a href="limit-then-offset.html">Limit Then Offset</a></h3><span>Alternative</span></header>

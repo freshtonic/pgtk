@@ -20,6 +20,21 @@
 <div class="main" role="group" aria-label="For Update Wait diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">SKIP</span><span class="keyword">LOCKED</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NOWAIT</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FOR-UPDATE-SHARE">The Locking Clause</a></h3>
+<p><code>FOR UPDATE</code>, <code>FOR NO KEY UPDATE</code>, <code>FOR SHARE</code> and <code>FOR KEY SHARE</code> are <em>locking clauses</em>; they affect how <code>SELECT</code> locks rows as they are obtained from the table.</p>
+<p>The locking clause has the general form</p>
+<pre>FOR <em>lock_strength</em> [ OF <em>from_reference</em> [, ...] ] [ NOWAIT | SKIP LOCKED ]</pre>
+<p>where <em>lock_strength</em> can be one of</p>
+<pre>UPDATE&#10;NO KEY UPDATE&#10;SHARE&#10;KEY SHARE</pre>
+<p><em>from_reference</em> must be a table <em>alias</em> or non-hidden <em>table_name</em> referenced in the <code>FROM</code> clause. For more information on each row-level lock mode, refer to <a href="https://www.postgresql.org/docs/19/explicit-locking.html#LOCKING-ROWS">Row-Level Locks</a>.</p>
+<p>To prevent the operation from waiting for other transactions to commit, use either the <code>NOWAIT</code> or <code>SKIP LOCKED</code> option. With <code>NOWAIT</code>, the statement reports an error, rather than waiting, if a selected row cannot be locked immediately. With <code>SKIP LOCKED</code>, any selected rows that cannot be immediately locked are skipped. Skipping locked rows provides an inconsistent view of the data, so this is not suitable for general purpose work, but can be used to avoid lock contention with multiple consumers accessing a queue-like table. Note that <code>NOWAIT</code> and <code>SKIP LOCKED</code> apply only to the row-level lock(s) — the required <code>ROW SHARE</code> table-level lock is still taken in the ordinary way (see <a href="https://www.postgresql.org/docs/19/mvcc.html">Concurrency Control</a>). You can use <a href="https://www.postgresql.org/docs/19/sql-lock.html"><code>LOCK</code></a> with the <code>NOWAIT</code> option first, if you need to acquire the table-level lock without waiting.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FOR-UPDATE-SHARE">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

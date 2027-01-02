@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Set Storage Parameters diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">SET</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-storage-parameter">Storage Parameter</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-SET-STORAGE-PARAMETER">ALTER TABLE: SET ( storage_parameter [= value] [, ... ] )</a></h3>
+<p>This form changes one or more storage parameters for the table. See <a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-STORAGE-PARAMETERS">Storage Parameters</a> in the <a href="https://www.postgresql.org/docs/19/sql-createtable.html"><code>CREATE TABLE</code></a> documentation for details on the available parameters. Note that the table contents will not be modified immediately by this command; depending on the parameter you might need to rewrite the table to get the desired effects. That can be done with <a href="https://www.postgresql.org/docs/19/sql-vacuum.html"><code>VACUUM FULL</code></a>, <a href="https://www.postgresql.org/docs/19/sql-cluster.html"><code>CLUSTER</code></a> or one of the forms of <code>ALTER TABLE</code> that forces a table rewrite. For planner related parameters, changes will take effect from the next time the table is locked so currently executing queries will not be affected.</p>
+<p><code>SHARE UPDATE EXCLUSIVE</code> lock will be taken for fillfactor, TOAST and autovacuum storage parameters, as well as the planner parameter <code>parallel_workers</code>.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-storage-parameter"><header><h3><a href="storage-parameter.html">Storage Parameter</a></h3><span>Required</span></header>

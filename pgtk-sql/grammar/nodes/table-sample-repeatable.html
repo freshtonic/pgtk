@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Table Sample Repeatable diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">REPEATABLE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">FROM Clause: TABLESAMPLE sampling_method</a></h3>
+<p>A <code>TABLESAMPLE</code> clause after a <em>table_name</em> indicates that the specified <em>sampling_method</em> should be used to retrieve a subset of the rows in that table. This sampling precedes the application of any other filters such as <code>WHERE</code> clauses. The standard PostgreSQL distribution includes two sampling methods, <code>BERNOULLI</code> and <code>SYSTEM</code>, and other sampling methods can be installed in the database via extensions.</p>
+<p>The <code>BERNOULLI</code> and <code>SYSTEM</code> sampling methods each accept a single <em>argument</em> which is the fraction of the table to sample, expressed as a percentage between 0 and 100. This argument can be any <code>real</code>-valued expression. (Other sampling methods might accept more or different arguments.) These two methods each return a randomly-chosen sample of the table that will contain approximately the specified percentage of the table's rows. The <code>BERNOULLI</code> method scans the whole table and selects or ignores individual rows independently with the specified probability. The <code>SYSTEM</code> method does block-level sampling with each block having the specified chance of being selected; all rows in each selected block are returned. The <code>SYSTEM</code> method is significantly faster than the <code>BERNOULLI</code> method when small sampling percentages are specified, but it may return a less-random sample of the table as a result of clustering effects.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

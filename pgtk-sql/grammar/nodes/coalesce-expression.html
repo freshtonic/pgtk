@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="Coalesce Expression diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">COALESCE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="expression.html">Expression</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-conditional.html#FUNCTIONS-COALESCE-NVL-IFNULL">COALESCE</a></h3>
+<pre><code>COALESCE</code>(<em>value</em> [, ...])</pre>
+<p>The <code>COALESCE</code> function returns the first of its arguments that is not null. Null is returned only if all arguments are null. It is often used to substitute a default value for null values when data is retrieved for display, for example:</p>
+<pre>SELECT COALESCE(description, short_description, '(none)') ...</pre>
+<p>This returns <code>description</code> if it is not null, otherwise <code>short_description</code> if it is not null, otherwise <code>(none)</code>.</p>
+<p>The arguments must all be convertible to a common data type, which will be the type of the result (see <a href="https://www.postgresql.org/docs/19/typeconv-union-case.html">UNION, CASE, and Related Constructs</a> for details).</p>
+<p>Like a <code>CASE</code> expression, <code>COALESCE</code> only evaluates the arguments that are needed to determine the result; that is, arguments to the right of the first non-null argument are not evaluated. This SQL-standard function provides capabilities similar to <code>NVL</code> and <code>IFNULL</code>, which are used in some other database systems.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

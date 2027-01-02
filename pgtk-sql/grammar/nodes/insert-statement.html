@@ -28,6 +28,17 @@
 <div class="main" role="group" aria-label="Insert Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">INSERT</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">INTO</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-qualified-name">Qualified Name</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-insert-table-alias">Insert Table Alias</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-insert-rest">Insert Rest</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-on-conflict-clause">On Conflict Clause</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-returning-clause">Returning Clause</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-insert.html">INSERT</a></h3>
+<p><code>INSERT</code> inserts new rows into a table. One can insert one or more rows specified by value expressions, or zero or more rows resulting from a query.</p>
+<p>The target column names can be listed in any order. If no list of column names is given at all, the default is all the columns of the table in their declared order; or the first <em>N</em> column names, if there are only <em>N</em> columns supplied by the <code>VALUES</code> clause or <em>query</em>. The values supplied by the <code>VALUES</code> clause or <em>query</em> are associated with the explicit or implicit column list left-to-right.</p>
+<p>Each column not present in the explicit or implicit column list will be filled with a default value, either its declared default value or null if there is none.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-insert.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-qualified-name"><header><h3><a href="qualified-name.html">Qualified Name</a></h3><span>Required</span></header>

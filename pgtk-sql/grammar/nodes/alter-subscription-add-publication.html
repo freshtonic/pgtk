@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Alter Subscription Add Publication diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ADD</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">PUBLICATION</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-column-identifier">Column Identifier</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-with-definition">With Definition</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altersubscription.html#SQL-ALTERSUBSCRIPTION-PARAMS-SETADDDROP-PUBLICATION">ALTER SUBSCRIPTION: ADD PUBLICATION publication_name</a></h3>
+<p>These forms change the list of subscribed publications. <code>SET</code> replaces the entire list of publications with a new list, <code>ADD</code> adds additional publications to the list of publications, and <code>DROP</code> removes the publications from the list of publications. We allow non-existent publications to be specified in <code>ADD</code> and <code>SET</code> variants so that users can add those later. See <a href="https://www.postgresql.org/docs/19/sql-createsubscription.html">CREATE SUBSCRIPTION</a> for more information. By default, this command will also act like <code>REFRESH PUBLICATION</code>.</p>
+<p><em>publication_option</em> specifies additional options for this operation. The supported options are:</p>
+<dl><dt><code>refresh</code> (<code>boolean</code>)</dt><dd><p>When <code>false</code>, the command will not try to refresh table and sequence information. <code>REFRESH PUBLICATION</code> should then be executed separately. The default is <code>true</code>.</p></dd></dl>
+<p>Additionally, the options described under <code>REFRESH PUBLICATION</code> may be specified, to control the implicit refresh operation.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-column-identifier"><header><h3><a href="column-identifier.html">Column Identifier</a></h3><span>Required</span></header>

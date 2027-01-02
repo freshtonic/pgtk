@@ -28,6 +28,15 @@
 <div class="main" role="group" aria-label="Refresh Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">REFRESH</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">MATERIALIZED</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">VIEW</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">CONCURRENTLY</span></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-qualified-name">Qualified Name</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-with-data-clause">With Data Clause</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-refreshmaterializedview.html">REFRESH MATERIALIZED VIEW</a></h3>
+<p><code>REFRESH MATERIALIZED VIEW</code> completely replaces the contents of a materialized view. To execute this command you must have the <code>MAINTAIN</code> privilege on the materialized view. The old contents are discarded. If <code>WITH DATA</code> is specified (or defaults) the backing query is executed to provide the new data, and the materialized view is left in a scannable state. If <code>WITH NO DATA</code> is specified no new data is generated and the materialized view is left in an unscannable state.</p>
+<p><code>CONCURRENTLY</code> and <code>WITH NO DATA</code> may not be specified together.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-qualified-name"><header><h3><a href="qualified-name.html">Qualified Name</a></h3><span>Required</span></header>

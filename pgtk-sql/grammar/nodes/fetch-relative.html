@@ -20,6 +20,14 @@
 <div class="main" role="group" aria-label="Fetch Relative diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">RELATIVE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="group"><div class="line"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">-</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">+</span></div></div></div></div><div class="bracket"></div><a class="label" href="numeric-sign-symbol.html">Numeric Sign Symbol</a></div></div></div></div><span class="token" tabindex="0">Integer Literal<span class="pattern" role="tooltip">(?:0[xX](?:_?[0-9a-fA-F])+|0[oO](?:_?[0-7])+|0[bB](?:_?[01])+|[0-9](?:_?[0-9])*)</span></span></div><div class="bracket"></div><a class="label" href="signed-integer-constant.html">Signed Integer Constant</a></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-fetch.html">FETCH: RELATIVE count</a></h3>
+<p>Fetch the <em>count</em>'th succeeding row, or the <code>abs(<em>count</em>)</code>'th prior row if <em>count</em> is negative. <code>RELATIVE 0</code> re-fetches the current row, if any.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

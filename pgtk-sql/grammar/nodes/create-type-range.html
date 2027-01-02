@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Create Type Range diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">AS</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">RANGE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-definition-list">Definition List</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtype.html#SQL-CREATETYPE-RANGE">Range Types</a></h3>
+<p>The third form of <code>CREATE TYPE</code> creates a new range type, as described in <a href="https://www.postgresql.org/docs/19/rangetypes.html">Range Types</a>.</p>
+<p>The range type's <em>subtype</em> can be any type with an associated b-tree operator class (to determine the ordering of values for the range type). Normally the subtype's default b-tree operator class is used to determine ordering; to use a non-default operator class, specify its name with <em>subtype_opclass</em>. If the subtype is collatable, and you want to use a non-default collation in the range's ordering, specify the desired collation with the <em>collation</em> option.</p>
+<p>The optional <em>canonical</em> function must take one argument of the range type being defined, and return a value of the same type. This is used to convert range values to a canonical form, when applicable. See <a href="https://www.postgresql.org/docs/19/rangetypes.html#RANGETYPES-DEFINING">Defining New Range Types</a> for more information. Creating a <em>canonical</em> function is a bit tricky, since it must be defined before the range type can be declared. To do this, you must first create a shell type, which is a placeholder type that has no properties except a name and an owner. This is done by issuing the command <code>CREATE TYPE <em>name</em></code>, with no additional parameters. Then the function can be declared using the shell type as argument and result, and finally the range type can be declared using the same name. This automatically replaces the shell type entry with a valid range type.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtype.html#SQL-CREATETYPE-RANGE">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-definition-list"><header><h3><a href="definition-list.html">Definition List</a></h3><span>Required</span></header>

@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="With Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-any-with">Any With</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">RECURSIVE</span></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-cte-definition">CTE Definition</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-WITH">WITH Clause</a></h3>
+<p>The <code>WITH</code> clause allows you to specify one or more subqueries that can be referenced by name in the primary query. The subqueries effectively act as temporary tables or views for the duration of the primary query. Each subquery can be a <code>SELECT</code>, <code>TABLE</code>, <code>VALUES</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, or <code>MERGE</code> statement. When writing a data-modifying statement (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, or <code>MERGE</code>) in <code>WITH</code>, it is usual to include a <code>RETURNING</code> clause. It is the output of <code>RETURNING</code>, <em>not</em> the underlying table that the statement modifies, that forms the temporary table that is read by the primary query. If <code>RETURNING</code> is omitted, the statement is still executed, but it produces no output so it cannot be referenced as a table by the primary query.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-WITH">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-any-with"><header><h3><a href="any-with.html">Any With</a></h3><span>Required</span></header>

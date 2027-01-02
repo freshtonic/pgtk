@@ -20,6 +20,14 @@
 <div class="main" role="group" aria-label="Analyze Target diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-vacuum-relation-name">Vacuum Relation Name</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-analyze-column-list">Analyze Column List</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-analyze.html">ANALYZE: table_name</a></h3>
+<p>The name (possibly schema-qualified) of a specific table to analyze. If omitted, all regular tables, partitioned tables, and materialized views in the current database are analyzed (but not foreign tables). If <code>ONLY</code> is specified before the table name, only that table is analyzed. If <code>ONLY</code> is not specified, the table and all its inheritance child tables or partitions (if any) are analyzed. Optionally, <code>*</code> can be specified after the table name to explicitly indicate that inheritance child tables (or partitions) are to be analyzed.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-vacuum-relation-name"><header><h3><a href="vacuum-relation-name.html">Vacuum Relation Name</a></h3><span>Required</span></header>

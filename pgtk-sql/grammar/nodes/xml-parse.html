@@ -20,6 +20,22 @@
 <div class="main" role="group" aria-label="XML Parse diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">XMLPARSE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="group"><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">DOCUMENT</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">CONTENT</span></div></div></div></div><div class="bracket"></div><a class="label" href="xml-document-or-content.html">XML Document Or Content</a></div><a class="node" href="expression.html">Expression</a><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">PRESERVE</span><span class="keyword">WHITESPACE</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">STRIP</span><span class="keyword">WHITESPACE</span></div></div></div></div><div class="bracket"></div><a class="label" href="xml-whitespace-option.html">XML Whitespace Option</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="xml-parse-inner.html">XML Parse Inner</a></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/datatype-xml.html#DATATYPE-XML-CREATING">Creating XML Values</a></h3>
+<p>To produce a value of type <code>xml</code> from character data, use the function <code>xmlparse</code>:</p>
+<pre>XMLPARSE ( { DOCUMENT | CONTENT } <em>value</em>)</pre>
+<p>Examples:</p>
+<pre>XMLPARSE (DOCUMENT '&lt;?xml version="1.0"?&gt;&lt;book&gt;&lt;title&gt;Manual&lt;/title&gt;&lt;chapter&gt;...&lt;/chapter&gt;&lt;/book&gt;')&#10;XMLPARSE (CONTENT 'abc&lt;foo&gt;bar&lt;/foo&gt;&lt;bar&gt;foo&lt;/bar&gt;')</pre>
+<p>While this is the only way to convert character strings into XML values according to the SQL standard, the PostgreSQL-specific syntaxes:</p>
+<pre>xml '&lt;foo&gt;bar&lt;/foo&gt;'&#10;'&lt;foo&gt;bar&lt;/foo&gt;'::xml</pre>
+<p>can also be used.</p>
+<p>The <code>xml</code> type does not validate input values against a document type declaration (DTD), even when the input value specifies a DTD. There is also currently no built-in support for validating against other XML schema languages such as XML Schema.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/datatype-xml.html#DATATYPE-XML-CREATING">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

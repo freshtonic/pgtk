@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="And Condition diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">AND</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-merge.html">MERGE: condition</a></h3>
+<p>An expression that returns a value of type <code>boolean</code>. If this expression for a <code>WHEN</code> clause returns <code>true</code>, then the action for that clause is executed for that row.</p>
+<p>A condition on a <code>WHEN MATCHED</code> clause can refer to columns in both the source and the target relations. A condition on a <code>WHEN NOT MATCHED BY SOURCE</code> clause can only refer to columns from the target relation, since by definition there is no matching source row. A condition on a <code>WHEN NOT MATCHED [BY TARGET]</code> clause can only refer to columns from the source relation, since by definition there is no matching target row.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

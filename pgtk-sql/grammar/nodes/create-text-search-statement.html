@@ -30,6 +30,37 @@
 <div class="main" role="group" aria-label="Create Text Search Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">CREATE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">TEXT</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">SEARCH</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-text-search-object-kind">Text Search Object Kind</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-any-name">Any Name</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-definition-list">Definition List</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtsconfig.html">CREATE TEXT SEARCH CONFIGURATION</a></h3>
+<p><code>CREATE TEXT SEARCH CONFIGURATION</code> creates a new text search configuration. A text search configuration specifies a text search parser that can divide a string into tokens, plus dictionaries that can be used to determine which tokens are of interest for searching.</p>
+<p>If only the parser is specified, then the new text search configuration initially has no mappings from token types to dictionaries, and therefore will ignore all words. Subsequent <code>ALTER TEXT SEARCH CONFIGURATION</code> commands must be used to create mappings to make the configuration useful. Alternatively, an existing text search configuration can be copied.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtsconfig.html">Read more on postgresql.org</a></p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtsdictionary.html">CREATE TEXT SEARCH DICTIONARY</a></h3>
+<p><code>CREATE TEXT SEARCH DICTIONARY</code> creates a new text search dictionary. A text search dictionary specifies a way of recognizing interesting or uninteresting words for searching. A dictionary depends on a text search template, which specifies the functions that actually perform the work. Typically the dictionary provides some options that control the detailed behavior of the template's functions.</p>
+<p>If a schema name is given then the text search dictionary is created in the specified schema. Otherwise it is created in the current schema.</p>
+<p>The user who defines a text search dictionary becomes its owner.</p>
+<p>Refer to <a href="https://www.postgresql.org/docs/19/textsearch.html">Full Text Search</a> for further information.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtsparser.html">CREATE TEXT SEARCH PARSER</a></h3>
+<p><code>CREATE TEXT SEARCH PARSER</code> creates a new text search parser. A text search parser defines a method for splitting a text string into tokens and assigning types (categories) to the tokens. A parser is not particularly useful by itself, but must be bound into a text search configuration along with some text search dictionaries to be used for searching.</p>
+<p>If a schema name is given then the text search parser is created in the specified schema. Otherwise it is created in the current schema.</p>
+<p>You must be a superuser to use <code>CREATE TEXT SEARCH PARSER</code>. (This restriction is made because an erroneous text search parser definition could confuse or even crash the server.)</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtsparser.html">Read more on postgresql.org</a></p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtstemplate.html">CREATE TEXT SEARCH TEMPLATE</a></h3>
+<p><code>CREATE TEXT SEARCH TEMPLATE</code> creates a new text search template. Text search templates define the functions that implement text search dictionaries. A template is not useful by itself, but must be instantiated as a dictionary to be used. The dictionary typically specifies parameters to be given to the template functions.</p>
+<p>If a schema name is given then the text search template is created in the specified schema. Otherwise it is created in the current schema.</p>
+<p>You must be a superuser to use <code>CREATE TEXT SEARCH TEMPLATE</code>. This restriction is made because an erroneous text search template definition could confuse or even crash the server. The reason for separating templates from dictionaries is that a template encapsulates the “unsafe” aspects of defining a dictionary. The parameters that can be set when defining a dictionary are safe for unprivileged users to set, and so creating a dictionary need not be a privileged operation.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createtstemplate.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-text-search-object-kind"><header><h3><a href="text-search-object-kind.html">Text Search Object Kind</a></h3><span>Required</span></header>

@@ -20,6 +20,22 @@
 <div class="main" role="group" aria-label="On Commit Action diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">PRESERVE</span><span class="keyword">ROWS</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">DELETE</span><span class="keyword">ROWS</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">DROP</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-PARMS-ON-COMMIT-PRESERVE-ROWS">CREATE TABLE: PRESERVE ROWS</a></h3>
+<p>No special action is taken at the ends of transactions. This is the default behavior.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-PARMS-ON-COMMIT-DELETE-ROWS">CREATE TABLE: DELETE ROWS</a></h3>
+<p>All rows in the temporary table will be deleted at the end of each transaction block. Essentially, an automatic <a href="https://www.postgresql.org/docs/19/sql-truncate.html"><code>TRUNCATE</code></a> is done at each commit. When used on a partitioned table, this is not cascaded to its partitions.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-PARMS-ON-COMMIT-DROP">CREATE TABLE: DROP</a></h3>
+<p>The temporary table will be dropped at the end of the current transaction block. When used on a partitioned table, this action drops its partitions and when used on tables with inheritance children, it drops the dependent children.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

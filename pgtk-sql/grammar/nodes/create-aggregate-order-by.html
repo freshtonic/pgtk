@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="Create Aggregate Order By diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-create-aggregate-order-by-inner">Create Aggregate Order By Inner</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/xaggr.html#XAGGR-ORDERED-SET-AGGREGATES">Ordered-Set Aggregates</a></h3>
+<p>The aggregates we have been describing so far are “normal” aggregates. PostgreSQL also supports <em>ordered-set aggregates</em>, which differ from normal aggregates in two key ways. First, in addition to ordinary aggregated arguments that are evaluated once per input row, an ordered-set aggregate can have “direct” arguments that are evaluated only once per aggregation operation. Second, the syntax for the ordinary aggregated arguments specifies a sort ordering for them explicitly. An ordered-set aggregate is usually used to implement a computation that depends on a specific row ordering, for instance rank or percentile, so that the sort ordering is a required aspect of any call. For example, the built-in definition of <code>percentile_disc</code> is equivalent to:</p>
+<pre>CREATE FUNCTION ordered_set_transition(internal, anyelement)&#10;  RETURNS internal ...;&#10;CREATE FUNCTION percentile_disc_final(internal, float8, anyelement)&#10;  RETURNS anyelement ...;&#10;&#10;CREATE AGGREGATE percentile_disc (float8 ORDER BY anyelement)&#10;(&#10;    sfunc = ordered_set_transition,&#10;    stype = internal,&#10;    finalfunc = percentile_disc_final,&#10;    finalfunc_extra&#10;);</pre>
+<p>This aggregate takes a <code>float8</code> direct argument (the percentile fraction) and an aggregated input that can be of any sortable data type. It could be used to obtain a median household income like this:</p>
+<pre>SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY income) FROM households;&#10; percentile_disc&#10;-----------------&#10;           50489</pre>
+<p>Here, <code>0.5</code> is a direct argument; it would make no sense for the percentile fraction to be a value varying across rows.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/xaggr.html#XAGGR-ORDERED-SET-AGGREGATES">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-create-aggregate-order-by-inner"><header><h3><a href="create-aggregate-order-by-inner.html">Create Aggregate Order By Inner</a></h3><span>Required</span></header>

@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="Conflict Target Item diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-index-target">Index Target</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-collate-clause">Collate Clause</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-operator-class-specification">Operator Class Specification</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-sort-direction">Sort Direction</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-nulls-order">Nulls Order</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-insert.html">INSERT: index_column_name</a></h3>
+<p>The name of a <em>table_name</em> column. Used to infer arbiter indexes. Follows <code>CREATE INDEX</code> format. <code>SELECT</code> privilege on <em>index_column_name</em> is required.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-insert.html">INSERT: index_expression</a></h3>
+<p>Similar to <em>index_column_name</em>, but used to infer expressions on <em>table_name</em> columns appearing within index definitions (not simple columns). Follows <code>CREATE INDEX</code> format. <code>SELECT</code> privilege on any column appearing within <em>index_expression</em> is required.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-index-target"><header><h3><a href="index-target.html">Index Target</a></h3><span>Required</span></header>

@@ -27,6 +27,15 @@
 <div class="main" role="group" aria-label="Drop Extension Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">DROP</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">EXTENSION</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-if-exists">If Exists</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-column-identifier-list">Column Identifier List</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-drop-behavior">Drop Behavior</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-dropextension.html">DROP EXTENSION</a></h3>
+<p><code>DROP EXTENSION</code> removes extensions from the database. Dropping an extension causes its member objects, and other explicitly dependent routines (see <a href="https://www.postgresql.org/docs/19/sql-alterroutine.html">ALTER ROUTINE</a>, the <code>DEPENDS ON EXTENSION <em>extension_name</em> </code> action), to be dropped as well.</p>
+<p>You must own the extension to use <code>DROP EXTENSION</code>.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-if-exists"><header><h3><a href="if-exists.html">If Exists</a></h3><span>Optional</span></header>

@@ -20,6 +20,26 @@
 <div class="main" role="group" aria-label="Collate Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">COLLATE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-any-name">Any Name</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SQL-SYNTAX-COLLATE-EXPRS">Collation Expressions</a></h3>
+<p>The <code>COLLATE</code> clause overrides the collation of an expression. It is appended to the expression it applies to:</p>
+<pre><em>expr</em> COLLATE <em>collation</em></pre>
+<p>where <em>collation</em> is a possibly schema-qualified identifier. The <code>COLLATE</code> clause binds tighter than operators; parentheses can be used when necessary.</p>
+<p>If no collation is explicitly specified, the database system either derives a collation from the columns involved in the expression, or it defaults to the default collation of the database if no column is involved in the expression.</p>
+<p>The two common uses of the <code>COLLATE</code> clause are overriding the sort order in an <code>ORDER BY</code> clause, for example:</p>
+<pre>SELECT a, b, c FROM tbl WHERE ... ORDER BY a COLLATE "C";</pre>
+<p>and overriding the collation of a function or operator call that has locale-sensitive results, for example:</p>
+<pre>SELECT * FROM tbl WHERE a &gt; 'foo' COLLATE "C";</pre>
+<p>Note that in the latter case the <code>COLLATE</code> clause is attached to an input argument of the operator we wish to affect. It doesn't matter which argument of the operator or function call the <code>COLLATE</code> clause is attached to, because the collation that is applied by the operator or function is derived by considering all arguments, and an explicit <code>COLLATE</code> clause will override the collations of all other arguments. (Attaching non-matching <code>COLLATE</code> clauses to more than one argument, however, is an error. For more details see <a href="https://www.postgresql.org/docs/19/collation.html">Collation Support</a>.) Thus, this gives the same result as the previous example:</p>
+<pre>SELECT * FROM tbl WHERE a COLLATE "C" &gt; 'foo';</pre>
+<p>But this is an error:</p>
+<pre>SELECT * FROM tbl WHERE (a &gt; 'foo') COLLATE "C";</pre>
+<p>because it attempts to apply a collation to the result of the <code>&gt;</code> operator, which is of the non-collatable data type <code>boolean</code>.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-any-name"><header><h3><a href="any-name.html">Any Name</a></h3><span>Required</span></header>

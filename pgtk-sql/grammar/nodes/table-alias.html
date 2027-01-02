@@ -20,6 +20,14 @@
 <div class="main" role="group" aria-label="Table Alias diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-table-alias-with-as">Table Alias With As</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-table-alias-bare">Table Alias Bare</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">FROM Clause: alias</a></h3>
+<p>A substitute name for the <code>FROM</code> item containing the alias. An alias is used for brevity or to eliminate ambiguity for self-joins (where the same table is scanned multiple times). When an alias is provided, it completely hides the actual name of the table or function; for example given <code>FROM foo AS f</code>, the remainder of the <code>SELECT</code> must refer to this <code>FROM</code> item as <code>f</code> not <code>foo</code>. If an alias is written, a column alias list can also be written to provide substitute names for one or more columns of the table.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-table-alias-with-as"><header><h3><a href="table-alias-with-as.html">Table Alias With As</a></h3><span>Alternative</span></header>

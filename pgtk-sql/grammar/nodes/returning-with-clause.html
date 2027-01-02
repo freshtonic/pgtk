@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Returning With Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">WITH</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-returning-option">Returning Option</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-update.html">UPDATE: output_alias</a></h3>
+<p>An optional substitute name for <code>OLD</code> or <code>NEW</code> rows in the <code>RETURNING</code> list.</p>
+<p>By default, old values from the target table can be returned by writing <code>OLD.<em>column_name</em></code> or <code>OLD.*</code>, and new values can be returned by writing <code>NEW.<em>column_name</em></code> or <code>NEW.*</code>. When an alias is provided, these names are hidden and the old or new rows must be referred to using the alias. For example <code>RETURNING WITH (OLD AS o, NEW AS n) o.*, n.*</code>.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-returning-option"><header><h3><a href="returning-option.html">Returning Option</a></h3><span>Required</span></header>

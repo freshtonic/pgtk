@@ -20,6 +20,24 @@
 <div class="main" role="group" aria-label="Window Specification diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">OVER</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-window-specification-body">Window Specification Body</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SYNTAX-WINDOW-FUNCTIONS">Window Function Calls</a></h3>
+<p>A <em>window function call</em> represents the application of an aggregate-like function over some portion of the rows selected by a query. Unlike non-window aggregate calls, this is not tied to grouping of the selected rows into a single output row — each row remains separate in the query output. However the window function has access to all the rows that would be part of the current row's group according to the grouping specification (<code>PARTITION BY</code> list) of the window function call. The syntax of a window function call is one of the following:</p>
+<pre><em>function_name</em> ([<em>expression</em> [, <em>expression</em> ... ]]) [null treatment] [ FILTER ( WHERE <em>filter_clause</em> ) ] OVER <em>window_name</em>&#10;<em>function_name</em> ([<em>expression</em> [, <em>expression</em> ... ]]) [null treatment] [ FILTER ( WHERE <em>filter_clause</em> ) ] OVER ( <em>window_definition</em> )&#10;<em>function_name</em> ( * ) [ FILTER ( WHERE <em>filter_clause</em> ) ] OVER <em>window_name</em>&#10;<em>function_name</em> ( * ) [ FILTER ( WHERE <em>filter_clause</em> ) ] OVER ( <em>window_definition</em> )</pre>
+<p>where <em>window_definition</em> has the syntax</p>
+<pre>[ <em>existing_window_name</em> ]&#10;[ PARTITION BY <em>expression</em> [, ...] ]&#10;[ ORDER BY <em>expression</em> [ ASC | DESC | USING <em>operator</em> ] [ NULLS { FIRST | LAST } ] [, ...] ]&#10;[ <em>frame_clause</em> ]</pre>
+<p>The optional <em>frame_clause</em> can be one of</p>
+<pre>{ RANGE | ROWS | GROUPS } <em>frame_start</em> [ <em>frame_exclusion</em> ]&#10;{ RANGE | ROWS | GROUPS } BETWEEN <em>frame_start</em> AND <em>frame_end</em> [ <em>frame_exclusion</em> ]</pre>
+<p>where <em>frame_start</em> and <em>frame_end</em> can be one of</p>
+<pre>UNBOUNDED PRECEDING&#10;<em>offset</em> PRECEDING&#10;CURRENT ROW&#10;<em>offset</em> FOLLOWING&#10;UNBOUNDED FOLLOWING</pre>
+<p>and <em>frame_exclusion</em> can be one of</p>
+<pre>EXCLUDE CURRENT ROW&#10;EXCLUDE GROUP&#10;EXCLUDE TIES&#10;EXCLUDE NO OTHERS</pre>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SYNTAX-WINDOW-FUNCTIONS">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-window-specification-body"><header><h3><a href="window-specification-body.html">Window Specification Body</a></h3><span>Required</span></header>

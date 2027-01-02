@@ -20,6 +20,14 @@
 <div class="main" role="group" aria-label="Alter Domain Add diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ADD</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-alter-domain-constraint">Alter Domain Constraint</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-alterdomain.html">ALTER DOMAIN: ADD domain_constraint</a></h3>
+<p>This form adds a new constraint to a domain. When a new constraint is added to a domain, all columns using that domain will be checked against the newly added constraint. These checks can be suppressed by adding the new constraint using the <code>NOT VALID</code> option; the constraint can later be made valid using <code>ALTER DOMAIN ... VALIDATE CONSTRAINT</code>. Newly inserted or updated rows are always checked against all constraints, even those marked <code>NOT VALID</code>. <code>NOT VALID</code> is only accepted for <code>CHECK</code> constraints.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-alter-domain-constraint"><header><h3><a href="alter-domain-constraint.html">Alter Domain Constraint</a></h3><span>Required</span></header>

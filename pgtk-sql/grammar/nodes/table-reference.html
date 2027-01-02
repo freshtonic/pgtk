@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Table Reference diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="simple-table-reference.html">Simple Table Reference</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-join-suffix">Join Suffix</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/queries-table-expressions.html#QUERIES-FROM">The FROM Clause</a></h3>
+<p>The <a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM"><code>FROM</code></a> clause derives a table from one or more other tables given in a comma-separated table reference list.</p>
+<pre>FROM <em>table_reference</em> [, <em>table_reference</em> [, ...]]</pre>
+<p>A table reference can be a table name (possibly schema-qualified), or a derived table such as a subquery, a <code>JOIN</code> construct, or complex combinations of these. If more than one table reference is listed in the <code>FROM</code> clause, the tables are cross-joined (that is, the Cartesian product of their rows is formed; see below). The result of the <code>FROM</code> list is an intermediate virtual table that can then be subject to transformations by the <code>WHERE</code>, <code>GROUP BY</code>, and <code>HAVING</code> clauses and is finally the result of the overall table expression.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/queries-table-expressions.html#QUERIES-FROM">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-join-suffix"><header><h3><a href="join-suffix.html">Join Suffix</a></h3><span>Optional</span></header>

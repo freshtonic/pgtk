@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Function Percent Type Suffix diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">%</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">TYPE</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createfunction.html">CREATE FUNCTION: argtype</a></h3>
+<p>The data type(s) of the function's arguments (optionally schema-qualified), if any. The argument types can be base, composite, or domain types, or can reference the type of a table column.</p>
+<p>Depending on the implementation language it might also be allowed to specify “pseudo-types” such as <code>cstring</code>. Pseudo-types indicate that the actual argument type is either incompletely specified, or outside the set of ordinary SQL data types.</p>
+<p>The type of a column is referenced by writing <code><em>table_name</em>.<em>column_name</em>%TYPE</code>. Using this feature can sometimes help make a function independent of changes to the definition of a table.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

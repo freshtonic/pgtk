@@ -29,6 +29,26 @@
 <div class="main" role="group" aria-label="Drop Text Search Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">DROP</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">TEXT</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">SEARCH</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-text-search-object-kind">Text Search Object Kind</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-if-exists">If Exists</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-name-list">Name List</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-drop-behavior">Drop Behavior</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-droptsconfig.html">DROP TEXT SEARCH CONFIGURATION</a></h3>
+<p><code>DROP TEXT SEARCH CONFIGURATION</code> drops an existing text search configuration. To execute this command you must be the owner of the configuration.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-droptsdictionary.html">DROP TEXT SEARCH DICTIONARY</a></h3>
+<p><code>DROP TEXT SEARCH DICTIONARY</code> drops an existing text search dictionary. To execute this command you must be the owner of the dictionary.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-droptsparser.html">DROP TEXT SEARCH PARSER</a></h3>
+<p><code>DROP TEXT SEARCH PARSER</code> drops an existing text search parser. You must be a superuser to use this command.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-droptstemplate.html">DROP TEXT SEARCH TEMPLATE</a></h3>
+<p><code>DROP TEXT SEARCH TEMPLATE</code> drops an existing text search template. You must be a superuser to use this command.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-text-search-object-kind"><header><h3><a href="text-search-object-kind.html">Text Search Object Kind</a></h3><span>Required</span></header>

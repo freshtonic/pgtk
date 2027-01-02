@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="JSON Table diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-json-table-inner">JSON Table Inner</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-json.html#FUNCTIONS-SQLJSON-TABLE">JSON_TABLE</a></h3>
+<p><code>JSON_TABLE</code> is an SQL/JSON function which queries JSON data and presents the results as a relational view, which can be accessed as a regular SQL table. You can use <code>JSON_TABLE</code> inside the <code>FROM</code> clause of a <code>SELECT</code>, <code>UPDATE</code>, or <code>DELETE</code> and as data source in a <code>MERGE</code> statement.</p>
+<p>Taking JSON data as input, <code>JSON_TABLE</code> uses a JSON path expression to extract a part of the provided data to use as a <em>row pattern</em> for the constructed view. Each SQL/JSON value given by the row pattern serves as source for a separate row in the constructed view.</p>
+<p>To split the row pattern into columns, <code>JSON_TABLE</code> provides the <code>COLUMNS</code> clause that defines the schema of the created view. For each column, a separate JSON path expression can be specified to be evaluated against the row pattern to get an SQL/JSON value that will become the value for the specified column in a given output row.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/functions-json.html#FUNCTIONS-SQLJSON-TABLE">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-json-table-inner"><header><h3><a href="json-table-inner.html">JSON Table Inner</a></h3><span>Required</span></header>

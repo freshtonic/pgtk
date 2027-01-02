@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="JSON Table Exists Tail diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">EXISTS</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-json-table-column-path">JSON Table Column Path</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-json-on-error">JSON On Error</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-json.html#FUNCTIONS-SQLJSON-TABLE">JSON_TABLE: name type EXISTS</a></h3>
+<p>Inserts a boolean value obtained by applying <em>path_expression</em> against the row pattern into the view's output row after coercing it to specified <em>type</em>.</p>
+<p>The value corresponds to whether applying the <code>PATH</code> expression to the row pattern yields any values.</p>
+<p>The specified <em>type</em> should have a cast from the <code>boolean</code> type.</p>
+<p>Optionally, you can use <code>ON ERROR</code> to specify whether to throw the error or return the specified value when an error occurs during JSON path evaluation or when coercing SQL/JSON value to the specified type. The default is to return a boolean value <code>FALSE</code>.</p>
+<aside><p>This clause is internally turned into and has the same semantics as <code>JSON_EXISTS</code>.</p></aside>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-json-table-column-path"><header><h3><a href="json-table-column-path.html">JSON Table Column Path</a></h3><span>Optional</span></header>

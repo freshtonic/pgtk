@@ -26,6 +26,17 @@
 <div class="main" role="group" aria-label="Revoke Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">REVOKE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-revoke-form">Revoke Form</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-revoke.html">REVOKE</a></h3>
+<p>The <code>REVOKE</code> command revokes previously granted privileges from one or more roles. The key word <code>PUBLIC</code> refers to the implicitly defined group of all roles.</p>
+<p>See the description of the <a href="https://www.postgresql.org/docs/19/sql-grant.html"><code>GRANT</code></a> command for the meaning of the privilege types.</p>
+<p>Note that any particular role will have the sum of privileges granted directly to it, privileges granted to any role it is presently a member of, and privileges granted to <code>PUBLIC</code>. Thus, for example, revoking <code>SELECT</code> privilege from <code>PUBLIC</code> does not necessarily mean that all roles have lost <code>SELECT</code> privilege on the object: those who have it granted directly or via another role will still have it. Similarly, revoking <code>SELECT</code> from a user might not prevent that user from using <code>SELECT</code> if <code>PUBLIC</code> or another membership role still has <code>SELECT</code> rights.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-revoke.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-revoke-form"><header><h3><a href="revoke-form.html">Revoke Form</a></h3><span>Required</span></header>

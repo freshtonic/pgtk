@@ -20,6 +20,14 @@
 <div class="main" role="group" aria-label="Columns With Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">WITH</span><a class="node" href="#part-columns-storage-parameters">Columns Storage Parameters</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">WITHOUT</span><span class="keyword">OIDS</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-PARMS-WITH">CREATE TABLE: WITH ( storage_parameter [= value] [, ... ] )</a></h3>
+<p>This clause specifies optional storage parameters for a table or index; see <a href="https://www.postgresql.org/docs/19/sql-createtable.html#SQL-CREATETABLE-STORAGE-PARAMETERS">Storage Parameters</a> below for more information. For backward-compatibility the <code>WITH</code> clause for a table can also include <code>OIDS=FALSE</code> to specify that rows of the new table should not contain OIDs (object identifiers), <code>OIDS=TRUE</code> is not supported anymore.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-columns-storage-parameters"><header><h3><a href="columns-storage-parameters.html">Columns Storage Parameters</a></h3><span>Alternative</span></header>

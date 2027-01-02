@@ -27,6 +27,16 @@
 <div class="main" role="group" aria-label="Create Database Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">CREATE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">DATABASE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-column-identifier">Column Identifier</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">WITH</span></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-create-database-option">Create Database Option</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createdatabase.html">CREATE DATABASE</a></h3>
+<p><code>CREATE DATABASE</code> creates a new PostgreSQL database.</p>
+<p>To create a database, you must be a superuser or have the special <code>CREATEDB</code> privilege. See <a href="https://www.postgresql.org/docs/19/sql-createrole.html">CREATE ROLE</a>.</p>
+<p>By default, the new database will be created by cloning the standard system database <code>template1</code>. A different template can be specified by writing <code>TEMPLATE <em>name</em></code>. In particular, by writing <code>TEMPLATE template0</code>, you can create a pristine database (one where no user-defined objects exist and where the system objects have not been altered) containing only the standard objects predefined by your version of PostgreSQL. This is useful if you wish to avoid copying any installation-local objects that might have been added to <code>template1</code>.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-column-identifier"><header><h3><a href="column-identifier.html">Column Identifier</a></h3><span>Required</span></header>

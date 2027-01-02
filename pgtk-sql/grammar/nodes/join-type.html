@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="Join Type diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">LEFT</span><span class="keyword">OUTER</span><span class="keyword">JOIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">LEFT</span><span class="keyword">JOIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">RIGHT</span><span class="keyword">OUTER</span><span class="keyword">JOIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">RIGHT</span><span class="keyword">JOIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">FULL</span><span class="keyword">OUTER</span><span class="keyword">JOIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">FULL</span><span class="keyword">JOIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">INNER</span><span class="keyword">JOIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">JOIN</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">FROM Clause: join_type</a></h3>
+<p>One of</p>
+<ul><li><p><code>[ INNER ] JOIN</code></p></li><li><p><code>LEFT [ OUTER ] JOIN</code></p></li><li><p><code>RIGHT [ OUTER ] JOIN</code></p></li><li><p><code>FULL [ OUTER ] JOIN</code></p></li></ul>
+<p>For the <code>INNER</code> and <code>OUTER</code> join types, a join condition must be specified, namely exactly one of <code>ON <em>join_condition</em></code>, <code>USING (<em>join_column</em> [, ...])</code>, or <code>NATURAL</code>. See below for the meaning.</p>
+<p>A <code>JOIN</code> clause combines two <code>FROM</code> items, which for convenience we will refer to as “tables”, though in reality they can be any type of <code>FROM</code> item. Use parentheses if necessary to determine the order of nesting. In the absence of parentheses, <code>JOIN</code>s nest left-to-right. In any case <code>JOIN</code> binds more tightly than the commas separating <code>FROM</code>-list items. All the <code>JOIN</code> options are just a notational convenience, since they do nothing you couldn't do with plain <code>FROM</code> and <code>WHERE</code>.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

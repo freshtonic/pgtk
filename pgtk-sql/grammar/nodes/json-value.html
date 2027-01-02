@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="JSON Value diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">JSON_VALUE</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-json-value-inner">JSON Value Inner</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-json.html">JSON Functions and Operators: json_value</a></h3>
+<pre><code>JSON_VALUE</code> (&#10;<em>context_item</em>, <em>path_expression</em>&#10;[ <code>PASSING</code> { <em>value</em> <code>AS</code> <em>varname</em> } [, ...]]&#10;[ <code>RETURNING</code> <em>data_type</em> ]&#10;[ { <code>ERROR</code> | <code>NULL</code> | <code>DEFAULT</code> <em>expression</em> } <code>ON EMPTY</code> ]&#10;[ { <code>ERROR</code> | <code>NULL</code> | <code>DEFAULT</code> <em>expression</em> } <code>ON ERROR</code> ]) → <code>text</code></pre>
+<ul><li><p>Returns the result of applying the SQL/JSON <em>path_expression</em> to the <em>context_item</em>.</p></li><li><p>Only use <code>JSON_VALUE()</code> if the extracted value is expected to be a single SQL/JSON scalar item; getting multiple values will be treated as an error. If you expect that extracted value might be an object or an array, use the <code>JSON_QUERY</code> function instead.</p></li><li><p>By default, the result, which must be a single scalar value, is returned as a value of type <code>text</code>, though the <code>RETURNING</code> clause can be used to return as some other type to which it can be successfully coerced.</p></li><li><p>The <code>ON ERROR</code> and <code>ON EMPTY</code> clauses have similar semantics as mentioned in the description of <code>JSON_QUERY</code>, except the set of values returned in lieu of throwing an error is different.</p></li><li><p>Note that scalar strings returned by <code>JSON_VALUE</code> always have their quotes removed, equivalent to specifying <code>OMIT QUOTES</code> in <code>JSON_QUERY</code>.</p></li></ul>
+<p class="more"><a href="https://www.postgresql.org/docs/19/functions-json.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-json-value-inner"><header><h3><a href="json-value-inner.html">JSON Value Inner</a></h3><span>Required</span></header>

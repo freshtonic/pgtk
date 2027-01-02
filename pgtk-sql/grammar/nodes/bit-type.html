@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Bit Type diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">BIT</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">VARYING</span></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">(</span><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="expression.html">Expression</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><span class="keyword">)</span></div><div class="bracket"></div><a class="label" href="type-precision.html">Type Precision</a></div></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/datatype-bit.html">Bit String Types</a></h3>
+<p>Bit strings are strings of 1's and 0's. They can be used to store or visualize bit masks. There are two SQL bit types: <code>bit(<em>n</em>)</code> and <code>bit varying(<em>n</em>)</code>, where <em>n</em> is a positive integer.</p>
+<p><code>bit</code> type data must match the length <em>n</em> exactly; it is an error to attempt to store shorter or longer bit strings. <code>bit varying</code> data is of variable length up to the maximum length <em>n</em>; longer strings will be rejected. Writing <code>bit</code> without a length is equivalent to <code>bit(1)</code>, while <code>bit varying</code> without a length specification means unlimited length.</p>
+<aside><p>If one explicitly casts a bit-string value to <code>bit(<em>n</em>)</code>, it will be truncated or zero-padded on the right to be exactly <em>n</em> bits, without raising an error. Similarly, if one explicitly casts a bit-string value to <code>bit varying(<em>n</em>)</code>, it will be truncated on the right if it is more than <em>n</em> bits.</p></aside>
+<p class="more"><a href="https://www.postgresql.org/docs/19/datatype-bit.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <details><summary>Show all 35 diagrams</summary>

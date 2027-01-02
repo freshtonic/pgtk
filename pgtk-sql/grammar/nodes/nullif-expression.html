@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="NULLIF Expression diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">NULLIF</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">,</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-conditional.html#FUNCTIONS-NULLIF">NULLIF</a></h3>
+<pre><code>NULLIF</code>(<em>value1</em>, <em>value2</em>)</pre>
+<p>The <code>NULLIF</code> function returns a null value if <em>value1</em> equals <em>value2</em>; otherwise it returns <em>value1</em>. This can be used to perform the inverse operation of the <code>COALESCE</code> example given above:</p>
+<pre>SELECT NULLIF(value, '(none)') ...</pre>
+<p>In this example, if <code>value</code> is <code>(none)</code>, null is returned, otherwise the value of <code>value</code> is returned.</p>
+<p>The two arguments must be of comparable types. To be specific, they are compared exactly as if you had written <code><em>value1</em> = <em>value2</em></code>, so there must be a suitable <code>=</code> operator available.</p>
+<p>The result has the same type as the first argument — but there is a subtlety. What is actually returned is the first argument of the implied <code>=</code> operator, and in some cases that will have been promoted to match the second argument's type. For example, <code>NULLIF(1, 2.2)</code> yields <code>numeric</code>, because there is no <code>integer</code> <code>=</code> <code>numeric</code> operator, only <code>numeric</code> <code>=</code> <code>numeric</code>.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

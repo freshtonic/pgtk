@@ -20,6 +20,21 @@
 <div class="main" role="group" aria-label="Type Cast Function diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-fixed-type-cast-function">Fixed Type Cast Function</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-json-type-cast-function">JSON Type Cast Function</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-named-type-cast-function">Named Type Cast Function</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC">Constants of Other Types</a></h3>
+<p>A constant of an <em>arbitrary</em> type can be entered using any one of the following notations:</p>
+<pre><em>type</em> '<em>string</em>'&#10;'<em>string</em>'::<em>type</em>&#10;CAST ( '<em>string</em>' AS <em>type</em> )</pre>
+<p>The string constant's text is passed to the input conversion routine for the type called <em>type</em>. The result is a constant of the indicated type. The explicit type cast can be omitted if there is no ambiguity as to the type the constant must be (for example, when it is assigned directly to a table column), in which case it is automatically coerced.</p>
+<p>The string constant can be written using either regular SQL notation or dollar-quoting.</p>
+<p>It is also possible to specify a type coercion using a function-like syntax:</p>
+<pre><em>typename</em> ( '<em>string</em>' )</pre>
+<p>but not all type names can be used in this way; see <a href="https://www.postgresql.org/docs/19/sql-expressions.html#SQL-SYNTAX-TYPE-CASTS">Type Casts</a> for details.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-syntax-lexical.html#SQL-SYNTAX-CONSTANTS-GENERIC">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-fixed-type-cast-function"><header><h3><a href="fixed-type-cast-function.html">Fixed Type Cast Function</a></h3><span>Alternative</span></header>

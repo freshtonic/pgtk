@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Function Set Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">SET</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="set-rest-more.html">Set Rest More</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createfunction.html">CREATE FUNCTION: configuration_parameter</a></h3>
+<p>The <code>SET</code> clause causes the specified configuration parameter to be set to the specified value when the function is entered, and then restored to its prior value when the function exits. <code>SET FROM CURRENT</code> saves the value of the parameter that is current when <code>CREATE FUNCTION</code> is executed as the value to be applied when the function is entered.</p>
+<p>If a <code>SET</code> clause is attached to a function, then the effects of a <code>SET LOCAL</code> command executed inside the function for the same variable are restricted to the function: the configuration parameter's prior value is still restored at function exit. However, an ordinary <code>SET</code> command (without <code>LOCAL</code>) overrides the <code>SET</code> clause, much as it would do for a previous <code>SET LOCAL</code> command: the effects of such a command will persist after function exit, unless the current transaction is rolled back.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-createfunction.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

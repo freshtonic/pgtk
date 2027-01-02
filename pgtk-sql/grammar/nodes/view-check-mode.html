@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="View Check Mode diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">CASCADED</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">LOCAL</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createview.html">CREATE VIEW: LOCAL</a></h3>
+<p>New rows are only checked against the conditions defined directly in the view itself. Any conditions defined on underlying base views are not checked (unless they also specify the <code>CHECK OPTION</code>).</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createview.html">CREATE VIEW: CASCADED</a></h3>
+<p>New rows are checked against the conditions of the view and all underlying base views. If the <code>CHECK OPTION</code> is specified, and neither <code>LOCAL</code> nor <code>CASCADED</code> is specified, then <code>CASCADED</code> is assumed.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

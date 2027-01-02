@@ -27,6 +27,15 @@
 <div class="main" role="group" aria-label="Alter Statistics Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ALTER</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">STATISTICS</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-alter-statistics-form">Alter Statistics Form</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-alterstatistics.html">ALTER STATISTICS</a></h3>
+<p><code>ALTER STATISTICS</code> changes the parameters of an existing extended statistics object. Any parameters not specifically set in the <code>ALTER STATISTICS</code> command retain their prior settings.</p>
+<p>You must own the statistics object to use <code>ALTER STATISTICS</code>. To change a statistics object's schema, you must also have <code>CREATE</code> privilege on the new schema. To alter the owner, you must be able to <code>SET ROLE</code> to the new owning role, and that role must have <code>CREATE</code> privilege on the statistics object's schema. (These restrictions enforce that altering the owner doesn't do anything you couldn't do by dropping and recreating the statistics object. However, a superuser can alter ownership of any statistics object anyway.)</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-alter-statistics-form"><header><h3><a href="alter-statistics-form.html">Alter Statistics Form</a></h3><span>Required</span></header>

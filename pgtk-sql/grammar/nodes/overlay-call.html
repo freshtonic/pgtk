@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Overlay Call diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">OVERLAY</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-overlay-inner">Overlay Inner</a></div></div></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-string.html">String Functions and Operators: overlay</a></h3>
+<p><code>overlay</code> ( <em>string</em> <code>text</code> <code>PLACING</code> <em>newsubstring</em> <code>text</code> <code>FROM</code> <em>start</em> <code>integer</code> [ <code>FOR</code> <em>count</em> <code>integer</code> ] ) → <code>text</code></p>
+<p>Replaces the substring of <em>string</em> that starts at the <em>start</em>'th character and extends for <em>count</em> characters with <em>newsubstring</em>. If <em>count</em> is omitted, it defaults to the length of <em>newsubstring</em>.</p>
+<p><code>overlay('Txxxxas' PLACING 'hom' FROM 2 FOR 4)</code> → <code>Thomas</code></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-overlay-inner"><header><h3><a href="overlay-inner.html">Overlay Inner</a></h3><span>Optional</span></header>

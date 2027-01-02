@@ -28,6 +28,17 @@
 <div class="main" role="group" aria-label="Alter Publication Statement diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ALTER</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">PUBLICATION</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-column-identifier">Column Identifier</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="alter-publication-action.html">Alter Publication Action</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-alterpublication.html">ALTER PUBLICATION</a></h3>
+<p>The command <code>ALTER PUBLICATION</code> can change the attributes of a publication.</p>
+<p>The first two variants modify which tables/schemas are part of the publication. The <code>ADD</code> and <code>DROP</code> clauses will add and remove one or more tables/schemas from the publication.</p>
+<p>The third variant either modifies the included tables/schemas or marks the publication as <code>FOR ALL SEQUENCES</code> or <code>FOR ALL TABLES</code>, optionally using <code>EXCEPT</code> to exclude specific tables. The <code>SET ALL TABLES</code> clause can transform an empty publication, or one defined for <code>ALL SEQUENCES</code> (or both <code>ALL TABLES</code> and <code>ALL SEQUENCES</code>), into a publication defined for ALL TABLES. Likewise, <code>SET ALL SEQUENCES</code> can convert an empty publication, or one defined for <code>ALL TABLES</code> (or both <code>ALL TABLES</code> and <code>ALL SEQUENCES</code>), into a publication defined for <code>ALL SEQUENCES</code>. In addition, <code>SET ALL TABLES</code> can be used to update the tables specified in the <code>EXCEPT</code> clause of a <code>FOR ALL TABLES</code> publication. If <code>EXCEPT</code> is specified with a list of tables, the existing exclusion list is replaced with the specified tables. If <code>EXCEPT</code> is omitted, the existing exclusion list is cleared. The <code>SET</code> clause, when used with a publication defined with <code>FOR TABLE</code> or <code>FOR TABLES IN SCHEMA</code>, replaces the list of tables/schemas in the publication with the specified list; the existing tables or schemas that were present in the publication will be removed.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-alterpublication.html">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-column-identifier"><header><h3><a href="column-identifier.html">Column Identifier</a></h3><span>Required</span></header>

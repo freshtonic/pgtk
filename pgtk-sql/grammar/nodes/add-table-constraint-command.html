@@ -20,6 +20,16 @@
 <div class="main" role="group" aria-label="Add Table Constraint Command diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ADD</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-table-constraint">Table Constraint</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-ADD-TABLE-CONSTRAINT">ALTER TABLE: ADD table_constraint</a></h3>
+<p>This form adds a new constraint to a table using the same constraint syntax as <a href="https://www.postgresql.org/docs/19/sql-createtable.html"><code>CREATE TABLE</code></a>, plus the option <code>NOT VALID</code>, which is currently only allowed for foreign-key, <code>CHECK</code>, and not-null constraints.</p>
+<p>Normally, this form will cause a scan of the table to verify that all existing rows in the table satisfy the new constraint. But if the <code>NOT VALID</code> option is used, this potentially-lengthy scan is skipped. The constraint will still be applied against subsequent inserts or updates (that is, they'll fail unless there is a matching row in the referenced table, in the case of foreign keys, or they'll fail unless the new row matches the specified check condition). But the database will not assume that the constraint holds for all rows in the table, until it is validated by using the <code>VALIDATE CONSTRAINT</code> option. See <a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-NOTES">Notes</a> below for more information about using the <code>NOT VALID</code> option.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-ADD-TABLE-CONSTRAINT">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-table-constraint"><header><h3><a href="table-constraint.html">Table Constraint</a></h3><span>Required</span></header>

@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="Order By Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">ORDER</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">BY</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-order-by-item">Order By Item</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-ORDERBY">ORDER BY Clause</a></h3>
+<p>The optional <code>ORDER BY</code> clause has this general form:</p>
+<pre>ORDER BY <em>expression</em> [ ASC | DESC | USING <em>operator</em> ] [ NULLS { FIRST | LAST } ] [, ...]</pre>
+<p>The <code>ORDER BY</code> clause causes the result rows to be sorted according to the specified expression(s). If two rows are equal according to the leftmost expression, they are compared according to the next expression and so on. If they are equal according to all specified expressions, they are returned in an implementation-dependent order.</p>
+<p>Each <em>expression</em> can be the name or ordinal number of an output column (<code>SELECT</code> list item), or it can be an arbitrary expression formed from input-column values.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-ORDERBY">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-order-by-item"><header><h3><a href="order-by-item.html">Order By Item</a></h3><span>Required</span></header>

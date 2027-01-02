@@ -20,6 +20,21 @@
 <div class="main" role="group" aria-label="Bracket Subscript diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">[</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="group"><div class="line"><span class="keyword">:</span></div><div class="bracket"></div><a class="label" href="subscript-colon.html">Subscript Colon</a></div><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="expression.html">Expression</a></div></div></div></div><div class="bracket"></div><a class="label" href="subscript-slice-suffix.html">Subscript Slice Suffix</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><a class="node" href="expression.html">Expression</a><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="subscript-slice-suffix.html">Subscript Slice Suffix</a></div></div></div></div><div class="bracket"></div><a class="label" href="bracket-subscript-bounds.html">Bracket Subscript Bounds</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="bracket-subscript-value.html">Bracket Subscript Value</a></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">]</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SQL-EXPRESSIONS-SUBSCRIPTS">Subscripts</a></h3>
+<p>If an expression yields a value of an array type, then a specific element of the array value can be extracted by writing</p>
+<pre><em>expression</em>[<em>subscript</em>]</pre>
+<p>or multiple adjacent elements (an “array slice”) can be extracted by writing</p>
+<pre><em>expression</em>[<em>lower_subscript</em>:<em>upper_subscript</em>]</pre>
+<p>(Here, the brackets <code>[ ]</code> are meant to appear literally.) Each <em>subscript</em> is itself an expression, which will be rounded to the nearest integer value.</p>
+<p>In general the array <em>expression</em> must be parenthesized, but the parentheses can be omitted when the expression to be subscripted is just a column reference or positional parameter. Also, multiple subscripts can be concatenated when the original array is multidimensional. For example:</p>
+<pre>mytable.arraycolumn[4]&#10;mytable.two_d_column[17][34]&#10;$1[10:42]&#10;(arrayfunction(a,b))[42]</pre>
+<p>The parentheses in the last example are required. See <a href="https://www.postgresql.org/docs/19/arrays.html">Arrays</a> for more about arrays.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <details><summary>Show all 31 diagrams</summary>

@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="Exists Expression diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">EXISTS</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-subquery">Subquery</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-subquery.html#FUNCTIONS-SUBQUERY-EXISTS">EXISTS</a></h3>
+<pre>EXISTS (<em>subquery</em>)</pre>
+<p>The argument of <code>EXISTS</code> is an arbitrary <code>SELECT</code> statement, or <em>subquery</em>. The subquery is evaluated to determine whether it returns any rows. If it returns at least one row, the result of <code>EXISTS</code> is “true”; if the subquery returns no rows, the result of <code>EXISTS</code> is “false”.</p>
+<p>The subquery can refer to variables from the surrounding query, which will act as constants during any one evaluation of the subquery.</p>
+<p>The subquery will generally only be executed long enough to determine whether at least one row is returned, not all the way to completion. It is unwise to write a subquery that has side effects (such as calling sequence functions); whether the side effects occur might be unpredictable.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/functions-subquery.html#FUNCTIONS-SUBQUERY-EXISTS">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-subquery"><header><h3><a href="subquery.html">Subquery</a></h3><span>Required</span></header>

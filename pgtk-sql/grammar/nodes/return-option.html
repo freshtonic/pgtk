@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="Return Option diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">RETURN</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="expression.html">Expression</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createfunction.html">CREATE FUNCTION: sql_body</a></h3>
+<p>The body of a <code>LANGUAGE SQL</code> function. This can either be a single statement</p>
+<pre>RETURN <em>expression</em></pre>
+<p>or a block</p>
+<pre>BEGIN ATOMIC&#10;  <em>statement</em>;&#10;  <em>statement</em>;&#10;  ...&#10;  <em>statement</em>;&#10;END</pre>
+<p>This is similar to writing the text of the function body as a string constant (see <em>definition</em> above), but there are some differences: This form only works for <code>LANGUAGE SQL</code>, the string constant form works for all languages. This form is parsed at function definition time, the string constant form is parsed at execution time; therefore this form cannot support polymorphic argument types and other constructs that are not resolvable at function definition time. This form tracks dependencies between the function and objects used in the function body, so <code>DROP ... CASCADE</code> will work correctly, whereas the form using string literals may leave dangling functions. Finally, this form is more compatible with the SQL standard and other SQL implementations.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

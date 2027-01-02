@@ -20,6 +20,23 @@
 <div class="main" role="group" aria-label="Cursor Option diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NO</span><span class="keyword">SCROLL</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">SCROLL</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">BINARY</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">ASENSITIVE</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">INSENSITIVE</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-declare.html">DECLARE: BINARY</a></h3>
+<p>Causes the cursor to return data in binary rather than in text format.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-declare.html">DECLARE: ASENSITIVE</a></h3>
+<p>Cursor sensitivity determines whether changes to the data underlying the cursor, done in the same transaction, after the cursor has been declared, are visible in the cursor. <code>INSENSITIVE</code> means they are not visible, <code>ASENSITIVE</code> means the behavior is implementation-dependent. A third behavior, <code>SENSITIVE</code>, meaning that such changes are visible in the cursor, is not available in PostgreSQL. In PostgreSQL, all cursors are insensitive; so these key words have no effect and are only accepted for compatibility with the SQL standard.</p>
+<p>Specifying <code>INSENSITIVE</code> together with <code>FOR UPDATE</code> or <code>FOR SHARE</code> is an error.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-declare.html">DECLARE: SCROLL</a></h3>
+<p><code>SCROLL</code> specifies that the cursor can be used to retrieve rows in a nonsequential fashion (e.g., backward). Depending upon the complexity of the query's execution plan, specifying <code>SCROLL</code> might impose a performance penalty on the query's execution time. <code>NO SCROLL</code> specifies that the cursor cannot be used to retrieve rows in a nonsequential fashion. The default is to allow scrolling in some cases; this is not the same as specifying <code>SCROLL</code>. See <a href="https://www.postgresql.org/docs/19/sql-declare.html#SQL-DECLARE-NOTES">Notes</a> below for details.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

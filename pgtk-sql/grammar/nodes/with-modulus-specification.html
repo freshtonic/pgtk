@@ -20,6 +20,14 @@
 <div class="main" role="group" aria-label="With Modulus Specification diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">WITH</span><span class="keyword">(</span><div class="group"><div class="line"><span class="keyword">MODULUS</span><span class="token" tabindex="0">Integer Literal<span class="pattern" role="tooltip">(?:0[xX](?:_?[0-9a-fA-F])+|0[oO](?:_?[0-7])+|0[bB](?:_?[01])+|[0-9](?:_?[0-9])*)</span></span></div><div class="bracket"></div><a class="label" href="modulus-entry.html">Modulus Entry</a></div><span class="keyword">,</span><div class="group"><div class="line"><span class="keyword">REMAINDER</span><span class="token" tabindex="0">Integer Literal<span class="pattern" role="tooltip">(?:0[xX](?:_?[0-9a-fA-F])+|0[oO](?:_?[0-7])+|0[bB](?:_?[01])+|[0-9](?:_?[0-9])*)</span></span></div><div class="bracket"></div><a class="label" href="remainder-entry.html">Remainder Entry</a></div><span class="keyword">)</span></div><div class="bracket"></div><a class="label" href="hash-bound-modulus-first.html">Hash Bound Modulus First</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">WITH</span><span class="keyword">(</span><a class="node" href="remainder-entry.html">Remainder Entry</a><span class="keyword">,</span><a class="node" href="modulus-entry.html">Modulus Entry</a><span class="keyword">)</span></div><div class="bracket"></div><a class="label" href="hash-bound-remainder-first.html">Hash Bound Remainder First</a></div></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/ddl-partitioning.html#DDL-PARTITIONING-OVERVIEW-HASH">Hash Partitioning</a></h3>
+<p>The table is partitioned by specifying a modulus and a remainder for each partition. Each partition will hold the rows for which the hash value of the partition key divided by the specified modulus will produce the specified remainder.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

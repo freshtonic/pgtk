@@ -20,6 +20,26 @@
 <div class="main" role="group" aria-label="Quantified Comparison Tail diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><a class="node" href="#part-quantified-comparison-kind">Quantified Comparison Kind</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-quantified-comparison-operand">Quantified Comparison Operand</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-subquery.html#FUNCTIONS-SUBQUERY-ANY-SOME">ANY/SOME</a></h3>
+<pre><em>expression</em> <em>operator</em> ANY (<em>subquery</em>)&#10;<em>expression</em> <em>operator</em> SOME (<em>subquery</em>)</pre>
+<p>The right-hand side is a parenthesized subquery, which must return exactly one column. The left-hand expression is evaluated and compared to each row of the subquery result using the given <em>operator</em>, which must yield a Boolean result. The result of <code>ANY</code> is “true” if any true result is obtained. The result is “false” if no true result is found (including the case where the subquery returns no rows).</p>
+<p><code>SOME</code> is a synonym for <code>ANY</code>. <code>IN</code> is equivalent to <code>= ANY</code>.</p>
+<p>Note that if there are no successes and at least one right-hand row yields null for the operator's result, the result of the <code>ANY</code> construct will be null, not false. This is in accordance with SQL's normal rules for Boolean combinations of null values.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/functions-subquery.html#FUNCTIONS-SUBQUERY-ANY-SOME">Read more on postgresql.org</a></p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-subquery.html#FUNCTIONS-SUBQUERY-ALL">ALL</a></h3>
+<pre><em>expression</em> <em>operator</em> ALL (<em>subquery</em>)</pre>
+<p>The right-hand side is a parenthesized subquery, which must return exactly one column. The left-hand expression is evaluated and compared to each row of the subquery result using the given <em>operator</em>, which must yield a Boolean result. The result of <code>ALL</code> is “true” if all rows yield true (including the case where the subquery returns no rows). The result is “false” if any false result is found. The result is NULL if no comparison with a subquery row returns false, and at least one comparison returns NULL.</p>
+<p><code>NOT IN</code> is equivalent to <code>&lt;&gt; ALL</code>.</p>
+<p>As with <code>EXISTS</code>, it's unwise to assume that the subquery will be evaluated completely.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/functions-subquery.html#FUNCTIONS-SUBQUERY-ALL">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-quantified-comparison-kind"><header><h3><a href="quantified-comparison-kind.html">Quantified Comparison Kind</a></h3><span>Required</span></header>

@@ -20,6 +20,19 @@
 <div class="main" role="group" aria-label="Rule Instead Also diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">INSTEAD</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">ALSO</span></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createrule.html">CREATE RULE: INSTEAD</a></h3>
+<p><code>INSTEAD</code> indicates that the commands should be executed <em>instead of</em> the original command.</p>
+</article>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createrule.html">CREATE RULE: ALSO</a></h3>
+<p><code>ALSO</code> indicates that the commands should be executed <em>in addition to</em> the original command.</p>
+<p>If neither <code>ALSO</code> nor <code>INSTEAD</code> is specified, <code>ALSO</code> is the default.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

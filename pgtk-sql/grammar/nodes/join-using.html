@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Join Using diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">USING</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-join-using-columns">Join Using Columns</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-join-using-alias">Join Using Alias</a></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-select.html#SQL-FROM">FROM Clause: USING ( join_column [, ...] ) [ AS join_using_alias ]</a></h3>
+<p>A clause of the form <code>USING ( a, b, ... )</code> is shorthand for <code>ON left_table.a = right_table.a AND left_table.b = right_table.b ...</code>. Also, <code>USING</code> implies that only one of each pair of equivalent columns will be included in the join output, not both.</p>
+<p>If a <em>join_using_alias</em> name is specified, it provides a table alias for the join columns. Only the join columns listed in the <code>USING</code> clause are addressable by this name. Unlike a regular <em>alias</em>, this does not hide the names of the joined tables from the rest of the query. Also unlike a regular <em>alias</em>, you cannot write a column alias list — the output names of the join columns are the same as they appear in the <code>USING</code> list.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-join-using-columns"><header><h3><a href="join-using-columns.html">Join Using Columns</a></h3><span>Required</span></header>

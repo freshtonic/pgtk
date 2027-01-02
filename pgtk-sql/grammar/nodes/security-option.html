@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Security Option diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">SECURITY</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">DEFINER</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">INVOKER</span></div></div></div></div><div class="bracket"></div><a class="label" href="security-mode.html">Security Mode</a></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-createfunction.html">CREATE FUNCTION: EXTERNAL SECURITY INVOKER</a></h3>
+<p><code>SECURITY INVOKER</code> indicates that the function is to be executed with the privileges of the user that calls it. That is the default. <code>SECURITY DEFINER</code> specifies that the function is to be executed with the privileges of the user that owns it. For information on how to write <code>SECURITY DEFINER</code> functions safely, <a href="https://www.postgresql.org/docs/19/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY">see below</a>.</p>
+<p>The key word <code>EXTERNAL</code> is allowed for SQL conformance, but it is optional since, unlike in SQL, this feature applies to all functions not only external ones.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

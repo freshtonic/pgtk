@@ -20,6 +20,18 @@
 <div class="main" role="group" aria-label="Precision SQL Value Function diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">CURRENT_TIME</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">CURRENT_TIMESTAMP</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">LOCALTIME</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">LOCALTIMESTAMP</span></div></div></div></div><div class="bracket"></div><a class="label" href="precision-sql-value-function-name.html">Precision SQL Value Function Name</a></div><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">(</span><span class="token" tabindex="0">Integer Literal<span class="pattern" role="tooltip">(?:0[xX](?:_?[0-9a-fA-F])+|0[oO](?:_?[0-7])+|0[bB](?:_?[01])+|[0-9](?:_?[0-9])*)</span></span><span class="keyword">)</span></div><div class="bracket"></div><a class="label" href="sql-value-function-precision.html">SQL Value Function Precision</a></div></div></div></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT">Current Date/Time</a></h3>
+<p>PostgreSQL provides a number of functions that return values related to the current date and time. These SQL-standard functions all return values based on the start time of the current transaction:</p>
+<pre>CURRENT_DATE&#10;CURRENT_TIME&#10;CURRENT_TIMESTAMP&#10;CURRENT_TIME(<em>precision</em>)&#10;CURRENT_TIMESTAMP(<em>precision</em>)&#10;LOCALTIME&#10;LOCALTIMESTAMP&#10;LOCALTIME(<em>precision</em>)&#10;LOCALTIMESTAMP(<em>precision</em>)</pre>
+<p><code>CURRENT_TIME</code> and <code>CURRENT_TIMESTAMP</code> deliver values with time zone; <code>LOCALTIME</code> and <code>LOCALTIMESTAMP</code> deliver values without time zone.</p>
+<p><code>CURRENT_TIME</code>, <code>CURRENT_TIMESTAMP</code>, <code>LOCALTIME</code>, and <code>LOCALTIMESTAMP</code> can optionally take a precision parameter, which causes the result to be rounded to that many fractional digits in the seconds field. Without a precision parameter, the result is given to the full available precision.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

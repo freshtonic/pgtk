@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Alter Column Set Generated diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">SET</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">GENERATED</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">ALWAYS</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">BY</span><span class="keyword">DEFAULT</span></div></div></div></div><div class="bracket"></div><a class="label" href="generated-identity-mode.html">Generated Identity Mode</a></div><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line leads to the next row.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-GENERATED-IDENTITY">ALTER TABLE: SET GENERATED</a></h3>
+<p>These forms change whether a column is an identity column or change the generation attribute of an existing identity column. See <a href="https://www.postgresql.org/docs/19/sql-createtable.html"><code>CREATE TABLE</code></a> for details. Like <code>SET DEFAULT</code>, these forms only affect the behavior of subsequent <code>INSERT</code> and <code>UPDATE</code> commands; they do not cause rows already in the table to change.</p>
+<p>If <code>DROP IDENTITY IF EXISTS</code> is specified and the column is not an identity column, no error is thrown. In this case a notice is issued instead.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <div class="foot">
 <section class="users"><h2>Used in</h2>
 <ul>

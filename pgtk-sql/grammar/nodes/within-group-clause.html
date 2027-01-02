@@ -20,6 +20,17 @@
 <div class="main" role="group" aria-label="Within Group Clause diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">WITHIN</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">GROUP</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">(</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-order-by-clause">Order By Clause</a><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><span class="keyword">)</span><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SYNTAX-AGGREGATES">Aggregate Expressions</a></h3>
+<p>An <em>aggregate expression</em> represents the application of an aggregate function across the rows selected by a query. An aggregate function reduces multiple inputs to a single output value, such as the sum or average of the inputs. The syntax of an aggregate expression is one of the following:</p>
+<pre><em>aggregate_name</em> (<em>expression</em> [ , ... ] [ <em>order_by_clause</em> ] ) [ FILTER ( WHERE <em>filter_clause</em> ) ]&#10;<em>aggregate_name</em> (ALL <em>expression</em> [ , ... ] [ <em>order_by_clause</em> ] ) [ FILTER ( WHERE <em>filter_clause</em> ) ]&#10;<em>aggregate_name</em> (DISTINCT <em>expression</em> [ , ... ] [ <em>order_by_clause</em> ] ) [ FILTER ( WHERE <em>filter_clause</em> ) ]&#10;<em>aggregate_name</em> ( * ) [ FILTER ( WHERE <em>filter_clause</em> ) ]&#10;<em>aggregate_name</em> ( [ <em>expression</em> [ , ... ] ] ) WITHIN GROUP ( <em>order_by_clause</em> ) [ FILTER ( WHERE <em>filter_clause</em> ) ]</pre>
+<p>where <em>aggregate_name</em> is a previously defined aggregate (possibly qualified with a schema name) and <em>expression</em> is any value expression that does not itself contain an aggregate expression or a window function call. The optional <em>order_by_clause</em> and <em>filter_clause</em> are described below.</p>
+<p class="more"><a href="https://www.postgresql.org/docs/19/sql-expressions.html#SYNTAX-AGGREGATES">Read more on postgresql.org</a></p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-order-by-clause"><header><h3><a href="order-by-clause.html">Order By Clause</a></h3><span>Required</span></header>

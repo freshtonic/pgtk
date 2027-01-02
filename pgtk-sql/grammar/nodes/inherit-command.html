@@ -20,6 +20,15 @@
 <div class="main" role="group" aria-label="Inherit Command diagram"><div class="rail"><div class="rows"><div class="piece"><div class="drawn"><i class="start"></i><span class="keyword">INHERIT</span><i class="leave"></i></div></div><div class="piece"><i class="enter"></i><div class="drawn"><a class="node" href="#part-qualified-name">Qualified Name</a><i class="end"></i></div></div></div></div></div>
 <div class="in">
 <p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line leads to the next row. Select a red box to see its part.</p>
+<section class="official">
+<h2>PostgreSQL 19 documentation</h2>
+<article>
+<h3><a href="https://www.postgresql.org/docs/19/sql-altertable.html#SQL-ALTERTABLE-DESC-INHERIT">ALTER TABLE: INHERIT parent_table</a></h3>
+<p>This form adds the target table as a new child of the specified parent table. Subsequently, queries against the parent will include records of the target table. To be added as a child, the target table must already contain all the same columns as the parent (it could have additional columns, too). The columns must have matching data types.</p>
+<p>In addition, all <code>CHECK</code> and <code>NOT NULL</code> constraints on the parent must also exist on the child, except those marked non-inheritable (that is, created with <code>ALTER TABLE ... ADD CONSTRAINT ... NO INHERIT</code>), which are ignored. All child-table constraints matched must not be marked non-inheritable. Currently <code>UNIQUE</code>, <code>PRIMARY KEY</code>, and <code>FOREIGN KEY</code> constraints are not considered, but this might change in the future.</p>
+</article>
+<p class="notice">This text is from the PostgreSQL 19 documentation. Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group. Portions Copyright (c) 1994, The Regents of the University of California. <a href="../postgresql-licence.html">Copyright notice and licence</a></p>
+</section>
 <h2>Parts</h2>
 <div class="parts">
 <section class="part" id="part-qualified-name"><header><h3><a href="qualified-name.html">Qualified Name</a></h3><span>Required</span></header>
