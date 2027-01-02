@@ -18,6 +18,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-creatematerializedview: column_name")]
     pub struct CreateMatViewColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -47,7 +48,7 @@ recursa::ast_node! {
     /// [WITH [NO] DATA]` — Postgres' `CreateMatViewStmt`. `target` carries the
     /// optional column list, access method, storage options, and tablespace.
     #[derive(Debug)]
-    #[meta(description = "Define a new materialized view.")]
+    #[meta(description = "Define a new materialized view.", docs = "sql-creatematerializedview")]
     pub struct CreateMaterializedViewStmt {
         #[prefix(CREATE)]
         #[suffix(MATERIALIZED VIEW)]
@@ -65,7 +66,7 @@ recursa::ast_node! {
     /// `DROP MATERIALIZED VIEW [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP MATERIALIZED VIEW)]
-    #[meta(description = "Remove a materialized view.")]
+    #[meta(description = "Remove a materialized view.", docs = "sql-dropmaterializedview")]
     pub struct DropMaterializedViewStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -101,6 +102,7 @@ recursa::ast_node! {
     /// `SET ACCESS METHOD { name | DEFAULT }` — Postgres' alter_table_cmd
     /// branch.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET ACCESS METHOD")]
     pub struct SetAccessMethodClause {
         #[prefix(SET ACCESS METHOD)]
         pub target: SetAccessMethodTarget,
@@ -112,6 +114,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: `Default` (keyword) before `Name` (`AliasName`).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: COMPRESSION compression_method")]
     pub enum ColumnCompressionTarget {
         #[token(DEFAULT)]
         Default,
@@ -191,7 +194,7 @@ recursa::ast_node! {
     /// `ALTER MATERIALIZED VIEW [IF EXISTS] name action`: the
     /// `alter_table_cmds` plus the bulk `ALL IN TABLESPACE` form.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a materialized view.")]
+    #[meta(description = "Change the definition of a materialized view.", docs = "sql-altermaterializedview")]
     pub struct AlterMaterializedViewStmt {
         #[prefix(ALTER MATERIALIZED VIEW)]
         pub body: AlterMatViewBody,

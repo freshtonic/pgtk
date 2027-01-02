@@ -293,6 +293,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: the two forms part on their first keyword.
     #[derive(Debug)]
+    #[meta(docs = "sql-createrole: [ ENCRYPTED ] PASSWORD 'password'")]
     pub enum PasswordOption {
         /// `PASSWORD { Sconst | NULL }`.
         Plain(#[prefix(PASSWORD)] PasswordValue),
@@ -304,6 +305,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CONNECTION LIMIT signed_iconst` — role-attribute connection limit.
     #[derive(Debug)]
+    #[meta(docs = "sql-createrole: CONNECTION LIMIT connlimit")]
     pub struct ConnectionLimitOption {
         #[prefix(CONNECTION LIMIT)]
         pub value: SignedIconst,
@@ -313,6 +315,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `VALID UNTIL sconst` — role-attribute expiry.
     #[derive(Debug)]
+    #[meta(docs = "sql-createrole: VALID UNTIL 'timestamp'")]
     pub struct ValidUntilOption {
         #[prefix(VALID UNTIL)]
         pub value: Sconst,
@@ -336,6 +339,7 @@ recursa::ast_node! {
     /// `IN { ROLE | GROUP } role [, ...]` — Postgres' `CreateOptRoleElem`
     /// `IN_P ROLE`/`IN_P GROUP_P` branch.
     #[derive(Debug)]
+    #[meta(docs = "sql-createrole: IN ROLE role_name")]
     pub struct InRoleOption {
         #[prefix(IN)]
         pub kind: InRoleOrGroup,
@@ -346,7 +350,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SYSID iconst` — legacy noise option preserved for backward compat.
     #[derive(Debug)]
-    #[meta(name = "System Identifier Option")]
+    #[meta(name = "System Identifier Option", docs = "sql-createrole: SYSID uid")]
     pub struct SysIdOption {
         #[prefix(SYSID)]
         pub value: literal::IntegerLit,
@@ -357,6 +361,7 @@ recursa::ast_node! {
     /// `ADMIN role_list` — `CreateOptRoleElem` ADMIN branch (creates role with
     /// admin members).
     #[derive(Debug)]
+    #[meta(docs = "sql-createrole: ADMIN role_name")]
     pub struct AdminOption {
         #[prefix(ADMIN)]
         pub roles: RoleList,
@@ -367,6 +372,7 @@ recursa::ast_node! {
     /// `ROLE role_list` — `CreateOptRoleElem` ROLE branch (creates role with
     /// child members).
     #[derive(Debug)]
+    #[meta(docs = "sql-createrole: ROLE role_name")]
     pub struct RoleMembersOption {
         #[prefix(ROLE)]
         pub roles: RoleList,
@@ -441,6 +447,7 @@ recursa::ast_node! {
     #[meta(
         description = "Define a new database role. CREATE GROUP is an older form of CREATE ROLE.",
     )]
+    #[meta(docs = "sql-creategroup")]
     pub struct CreateGroupStmt {
         #[prefix(CREATE GROUP)]
         pub name: RoleId,
@@ -457,7 +464,7 @@ recursa::ast_node! {
     /// `DROP GROUP [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP GROUP)]
-    #[meta(description = "Remove a database role. DROP GROUP is an older form of DROP ROLE.")]
+    #[meta(description = "Remove a database role. DROP GROUP is an older form of DROP ROLE.", docs = "sql-dropgroup")]
     pub struct DropGroupStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -466,7 +473,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[meta(description = "Define a new database role.")]
+    #[meta(description = "Define a new database role.", docs = "sql-createrole")]
     pub struct CreateRoleStmt {
         #[prefix(CREATE ROLE)]
         pub name: RoleId,
@@ -483,7 +490,7 @@ recursa::ast_node! {
     /// `DROP ROLE [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP ROLE)]
-    #[meta(description = "Remove a database role.")]
+    #[meta(description = "Remove a database role.", docs = "sql-droprole")]
     pub struct DropRoleStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -492,7 +499,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[meta(description = "Define a new database role that can log in.")]
+    #[meta(description = "Define a new database role that can log in.", docs = "sql-createuser")]
     pub struct CreateUserStmt {
         #[prefix(CREATE USER)]
         pub name: RoleId,
@@ -509,7 +516,7 @@ recursa::ast_node! {
     /// `DROP USER [IF EXISTS] role [, ...]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP USER)]
-    #[meta(description = "Remove a database role.")]
+    #[meta(description = "Remove a database role.", docs = "sql-dropuser")]
     pub struct DropUserStmt {
         pub if_exists: Option<IfExists>,
         pub roles: RoleList,
@@ -584,6 +591,7 @@ recursa::ast_node! {
     /// `IN DATABASE name` — Postgres' `opt_in_database` clause on
     /// `AlterRoleSetStmt`. Scopes a SET/RESET to a particular database.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterrole: database_name")]
     pub struct InDatabaseClause {
         #[prefix(IN DATABASE)]
         pub name: crate::tokens::ColId,
@@ -725,7 +733,7 @@ recursa::ast_node! {
     /// `ALTER GROUP …` — Postgres' `AlterGroupStmt` (`add_drop USER
     /// role_list`) plus the `RENAME TO` branch from `RenameStmt`.
     #[derive(Debug)]
-    #[meta(description = "Change the name or the members of a role.")]
+    #[meta(description = "Change the name or the members of a role.", docs = "sql-altergroup")]
     pub struct AlterGroupStmt {
         #[prefix(ALTER GROUP)]
         pub body: AlterGroupBody,
@@ -762,7 +770,7 @@ recursa::ast_node! {
     /// `ALTER ROLE …` — Postgres' `AlterRoleStmt`, `AlterRoleSetStmt`, and
     /// the `RENAME TO` branch from `RenameStmt`.
     #[derive(Debug)]
-    #[meta(description = "Change a database role.")]
+    #[meta(description = "Change a database role.", docs = "sql-alterrole")]
     pub struct AlterRoleStmt {
         #[prefix(ALTER ROLE)]
         pub body: AlterRoleBody,
@@ -782,6 +790,7 @@ recursa::ast_node! {
     /// Variant ordering: `User` is the `USER` hard keyword, `Role` is a
     /// plain `Ident` — keyword-disjoint, so order is for clarity.
     #[derive(Debug)]
+    #[meta(docs = "sql-createusermapping: user_name")]
     pub enum UserMappingFor {
         #[token(USER)]
         User,
@@ -794,7 +803,7 @@ recursa::ast_node! {
     /// [OPTIONS (...)]` — Postgres' `CreateUserMappingStmt`.
     #[derive(Debug)]
     #[prefix(CREATE USER MAPPING)]
-    #[meta(description = "Define a new mapping of a user to a foreign server.")]
+    #[meta(description = "Define a new mapping of a user to a foreign server.", docs = "sql-createusermapping")]
     pub struct CreateUserMappingStmt {
         pub if_not_exists: Option<IfNotExists>,
         #[prefix(FOR)]
@@ -810,7 +819,7 @@ recursa::ast_node! {
     /// Postgres' `AlterUserMappingStmt`. The `OPTIONS` clause is mandatory
     /// in gram.y.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a user mapping.")]
+    #[meta(description = "Change the definition of a user mapping.", docs = "sql-alterusermapping")]
     pub struct AlterUserMappingStmt {
         #[prefix(ALTER USER MAPPING FOR)]
         pub auth_ident: UserMappingFor,
@@ -828,7 +837,7 @@ recursa::ast_node! {
     /// show one.").
     #[derive(Debug)]
     #[prefix(DROP USER MAPPING)]
-    #[meta(description = "Remove a user mapping for a foreign server.")]
+    #[meta(description = "Remove a user mapping for a foreign server.", docs = "sql-dropusermapping")]
     pub struct DropUserMappingStmt {
         pub if_exists: Option<IfExists>,
         #[prefix(FOR)]
@@ -848,7 +857,7 @@ recursa::ast_node! {
     /// `Statement` enum dispatches on the three-keyword `ALTER USER
     /// MAPPING` lead before the bare `ALTER USER` variant.
     #[derive(Debug)]
-    #[meta(description = "Change a database role.")]
+    #[meta(description = "Change a database role.", docs = "sql-alteruser")]
     pub struct AlterUserStmt {
         #[prefix(ALTER USER)]
         pub body: AlterRoleBody,

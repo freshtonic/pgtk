@@ -27,7 +27,7 @@ recursa::ast_node! {
     /// as a file-level parse error (also rejected by Postgres,
     /// so the differential oracle stays valid).
     #[derive(Debug)]
-    #[meta(description = "Define a new operator.")]
+    #[meta(description = "Define a new operator.", docs = "sql-createoperator")]
     pub struct CreateOperatorStmt {
         #[prefix(CREATE OPERATOR)]
         pub name: QualifiedOperatorName,
@@ -44,7 +44,7 @@ recursa::ast_node! {
     /// Postgres' `RemoveOperStmt`.
     #[derive(Debug)]
     #[prefix(DROP OPERATOR)]
-    #[meta(description = "Remove an operator.")]
+    #[meta(description = "Remove an operator.", docs = "sql-dropoperator")]
     pub struct DropOperatorStmt {
         pub if_exists: Option<IfExists>,
         #[sep(COMMA)]
@@ -66,6 +66,7 @@ recursa::ast_node! {
     /// `FOR ORDER BY family_name` — the opclass-purpose marker on ordering
     /// operators, naming the operator family that owns the order semantics.
     #[derive(Debug)]
+    #[meta(docs = "sql-createopclass: sort_family_name")]
     pub struct OpclassPurposeOrderBy {
         #[prefix(FOR ORDER BY)]
         pub family_name: crate::ast::shared::names::AnyName,
@@ -96,6 +97,7 @@ recursa::ast_node! {
     /// requires it. `RECHECK` is the legacy no-op modifier. PostgreSQL 14 to
     /// 17 accept it for old-dump portability; 18 removes it.
     #[derive(Debug)]
+    #[meta(docs = "sql-createopclass: strategy_number")]
     pub struct OpclassItemOperator {
         #[prefix(OPERATOR)]
         pub number: literal::IntegerLit,
@@ -142,6 +144,7 @@ recursa::ast_node! {
     /// `FUNCTION Iconst [(type_list)] function_with_argtypes` — the function
     /// support-procedure entry in an opclass_item list.
     #[derive(Debug)]
+    #[meta(docs = "sql-createopclass: support_number")]
     pub struct OpclassItemFunction {
         #[prefix(FUNCTION)]
         pub number: literal::IntegerLit,
@@ -152,6 +155,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `STORAGE Typename` — the storage-type entry in an opclass_item list.
     #[derive(Debug)]
+    #[meta(docs = "sql-createopclass: storage_type")]
     pub struct OpclassItemStorage {
         #[prefix(STORAGE)]
         pub r#type: crate::ast::shared::expr::CastType,
@@ -227,6 +231,7 @@ recursa::ast_node! {
     /// `FAMILY family_name` — the optional clause naming an enclosing operator
     /// family on `CREATE OPERATOR CLASS ... USING method [FAMILY family]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createopclass: family_name")]
     pub struct CreateOpClassFamilyClause {
         #[prefix(FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
@@ -238,7 +243,7 @@ recursa::ast_node! {
     /// [FAMILY family_name] AS opclass_item [, ...]` — Postgres'
     /// `CreateOpClassStmt`.
     #[derive(Debug)]
-    #[meta(description = "Define a new operator class.")]
+    #[meta(description = "Define a new operator class.", docs = "sql-createopclass")]
     pub struct CreateOperatorClassStmt {
         #[prefix(CREATE OPERATOR CLASS)]
         pub name: crate::ast::shared::names::AnyName,
@@ -257,7 +262,7 @@ recursa::ast_node! {
     /// `CREATE OPERATOR FAMILY any_name USING access_method` — Postgres'
     /// `CreateOpFamilyStmt`.
     #[derive(Debug)]
-    #[meta(description = "Define a new operator family.")]
+    #[meta(description = "Define a new operator family.", docs = "sql-createopfamily")]
     pub struct CreateOperatorFamilyStmt {
         #[prefix(CREATE OPERATOR FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
@@ -308,7 +313,7 @@ recursa::ast_node! {
     /// `AlterOpFamilyStmt` plus the operator-family branches of `RenameStmt` /
     /// `AlterOwnerStmt` / `AlterObjectSchemaStmt`.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of an operator family.")]
+    #[meta(description = "Change the definition of an operator family.", docs = "sql-alteropfamily")]
     pub struct AlterOperatorFamilyStmt {
         #[prefix(ALTER OPERATOR FAMILY)]
         pub name: crate::ast::shared::names::AnyName,
@@ -341,7 +346,7 @@ recursa::ast_node! {
     /// / `AlterObjectSchemaStmt`. The ADD/DROP body lives only on the
     /// `AlterOpFamilyStmt` (FAMILY) production.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of an operator class.")]
+    #[meta(description = "Change the definition of an operator class.", docs = "sql-alteropclass")]
     pub struct AlterOperatorClassStmt {
         #[prefix(ALTER OPERATOR CLASS)]
         pub name: crate::ast::shared::names::AnyName,
@@ -356,7 +361,7 @@ recursa::ast_node! {
     /// [CASCADE | RESTRICT]` — Postgres' `DropOpClassStmt`.
     #[derive(Debug)]
     #[prefix(DROP OPERATOR CLASS)]
-    #[meta(description = "Remove an operator class.")]
+    #[meta(description = "Remove an operator class.", docs = "sql-dropopclass")]
     pub struct DropOperatorClassStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::ast::shared::names::AnyName,
@@ -371,7 +376,7 @@ recursa::ast_node! {
     /// [CASCADE | RESTRICT]` — Postgres' `DropOpFamilyStmt`.
     #[derive(Debug)]
     #[prefix(DROP OPERATOR FAMILY)]
-    #[meta(description = "Remove an operator family.")]
+    #[meta(description = "Remove an operator family.", docs = "sql-dropopfamily")]
     pub struct DropOperatorFamilyStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::ast::shared::names::AnyName,
@@ -459,7 +464,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALTER OPERATOR op(args) { SET (...) | SET SCHEMA name | OWNER TO role }`.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of an operator.")]
+    #[meta(description = "Change the definition of an operator.", docs = "sql-alteroperator")]
     pub struct AlterOperatorStmt {
         #[prefix(ALTER OPERATOR)]
         pub target: OperatorWithArgtypes,

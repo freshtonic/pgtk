@@ -40,6 +40,7 @@ recursa::ast_node! {
         clippy::large_enum_variant,
         reason = "keep the public parser AST variants inline and source-compatible"
     )]
+    #[meta(docs = "sql-select-list")]
     pub enum SelectItem {
         Star(SelectStar),
         Expr(SelectExprItem),
@@ -52,6 +53,7 @@ recursa::ast_node! {
     /// (`crate::tokens::UnicodeIdent`).
     /// Uses AliasName so keywords are accepted (e.g., `SELECT 1 AS true`).
     #[derive(Debug)]
+    #[meta(docs = "queries-column-labels")]
     pub struct AsAlias {
         #[prefix(AS)]
         pub name: literal::AliasName,
@@ -71,6 +73,7 @@ recursa::ast_node! {
     /// Variant ordering: WithAs (`AS name`) has a longer first_pattern than
     /// Bare (`ident`), so longest-match-wins picks it when AS is present.
     #[derive(Debug)]
+    #[meta(docs = "queries-column-labels")]
     pub enum Alias {
         WithAs(AsAlias),
         Bare(literal::SelectBareAliasName),
@@ -98,6 +101,7 @@ recursa::ast_node! {
     /// level of `FROM` ([`TableRef`]).
     #[derive(Debug)]
     #[prefix(FROM)]
+    #[meta(docs = "sql-from")]
     pub struct FromClause {
         #[sep(COMMA)]
         pub tables: one_or_many!(TableRef),
@@ -158,6 +162,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: `WithAs` (`AS`) before `Bare` (ident).
     #[derive(Debug)]
+    #[meta(docs = "sql-from: alias")]
     pub enum TableAlias {
         WithAs(TableAliasWithAs),
         Bare(TableAliasBare),
@@ -198,6 +203,7 @@ recursa::ast_node! {
     /// `select_with_parens` and left a decision on the inner `)` that only a
     /// merged lookahead kind on every `))` in the language could answer.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: select")]
     pub struct ParenQueryRef {
         pub query: boxed!(crate::ast::dml::values::SelectWithParens),
         // The alias is optional from 16: research, PostgreSQL 16, "Queries and
@@ -243,6 +249,7 @@ recursa::ast_node! {
     /// Variant ordering: both can lead with `(`. A group is a `joined_table`
     /// when `)` follows it, and the base of a chain when a join does.
     #[derive(Debug)]
+    #[meta(docs = "queries-join")]
     pub enum JoinedTable {
         Chain(boxed!(JoinChain)),
         Group(ParenJoinGroup),
@@ -320,6 +327,7 @@ recursa::ast_node! {
     /// `LATERAL` table reference in FROM: `LATERAL (VALUES(...)) v`,
     /// `LATERAL func(...)`, `LATERAL XMLTABLE(...)`, `LATERAL JSON_TABLE(...)`.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: LATERAL")]
     pub struct LateralRef {
         #[prefix(LATERAL)]
         pub body: LateralBody,
@@ -338,6 +346,7 @@ recursa::ast_node! {
     /// Variant ordering: `WithAs` (starts with `AS`) must be listed before `Bare`
     /// so longest-match-wins picks it when `AS` is present.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: alias")]
     pub enum PlainTableAlias {
         WithAs(PlainTableAliasWithAs),
         Bare(PlainTableAliasBare),
@@ -409,6 +418,7 @@ recursa::ast_node! {
     /// holds names or definitions ([`FuncTableAliasColumnList`]), and a list
     /// with `AS` and no name holds definitions only.
     #[derive(Debug)]
+    #[meta(docs = "queries-tablefunctions")]
     pub enum FuncTableAlias {
         WithAs(FuncTableAliasWithAs),
         Named(FuncTableAliasNamed),
@@ -501,6 +511,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Function call used as table reference with optional WITH ORDINALITY and alias.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: function_name")]
     pub struct FuncTableRef {
         pub func: FunctionApplicationExpr,
         #[presence(WITH ORDINALITY)]
@@ -644,6 +655,7 @@ recursa::ast_node! {
     /// `[AS] ‹name›` — a path-variable name (after the JSON_TABLE path, or on a
     /// `NESTED PATH`).
     #[derive(Debug)]
+    #[meta(docs = "functions-sqljson-table: AS json_path_name")]
     pub struct JsonTablePathName {
         #[prefix(AS)]
         pub name: crate::tokens::ColId,
@@ -665,6 +677,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FOR ORDINALITY` — the row-counter column kind.
     #[derive(Debug)]
+    #[meta(docs = "functions-sqljson-table: name FOR ORDINALITY")]
     pub enum JsonTableOrdinality {
         #[token(FOR ORDINALITY)]
         Value,
@@ -711,6 +724,7 @@ recursa::ast_node! {
     /// `EXISTS [PATH '...'] [behavior ON ERROR]`.
     #[derive(Debug)]
     #[prefix(EXISTS)]
+    #[meta(docs = "functions-sqljson-table: name type EXISTS")]
     pub struct JsonTableExistsTail {
         pub path: Option<JsonTableColumnPath>,
         /// gram.y `json_on_error_clause_opt`.
@@ -787,6 +801,7 @@ recursa::ast_node! {
     /// `NESTED [PATH] '‹jsonpath›' [AS ‹name›] COLUMNS ( ... )` — projects a
     /// nested jsonpath into additional columns.
     #[derive(Debug)]
+    #[meta(docs = "functions-sqljson-table: NESTED")]
     pub struct JsonTableNestedColumn {
         #[prefix(NESTED optional(PATH))]
         pub path_str: crate::ast::shared::expr::Sconst,
@@ -823,6 +838,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(COLUMNS LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-sqljson-table: COLUMNS")]
     pub struct JsonTableColumnList {
         #[sep(COMMA)]
         pub list: one_or_many!(JsonTableColumn),
@@ -864,6 +880,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The `JSON_TABLE ( ... )` construct.
     #[derive(Debug)]
+    #[meta(docs = "functions-sqljson-table")]
     pub struct JsonTable {
         pub inner: JsonTableInner,
     }
@@ -1118,6 +1135,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The `XMLTABLE ( ... )` construct.
     #[derive(Debug)]
+    #[meta(docs = "functions-xml-processing-xmltable")]
     pub struct XmlTable {
         #[prefix(XMLTABLE LPAREN)]
         #[suffix(RPAREN)]
@@ -1177,6 +1195,7 @@ recursa::ast_node! {
     /// `ROWS FROM ( func [, ...] ) [WITH ORDINALITY] [alias]` — the multi-function
     /// table reference, evaluating several set-returning functions in parallel.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: function_name")]
     pub struct RowsFromRef {
         pub items: RowsFromItemList,
         #[presence(WITH ORDINALITY)]
@@ -1299,6 +1318,7 @@ recursa::ast_node! {
     /// `ONLY name [alias]`, separated from identifier-led sources by its required
     /// keyword.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: table_name")]
     pub struct OnlyTableRef {
         pub only: SelectOnly,
         pub name: OnlyRelationName,
@@ -1553,6 +1573,7 @@ recursa::ast_node! {
     /// Every alternative is non-nullable. This lets plain JOIN participate in the
     /// same deterministic prefix decision as its qualified forms.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: join_type")]
     pub enum JoinType {
         #[token(LEFT OUTER JOIN)]
         LeftOuter,
@@ -1585,6 +1606,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// ON condition for JOIN
     #[derive(Debug)]
+    #[meta(docs = "sql-from: ON join_condition")]
     pub struct JoinOn {
         #[prefix(ON)]
         pub condition: boxed!(Expr),
@@ -1602,6 +1624,7 @@ recursa::ast_node! {
     /// `Ident` would admit.
     #[derive(Debug)]
     #[prefix(AS)]
+    #[meta(docs = "sql-from: USING ( join_column")]
     pub struct JoinUsingAlias {
         /// gram.y `USING '(' name_list ')' opt_alias_clause`: `AS ColId`.
         pub name: crate::tokens::ColId,
@@ -1625,6 +1648,7 @@ recursa::ast_node! {
     /// USING clause for JOIN: `USING (col, ...) [AS alias]`
     #[derive(Debug)]
     #[prefix(USING)]
+    #[meta(docs = "sql-from: USING ( join_column")]
     pub struct JoinUsing {
         pub columns: JoinUsingColumns,
         pub alias: Option<JoinUsingAlias>,
@@ -1668,6 +1692,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CROSS JOIN` or `NATURAL [join_type] JOIN`.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: CROSS JOIN; sql-from: NATURAL")]
     pub enum UnqualifiedJoinKind {
         #[token(CROSS JOIN)]
         Cross,
@@ -1678,6 +1703,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `NATURAL [join_type] JOIN` — gram.y `NATURAL join_type JOIN | NATURAL JOIN`.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: NATURAL")]
     pub struct NaturalJoin {
         #[prefix(NATURAL)]
         pub join_type: JoinType,
@@ -1711,6 +1737,7 @@ recursa::ast_node! {
     /// [`OnlyTableRef`]) and [`TableRef`] does not. It follows the alias, and a
     /// join operand takes it because the operand is a `table_ref`.
     #[derive(Debug)]
+    #[meta(docs = "sql-from: TABLESAMPLE sampling_method")]
     pub struct TableSampleClause {
         /// gram.y `func_name`: the method may be schema-qualified.
         #[prefix(TABLESAMPLE)]
@@ -1735,6 +1762,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-from: TABLESAMPLE sampling_method")]
     pub struct TableSampleRepeatable {
         #[prefix(REPEATABLE LPAREN)]
         #[suffix(RPAREN)]
@@ -1745,6 +1773,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A table reference that may have zero or more JOIN suffixes.
     #[derive(Debug)]
+    #[meta(docs = "queries-from")]
     pub struct TableRef {
         pub base: SimpleTableRef,
         /// Each join starts a line when the table reference is too wide for one
@@ -1774,6 +1803,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CURRENT OF cursor_name` filter.
     #[derive(Debug)]
+    #[meta(docs = "sql-update: cursor_name")]
     pub struct WhereCurrentOf {
         #[prefix(CURRENT OF)]
         pub cursor: crate::tokens::ColId,
@@ -1795,6 +1825,7 @@ recursa::ast_node! {
     /// is only in [`WhereOrCurrentClause`], so `SELECT WHERE CURRENT OF c`
     /// is a syntax error (issue #59).
     #[derive(Debug)]
+    #[meta(docs = "sql-where")]
     pub struct WhereClause {
         /// A condition too wide for one line breaks before each `AND` and `OR`
         /// ([`Expr`]).
@@ -1859,6 +1890,7 @@ recursa::ast_node! {
     /// The order is `ASC`, `DESC` or `USING op`, one of them at most: `ORDER
     /// BY x ASC USING <` is a syntax error.
     #[derive(Debug)]
+    #[meta(docs = "sql-orderby")]
     pub struct OrderByItem {
         pub expr: Expr,
         pub order: Option<SortOrder>,
@@ -1882,6 +1914,7 @@ recursa::ast_node! {
     /// ORDER BY clause: `ORDER BY item [, item ...]`.
     #[derive(Debug)]
     #[prefix(ORDER BY)]
+    #[meta(docs = "sql-orderby")]
     pub struct OrderByClause {
         /// gram.y `sortby_list`: one or more items. A list too wide for the
         /// line puts each item on its own line, one level in.
@@ -1918,6 +1951,7 @@ recursa::ast_node! {
     /// PostgreSQL's `offset_clause`. Only the token after the count tells
     /// the two arms apart.
     #[derive(Debug)]
+    #[meta(docs = "sql-limit")]
     pub enum OffsetClause {
         Rows(OffsetRows),
         Count(OffsetCount),
@@ -1954,6 +1988,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// LIMIT clause: `LIMIT { expr | ALL }`
     #[derive(Debug)]
+    #[meta(docs = "sql-limit")]
     pub struct LimitClause {
         #[prefix(LIMIT)]
         pub count: LimitCount,
@@ -2046,6 +2081,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FETCH { FIRST | NEXT } [count] { ROW | ROWS } { ONLY | WITH TIES }`
     #[derive(Debug)]
+    #[meta(docs = "sql-limit")]
     pub struct FetchFirstClause {
         #[prefix(FETCH)]
         pub first_or_next: FetchFirstOrNext,
@@ -2098,6 +2134,7 @@ recursa::ast_node! {
     /// with `FETCH FIRST` are structurally unrepresentable, and rendering
     /// preserves the written order via the variant.
     #[derive(Debug)]
+    #[meta(docs = "sql-limit")]
     pub enum LimitOffsetClause {
         LimitOffset(LimitThenOffset),
         OffsetLimit(OffsetThenLimit),
@@ -2157,6 +2194,7 @@ recursa::ast_node! {
     /// Variant ordering: `ReadOnly` is three fixed tokens; an item's second
     /// token is never `READ`.
     #[derive(Debug)]
+    #[meta(docs = "sql-for-update-share")]
     pub enum ForLockingClause {
         #[token(FOR READ ONLY)]
         ReadOnly,
@@ -2197,6 +2235,7 @@ recursa::ast_node! {
     /// opt_nowait_or_skip`: FOR UPDATE / FOR SHARE / FOR NO KEY UPDATE / FOR KEY
     /// SHARE.
     #[derive(Debug)]
+    #[meta(docs = "sql-for-update-share")]
     pub struct ForUpdateClause {
         #[prefix(FOR)]
         pub mode: LockingMode,
@@ -2230,6 +2269,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: `SkipLocked` (two tokens) before `Nowait` (one token).
     #[derive(Debug)]
+    #[meta(docs = "sql-for-update-share")]
     pub enum ForUpdateWait {
         #[token(SKIP LOCKED)]
         SkipLocked,
@@ -2244,6 +2284,7 @@ recursa::ast_node! {
     /// Variant ordering: longer (`NO KEY UPDATE`, `KEY SHARE`) before shorter
     /// (`UPDATE`, `SHARE`) so longest-match wins.
     #[derive(Debug)]
+    #[meta(docs = "sql-for-update-share")]
     pub enum LockingMode {
         #[token(NO KEY UPDATE)]
         NoKeyUpdate,
@@ -2261,6 +2302,7 @@ recursa::ast_node! {
     /// or one of the grouping primitives (GROUPING SETS, ROLLUP, CUBE).
     #[derive(Debug)]
     #[prefix(GROUP BY)]
+    #[meta(docs = "sql-groupby")]
     pub struct GroupByClause {
         /// Optional `DISTINCT` / `ALL` modifier (Postgres 16+).
         pub modifier: Option<GroupByModifier>,
@@ -2288,6 +2330,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(GROUPING SETS LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "queries-grouping-sets")]
     pub struct GroupingSetsItem {
         #[sep(COMMA)]
         pub groups: one_or_many!(boxed!(GroupByItem)),
@@ -2307,6 +2350,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(ROLLUP LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "queries-grouping-sets")]
     pub struct RollupItem {
         #[sep(COMMA)]
         pub items: one_or_many!(Expr),
@@ -2320,6 +2364,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(CUBE LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "queries-grouping-sets")]
     pub struct CubeItem {
         #[sep(COMMA)]
         pub items: one_or_many!(Expr),
@@ -2355,6 +2400,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// HAVING clause: `HAVING expr`
     #[derive(Debug)]
+    #[meta(docs = "sql-having")]
     pub struct HavingClause {
         #[prefix(HAVING)]
         pub condition: Expr,
@@ -2364,6 +2410,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A single named window definition: `name AS (inline_window_spec)`.
     #[derive(Debug)]
+    #[meta(docs = "sql-window")]
     pub struct WindowDef {
         pub name: crate::tokens::ColId,
         #[prefix(AS LPAREN)]
@@ -2376,6 +2423,7 @@ recursa::ast_node! {
     /// `WINDOW name AS (...)[, name AS (...), ...]` clause in SELECT.
     #[derive(Debug)]
     #[prefix(WINDOW)]
+    #[meta(docs = "sql-window")]
     pub struct WindowClause {
         #[sep(COMMA)]
         pub defs: one_or_many!(WindowDef),
@@ -2386,6 +2434,7 @@ recursa::ast_node! {
     /// The persistence keywords of `SELECT ... INTO`: gram.y
     /// `OptTempTableName`.
     #[derive(Debug)]
+    #[meta(docs = "sql-selectinto: TEMPORARY or TEMP; sql-selectinto: UNLOGGED")]
     pub enum SelectIntoPersistence {
         #[token(TEMP)]
         Temp,
@@ -2411,6 +2460,7 @@ recursa::ast_node! {
     /// It has no access method (issue #57).
     #[derive(Debug)]
     #[prefix(INTO)]
+    #[meta(docs = "sql-selectinto")]
     pub struct SelectIntoClause {
         pub persistence: Option<SelectIntoPersistence>,
         #[prefix(optional(TABLE))]
@@ -2442,6 +2492,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(DISTINCT ON LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-distinct")]
     pub struct SelectDistinctOn {
         #[sep(COMMA)]
         pub exprs: one_or_many!(crate::ast::shared::expr::Expr),
@@ -2459,7 +2510,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[pretty(group = none)]
     #[prefix(SELECT)]
-    #[meta(description = "Retrieve rows from tables and views.")]
+    #[meta(description = "Retrieve rows from tables and views.", docs = "sql-select")]
     pub struct SelectStmt {
         /// gram.y `simple_select: SELECT opt_all_clause opt_target_list ...`.
         /// `opt_target_list` is nullable, so a bare `SELECT` with no targets,
@@ -2514,6 +2565,7 @@ recursa::ast_node! {
     /// syntax error.
     #[derive(Debug)]
     #[pretty(group = none)]
+    #[meta(docs = "sql-distinct")]
     pub struct SelectDistinctOnTargets {
         pub qualifier: SelectDistinctOn,
         pub targets: SelectTargetList,
@@ -2528,6 +2580,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[pretty(group = none)]
     #[prefix(DISTINCT)]
+    #[meta(docs = "sql-distinct")]
     pub struct SelectDistinctTargets {
         pub targets: SelectTargetList,
     }
@@ -2574,6 +2627,7 @@ recursa::ast_node! {
     /// one level in.
     #[derive(Debug)]
     #[pretty(group = none)]
+    #[meta(docs = "sql-select-list")]
     pub struct SelectTargetList {
         #[sep(COMMA)]
         #[pretty(group = consistent, indent, break_before = soft)]
@@ -2676,6 +2730,7 @@ recursa::ast_node! {
     /// row grammar wherever it occurs.
     #[derive(Debug)]
     #[prefix(VALUES)]
+    #[meta(docs = "sql-values")]
     pub struct ValuesBody {
         /// When the rows are too wide for one line, each further row is on its
         /// own line, one level in.

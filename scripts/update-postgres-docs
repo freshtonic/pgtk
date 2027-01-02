@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""Copies the official descriptions of the SQL grammar out of the PostgreSQL documentation.
+
+Usage: scripts/update-postgres-docs [--source <directory>]
+
+A node of pgtk-sql-grammar names its place in the documentation with `#[meta(docs = "...")]`. This
+script finds each place in the source of the documentation of every supported version, and writes the
+text to packages/pgtk-sql-xtask/postgres-docs/. `cargo xtask railroad` reads only those files, so
+it needs no network. Run this script after you add or change a reference, and commit the result.
+
+A reference is the id of a page or section (`sql-createindex`), or the id and a term that the page
+defines (`sql-createindex: UNIQUE`). The start of a term is enough when only one term starts so. A node
+with several places separates them with "; ".
+
+The script gets the documentation from GitHub, and needs git and Python 3.9. `--source` names a
+directory for the checkouts (`pg14` to `pg19`), which a later run uses again as they are.
+"""
+
+import argparse
+import html
+import html.entities
+import re
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ElementTree
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+GRAMMAR = ROOT / "packages/pgtk-sql-grammar"
+OUT = ROOT / "packages/pgtk-sql-xtask/postgres-docs"
+REPOSITORY = "https://github.com/postgres/postgres"
+
+# A description takes whole paragraphs until it has this many characters.
+ENOUGH = 600
+# A longer list of terms is left out. Its entries describe nodes of their own.
+LONG_LIST = 2500
+
+# Elements with a page of their own. Everything inside is at an anchor of that page.
+PAGES = {"refentry", "sect1", "chapter", "appendix", "preface", "part", "reference", "glossary", "bibliography"}
+CODE = set(
+    "literal command varname type function structname structfield filename option token symbol constant "
+    "classname systemitem envar userinput computeroutput property code errorcode "
+    "sgmltag prompt".split()
+)
+EMPHASIS = {"replaceable", "emphasis", "lineannotation", "firstterm", "glossterm", "citetitle", "parameter"}
+PLAIN = {"productname", "acronym", "application", "phrase", "trademark", "foreignphrase", "errorname", "term", "title"}
+DROPPED = {"indexterm", "footnote", "footnoteref", "remark"}
+PREFORMATTED = {"programlisting", "synopsis", "screen", "literallayout"}
+LISTS = {"itemizedlist": "ul", "orderedlist": "ol", "variablelist": "dl", "simplelist": "ul"}
+PARAGRAPHS = {"para", "simpara"}
+ADMONITIONS = {"note", "tip", "important", "caution", "warning"}
+BLOCKS = PARAGRAPHS | PREFORMATTED | ADMONITIONS | set(LISTS)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--source", type=Path)
+    source = parser.parse_args().source
+    versions = re.findall(r"^pg(\d+) = \[", (GRAMMAR / "Cargo.toml").read_text(), re.M)
+    references = grammar_references()
+    with tempfile.TemporaryDirectory() as temporary, ProcessPoolExecutor() as workers:
+        source = (source or Path(temporary)).resolve()
+        results = list(workers.map(extract, versions, [source] * len(versions), [references] * len(versions)))
+    OUT.mkdir(exist_ok=True)
+    absent = set(references)
+    for version, (text, missing) in zip(versions, results):
+        (OUT / f"pg{version}.txt").write_text(text)
+        absent &= missing
+        print(f"PostgreSQL {version}: {len(references) - len(missing)} of {len(references)} descriptions")
+    if absent:
+        sys.exit("No version of the documentation has:\n" + "\n".join(f"  {it}" for it in sorted(absent)))
+
+
+def grammar_references():
+    """Returns each reference in the grammar, sorted."""
+    references = set()
+    for path in GRAMMAR.glob("src/**/*.rs"):
+        for meta in re.findall(r'#\[meta\(((?:[^")]|"[^"]*")*)\)\]', path.read_text()):
+            for docs in re.findall(r'\bdocs\s*=\s*"([^"]*)"', meta):
+                references.update(docs.split("; "))
+    return sorted(references)
+
+
+def checkout(version, source):
+    """Gets the documentation of one version, unless it is there."""
+    directory = source / f"pg{version}"
+    if not directory.exists():
+        subprocess.run(
+            ["git", "clone", "--quiet", "--depth=1", "--filter=blob:none", "--sparse"]
+            + ["--branch", f"REL_{version}_STABLE", REPOSITORY, directory],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "sparse-checkout", "set", "--no-cone", "/COPYRIGHT", "/doc/src/sgml/"], cwd=directory, check=True
+        )
+    return directory
+
+
+def extract(version, source, references):
+    """Returns the file of one version, and the references that its documentation does not have."""
+    directory = checkout(version, source)
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=directory, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    notice = (directory / "COPYRIGHT").read_text().strip()
+    manual = Manual(version, directory / "doc/src/sgml")
+    lines = [
+        f"# From the documentation of PostgreSQL {version}, {REPOSITORY}/tree/{commit}/doc/src/sgml",
+        "# Written by scripts/update-postgres-docs. Do not edit this file.",
+        "",
+        "[COPYRIGHT]",
+        *(f"notice {line}".rstrip() for line in notice.splitlines()),
+    ]
+    missing = set()
+    for reference in references:
+        lines += ["", f"[{reference}]"]
+        description = manual.describe(reference)
+        if description is None:
+            missing.add(reference)
+            lines.append("absent")
+        else:
+            lines += description
+    return "\n".join(lines) + "\n", missing
+
+
+class Manual:
+    """The documentation of one version."""
+
+    def __init__(self, version, directory):
+        self.version = version
+        self.elements = {}
+        self.pages = {}
+        for path in sorted(directory.rglob("*.sgml")):
+            root = self.parse(path)
+            if root is not None:
+                self.index(root, None)
+
+    def parse(self, path):
+        text = re.sub(r"<!--.*?-->", "", path.read_text(), flags=re.S)
+        text = re.sub(r"<!DOCTYPE.*?\]>", "", text, flags=re.S)
+        # A section of the installation instructions that only the standalone file has or lacks.
+        text = re.sub(r"<!\[%[^\[]*\[|\]\]>", "", text) if "<![%" in text else text
+        text = re.sub(r"&([\w.-]+);", self.entity, text)
+        try:
+            return ElementTree.fromstring(f"<file>{text}</file>")
+        except ElementTree.ParseError as error:
+            # A file of entity declarations has no text.
+            if "<para>" in text:
+                raise SystemExit(f"{path}: {error}") from error
+            return None
+
+    def entity(self, match):
+        name = match[1]
+        if name in ("lt", "gt", "amp", "quot", "apos"):
+            return match[0]
+        if name == "majorversion":
+            return self.version
+        if name == "zwsp":
+            return ""
+        # The other entities include a file.
+        return html.entities.html5.get(f"{name};", "")
+
+    def index(self, element, page):
+        identity = element.get("id")
+        if element.tag in PAGES and identity:
+            page = identity
+        if identity:
+            self.elements[identity] = element
+            self.pages[identity] = page
+        for child in element:
+            self.index(child, page)
+
+    def describe(self, reference):
+        """Returns the lines that describe a reference, or None when this version does not have it."""
+        identity, _, term = reference.partition(": ")
+        element = self.elements.get(identity)
+        if element is None:
+            return None
+        title, href = self.title(identity), self.href(identity)
+        if term:
+            found = self.entry(element, term)
+            if found is None:
+                return None
+            name, entry, content = found
+            # The reference is shorter, and fits each name of an entry that has several.
+            title += f": {term if term.count('(') == term.count(')') else name}"
+            if entry.get("id"):
+                href = self.href(entry.get("id"))
+        elif element.tag == "refentry":
+            content = next(it for it in element.findall("refsect1") if text_of(it.find("title")) == "Description")
+        elif element.tag == "varlistentry":
+            content = element.find("listitem")
+        else:
+            content = element
+        blocks, more = self.blocks(content)
+        if not blocks:
+            return None
+        return [f"title {title}", f"href {href}", *blocks, *(["more"] if more else [])]
+
+    @staticmethod
+    def entry(element, term):
+        """Finds what a page says about a term: its full name, and the elements of the entry and its text.
+
+        The term is in a list or, for a function, in a table. Only one entry may start with it, unless
+        an entry has exactly this term.
+        """
+        starts = []
+        for entry in element.iter("varlistentry"):
+            for name in entry.findall("term"):
+                name = clean(text_of(name))
+                if name == term:
+                    return name, entry, entry.find("listitem")
+                if re.match(re.escape(term) + r"(?!\w)", name) and not any(it[1] is entry for it in starts):
+                    starts.append((name, entry, entry.find("listitem")))
+        for entry in element.iter("entry"):
+            names = entry.findall("para/indexterm/primary") + entry.findall("para[@role='func_signature']/function")
+            if any(clean(text_of(it)) == term for it in names):
+                return term, entry, entry
+        return starts[0] if len(starts) == 1 else None
+
+    def blocks(self, content):
+        """Returns the first blocks of a section as HTML, and whether the section has more."""
+        blocks = []
+        size = 0
+        more = False
+        for child in content:
+            if child.tag in DROPPED or child.tag == "title":
+                continue
+            if child.tag not in BLOCKS and not blocks:
+                # A page about data types starts with a table. The official page has it.
+                more = True
+                continue
+            if child.tag not in BLOCKS or size >= ENOUGH:
+                more = True
+                break
+            new = self.block(child)
+            sizes = [len(re.sub(r"<[^>]*>", "", it)) for it in new]
+            long = next((at for at, it in enumerate(new) if it.startswith("<dl>") and sizes[at] > LONG_LIST), None)
+            blocks += new[:long]
+            size += sum(sizes[:long])
+            if long is not None:
+                more = True
+                break
+        # A paragraph that introduces what is left out says nothing.
+        if more and len(blocks) > 1 and blocks[-1].endswith(":</p>"):
+            blocks.pop()
+        return blocks, more
+
+    def block(self, element):
+        if element.tag in PREFORMATTED:
+            text = self.inline(element).strip("\n").replace("\n", "&#10;")
+            return [f"<pre>{text}</pre>"]
+        if element.tag in LISTS:
+            tag = LISTS[element.tag]
+            items = "".join(
+                [f"<li>{self.item(item)}</li>" for item in element.findall("listitem")]
+                + [f"<li>{clean(self.inline(member))}</li>" for member in element.findall("member")]
+                + [self.entry_html(entry) for entry in element.findall("varlistentry")]
+            )
+            return [f"<{tag}>{items}</{tag}>"]
+        if element.tag in ADMONITIONS:
+            return [f"<aside>{self.item(element)}</aside>"]
+        if element.tag not in PARAGRAPHS:
+            raise SystemExit(f"cannot write <{element.tag}>")
+        # A paragraph of DocBook can hold a list or an example. One of HTML cannot.
+        blocks = []
+        line = html.escape(element.text or "", quote=False)
+        for child in element:
+            if child.tag in BLOCKS:
+                blocks += paragraph(line) + self.block(child)
+                line = ""
+            else:
+                line += self.element(child)
+            line += html.escape(child.tail or "", quote=False)
+        return blocks + paragraph(line)
+
+    def item(self, element):
+        return "".join(block for child in element if child.tag not in DROPPED for block in self.block(child))
+
+    def entry_html(self, element):
+        terms = "".join(f"<dt>{clean(self.inline(term))}</dt>" for term in element.findall("term"))
+        return f"{terms}<dd>{self.item(element.find('listitem'))}</dd>"
+
+    def inline(self, element):
+        return html.escape(element.text or "", quote=False) + "".join(
+            self.element(child) + html.escape(child.tail or "", quote=False) for child in element
+        )
+
+    def element(self, element):
+        tag = element.tag
+        if tag in DROPPED:
+            return ""
+        if tag == "xref":
+            return self.link(element.get("linkend"), None)
+        content = self.inline(element)
+        if tag == "link":
+            return self.link(element.get("linkend"), content)
+        if tag == "ulink":
+            url = element.get("url")
+            return f'<a href="{html.escape(url)}">{content or html.escape(url)}</a>'
+        if tag == "quote":
+            return f"“{content}”"
+        if tag == "optional":
+            return f"[{content}]"
+        if tag == "superscript":
+            return f"<sup>{content}</sup>"
+        if tag in EMPHASIS:
+            return f"<em>{content}</em>"
+        if tag == "returnvalue":
+            # The official pages show the result of an example so.
+            return f"→ <code>{content}</code>"
+        if tag in CODE:
+            return f"<code>{content}</code>"
+        if tag in PLAIN:
+            return content
+        raise SystemExit(f"cannot write <{tag}>")
+
+    def link(self, identity, content):
+        content = content or html.escape(self.title(identity), quote=False)
+        # The pages put the address of the documentation in place of "docs:".
+        return f'<a href="docs:{html.escape(self.href(identity))}">{content}</a>'
+
+    def href(self, identity):
+        """Returns the address of an id, relative to the documentation of its version."""
+        page = self.pages[identity]
+        # The anchors of the official pages are in upper case: see object.id in
+        # doc/src/sgml/stylesheet-html-common.xsl.
+        return f"{page}.html" + ("" if page == identity else f"#{identity.upper()}")
+
+    def title(self, identity):
+        element = self.elements[identity]
+        if element.get("xreflabel"):
+            return element.get("xreflabel")
+        for path in ("refmeta/refentrytitle", "title", "term", "glossterm"):
+            title = element.find(path)
+            if title is not None:
+                return clean(text_of(title))
+        raise SystemExit(f"{identity} has no title")
+
+
+def paragraph(line):
+    line = clean(line)
+    return [f"<p>{line}</p>"] if line else []
+
+
+def text_of(element):
+    """Returns the text of an element without its index entries."""
+    if element.tag in DROPPED:
+        return ""
+    return (element.text or "") + "".join(text_of(child) + (child.tail or "") for child in element)
+
+
+def clean(text):
+    return re.sub(r"[ \t\r\n]+", " ", text).strip()
+
+
+if __name__ == "__main__":
+    main()

@@ -58,6 +58,7 @@ recursa::ast_node! {
     /// operations) comes last as the shared-prefix form. gram.y's `CreateAsStmt`
     /// maps to `CreateTableAsStmt`: EXPLAIN takes no other CREATE TABLE form.
     #[derive(Debug)]
+    #[meta(docs = "sql-explain: statement")]
     pub enum ExplainableStmt {
         CreateMaterializedView(
             boxed!(crate::ast::ddl::materialized_view::CreateMaterializedViewStmt),
@@ -116,6 +117,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ANALYZE [VERBOSE]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-explain: ANALYZE")]
     pub struct ExplainAnalyze {
         pub analyze: crate::ast::utility::analyze::AnalyzeKeyword,
         #[presence(VERBOSE)]
@@ -138,7 +140,7 @@ recursa::ast_node! {
     /// statement`.
     #[derive(Debug)]
     #[prefix(EXPLAIN)]
-    #[meta(description = "Show the execution plan of a statement.")]
+    #[meta(description = "Show the execution plan of a statement.", docs = "sql-explain")]
     pub struct ExplainStmt {
         pub input: ExplainInput,
     }

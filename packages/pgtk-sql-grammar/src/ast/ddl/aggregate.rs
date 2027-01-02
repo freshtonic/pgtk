@@ -65,6 +65,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `(ORDER BY aggr_args_list)` — ordered-set aggregate with no plain args.
     #[derive(Debug)]
+    #[meta(docs = "xaggr-ordered-set-aggregates")]
     pub struct CreateAggregateOrderBy {
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -89,6 +90,7 @@ recursa::ast_node! {
     /// 8529; REL_14_24 gram.y 7742), so the modes are `IN` and `VARIADIC`
     /// (issue #55).
     #[derive(Debug)]
+    #[meta(docs = "sql-createaggregate: arg_data_type")]
     pub enum AggregateArg {
         Input(AggregateInputArg),
         Variadic(AggregateVariadicArg),
@@ -378,7 +380,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[meta(description = "Define a new aggregate function.")]
+    #[meta(description = "Define a new aggregate function.", docs = "sql-createaggregate")]
     pub struct CreateAggregateStmt {
         #[prefix(CREATE)]
         #[suffix(AGGREGATE)]
@@ -403,7 +405,7 @@ recursa::ast_node! {
     /// `DROP AGGREGATE [IF EXISTS] name(args) [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP AGGREGATE)]
-    #[meta(description = "Remove an aggregate function.")]
+    #[meta(description = "Remove an aggregate function.", docs = "sql-dropaggregate")]
     pub struct DropAggregateStmt {
         pub if_exists: Option<IfExists>,
         #[sep(COMMA)]
@@ -438,7 +440,7 @@ recursa::ast_node! {
     /// forms) — reuses [`CreateAggregateArgs`] from the CREATE AGGREGATE
     /// path.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of an aggregate function.")]
+    #[meta(description = "Change the definition of an aggregate function.", docs = "sql-alteraggregate")]
     pub struct AlterAggregateStmt {
         /// gram.y `aggregate_with_argtypes: func_name aggr_args`.
         #[prefix(ALTER AGGREGATE)]

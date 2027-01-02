@@ -49,6 +49,7 @@ recursa::ast_node! {
     /// Modeled as its own struct so the multi-keyword form sorts before the
     /// `Named` variant in `Privilege` (longest-match-wins).
     #[derive(Debug)]
+    #[meta(docs = "ddl-priv-alter-system")]
     pub enum AlterSystemPriv {
         #[token(ALTER SYSTEM)]
         Value,
@@ -59,6 +60,7 @@ recursa::ast_node! {
     /// `SELECT [(columns)]` privilege.
     #[derive(Debug)]
     #[prefix(SELECT)]
+    #[meta(docs = "ddl-priv-select")]
     pub struct SelectPriv {
         pub cols: Option<PrivColumnList>,
     }
@@ -68,6 +70,7 @@ recursa::ast_node! {
     /// `REFERENCES [(columns)]` privilege.
     #[derive(Debug)]
     #[prefix(REFERENCES)]
+    #[meta(docs = "ddl-priv-references")]
     pub struct ReferencesPriv {
         pub cols: Option<PrivColumnList>,
     }
@@ -77,6 +80,7 @@ recursa::ast_node! {
     /// `CREATE [(columns)]` privilege.
     #[derive(Debug)]
     #[prefix(CREATE)]
+    #[meta(docs = "ddl-priv-create")]
     pub struct CreatePriv {
         pub cols: Option<PrivColumnList>,
     }
@@ -119,6 +123,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALL` with no follow-up keyword or column list.
     #[derive(Debug)]
+    #[meta(docs = "sql-grant: ALL PRIVILEGES")]
     pub enum AllBarePrivs {
         #[token(ALL)]
         Value,
@@ -128,6 +133,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALL PRIVILEGES`.
     #[derive(Debug)]
+    #[meta(docs = "sql-grant: ALL PRIVILEGES")]
     pub enum AllPrivilegesPrivs {
         #[token(ALL PRIVILEGES)]
         Value,
@@ -461,6 +467,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WITH GRANT OPTION` — privilege-grant trailing clause.
     #[derive(Debug)]
+    #[meta(docs = "sql-grant-description-objects")]
     pub enum WithGrantOption {
         #[token(WITH GRANT OPTION)]
         Value,
@@ -569,6 +576,7 @@ recursa::ast_node! {
     /// `privileges ON target TO grantees …` — the privilege-grant body of
     /// GRANT, gram.y `GrantStmt` after `GRANT`.
     #[derive(Debug)]
+    #[meta(docs = "sql-grant-description-objects")]
     pub struct GrantPrivilegeBody {
         pub privileges: Privileges,
         #[prefix(ON)]
@@ -588,6 +596,7 @@ recursa::ast_node! {
     /// The granted roles are a `privilege_list`, not `privileges`, so `ALL`
     /// is not a role list: `GRANT ALL TO r` is a syntax error (issue #53).
     #[derive(Debug)]
+    #[meta(docs = "sql-grant-description-roles")]
     pub struct GrantRoleBody {
         pub granted: PrivilegeList,
         #[prefix(TO)]
@@ -617,7 +626,7 @@ recursa::ast_node! {
     /// `GRANT privileges ON target TO … | GRANT privilege_list TO roles …` —
     /// Postgres' `GrantStmt`/`GrantRoleStmt` unified.
     #[derive(Debug)]
-    #[meta(description = "Define access privileges.")]
+    #[meta(description = "Define access privileges.", docs = "sql-grant")]
     pub struct GrantStmt {
         #[prefix(GRANT)]
         pub body: GrantBody,
@@ -630,6 +639,7 @@ recursa::ast_node! {
     /// `schema_stmt`). A role grant is `GrantRoleStmt`, which is no schema
     /// element (issue #53).
     #[derive(Debug)]
+    #[meta(docs = "sql-grant")]
     pub struct GrantPrivilegeStmt {
         #[prefix(GRANT)]
         pub body: GrantPrivilegeBody,
@@ -776,7 +786,7 @@ recursa::ast_node! {
     /// `REVOKE` keyword they share.
     #[derive(Debug)]
     #[prefix(REVOKE)]
-    #[meta(description = "Remove access privileges.")]
+    #[meta(description = "Remove access privileges.", docs = "sql-revoke")]
     pub struct RevokeStmt {
         pub form: RevokeForm,
     }
@@ -875,7 +885,7 @@ recursa::ast_node! {
     /// `FOR { ROLE | USER } role [, …]` — restricts the default privileges to
     /// the listed role(s).
     #[derive(Debug)]
-    #[meta(name = "Default Privileges For Role Option")]
+    #[meta(name = "Default Privileges For Role Option", docs = "sql-alterdefaultprivileges: target_role")]
     pub struct DefAclForRoleOption {
         #[prefix(FOR)]
         pub role_or_user: ForRoleOrUser,
@@ -887,7 +897,7 @@ recursa::ast_node! {
     /// `IN SCHEMA name [, …]` — restricts the default privileges to listed
     /// schema(s).
     #[derive(Debug)]
-    #[meta(name = "Default Privileges In Schema Option")]
+    #[meta(name = "Default Privileges In Schema Option", docs = "sql-alterdefaultprivileges: schema_name")]
     pub struct DefAclInSchemaOption {
         #[prefix(IN SCHEMA)]
         pub names: crate::ast::shared::names::ColIdList,
@@ -910,7 +920,7 @@ recursa::ast_node! {
     /// `ALTER DEFAULT PRIVILEGES [DefACLOption …] (GRANT … | REVOKE …)`.
     #[derive(Debug)]
     #[prefix(ALTER DEFAULT PRIVILEGES)]
-    #[meta(description = "Define the default access privileges of objects that are created later.")]
+    #[meta(description = "Define the default access privileges of objects that are created later.", docs = "sql-alterdefaultprivileges")]
     pub struct AlterDefaultPrivilegesStmt {
         pub options: zero_or_many!(DefAclOption),
         pub action: DefAclAction,

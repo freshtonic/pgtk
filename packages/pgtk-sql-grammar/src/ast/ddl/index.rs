@@ -31,6 +31,7 @@ recursa::ast_node! {
     /// keywords (`btree`, `gin`, ...). We accept `literal::AliasName` so both
     /// identifiers and keywords are allowed in this position.
     #[derive(Debug)]
+    #[meta(docs = "sql-createindex: method")]
     pub struct UsingMethod {
         #[prefix(USING)]
         pub method: crate::tokens::ColId,
@@ -43,6 +44,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createindex: opclass_parameter")]
     pub struct OpclassOptions(
         #[sep(COMMA)]
         #[deref]
@@ -53,6 +55,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Opclass name plus optional options: `int4_ops [(opt = val, ...)]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createindex: opclass")]
     pub struct OpclassSpec {
         /// gram.y `opt_qualified_name`: an `any_name`, so `s.text_ops`.
         pub name: crate::ast::shared::names::AnyName,
@@ -63,6 +66,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A storage parameter entry: `name [= value]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createindex: storage_parameter")]
     pub struct StorageParam {
         pub name: StorageParamName,
         pub value: Option<StorageParamValue>,
@@ -120,6 +124,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(WITH LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createindex: storage_parameter")]
     pub struct WithStorage {
         #[sep(COMMA)]
         pub params: one_or_many!(StorageParam),
@@ -131,6 +136,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(INCLUDE LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createindex: INCLUDE")]
     pub struct IncludeClause {
         /// gram.y `opt_include: INCLUDE '(' index_including_params ')'`, a
         /// list of `index_elem` (REL_17_11 gram.y 8223-8228), so a bare
@@ -172,6 +178,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `COLLATE "name"` on an index element.
     #[derive(Debug)]
+    #[meta(docs = "sql-createindex: collation")]
     pub struct IndexCollate {
         /// gram.y:8231 `opt_collate: COLLATE any_name`.
         #[prefix(COLLATE)]
@@ -219,7 +226,7 @@ recursa::ast_node! {
     ///
     /// The index name is optional (Postgres allows it to be omitted).
     #[derive(Debug)]
-    #[meta(description = "Define a new index.")]
+    #[meta(description = "Define a new index.", docs = "sql-createindex")]
     pub struct CreateIndexStmt {
         #[prefix(CREATE)]
         #[suffix(INDEX)]
@@ -263,6 +270,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `IF NOT EXISTS name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createindex: IF NOT EXISTS")]
     pub struct IndexIfNotExistsName {
         #[prefix(IF NOT EXISTS)]
         pub name: crate::tokens::ColId,
@@ -293,6 +301,7 @@ recursa::ast_node! {
     /// Variant ordering: `NotDistinct` (`NULLS NOT DISTINCT`, longer) before
     /// `Distinct` (`NULLS DISTINCT`, shorter).
     #[derive(Debug)]
+    #[meta(docs = "sql-createindex: NULLS DISTINCT")]
     pub enum NullsDistinctClause {
         #[token(NULLS NOT DISTINCT)]
         NotDistinct,
@@ -309,7 +318,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DROP INDEX)]
-    #[meta(description = "Remove an index.")]
+    #[meta(description = "Remove an index.", docs = "sql-dropindex")]
     pub struct DropIndexStmt {
         #[presence(CONCURRENTLY)]
         pub concurrently: bool,
@@ -333,6 +342,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(SET LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-altertable: SET ( storage_parameter")]
     pub struct SetReloptions {
         #[sep(COMMA)]
         pub params: one_or_many!(crate::ast::ddl::index::StorageParam),
@@ -349,6 +359,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(RESET LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-altertable: RESET ( storage_parameter")]
     pub struct ResetReloptions {
         #[sep(COMMA)]
         pub params: one_or_many!(crate::ast::ddl::index::StorageParam),
@@ -359,6 +370,7 @@ recursa::ast_node! {
     /// `ATTACH PARTITION qualified_name` — Postgres' `index_partition_cmd` (the
     /// single ALTER INDEX form that takes a partition operation).
     #[derive(Debug)]
+    #[meta(docs = "sql-alterindex: ATTACH PARTITION index_name")]
     pub struct AttachPartitionClause {
         #[prefix(ATTACH PARTITION)]
         pub name: QualifiedName,
@@ -379,6 +391,7 @@ recursa::ast_node! {
         cite = "REL_17_11 gram.y 2487, alter_table_cmd",
     )]
     #[derive(Debug, derive_more :: Deref)]
+    #[meta(docs = "sql-alterindex: column_number")]
     pub struct ColumnNumber {
         #[deref]
         pub value: literal::IntegerLit,
@@ -388,6 +401,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET STATISTICS …` tail of an ALTER COLUMN command.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET STATISTICS")]
     pub struct AlterColumnStatisticsAction {
         #[prefix(SET STATISTICS)]
         pub value: SetStatisticsValue,
@@ -397,6 +411,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `Iconst SET STATISTICS value`.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterindex: ALTER [ COLUMN ] column_number SET STATISTICS integer")]
     pub struct AlterColumnNumberStatistics {
         pub number: ColumnNumber,
         pub statistics: AlterColumnStatisticsAction,
@@ -440,6 +455,7 @@ recursa::ast_node! {
     /// MATERIALIZED VIEW). Moves every index in the named tablespace to a new
     /// tablespace, optionally filtered by owner role(s).
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET TABLESPACE")]
     pub struct AllInTablespaceBody {
         #[prefix(ALL IN TABLESPACE)]
         pub source: crate::tokens::ColId,
@@ -502,7 +518,7 @@ recursa::ast_node! {
     /// branches that begin with `ALTER INDEX …`, plus the index branches of
     /// `RenameStmt` / `AlterObjectDependsStmt` (single form).
     #[derive(Debug)]
-    #[meta(description = "Change the definition of an index.")]
+    #[meta(description = "Change the definition of an index.", docs = "sql-alterindex")]
     pub struct AlterIndexStmt {
         #[prefix(ALTER INDEX)]
         pub body: AlterIndexBody,

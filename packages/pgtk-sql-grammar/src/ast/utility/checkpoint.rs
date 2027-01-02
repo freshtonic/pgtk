@@ -4,7 +4,7 @@ recursa::ast_node! {
     /// `CHECKPOINT [(option [, ...])]` — force a transaction log checkpoint.
     /// gram.y `CheckPointStmt` (b73d13c:2100).
     #[derive(Debug)]
-    #[meta(description = "Force a write-ahead log checkpoint.")]
+    #[meta(description = "Force a write-ahead log checkpoint.", docs = "sql-checkpoint")]
     pub enum CheckpointStmt {
         /// Added in 19: `CHECKPOINT opt_utility_option_list` (research
         /// PostgreSQL 19, "Changes to existing statements").

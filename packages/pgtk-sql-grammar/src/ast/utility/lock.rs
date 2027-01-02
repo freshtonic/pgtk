@@ -9,6 +9,7 @@ recursa::ast_node! {
     /// `SHARE UPDATE EXCLUSIVE` forms precede the two-word `ROW EXCLUSIVE` and the
     /// bare `SHARE`, so longest-match-wins picks the most specific spelling.
     #[derive(Debug)]
+    #[meta(docs = "locking-tables")]
     pub enum LockType {
         #[token(ACCESS SHARE)]
         AccessShare,
@@ -32,6 +33,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The `IN lock_type MODE` clause on a `LOCK` statement — Postgres' `opt_lock`.
     #[derive(Debug)]
+    #[meta(docs = "sql-lock: lockmode")]
     pub struct LockMode {
         #[prefix(IN)]
         #[suffix(MODE)]
@@ -44,7 +46,7 @@ recursa::ast_node! {
     /// LOCK [TABLE] name [, ...] [IN mode MODE] [NOWAIT]
     /// ```
     #[derive(Debug)]
-    #[meta(description = "Lock a table.")]
+    #[meta(description = "Lock a table.", docs = "sql-lock")]
     pub struct LockStmt {
         #[prefix(LOCK)]
         #[presence(TABLE)]

@@ -15,6 +15,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: all distinct first tokens, so order is for clarity.
     #[derive(Debug)]
+    #[meta(docs = "sql-createpolicy: command")]
     pub enum RowSecurityCmd {
         #[token(ALL)]
         All,
@@ -46,6 +47,7 @@ recursa::ast_node! {
         cite = "REL_17_11 gram.y 5849, RowSecurityDefaultPermissive",
     )]
     #[derive(Debug)]
+    #[meta(docs = "sql-createpolicy: PERMISSIVE; sql-createpolicy: RESTRICTIVE")]
     pub struct PolicyPermissiveClause {
         #[prefix(AS)]
         pub kind: crate::tokens::literal::IdentOnly,
@@ -55,6 +57,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FOR row_security_cmd` clause on CREATE/ALTER POLICY.
     #[derive(Debug)]
+    #[meta(docs = "sql-createpolicy: command")]
     pub struct PolicyForClause {
         #[prefix(FOR)]
         pub cmd: RowSecurityCmd,
@@ -67,6 +70,7 @@ recursa::ast_node! {
     /// `RoleSpec` name; `CURRENT_USER` and its two siblings are reserved
     /// words with their own `RoleSpec` variants.
     #[derive(Debug)]
+    #[meta(docs = "sql-createpolicy: role_name")]
     pub struct PolicyToClause {
         #[prefix(TO)]
         pub roles: RoleList,
@@ -76,6 +80,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `USING (a_expr)` clause on CREATE/ALTER POLICY.
     #[derive(Debug)]
+    #[meta(docs = "sql-createpolicy: using_expression")]
     pub struct PolicyUsingClause {
         #[prefix(USING LPAREN)]
         #[suffix(RPAREN)]
@@ -86,6 +91,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WITH CHECK (a_expr)` clause on CREATE/ALTER POLICY.
     #[derive(Debug)]
+    #[meta(docs = "sql-createpolicy: check_expression")]
     pub struct PolicyWithCheckClause {
         #[prefix(WITH CHECK LPAREN)]
         #[suffix(RPAREN)]
@@ -98,7 +104,7 @@ recursa::ast_node! {
     /// [FOR cmd] [TO role_list] [USING (expr)] [WITH CHECK (expr)]` —
     /// Postgres' `CreatePolicyStmt`.
     #[derive(Debug)]
-    #[meta(description = "Define a new row-level security policy for a table.")]
+    #[meta(description = "Define a new row-level security policy for a table.", docs = "sql-createpolicy")]
     pub struct CreatePolicyStmt {
         #[prefix(CREATE POLICY)]
         pub name: crate::tokens::ColId,
@@ -116,7 +122,7 @@ recursa::ast_node! {
     /// `DROP POLICY [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP POLICY)]
-    #[meta(description = "Remove a row-level security policy from a table.")]
+    #[meta(description = "Remove a row-level security policy from a table.", docs = "sql-droppolicy")]
     pub struct DropPolicyStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -185,7 +191,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ALTER POLICY ...`.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a row-level security policy.")]
+    #[meta(description = "Change the definition of a row-level security policy.", docs = "sql-alterpolicy")]
     pub enum AlterPolicyStmt {
         IfExists(AlterPolicyIfExists),
         Named(AlterPolicyNamed),

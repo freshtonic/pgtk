@@ -23,6 +23,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createtransform: from_sql_function_name")]
     pub struct TransformFromElement {
         #[prefix(FROM SQL WITH FUNCTION)]
         pub func: crate::ast::ddl::function::DropFunctionTarget,
@@ -31,6 +32,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createtransform: to_sql_function_name")]
     pub struct TransformToElement {
         #[prefix(TO SQL WITH FUNCTION)]
         pub func: crate::ast::ddl::function::DropFunctionTarget,
@@ -52,7 +54,7 @@ recursa::ast_node! {
     /// `Seq1` of `TransformElement` separated by `Comma`, and relies on PG to reject duplicates and
     /// empty lists at semantic-analysis time.
     #[derive(Debug)]
-    #[meta(description = "Define a new transform.")]
+    #[meta(description = "Define a new transform.", docs = "sql-createtransform")]
     pub struct CreateTransformStmt {
         #[prefix(CREATE)]
         #[suffix(TRANSFORM FOR)]
@@ -71,7 +73,7 @@ recursa::ast_node! {
     /// `DROP TRANSFORM [IF EXISTS] FOR Typename LANGUAGE name [CASCADE|RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP TRANSFORM)]
-    #[meta(description = "Remove a transform.")]
+    #[meta(description = "Remove a transform.", docs = "sql-droptransform")]
     pub struct DropTransformStmt {
         pub if_exists: Option<IfExists>,
         #[prefix(FOR)]

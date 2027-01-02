@@ -16,6 +16,7 @@ recursa::ast_node! {
     /// `opt_usingindex` (b73d13c:1148).
     #[derive(Debug)]
     #[prefix(USING INDEX)]
+    #[meta(docs = "sql-repack: index_name")]
     pub struct RepackUsingIndex {
         pub index: Option<crate::tokens::ColId>,
     }
@@ -50,7 +51,7 @@ recursa::ast_node! {
     /// syntax as 18.
     #[derive(Debug)]
     #[prefix(REPACK)]
-    #[meta(description = "Rewrite a table to reclaim disk space.")]
+    #[meta(description = "Rewrite a table to reclaim disk space.", docs = "sql-repack")]
     pub struct RepackStmt {
         pub options: Option<UtilityOptionList>,
         pub target: Option<RepackTarget>,

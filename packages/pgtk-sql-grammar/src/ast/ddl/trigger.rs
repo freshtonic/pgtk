@@ -13,6 +13,7 @@ recursa::ast_node! {
     /// Variant ordering: multi-word `InsteadOf` first so the longer match wins
     /// when `INSTEAD` is followed by `OF`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: BEFORE")]
     pub enum TriggerActionTime {
         #[token(INSTEAD OF)]
         InsteadOf,
@@ -37,6 +38,7 @@ recursa::ast_node! {
     /// `UPDATE [OF cols]` — UPDATE trigger event with optional column list.
     #[derive(Debug)]
     #[prefix(UPDATE)]
+    #[meta(docs = "sql-createtrigger: event")]
     pub struct TriggerUpdateEvent {
         pub of: Option<TriggerUpdateOfColumns>,
     }
@@ -75,6 +77,7 @@ recursa::ast_node! {
         message = "duplicate trigger events specified",
         cite = "REL_17_11 gram.y 5972, TriggerEvents",
     )]
+    #[meta(docs = "sql-createtrigger: event")]
     pub enum TriggerOneEvent {
         #[token(INSERT)]
         Insert,
@@ -94,6 +97,7 @@ recursa::ast_node! {
     /// concatenate a unit event and its following separator (for example,
     /// `INSERTOR`).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: event")]
     pub struct TriggerEventList {
         #[sep(OR)]
         pub events: one_or_many!(TriggerOneEvent),
@@ -116,6 +120,7 @@ recursa::ast_node! {
     /// PG defaults to `STATEMENT`, but we preserve absence in the AST so the
     /// formatter round-trips source verbatim.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: FOR EACH ROW")]
     pub struct TriggerForSpec {
         #[prefix(FOR optional(EACH))]
         pub kind: TriggerForType,
@@ -125,6 +130,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WHEN (expr)` — Postgres' `TriggerWhen` clause.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: condition")]
     pub struct TriggerWhenClause {
         #[prefix(WHEN LPAREN)]
         #[suffix(RPAREN)]
@@ -158,6 +164,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A single `REFERENCING` transition: `{OLD|NEW} {TABLE|ROW} [AS] name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: OLD TABLE; sql-createtrigger: transition_relation_name")]
     pub struct TriggerTransition {
         pub old_or_new: TransitionOldOrNew,
         pub row_or_table: TransitionRowOrTable,
@@ -170,6 +177,7 @@ recursa::ast_node! {
     /// `REFERENCING transition+` — one or more transition-table clauses.
     #[derive(Debug)]
     #[prefix(REFERENCING)]
+    #[meta(docs = "sql-createtrigger: REFERENCING")]
     pub struct TriggerReferencing {
         pub transitions: one_or_many!(TriggerTransition),
     }
@@ -216,6 +224,7 @@ recursa::ast_node! {
     /// The arguments of a [`TriggerExecArgs`]. gram.y `TriggerFuncArgs` is a
     /// list that can start empty, so `(, 1)` is a list of one.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: arguments")]
     pub struct TriggerFuncArgList {
         #[presence(COMMA)]
         pub leading_comma: bool,
@@ -235,6 +244,7 @@ recursa::ast_node! {
     /// `EXECUTE {FUNCTION | PROCEDURE} func_name(args)` — Postgres' trigger
     /// action clause.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: function_name")]
     pub struct TriggerExecuteClause {
         #[prefix(EXECUTE)]
         pub kind: FunctionOrProcedure,
@@ -250,7 +260,7 @@ recursa::ast_node! {
     /// EXECUTE {FUNCTION|PROCEDURE} func_name(args)` — Postgres' `CreateTrigStmt`
     /// (non-constraint form).
     #[derive(Debug)]
-    #[meta(description = "Define a new trigger.")]
+    #[meta(description = "Define a new trigger.", docs = "sql-createtrigger")]
     pub struct CreateTriggerStmt {
         #[prefix(CREATE)]
         #[suffix(TRIGGER)]
@@ -274,6 +284,7 @@ recursa::ast_node! {
     /// (and several others). The optional `NO` toggles whether the extension
     /// dependency is added (`DEPENDS ...`) or removed (`NO DEPENDS ...`).
     #[derive(Debug)]
+    #[meta(docs = "sql-alterfunction: DEPENDS ON EXTENSION extension_name")]
     pub struct DependsOnExtension {
         #[suffix(DEPENDS ON EXTENSION)]
         #[presence(NO)]
@@ -301,7 +312,7 @@ recursa::ast_node! {
     /// `AlterObjectDependsStmt` branches for triggers. There is no OWNER /
     /// SET SCHEMA / ENABLE branch on triggers in gram.y.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a trigger.")]
+    #[meta(description = "Change the definition of a trigger.", docs = "sql-altertrigger")]
     pub struct AlterTriggerStmt {
         #[prefix(ALTER TRIGGER)]
         pub name: crate::tokens::ColId,
@@ -315,6 +326,7 @@ recursa::ast_node! {
     /// `FROM qualified_name` — Postgres' `OptConstrFromTable` (the referenced
     /// table on a constraint trigger).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtrigger: referenced_table_name")]
     pub struct ConstrFromTable {
         #[prefix(FROM)]
         pub table: QualifiedName,
@@ -447,7 +459,7 @@ recursa::ast_node! {
     /// version (REL_14_24 gram.y `CreateTrigStmt`; b73d13c gram.y 6096). Only
     /// the plain-trigger arm, [`CreateTriggerStmt`], keeps `OR REPLACE`.
     #[derive(Debug)]
-    #[meta(description = "Define a new constraint trigger.")]
+    #[meta(description = "Define a new constraint trigger.", docs = "sql-createtrigger")]
     pub struct CreateConstraintTriggerStmt {
         #[prefix(CREATE CONSTRAINT TRIGGER)]
         #[suffix(AFTER)]
@@ -476,7 +488,7 @@ recursa::ast_node! {
     /// `DROP TRIGGER [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP TRIGGER)]
-    #[meta(description = "Remove a trigger.")]
+    #[meta(description = "Remove a trigger.", docs = "sql-droptrigger")]
     pub struct DropTriggerStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -502,6 +514,7 @@ recursa::ast_node! {
     /// filter-tag name is a `ColId` (identifier or unreserved keyword); the
     /// values are `Sconst` (single-quoted strings).
     #[derive(Debug)]
+    #[meta(docs = "sql-createeventtrigger: filter_variable; sql-createeventtrigger: filter_value")]
     pub struct EventTriggerWhenItem {
         #[suffix(IN)]
         pub tag: crate::tokens::ColId,
@@ -523,7 +536,7 @@ recursa::ast_node! {
     /// `CREATE EVENT TRIGGER name ON event_name [WHEN filters]
     /// EXECUTE {FUNCTION|PROCEDURE} func_name()` — Postgres' `CreateEventTrigStmt`.
     #[derive(Debug)]
-    #[meta(description = "Define a new event trigger.")]
+    #[meta(description = "Define a new event trigger.", docs = "sql-createeventtrigger")]
     pub struct CreateEventTriggerStmt {
         #[prefix(CREATE EVENT TRIGGER)]
         pub name: crate::tokens::ColId,
@@ -546,7 +559,7 @@ recursa::ast_node! {
     /// `DROP EVENT TRIGGER [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP EVENT TRIGGER)]
-    #[meta(description = "Remove an event trigger.")]
+    #[meta(description = "Remove an event trigger.", docs = "sql-dropeventtrigger")]
     pub struct DropEventTriggerStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -562,6 +575,7 @@ recursa::ast_node! {
     /// come before bare `ENABLE` so longest-match-wins picks the longer spelling
     /// first. `DISABLE` is keyword-disjoint, so its position is for clarity only.
     #[derive(Debug)]
+    #[meta(docs = "sql-altereventtrigger: DISABLE/ENABLE")]
     pub enum EnableTrigger {
         #[token(ENABLE REPLICA)]
         EnableReplica,
@@ -593,7 +607,7 @@ recursa::ast_node! {
     /// `ALTER EVENT TRIGGER name action` — Postgres' `AlterEventTrigStmt` plus
     /// the event-trigger branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of an event trigger.")]
+    #[meta(description = "Change the definition of an event trigger.", docs = "sql-altereventtrigger")]
     pub struct AlterEventTriggerStmt {
         #[prefix(ALTER EVENT TRIGGER)]
         pub name: crate::tokens::ColId,

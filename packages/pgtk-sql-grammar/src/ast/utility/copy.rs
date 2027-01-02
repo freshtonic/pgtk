@@ -20,7 +20,7 @@ recursa::ast_node! {
     /// `CopyBody` enum. The query form is selected by the `(` lookahead immediately
     /// after `COPY`, before the table form's optional `BINARY` keyword.
     #[derive(Debug)]
-    #[meta(description = "Copy data between a file and a table.")]
+    #[meta(description = "Copy data between a file and a table.", docs = "sql-copy")]
     pub struct CopyStmt {
         #[prefix(COPY)]
         pub body: CopyBody,
@@ -204,6 +204,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `PROGRAM 'command'`.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: PROGRAM")]
     pub struct CopyProgram {
         #[prefix(PROGRAM)]
         pub command: crate::ast::shared::expr::Sconst,
@@ -223,6 +224,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Query-form COPY body: `(PreparableStmt) TO [PROGRAM] target [WITH] [options]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: query")]
     pub struct CopyQueryBody {
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -243,6 +245,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-copy: column_name")]
     pub struct CopyColumnList {
         #[sep(COMMA)]
         pub cols: one_or_many!(crate::tokens::ColId),
@@ -261,6 +264,7 @@ recursa::ast_node! {
     /// filename is a string token, so the three alternatives have distinct LR
     /// actions.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: filename; sql-copy: STDIN; sql-copy: STDOUT")]
     pub enum CopyTarget {
         #[token(STDIN)]
         Stdin,
@@ -442,6 +446,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DELIMITER [AS] 'c'` — legacy delimiter option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: DELIMITER")]
     pub struct CopyDelimiterOpt {
         #[prefix(DELIMITER optional(AS))]
         pub value: Sconst,
@@ -451,6 +456,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `NULL [AS] 'str'` — legacy null-marker option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: NULL")]
     pub struct CopyNullOpt {
         #[prefix(NULL optional(AS))]
         pub value: Sconst,
@@ -460,6 +466,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `QUOTE [AS] 'c'` — legacy CSV-quote option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: QUOTE")]
     pub struct CopyQuoteOpt {
         #[prefix(QUOTE optional(AS))]
         pub value: Sconst,
@@ -469,6 +476,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ESCAPE [AS] 'c'` — legacy CSV-escape option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: ESCAPE")]
     pub struct CopyEscapeOpt {
         #[prefix(ESCAPE optional(AS))]
         pub value: Sconst,
@@ -478,6 +486,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENCODING 'name'` — legacy encoding option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: ENCODING")]
     pub struct CopyEncodingOpt {
         #[prefix(ENCODING)]
         pub value: Sconst,
@@ -487,6 +496,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FORCE QUOTE { * | columnList }` — legacy force-quote option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: FORCE_QUOTE")]
     pub struct CopyForceQuoteOpt {
         #[prefix(FORCE QUOTE)]
         pub target: CopyForceTarget,
@@ -496,6 +506,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FORCE NOT NULL { * | columnList }` — legacy force-not-null option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: FORCE_NOT_NULL")]
     pub struct CopyForceNotNullOpt {
         #[prefix(FORCE NOT NULL)]
         pub target: CopyForceNullTarget,
@@ -505,6 +516,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FORCE NULL { * | columnList }` — legacy force-null option.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: FORCE_NULL")]
     pub struct CopyForceNullOpt {
         #[prefix(FORCE NULL)]
         pub target: CopyForceNullTarget,
@@ -546,6 +558,7 @@ recursa::ast_node! {
     /// `WHERE expr` clause on a `COPY ... FROM`, the only direction that
     /// accepts it.
     #[derive(Debug)]
+    #[meta(docs = "sql-copy: WHERE")]
     pub struct CopyWhereClause {
         #[prefix(WHERE)]
         pub condition: Expr,

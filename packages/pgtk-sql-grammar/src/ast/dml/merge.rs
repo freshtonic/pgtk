@@ -18,6 +18,7 @@ use crate::tokens::literal;
 recursa::ast_node! {
     /// `AND cond` qualifier on a WHEN clause.
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: condition")]
     pub struct AndCondition {
         #[prefix(AND)]
         pub condition: Expr,
@@ -28,6 +29,7 @@ recursa::ast_node! {
     /// `UPDATE SET set_clause_list`: gram.y:12518 `merge_update`.
     #[derive(Debug)]
     #[prefix(UPDATE SET)]
+    #[meta(docs = "sql-merge: merge_update")]
     pub struct UpdateAction {
         #[sep(COMMA)]
         pub assignments: one_or_many!(SetAssignment),
@@ -86,6 +88,7 @@ recursa::ast_node! {
     /// Variant ordering: `Default` leads with `DEFAULT`; `Values` with `(`,
     /// `OVERRIDING` or `VALUES`.
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: merge_insert")]
     pub enum InsertAction {
         /// `INSERT DEFAULT VALUES`, which takes no column list and no
         /// `OVERRIDING`.
@@ -98,6 +101,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `[(columns)] [OVERRIDING {SYSTEM | USER} VALUE] merge_values_clause`.
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: merge_insert")]
     pub struct MergeInsertValues {
         pub columns: Option<MergeInsertColumnList>,
         pub overriding: Option<crate::ast::dml::insert::OverridingClause>,
@@ -156,6 +160,7 @@ recursa::ast_node! {
     /// `merge_when_tgt_matched opt_merge_when_condition THEN {merge_update |
     /// merge_delete | DO NOTHING}`.
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: when_clause")]
     pub struct WhenMatched {
         pub kind: MatchedKind,
         pub and: Option<AndCondition>,
@@ -168,6 +173,7 @@ recursa::ast_node! {
     /// `merge_when_tgt_not_matched opt_merge_when_condition THEN {merge_insert
     /// | DO NOTHING}`.
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: when_clause")]
     pub struct WhenNotMatched {
         pub kind: NotMatchedKind,
         pub and: Option<AndCondition>,
@@ -186,6 +192,7 @@ recursa::ast_node! {
     /// Variant ordering: both lead with `WHEN`; the parser decides at `BY
     /// SOURCE` or at the token after `MATCHED`.
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: when_clause")]
     pub enum WhenClause {
         NotMatched(WhenNotMatched),
         Matched(WhenMatched),
@@ -214,6 +221,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: `WithAs` (`AS ident`) before `Bare` (`ident`).
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: target_alias")]
     pub enum MergeTableAlias {
         WithAs(MergeAsAlias),
         Bare(literal::RelationAliasName),
@@ -223,6 +231,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `relation_expr_opt_alias`, the target of `MERGE INTO`.
     #[derive(Debug)]
+    #[meta(docs = "sql-merge: target_table_name")]
     pub struct MergeTarget {
         pub relation: crate::ast::shared::names::RelationExpr,
         pub alias: Option<MergeTableAlias>,
@@ -232,7 +241,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// MERGE statement.
     #[derive(Debug)]
-    #[meta(description = "Insert, update or delete rows of a table, by a condition on each row.")]
+    #[meta(description = "Insert, update or delete rows of a table, by a condition on each row.", docs = "sql-merge")]
     pub struct MergeStmt {
         #[prefix(MERGE INTO)]
         pub target: boxed!(MergeTarget),

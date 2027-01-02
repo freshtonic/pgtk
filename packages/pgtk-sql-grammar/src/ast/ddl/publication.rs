@@ -18,6 +18,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createpublication: FOR TABLE")]
     pub struct PublicationColumnList {
         #[sep(COMMA)]
         pub cols: one_or_many!(crate::tokens::ColId),
@@ -32,6 +33,7 @@ recursa::ast_node! {
     /// `WHERE (a_expr)` row-filter on a publication table object —
     /// Postgres' `OptWhereClause`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createpublication: FOR TABLE")]
     pub struct PublicationWhereClause {
         #[prefix(WHERE LPAREN)]
         #[suffix(RPAREN)]
@@ -47,7 +49,7 @@ recursa::ast_node! {
     /// `TABLE [ONLY] name [*] [(cols)] [WHERE (expr)]` — the `TABLE`-prefixed
     /// publication object.
     #[derive(Debug)]
-    #[meta(since = "pg14")]
+    #[meta(since = "pg14", docs = "sql-createpublication: FOR TABLE")]
     pub struct PublicationObjTable {
         /// gram.y `PublicationObjSpec: TABLE relation_expr ...`.
         #[prefix(TABLE)]
@@ -68,6 +70,7 @@ recursa::ast_node! {
     /// SCHEMA ColId | TABLES IN_P SCHEMA CURRENT_SCHEMA` (REL_17_11 gram.y
     /// 10577-10589). It takes no column list (issue #58).
     #[derive(Debug)]
+    #[meta(docs = "sql-createpublication: FOR TABLES IN SCHEMA")]
     pub struct PublicationObjTablesInSchema {
         #[prefix(TABLES IN SCHEMA)]
         pub schema: PublicationSchemaName,
@@ -564,6 +567,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(EXCEPT LPAREN TABLE)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createpublication: EXCEPT")]
     pub struct PublicationExceptClause {
         pub first: crate::ast::shared::names::RelationExpr,
         pub more: zero_or_many!(PublicationExceptMore),
@@ -576,7 +580,7 @@ recursa::ast_node! {
     /// `PublicationAllObjSpec` (b73d13c:10907).
     #[derive(Debug)]
     #[prefix(ALL TABLES)]
-    #[meta(since = "pg14")]
+    #[meta(since = "pg14", docs = "sql-createpublication: FOR ALL TABLES")]
     pub struct PublicationAllTables {
         /// Added in 19: the `EXCEPT` list has no form before 19, so its
         /// presence is what needs 19 (gram.y b73d13c:10902).
@@ -605,6 +609,7 @@ recursa::ast_node! {
     /// `ALL SEQUENCES [, ALL TABLES [EXCEPT (...)]]`.
     #[derive(Debug)]
     #[prefix(ALL SEQUENCES)]
+    #[meta(docs = "sql-createpublication: FOR ALL SEQUENCES")]
     pub struct PublicationAllSequencesFirst {
         #[prefix(COMMA)]
         pub tables: Option<PublicationAllTables>,
@@ -660,7 +665,7 @@ recursa::ast_node! {
     /// `CREATE PUBLICATION name [FOR ALL TABLES | FOR pub_obj_list]
     /// [WITH (def_list)]` — Postgres' `CreatePublicationStmt`.
     #[derive(Debug)]
-    #[meta(description = "Define a new publication.")]
+    #[meta(description = "Define a new publication.", docs = "sql-createpublication")]
     pub struct CreatePublicationStmt {
         #[prefix(CREATE PUBLICATION)]
         pub name: crate::tokens::ColId,
@@ -673,7 +678,7 @@ recursa::ast_node! {
     /// `DROP PUBLICATION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP PUBLICATION)]
-    #[meta(description = "Remove a publication.")]
+    #[meta(description = "Remove a publication.", docs = "sql-droppublication")]
     pub struct DropPublicationStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -836,7 +841,7 @@ recursa::ast_node! {
     /// `ALTER PUBLICATION name action` — Postgres' `AlterPublicationStmt`
     /// plus the publication branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a publication.")]
+    #[meta(description = "Change the definition of a publication.", docs = "sql-alterpublication")]
     pub struct AlterPublicationStmt {
         #[prefix(ALTER PUBLICATION)]
         pub name: crate::tokens::ColId,

@@ -15,6 +15,7 @@ recursa::ast_node! {
     /// other four variants have disjoint leading keywords, so variant order does
     /// not affect disambiguation.
     #[derive(Debug)]
+    #[meta(docs = "sql-prepare: statement")]
     pub enum PreparableStmt {
         Query(boxed!(crate::ast::dml::values::QueryBody)),
         /// `WITH ...` before a query or a DML statement, factored as in `Statement`.
@@ -33,6 +34,7 @@ recursa::ast_node! {
     /// `( typename [, ...] )` parameter-type list on a `PREPARE` statement
     /// (`prep_type_clause` in `gram.y`).
     #[derive(Debug)]
+    #[meta(docs = "sql-prepare: data_type")]
     pub struct PrepareTypes {
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -43,6 +45,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Body of a standard `PREPARE name [(types)] AS stmt` statement.
     #[derive(Debug)]
+    #[meta(docs = "sql-prepare")]
     pub struct PrepareStandardBody {
         pub name: crate::tokens::ColId,
         pub types: Option<PrepareTypes>,
@@ -57,6 +60,7 @@ recursa::ast_node! {
     /// from the `PREPARE name … AS stmt` form modelled by
     /// [`PrepareStandardBody`].
     #[derive(Debug)]
+    #[meta(docs = "sql-prepare-transaction")]
     pub struct PrepareTransactionBody {
         #[prefix(TRANSACTION)]
         pub gid: crate::ast::shared::expr::Sconst,
@@ -86,6 +90,7 @@ recursa::ast_node! {
     #[meta(
         description = "Prepare a statement to execute later, or prepare the current transaction for two-phase commit.",
     )]
+    #[meta(docs = "sql-prepare; sql-prepare-transaction")]
     pub struct PrepareStmt {
         #[prefix(PREPARE)]
         pub body: PrepareStmtBody,
@@ -98,6 +103,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-execute: parameter")]
     pub struct ExecuteParams {
         #[sep(COMMA)]
         pub params: one_or_many!(Expr),
@@ -109,7 +115,7 @@ recursa::ast_node! {
     /// EXECUTE name [ (expr [, ...]) ]
     /// ```
     #[derive(Debug)]
-    #[meta(description = "Execute a prepared statement.")]
+    #[meta(description = "Execute a prepared statement.", docs = "sql-execute")]
     pub struct ExecuteStmt {
         #[prefix(EXECUTE)]
         pub name: crate::tokens::ColId,
@@ -123,6 +129,7 @@ recursa::ast_node! {
     /// Variant ordering: `All` (the `ALL` keyword) before `Name` so the reserved
     /// word is not swallowed as a statement name.
     #[derive(Debug)]
+    #[meta(docs = "sql-deallocate: name")]
     pub enum DeallocateTarget {
         #[token(ALL)]
         All,
@@ -136,7 +143,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DEALLOCATE)]
-    #[meta(description = "Remove a prepared statement.")]
+    #[meta(description = "Remove a prepared statement.", docs = "sql-deallocate")]
     pub struct DeallocateStmt {
         #[presence(PREPARE)]
         pub prepare: bool,

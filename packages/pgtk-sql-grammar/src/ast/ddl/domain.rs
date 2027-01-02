@@ -11,7 +11,7 @@ recursa::ast_node! {
     /// `[CONSTRAINT name]` prefix of an `ALTER DOMAIN ... ADD` constraint —
     /// gram.y `DomainConstraint: CONSTRAINT name DomainConstraintElem`.
     #[derive(Debug)]
-    #[meta(since = "pg14")]
+    #[meta(since = "pg14", docs = "sql-createdomain: CONSTRAINT constraint_name")]
     pub struct DomainConstraintName {
         #[prefix(CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -25,7 +25,7 @@ recursa::ast_node! {
     /// come after `DEFAULT` or a constraint. Execution, not the raw parser,
     /// rejects the constraint kinds that a domain cannot hold.
     #[derive(Debug)]
-    #[meta(description = "Define a new domain.")]
+    #[meta(description = "Define a new domain.", docs = "sql-createdomain")]
     pub struct CreateDomainStmt {
         #[prefix(CREATE DOMAIN)]
         pub name: crate::ast::shared::names::AnyName,
@@ -39,7 +39,7 @@ recursa::ast_node! {
     /// `DROP DOMAIN [IF EXISTS] type [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP DOMAIN)]
-    #[meta(description = "Remove a domain.")]
+    #[meta(description = "Remove a domain.", docs = "sql-dropdomain")]
     pub struct DropDomainStmt {
         pub if_exists: Option<IfExists>,
         pub types: TypeNameList,
@@ -195,7 +195,7 @@ recursa::ast_node! {
     /// CREATE DOMAIN's `ColConstraintElem` CHECK by carrying the full
     /// `ConstraintAttributeSpec` (e.g. `NOT VALID`) instead of `opt_no_inherit`.
     #[derive(Debug)]
-    #[meta(since = "pg14")]
+    #[meta(since = "pg14", docs = "sql-createdomain: CHECK (expression)")]
     pub struct AlterDomainCheckConstraint {
         #[prefix(CHECK LPAREN)]
         #[suffix(RPAREN)]
@@ -219,6 +219,7 @@ recursa::ast_node! {
     /// (which has no attributes at all).
     #[derive(Debug)]
     #[prefix(NOT NULL)]
+    #[meta(docs = "sql-createdomain: NOT NULL")]
     pub struct AlterDomainNotNullConstraint {
         pub attrs: zero_or_many!(DomainNotNullAttr),
     }
@@ -253,7 +254,7 @@ recursa::ast_node! {
     /// `[CONSTRAINT name] DomainConstraintElem` on ALTER DOMAIN ADD —
     /// reuses the shared `DomainConstraintName` prefix from CREATE DOMAIN.
     #[derive(Debug)]
-    #[meta(since = "pg14")]
+    #[meta(since = "pg14", docs = "sql-alterdomain: domain_constraint")]
     pub struct AlterDomainConstraint {
         pub name: Option<DomainConstraintName>,
         pub elem: AlterDomainConstraintElem,
@@ -264,6 +265,7 @@ recursa::ast_node! {
     /// `ADD [CONSTRAINT name] DomainConstraintElem` — ADD action on ALTER DOMAIN.
     /// Before 17 it is `ADD TableConstraint`.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdomain: ADD domain_constraint")]
     pub struct AlterDomainAdd {
         // Changed in 17: research, PostgreSQL 17, "Changes to existing
         // statements". REL_17_11 gram.y 11552 takes `DomainConstraint`;
@@ -287,6 +289,7 @@ recursa::ast_node! {
     /// action on ALTER DOMAIN.
     #[derive(Debug)]
     #[prefix(DROP CONSTRAINT)]
+    #[meta(docs = "sql-alterdomain: DROP CONSTRAINT")]
     pub struct AlterDomainDropConstraint {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -297,6 +300,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `VALIDATE CONSTRAINT name` — VALIDATE action on ALTER DOMAIN.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdomain: VALIDATE CONSTRAINT")]
     pub struct AlterDomainValidate {
         #[prefix(VALIDATE CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -306,6 +310,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `RENAME CONSTRAINT old TO new` — RenameStmt branch for domain constraints.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdomain: RENAME CONSTRAINT")]
     pub struct AlterDomainRenameConstraint {
         #[prefix(RENAME CONSTRAINT)]
         pub old_name: crate::tokens::ColId,
@@ -317,6 +322,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET DEFAULT expr` — SET DEFAULT action on ALTER DOMAIN.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdomain: SET/DROP DEFAULT")]
     pub struct AlterDomainSetDefault {
         #[prefix(SET DEFAULT)]
         pub expr: boxed!(Expr),
@@ -326,6 +332,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP DEFAULT` — DROP DEFAULT action on ALTER DOMAIN.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdomain: SET/DROP DEFAULT")]
     pub enum AlterDomainDropDefault {
         #[token(DROP DEFAULT)]
         Value,
@@ -335,6 +342,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET NOT NULL` — SET NOT NULL action on ALTER DOMAIN.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdomain: SET/DROP NOT NULL")]
     pub enum AlterDomainSetNotNull {
         #[token(SET NOT NULL)]
         Value,
@@ -344,6 +352,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP NOT NULL` — DROP NOT NULL action on ALTER DOMAIN.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdomain: SET/DROP NOT NULL")]
     pub enum AlterDomainDropNotNull {
         #[token(DROP NOT NULL)]
         Value,
@@ -387,7 +396,7 @@ recursa::ast_node! {
     /// `ALTER DOMAIN any_name action` — Postgres' `AlterDomainStmt`,
     /// `RenameStmt`, `AlterOwnerStmt`, and `AlterObjectSchemaStmt` branches.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a domain.")]
+    #[meta(description = "Change the definition of a domain.", docs = "sql-alterdomain")]
     pub struct AlterDomainStmt {
         #[prefix(ALTER DOMAIN)]
         pub name: crate::ast::shared::names::AnyName,

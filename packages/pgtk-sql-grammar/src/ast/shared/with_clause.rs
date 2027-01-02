@@ -9,6 +9,7 @@ use crate::ast::shared::expr::Expr;
 recursa::ast_node! {
     /// Materialization option: `MATERIALIZED` or `NOT MATERIALIZED`.
     #[derive(Debug)]
+    #[meta(docs = "queries-with-cte-materialization")]
     pub enum MaterializedOption {
         #[token(NOT MATERIALIZED)]
         NotMaterialized,
@@ -52,6 +53,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// SEARCH clause: `SEARCH DEPTH|BREADTH FIRST BY col, ... SET col`
     #[derive(Debug)]
+    #[meta(docs = "queries-with-search")]
     pub struct SearchClause {
         #[prefix(SEARCH)]
         pub direction: SearchDirection,
@@ -65,6 +67,7 @@ recursa::ast_node! {
     /// CYCLE clause: `CYCLE col, ... SET col [TO val DEFAULT val] USING col`
     #[derive(Debug)]
     #[prefix(CYCLE)]
+    #[meta(docs = "queries-with-cycle")]
     pub struct CycleClause {
         #[sep(COMMA)]
         pub columns: one_or_many!(crate::tokens::ColId),
@@ -165,6 +168,7 @@ recursa::ast_node! {
     /// A single CTE definition: `name [(col, ...)] AS [MATERIALIZED|NOT MATERIALIZED] (query)
     ///   [SEARCH ...] [CYCLE ...]`
     #[derive(Debug)]
+    #[meta(docs = "sql-with")]
     pub struct CteDefinition {
         pub name: crate::tokens::ColId,
         pub columns: Option<CteColumnList>,
@@ -183,6 +187,7 @@ recursa::ast_node! {
     /// WITH cte_list | WITH_LA cte_list | WITH RECURSIVE cte_list`, whose
     /// `WITH_LA` twin lets the first CTE be named `time` or `ordinality`.
     #[derive(Debug)]
+    #[meta(docs = "sql-with")]
     pub struct WithClause {
         pub with: crate::ast::shared::flags::AnyWith,
         /// `RECURSIVE` is the modifier only when a CTE name follows it: in

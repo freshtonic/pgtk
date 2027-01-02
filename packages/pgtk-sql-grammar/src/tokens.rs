@@ -1482,6 +1482,7 @@ recursa::ast_node! {
     /// `"current_schema"` is a plain name.
     #[derive(Debug, PartialEq, Eq, Hash)]
     #[validate(crate::ast::validation::ident_col_id)]
+    #[meta(docs = "sql-syntax-identifiers")]
     pub enum ColId {
         Text(
             #[lex(
@@ -1544,6 +1545,7 @@ recursa::ast_node! {
     // name, as `base_yylex` returns an `IDENT`.
     #[classify(via(name, uescape), spell = crate::ident::unicode_spelling)]
     #[derive(Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+    #[meta(docs = "sql-syntax-identifiers")]
     pub struct UnicodeIdent {
         pub name: UidentName,
         pub uescape: Option<crate::ast::shared::expr::UescapeSuffix>,

@@ -13,6 +13,7 @@ recursa::ast_node! {
     /// A single column in `CREATE TYPE name AS (col_list)` — Postgres'
     /// `TableFuncElement`: `ColId Typename [COLLATE name]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtype: attribute_name; sql-createtype: data_type")]
     pub struct CompositeTypeColumn {
         pub name: crate::tokens::ColId,
         pub type_name: CastType,
@@ -23,6 +24,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `COLLATE name` clause on a composite-type column.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtype: collation")]
     pub struct CompositeTypeCollate {
         #[prefix(COLLATE)]
         pub name: crate::ast::shared::names::AnyName,
@@ -34,6 +36,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(AS LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "rowtypes-declaring")]
     pub struct CreateTypeComposite {
         #[sep(COMMA)]
         pub columns: zero_or_many!(CompositeTypeColumn),
@@ -46,6 +49,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(AS ENUM LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createtype-enum")]
     pub struct CreateTypeEnum {
         #[sep(COMMA)]
         pub labels: zero_or_many!(crate::ast::shared::expr::Sconst),
@@ -55,6 +59,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `AS RANGE (def_list)` — range-type definition body.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtype-range")]
     pub struct CreateTypeRange {
         #[prefix(AS RANGE)]
         pub definition: DefList,
@@ -91,7 +96,7 @@ recursa::ast_node! {
     /// rejects a name of more than three parts. So a name of four parts or
     /// more takes no composite body (issue #50).
     #[derive(Debug)]
-    #[meta(description = "Define a new data type.")]
+    #[meta(description = "Define a new data type.", docs = "sql-createtype")]
     pub struct CreateTypeStmt {
         #[prefix(CREATE TYPE)]
         pub target: CreateTypeTarget,
@@ -148,7 +153,7 @@ recursa::ast_node! {
     /// `DROP TYPE [IF EXISTS] type [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP TYPE)]
-    #[meta(description = "Remove a data type.")]
+    #[meta(description = "Remove a data type.", docs = "sql-droptype")]
     pub struct DropTypeStmt {
         pub if_exists: Option<IfExists>,
         pub types: TypeNameList,
@@ -160,6 +165,7 @@ recursa::ast_node! {
     /// `RENAME ATTRIBUTE old TO new [CASCADE | RESTRICT]` — Postgres'
     /// `RenameStmt` branch for composite-type attribute renames.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertype: RENAME ATTRIBUTE")]
     pub struct AlterTypeRenameAttribute {
         #[prefix(RENAME ATTRIBUTE)]
         pub old_name: crate::tokens::ColId,
@@ -173,6 +179,7 @@ recursa::ast_node! {
     /// `RENAME VALUE old_value TO new_value` — Postgres' `AlterEnumStmt`
     /// branch for renaming enum values. Both literals are string literals.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertype: RENAME VALUE")]
     pub struct AlterTypeRenameValue {
         #[prefix(RENAME VALUE)]
         pub old_value: crate::ast::shared::expr::Sconst,
@@ -185,6 +192,7 @@ recursa::ast_node! {
     /// `BEFORE 'value'` or `AFTER 'value'` — neighbor anchor on
     /// `ALTER TYPE name ADD VALUE`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertype: neighbor_enum_value")]
     pub enum AlterEnumValuePosition {
         Before(AlterEnumValueBefore),
         After(AlterEnumValueAfter),
@@ -195,6 +203,7 @@ recursa::ast_node! {
     /// `BEFORE 'neighbor'` — neighbour anchor on
     /// `ALTER TYPE name ADD VALUE ... BEFORE 'neighbor'`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertype: neighbor_enum_value")]
     pub struct AlterEnumValueBefore {
         #[prefix(BEFORE)]
         pub neighbor: crate::ast::shared::expr::Sconst,
@@ -205,6 +214,7 @@ recursa::ast_node! {
     /// `AFTER 'neighbor'` — neighbour anchor on
     /// `ALTER TYPE name ADD VALUE ... AFTER 'neighbor'`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertype: neighbor_enum_value")]
     pub struct AlterEnumValueAfter {
         #[prefix(AFTER)]
         pub neighbor: crate::ast::shared::expr::Sconst,
@@ -216,6 +226,7 @@ recursa::ast_node! {
     /// Postgres' `AlterEnumStmt` ADD VALUE branch.
     #[derive(Debug)]
     #[prefix(ADD VALUE)]
+    #[meta(docs = "sql-altertype: ADD VALUE")]
     pub struct AlterTypeAddValue {
         pub if_not_exists: Option<IfNotExists>,
         pub new_value: crate::ast::shared::expr::Sconst,
@@ -229,6 +240,7 @@ recursa::ast_node! {
     /// used by `CREATE TYPE name AS (...)` (Postgres' `TableFuncElement`):
     /// `name typename [COLLATE qualified_name]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertype: ADD ATTRIBUTE")]
     pub struct AlterTypeAddAttribute {
         #[prefix(ADD ATTRIBUTE)]
         pub column: CompositeTypeColumn,
@@ -241,6 +253,7 @@ recursa::ast_node! {
     /// `alter_type_cmd` in Postgres.
     #[derive(Debug)]
     #[prefix(DROP ATTRIBUTE)]
+    #[meta(docs = "sql-altertype: DROP ATTRIBUTE")]
     pub struct AlterTypeDropAttribute {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -266,6 +279,7 @@ recursa::ast_node! {
     /// The optional `COLLATE` clause reuses [`CompositeTypeCollate`] (Postgres'
     /// `opt_collate_clause` — `COLLATE any_name`).
     #[derive(Debug)]
+    #[meta(docs = "sql-altertype: ALTER ATTRIBUTE ... SET DATA TYPE")]
     pub struct AlterTypeAlterAttribute {
         #[prefix(ALTER ATTRIBUTE)]
         pub name: crate::tokens::ColId,
@@ -344,7 +358,7 @@ recursa::ast_node! {
     /// three parts. So a name of four parts or more takes neither (issue
     /// #50).
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a data type.")]
+    #[meta(description = "Change the definition of a data type.", docs = "sql-altertype")]
     pub struct AlterTypeStmt {
         #[prefix(ALTER TYPE)]
         pub target: AlterTypeTarget,

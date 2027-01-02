@@ -13,6 +13,7 @@ use crate::tokens::{literal, punct};
 recursa::ast_node! {
     /// `AUTHORIZATION role_spec` clause on `CREATE SCHEMA`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createschema: user_name")]
     pub struct SchemaAuthorization {
         #[prefix(AUTHORIZATION)]
         pub role: RoleSpec,
@@ -59,6 +60,7 @@ recursa::ast_node! {
     /// The other CREATE variants disambiguate on their `CREATE { TABLE | INDEX
     /// | SEQUENCE | TRIGGER }` second-token.
     #[derive(Debug)]
+    #[meta(docs = "sql-createschema: schema_element")]
     pub enum SchemaElement {
         Grant(GrantPrivilegeStmt),
         CreateView(boxed!(crate::ast::ddl::view::CreateViewStmt)),
@@ -74,7 +76,7 @@ recursa::ast_node! {
     /// gram.y `CreateSchemaStmt` (REL_17_11 gram.y 1527-1585).
     #[derive(Debug)]
     #[prefix(CREATE SCHEMA)]
-    #[meta(description = "Define a new schema.")]
+    #[meta(description = "Define a new schema.", docs = "sql-createschema")]
     pub struct CreateSchemaStmt {
         pub form: CreateSchemaForm,
     }
@@ -106,6 +108,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `IF NOT EXISTS head`, with no schema element.
     #[derive(Debug)]
+    #[meta(docs = "sql-createschema: IF NOT EXISTS")]
     pub struct CreateSchemaIfNotExists {
         #[prefix(IF NOT EXISTS)]
         pub head: SchemaNameClause,
@@ -165,7 +168,7 @@ recursa::ast_node! {
     /// `DROP SCHEMA [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP SCHEMA)]
-    #[meta(description = "Remove a schema.")]
+    #[meta(description = "Remove a schema.", docs = "sql-dropschema")]
     pub struct DropSchemaStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -191,7 +194,7 @@ recursa::ast_node! {
     /// `ALTER SCHEMA name action` — Postgres' `RenameStmt` /
     /// `AlterOwnerStmt` branches for schemas.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a schema.")]
+    #[meta(description = "Change the definition of a schema.", docs = "sql-alterschema")]
     pub struct AlterSchemaStmt {
         #[prefix(ALTER SCHEMA)]
         pub name: crate::tokens::ColId,

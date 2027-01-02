@@ -12,7 +12,7 @@ recursa::ast_node! {
     /// `CREATE TEXT SEARCH { PARSER | DICTIONARY | TEMPLATE | CONFIGURATION }
     /// name (def_list)`.
     #[derive(Debug)]
-    #[meta(description = "Define a new text search configuration, dictionary, parser or template.")]
+    #[meta(description = "Define a new text search configuration, dictionary, parser or template.", docs = "sql-createtsconfig; sql-createtsdictionary; sql-createtsparser; sql-createtstemplate")]
     pub struct CreateTextSearchStmt {
         #[prefix(CREATE TEXT SEARCH)]
         pub kind: TextSearchObjectKind,
@@ -40,7 +40,7 @@ recursa::ast_node! {
     /// `DROP TEXT SEARCH {CONFIGURATION | DICTIONARY | PARSER | TEMPLATE}
     /// [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[meta(description = "Remove a text search configuration, dictionary, parser or template.")]
+    #[meta(description = "Remove a text search configuration, dictionary, parser or template.", docs = "sql-droptsconfig; sql-droptsdictionary; sql-droptsparser; sql-droptstemplate")]
     pub struct DropTextSearchStmt {
         #[prefix(DROP TEXT SEARCH)]
         pub kind: TextSearchObjectKind,
@@ -56,6 +56,7 @@ recursa::ast_node! {
     /// (Postgres' `ColId`), not dotted `any_name`s.
     #[derive(Debug)]
     #[prefix(FOR)]
+    #[meta(docs = "sql-altertsconfig: token_type")]
     pub struct TextSearchTokenList {
         #[sep(COMMA)]
         pub tokens: one_or_many!(crate::tokens::ColId),
@@ -67,6 +68,7 @@ recursa::ast_node! {
     /// CONFIGURATION ... { ADD | ALTER } MAPPING FOR ... WITH ...`.
     /// Dictionaries are dotted `any_name`s.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertsconfig: dictionary_name")]
     pub struct TextSearchWithDicts {
         /// gram.y `any_with` (`WITH | WITH_LA`): a dictionary may be named
         /// `time` or `ordinality`.
@@ -97,6 +99,7 @@ recursa::ast_node! {
     /// `REPLACE any_name WITH any_name` — the dictionary-replacement tail
     /// shared by the two `ALTER MAPPING REPLACE ...` forms.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertsconfig: old_dictionary; sql-altertsconfig: new_dictionary")]
     pub struct TSConfigReplaceClause {
         #[prefix(REPLACE)]
         pub old_dict: crate::ast::shared::names::AnyName,
@@ -192,6 +195,7 @@ recursa::ast_node! {
     /// `CONFIGURATION name action` — body of
     /// `ALTER TEXT SEARCH CONFIGURATION ...`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertsconfig")]
     pub struct AlterTSConfigurationBody {
         #[prefix(CONFIGURATION)]
         pub name: crate::ast::shared::names::AnyName,
@@ -220,6 +224,7 @@ recursa::ast_node! {
     /// `DICTIONARY name action` — body of
     /// `ALTER TEXT SEARCH DICTIONARY ...`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertsdictionary")]
     pub struct AlterTSDictionaryBody {
         #[prefix(DICTIONARY)]
         pub name: crate::ast::shared::names::AnyName,
@@ -245,6 +250,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `PARSER name action` — body of `ALTER TEXT SEARCH PARSER ...`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertsparser")]
     pub struct AlterTSParserBody {
         #[prefix(PARSER)]
         pub name: crate::ast::shared::names::AnyName,
@@ -255,6 +261,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TEMPLATE name action` — body of `ALTER TEXT SEARCH TEMPLATE ...`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertstemplate")]
     pub struct AlterTSTemplateBody {
         #[prefix(TEMPLATE)]
         pub name: crate::ast::shared::names::AnyName,
@@ -284,6 +291,7 @@ recursa::ast_node! {
     #[meta(
         description = "Change the definition of a text search configuration, dictionary, parser or template.",
     )]
+    #[meta(docs = "sql-altertsconfig; sql-altertsdictionary; sql-altertsparser; sql-altertstemplate")]
     pub struct AlterTextSearchStmt {
         #[prefix(ALTER TEXT SEARCH)]
         pub body: AlterTextSearchBody,

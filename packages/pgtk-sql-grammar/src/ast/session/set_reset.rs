@@ -108,6 +108,7 @@ recursa::ast_node! {
     /// CHARACTERISTICS` from reducing `SESSION` as a scope before
     /// `CHARACTERISTICS` can decide the rest.
     #[derive(Debug)]
+    #[meta(docs = "sql-set: configuration_parameter; sql-set: value")]
     pub struct GenericSetRest {
         pub param: crate::ast::shared::names::ParameterName,
         pub sep: SetSep,
@@ -146,6 +147,7 @@ recursa::ast_node! {
     /// `SESSION` scope.
     #[derive(Debug)]
     #[prefix(SET)]
+    #[meta(docs = "sql-set")]
     pub struct SetStmt {
         pub rest: GenericSetRest,
     }
@@ -171,6 +173,7 @@ recursa::ast_node! {
     /// PostgreSQL's `generic_set` route. Keeping `TO` out of this dedicated form
     /// prevents the two AST alternatives from recognizing the same token stream.
     #[derive(Debug)]
+    #[meta(docs = "sql-set-role")]
     pub struct SetRoleStmt {
         #[prefix(ROLE)]
         pub target: SetRoleTarget,
@@ -198,7 +201,7 @@ recursa::ast_node! {
     /// prefix. This also retains PostgreSQL's `SET SESSION SESSION
     /// AUTHORIZATION` spelling.
     #[derive(Debug)]
-    #[meta(name = "Set Session Authorization Statement")]
+    #[meta(name = "Set Session Authorization Statement", docs = "sql-set-session-authorization")]
     pub struct SetSessionAuthStmt {
         #[prefix(SESSION AUTHORIZATION)]
         pub target: SetSessionAuthTarget,
@@ -278,6 +281,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TIME ZONE zone_value`, the `set_rest_more` time-zone form.
     #[derive(Debug)]
+    #[meta(docs = "sql-set: TIME ZONE")]
     pub struct SetTimeZoneStmt {
         #[prefix(TIME ZONE)]
         pub target: SetTimeZoneTarget,
@@ -292,6 +296,7 @@ recursa::ast_node! {
     /// is a syntax error while `SET SCHEMA = public` reaches `generic_set`
     /// with `schema` as the `var_name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-set: SCHEMA")]
     pub struct SetSchemaStmt {
         #[prefix(SCHEMA)]
         pub name: crate::ast::shared::expr::Sconst,
@@ -314,6 +319,7 @@ recursa::ast_node! {
     /// `SET NAMES` is a complete statement.
     #[derive(Debug)]
     #[prefix(NAMES)]
+    #[meta(docs = "sql-set: NAMES")]
     pub struct SetNamesStmt {
         pub encoding: Option<SetNamesEncoding>,
     }
@@ -323,6 +329,7 @@ recursa::ast_node! {
     /// The `FROM CURRENT` tail of the `set_rest_more` form below. It is its
     /// own node so the two keywords follow the `var_name` as ordinary syntax.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: configuration_parameter")]
     pub enum FromCurrent {
         #[token(FROM CURRENT)]
         Value,
@@ -355,6 +362,7 @@ recursa::ast_node! {
     /// `xmloption` GUC. Special-cased in PG's gram.y (`VariableSetStmt:
     /// SET set_rest_more`'s `XML OPTION document_or_content` form).
     #[derive(Debug)]
+    #[meta(docs = "datatype-xml-creating")]
     pub struct SetXmlOptionStmt {
         #[prefix(XML OPTION)]
         pub value: SetXmlOptionValue,
@@ -368,6 +376,7 @@ recursa::ast_node! {
     /// It is not a `transaction_mode`: `SET TRANSACTION SNAPSHOT 'x'` takes
     /// no other mode, and `BEGIN` takes no snapshot.
     #[derive(Debug)]
+    #[meta(docs = "sql-set-transaction")]
     pub struct SetTransactionSnapshot {
         #[prefix(TRANSACTION SNAPSHOT)]
         pub id: crate::ast::shared::expr::Sconst,
@@ -409,6 +418,7 @@ recursa::ast_node! {
     /// `LOCAL` or `SESSION` scope and no `TRANSACTION` mode list.
     #[derive(Debug)]
     #[prefix(SET)]
+    #[meta(docs = "sql-createfunction: configuration_parameter")]
     pub struct FunctionSetStmt {
         pub rest: SetRestMore,
     }
@@ -457,7 +467,7 @@ recursa::ast_node! {
     /// after `SET SESSION`, `CHARACTERISTICS` can continue the unscoped
     /// `set_rest`, while every other following token enters the scoped one.
     #[derive(Debug)]
-    #[meta(name = "Set Parameter Statement", description = "Change a run-time parameter.")]
+    #[meta(name = "Set Parameter Statement", description = "Change a run-time parameter.", docs = "sql-set")]
     pub enum VariableSetStmt {
         Unscoped(SetUnscoped),
         Local(SetLocal),
@@ -475,6 +485,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-set: LOCAL")]
     pub struct SetLocal {
         #[prefix(SET LOCAL)]
         pub rest: VariableSetRest,
@@ -483,6 +494,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-set: SESSION")]
     pub struct SetSession {
         #[prefix(SET SESSION)]
         pub rest: VariableSetRest,
@@ -528,7 +540,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// PostgreSQL's `VariableResetStmt`: `RESET reset_rest`.
     #[derive(Debug)]
-    #[meta(description = "Restore a run-time parameter to its default value.")]
+    #[meta(description = "Restore a run-time parameter to its default value.", docs = "sql-reset")]
     pub struct ResetStmt {
         #[prefix(RESET)]
         pub target: ResetTarget,
@@ -543,6 +555,7 @@ recursa::ast_node! {
     /// Variant ordering: multi-token targets before single-token `Param`
     /// fallback so the specific forms are matched first.
     #[derive(Debug)]
+    #[meta(docs = "sql-show: name")]
     pub enum ShowTarget {
         #[token(TRANSACTION ISOLATION LEVEL)]
         TransactionIsolationLevel,
@@ -559,7 +572,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// SHOW statement: `SHOW { name | ALL | TIME ZONE | SESSION AUTHORIZATION | TRANSACTION ISOLATION LEVEL }`.
     #[derive(Debug)]
-    #[meta(description = "Show the value of a run-time parameter.")]
+    #[meta(description = "Show the value of a run-time parameter.", docs = "sql-show")]
     pub struct ShowStmt {
         #[prefix(SHOW)]
         pub target: ShowTarget,
@@ -569,7 +582,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// LOAD statement: `LOAD 'filename'` — forces loading of a shared library.
     #[derive(Debug)]
-    #[meta(description = "Load a shared library file.")]
+    #[meta(description = "Load a shared library file.", docs = "sql-load")]
     pub struct LoadStmt {
         #[prefix(LOAD)]
         pub filename: crate::ast::shared::expr::Sconst,

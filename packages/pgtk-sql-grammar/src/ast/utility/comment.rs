@@ -502,6 +502,7 @@ recursa::ast_node! {
     /// The comment/label text — Postgres' `comment_text` / `security_label`: a
     /// string literal or the keyword `NULL` (drop the comment/label).
     #[derive(Debug)]
+    #[meta(docs = "sql-comment: string_literal; sql-comment: NULL")]
     pub enum CommentText {
         #[token(NULL)]
         Null,
@@ -514,7 +515,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `COMMENT ON object IS { 'text' | NULL }`
     #[derive(Debug)]
-    #[meta(description = "Define or change the comment of an object.")]
+    #[meta(description = "Define or change the comment of an object.", docs = "sql-comment")]
     pub struct CommentStmt {
         #[prefix(COMMENT ON)]
         pub object: CommentObject,
@@ -591,6 +592,7 @@ recursa::ast_node! {
     /// The `FOR provider` clause on a `SECURITY LABEL` statement — Postgres'
     /// `opt_provider`.
     #[derive(Debug)]
+    #[meta(docs = "sql-security-label: provider")]
     pub struct SecurityLabelProvider {
         #[prefix(FOR)]
         pub name: SecurityLabelProviderName,
@@ -604,7 +606,7 @@ recursa::ast_node! {
     /// ([`SecurityLabelObject`]).
     #[derive(Debug)]
     #[prefix(SECURITY LABEL)]
-    #[meta(description = "Define or change a security label of an object.")]
+    #[meta(description = "Define or change a security label of an object.", docs = "sql-security-label")]
     pub struct SecurityLabelStmt {
         pub provider: Option<SecurityLabelProvider>,
         #[prefix(ON)]

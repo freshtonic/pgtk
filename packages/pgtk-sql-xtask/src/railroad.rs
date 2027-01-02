@@ -7,6 +7,7 @@ use std::path::Path;
 use recursa_codegen::diagrams::{DiagramNode, DiagramPlan, NodeDiagramPlan};
 
 use crate::diagram::{self, Part, Piece, Target, escape};
+use crate::docs::{Description, Docs};
 use crate::names::{plain_name, slug};
 use crate::version::Version;
 
@@ -20,6 +21,10 @@ const GENERATOR: &str = "<meta name=\"generator\" content=\"pgtk railroad diagra
 const NODES: &str = "nodes";
 /// The directory of the fonts of `style.css`.
 const FONTS: &str = "fonts";
+/// The page with the copyright notice of the official descriptions.
+const LICENCE: &str = "postgresql-licence.html";
+/// A page without a description names at most this many official pages to see instead.
+const NEAREST: usize = 4;
 /// The start page groups the statements that share a first word when there are more than this.
 const FEW: usize = 5;
 
@@ -30,6 +35,8 @@ struct Entry<'plan> {
     name: String,
     /// The first version whose grammar has the node.
     since: Version,
+    /// What the official documentation says about the node.
+    docs: Vec<&'plan Description>,
 }
 
 /// The font files that `style.css` names, and their licence.
@@ -60,7 +67,8 @@ const FONT_FILES: [(&str, &[u8]); 6] = [
 /// Writes the pages of `version` to `out`, and returns their number.
 pub fn write(version: Version, out: &Path) -> Result<usize, String> {
     let plans = plans(version)?;
-    let pages = render(version, &plans)?;
+    let docs = Docs::read(version)?;
+    let pages = render(version, &plans, &docs)?;
     clear(out)?;
     fs::create_dir_all(out.join(NODES)).map_err(|error| failed(out, &error))?;
     let style = ("style.css".to_owned(), include_str!("style.css").to_owned());
@@ -137,9 +145,10 @@ fn plans(last: Version) -> Result<Vec<(Version, DiagramPlan)>, String> {
 fn render(
     version: Version,
     plans: &[(Version, DiagramPlan)],
+    docs: &Docs,
 ) -> Result<Vec<(String, String)>, String> {
     let (_, plan) = plans.last().ok_or("there is no version to draw")?;
-    let entries = entries(plans)?;
+    let entries = entries(plans, docs)?;
     let tokens = plan
         .tokens
         .iter()
@@ -154,6 +163,7 @@ fn render(
         .collect::<BTreeMap<_, _>>();
     let users = users(&entries);
     let statements = statements(&entries);
+    let licence = (LICENCE.to_owned(), licence(version, docs));
     entries
         .iter()
         .map(|(key, entry)| {
@@ -163,6 +173,7 @@ fn render(
                 tokens: &tokens,
                 users: &users,
                 statements: &statements,
+                docs,
                 key,
                 entry,
             };
@@ -173,6 +184,7 @@ fn render(
             };
             Ok((page_path(key, &entry.name), page.html(&content)))
         })
+        .chain([Ok(licence)])
         .collect()
 }
 
@@ -247,7 +259,10 @@ fn alternatives<'plan>(node: &'plan DiagramNode, references: &mut Vec<&'plan str
 }
 
 /// Returns the nodes that a statement can hold, with what their pages say.
-fn entries(plans: &[(Version, DiagramPlan)]) -> Result<BTreeMap<&str, Entry<'_>>, String> {
+fn entries<'plan>(
+    plans: &'plan [(Version, DiagramPlan)],
+    docs: &'plan Docs,
+) -> Result<BTreeMap<&'plan str, Entry<'plan>>, String> {
     let mut first = BTreeMap::new();
     for (version, plan) in plans {
         for key in reachable(plan)?.into_keys() {
@@ -262,7 +277,7 @@ fn entries(plans: &[(Version, DiagramPlan)]) -> Result<BTreeMap<&str, Entry<'_>>
         if let Some(unknown) = node
             .metadata
             .keys()
-            .find(|entry| !["name", "description", "since"].contains(&entry.as_str()))
+            .find(|entry| !["name", "description", "since", "docs"].contains(&entry.as_str()))
         {
             return Err(format!(
                 "`#[meta({unknown} = ...)]` on `{key}` has no meaning"
@@ -281,7 +296,21 @@ fn entries(plans: &[(Version, DiagramPlan)]) -> Result<BTreeMap<&str, Entry<'_>>
                 .ok_or_else(|| format!("`{key}` has an unknown version `{feature}`"))?,
             None => first[key],
         };
-        entries.insert(key, Entry { node, name, since });
+        let docs = match node.metadata.get("docs") {
+            Some(references) => docs
+                .find(references)
+                .map_err(|error| format!("`{key}`: {error}"))?,
+            None => Vec::new(),
+        };
+        entries.insert(
+            key,
+            Entry {
+                node,
+                name,
+                since,
+                docs,
+            },
+        );
     }
     if !repeated.is_empty() {
         return Err(format!(
@@ -365,6 +394,7 @@ struct Page<'plan> {
     /// The nodes whose diagrams name each node.
     users: &'plan BTreeMap<&'plan str, BTreeSet<&'plan str>>,
     statements: &'plan [Statement<'plan>],
+    docs: &'plan Docs,
     key: &'plan str,
     entry: &'plan Entry<'plan>,
 }
@@ -470,7 +500,7 @@ impl Page<'_> {
              <div class=\"main\" role=\"group\" aria-label=\"{name} diagram\">{diagram}</div>\n\
              <div class=\"in\">\n\
              <p class=\"key\">{key}</p>\n\
-             {parts}<div class=\"foot\">\n{additions}{users}</div>\n\
+             {official}{parts}<div class=\"foot\">\n{additions}{users}</div>\n\
              </div>\n",
             navigation = self.navigation()?,
             heading = self.heading(
@@ -483,6 +513,7 @@ impl Page<'_> {
             name = escape(&self.entry.name),
             diagram = diagram::html(&pieces),
             key = reading_key(&pieces, !parts.is_empty()),
+            official = self.official(),
             parts = cards(&parts),
             users = self.used_in()?,
         ))
@@ -497,6 +528,76 @@ impl Page<'_> {
             escape(&self.entry.name),
             self.entry.since.since()
         )
+    }
+
+    /// Writes what the official documentation says about the node, or where to look instead.
+    fn official(&self) -> String {
+        let documentation = format!("PostgreSQL {} documentation", self.version.number());
+        if self.entry.docs.is_empty() {
+            let nearest = self.nearest();
+            if nearest.is_empty() || nearest.len() > NEAREST {
+                return String::new();
+            }
+            let links = nearest
+                .iter()
+                .map(|it| link(&it.href, &it.title))
+                .collect::<Vec<_>>();
+            return format!(
+                "<p class=\"see\">See {} in the {documentation}.</p>\n",
+                links.join(" or ")
+            );
+        }
+        let texts = self
+            .entry
+            .docs
+            .iter()
+            .map(|it| {
+                let more = if it.more {
+                    format!(
+                        "<p class=\"more\">{}</p>\n",
+                        link(&it.href, "Read more on postgresql.org")
+                    )
+                } else {
+                    String::new()
+                };
+                format!(
+                    "<article>\n<h3>{}</h3>\n{}{more}</article>\n",
+                    link(&it.href, &it.title),
+                    it.text
+                )
+            })
+            .collect::<String>();
+        let owners = self.docs.owners().map(escape).collect::<Vec<_>>();
+        format!(
+            "<section class=\"official\">\n<h2>{documentation}</h2>\n{texts}\
+             <p class=\"notice\">This text is from the {documentation}. {}. \
+             <a href=\"../{LICENCE}\">Copyright notice and licence</a></p>\n</section>\n",
+            owners.join(". ")
+        )
+    }
+
+    /// Returns the descriptions of the closest nodes that lead to this one and have any.
+    fn nearest(&self) -> Vec<&Description> {
+        let mut seen = BTreeSet::from([self.key]);
+        let mut level = vec![self.key];
+        while !level.is_empty() {
+            level = level
+                .iter()
+                .filter_map(|key| self.users.get(key))
+                .flatten()
+                .copied()
+                .filter(|key| seen.insert(key))
+                .collect();
+            let found = level
+                .iter()
+                .flat_map(|key| &self.entries[key].docs)
+                .map(|it| (&it.title, *it))
+                .collect::<BTreeMap<_, _>>();
+            if !found.is_empty() {
+                return found.into_values().collect();
+            }
+        }
+        Vec::new()
     }
 
     /// Writes the link to the start page, and the statements about the same kind of object.
@@ -653,35 +754,67 @@ impl Page<'_> {
              <div class=\"verbs\">\n{verbs}</div>\n\
              <h2>Other statements</h2>\n\
              <ul class=\"others\">\n{others}</ul>\n\
+             <p class=\"notice\">The pages include text from the PostgreSQL documentation. \
+             <a href=\"{LICENCE}\">Copyright notice and licence</a></p>\n\
              </div>\n",
             self.version,
             self.heading(Some(&description)),
         ))
     }
 
-    /// Writes the page around its content.
     fn html(&self, content: &str) -> String {
         let root = if self.is_start() { "" } else { "../" };
-        format!(
-            "<!DOCTYPE html>\n\
-             <html lang=\"en\">\n\
-             <head>\n\
-             <meta charset=\"utf-8\">\n\
-             <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-             {GENERATOR}\n\
-             <title>{name} - {version} grammar</title>\n\
-             <link rel=\"stylesheet\" href=\"{root}style.css\">\n\
-             </head>\n\
-             <body>\n\
-             <main>\n\
-             {content}\
-             </main>\n\
-             </body>\n\
-             </html>\n",
-            name = escape(&self.entry.name),
-            version = self.version,
-        )
+        html(self.version, &self.entry.name, root, content)
     }
+}
+
+/// Writes a page around its content. `root` leads to the output directory.
+fn html(version: Version, name: &str, root: &str, content: &str) -> String {
+    format!(
+        "<!DOCTYPE html>\n\
+         <html lang=\"en\">\n\
+         <head>\n\
+         <meta charset=\"utf-8\">\n\
+         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+         {GENERATOR}\n\
+         <title>{name} - {version} grammar</title>\n\
+         <link rel=\"stylesheet\" href=\"{root}style.css\">\n\
+         </head>\n\
+         <body>\n\
+         <main>\n\
+         {content}\
+         </main>\n\
+         </body>\n\
+         </html>\n",
+        name = escape(name),
+    )
+}
+
+fn link(href: &str, text: &str) -> String {
+    format!("<a href=\"{}\">{}</a>", escape(href), escape(text))
+}
+
+/// Writes the page with the copyright notice of the official descriptions.
+fn licence(version: Version, docs: &Docs) -> String {
+    let name = "PostgreSQL documentation licence";
+    let notice = docs
+        .notice
+        .split("\n\n")
+        .map(|paragraph| format!("<p>{}</p>\n", escape(paragraph.trim())))
+        .collect::<String>();
+    html(
+        version,
+        name,
+        "",
+        &format!(
+            "<header class=\"in\">\n<nav><a href=\"index.html\">{version} grammar</a></nav>\n\
+             <h1>{name}</h1>\n</header>\n\
+             <div class=\"in\">\n<section class=\"official licence\">\n\
+             <p>The pages of the grammar copy parts of the {version} documentation. The text of a link \
+             can differ from the original, and long descriptions are cut. This notice applies to the \
+             copied text:</p>\n{notice}</section>\n</div>\n"
+        ),
+    )
 }
 
 /// Collects the names that each later version added to a diagram.
@@ -852,6 +985,13 @@ mod tests {
         }
     }
 
+    fn sample_docs() -> Docs {
+        let text = "[COPYRIGHT]\nnotice Portions Copyright (c) 2026, A <b>\nnotice\nnotice Terms\n\n\
+                    [sql-load]\ntitle LOAD\nhref sql-load.html\n<p>Official <code>text</code>.</p>\nmore\n\n\
+                    [new]\nabsent\n";
+        Docs::parse(version("pg15"), text).expect("complete descriptions")
+    }
+
     fn version(feature: &str) -> Version {
         Version::from_feature(feature).expect("a supported version")
     }
@@ -891,13 +1031,13 @@ mod tests {
     fn pages_hold_plain_names_relative_links_and_the_expression_of_a_token() {
         let older = plan(vec![planned(START, &[], DiagramNode::Empty)]);
         let plans = [(version("pg14"), older), (version("pg15"), sample())];
-        let pages = render(version("pg15"), &plans)
+        let pages = render(version("pg15"), &plans, &sample_docs())
             .expect("the sample renders")
             .into_iter()
             .collect::<BTreeMap<_, _>>();
         assert_eq!(
             pages.keys().collect::<Vec<_>>(),
-            ["index.html", "nodes/load-statement.html"]
+            ["index.html", "nodes/load-statement.html", LICENCE]
         );
         let start = &pages["index.html"];
         assert!(start.contains("<h1>SQL Statement</h1>"));
@@ -926,6 +1066,33 @@ mod tests {
     }
 
     #[test]
+    fn a_page_has_the_official_text_or_the_nearest_official_page() {
+        let mut sample = sample();
+        let metadata = &mut sample.nodes[1].metadata;
+        metadata.insert("docs".to_owned(), "sql-load; new".to_owned());
+        sample.nodes[1].production = node("ast::Unused");
+        let plans = [(version("pg15"), sample)];
+        let pages = render(version("pg15"), &plans, &sample_docs())
+            .expect("the sample renders")
+            .into_iter()
+            .collect::<BTreeMap<_, _>>();
+        let official = "<a href=\"https://www.postgresql.org/docs/15/sql-load.html\">LOAD</a>";
+        let load = &pages["nodes/load-statement.html"];
+        assert!(load.contains(&format!(
+            "<h3>{official}</h3>\n<p>Official <code>text</code>.</p>"
+        )));
+        assert!(load.contains("Portions Copyright (c) 2026, A &lt;b&gt;."));
+        assert!(load.contains("href=\"../postgresql-licence.html\""));
+        let unused = &pages["nodes/unused.html"];
+        assert!(unused.contains(&format!(
+            "See {official} in the PostgreSQL 15 documentation."
+        )));
+        assert!(!unused.contains("Copyright"));
+        assert!(pages[LICENCE].contains("<p>Terms</p>"));
+        assert!(pages["index.html"].contains("href=\"postgresql-licence.html\""));
+    }
+
+    #[test]
     fn metadata_can_state_an_older_version() {
         let mut sample = sample();
         sample.nodes[1]
@@ -938,7 +1105,8 @@ mod tests {
             ),
             (version("pg15"), sample),
         ];
-        let entries = entries(&plans).expect("the sample has names");
+        let docs = Docs::default();
+        let entries = entries(&plans, &docs).expect("the sample has names");
         assert_eq!(entries["ast::LoadStmt"].since, version("pg14"));
     }
 
@@ -952,7 +1120,7 @@ mod tests {
             DiagramNode::Optional(Box::new(node("ast::Unused"))),
         ]);
         let plans = [(version("pg14"), older), (version("pg15"), newer)];
-        let pages = render(version("pg15"), &plans)
+        let pages = render(version("pg15"), &plans, &sample_docs())
             .expect("the sample renders")
             .into_iter()
             .collect::<BTreeMap<_, _>>();
@@ -968,13 +1136,14 @@ mod tests {
             ("name", "SQL Statement", "are both named"),
             ("title", "Load", "has no meaning"),
             ("since", "pg13", "unknown version"),
+            ("docs", "sql-load", "scripts/update-postgres-docs"),
         ] {
             let mut sample = sample();
             sample.nodes[1]
                 .metadata
                 .insert(key.to_owned(), value.to_owned());
             let plans = [(version("pg19"), sample)];
-            let error = entries(&plans).err().unwrap_or_default();
+            let error = entries(&plans, &Docs::default()).err().unwrap_or_default();
             assert!(error.contains(message), "{key}: {error}");
         }
     }

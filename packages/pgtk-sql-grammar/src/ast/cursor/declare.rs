@@ -9,6 +9,7 @@ recursa::ast_node! {
     /// (2 tokens) is declared before bare `SCROLL` so longest-match-wins picks
     /// it; the rest have disjoint first-sets.
     #[derive(Debug)]
+    #[meta(docs = "sql-declare: BINARY; sql-declare: ASENSITIVE; sql-declare: SCROLL")]
     pub enum CursorOption {
         #[token(NO SCROLL)]
         NoScroll,
@@ -26,6 +27,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `{ WITH | WITHOUT } HOLD` cursor-hold clause (`opt_hold` in `gram.y`).
     #[derive(Debug)]
+    #[meta(docs = "sql-declare: WITH HOLD")]
     pub enum CursorHold {
         #[token(WITH HOLD)]
         With,
@@ -43,7 +45,7 @@ recursa::ast_node! {
     /// `query` is `Subquery` — Postgres' `SelectStmt`, which already covers
     /// `SELECT`, set operations, `VALUES`, `TABLE`, and `WITH`.
     #[derive(Debug)]
-    #[meta(description = "Define a cursor.")]
+    #[meta(description = "Define a cursor.", docs = "sql-declare")]
     pub struct DeclareStmt {
         #[prefix(DECLARE)]
         pub name: crate::tokens::ColId,

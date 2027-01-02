@@ -38,6 +38,7 @@ recursa::ast_node! {
     /// the language name as an identifier or as a single-quoted string literal:
     /// gram.y `NonReservedWord_or_Sconst`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: lang_name")]
     pub enum LanguageName {
         Ident(crate::tokens::NonReservedWord),
         String(Sconst),
@@ -46,6 +47,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: lang_name")]
     pub struct LanguageOption {
         #[prefix(LANGUAGE)]
         pub name: LanguageName,
@@ -62,6 +64,7 @@ recursa::ast_node! {
     /// variable before the server lexes, so what reaches gram.y is an ordinary
     /// `Sconst`. Render such a script through the `pgtk-psql` crate first.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: definition; sql-createfunction: obj_file, link_symbol")]
     pub struct FuncBody {
         pub obj_file: Sconst,
         #[prefix(COMMA)]
@@ -81,6 +84,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// A single column in `RETURNS TABLE(col type, ...)`: `name type`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: column_name; sql-createfunction: column_type")]
     pub struct TableColumn {
         /// gram.y `table_func_column: param_name func_type`, and
         /// `param_name` is a `type_function_name`, which takes
@@ -95,6 +99,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(TABLE LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "xfunc-sql-functions-returning-table")]
     pub struct FuncReturnsTable {
         #[sep(COMMA)]
         pub columns: one_or_many!(TableColumn),
@@ -107,6 +112,7 @@ recursa::ast_node! {
     /// `Table` before `Setof` and `Plain` — `TABLE` is a keyword that won't
     /// match as an identifier-based type.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: rettype")]
     pub enum FuncReturnType {
         Table(FuncReturnsTable),
         Setof(FuncSetofReturn),
@@ -117,6 +123,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// SETOF type for function returns.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: rettype")]
     pub struct FuncSetofReturn {
         #[prefix(SETOF)]
         pub type_name: FuncReturnTypeName,
@@ -128,6 +135,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// An argument mode that takes a value in: `IN | VARIADIC`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: argmode")]
     pub enum InputArgMode {
         #[token(IN)]
         In,
@@ -139,6 +147,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// An argument mode that gives a value back: `OUT | INOUT | IN OUT`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: argmode")]
     pub enum OutputArgMode {
         #[token(INOUT)]
         Inout,
@@ -195,6 +204,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `%TYPE` suffix on a function type reference.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: argtype")]
     pub enum FunctionPctTypeSuffix {
         #[token(PERCENT TYPE)]
         Value,
@@ -291,6 +301,7 @@ recursa::ast_node! {
     /// gram.y `func_type`: the type of a function parameter, and of a
     /// [`DefArg`](crate::ast::ddl::role::DefArg).
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: argtype")]
     pub struct FuncArgType {
         /// `SETOF`. PostgreSQL refuses it on a parameter when it executes the
         /// statement, not when it parses it.
@@ -416,6 +427,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DEFAULT expr` or `= expr` trailing default on a function parameter.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: default_expr")]
     pub struct ParamDefault {
         pub sep: ParamDefaultSep,
         pub value: Expr,
@@ -446,6 +458,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `IMMUTABLE` / `STABLE` / `VOLATILE` volatility.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: IMMUTABLE")]
     pub enum VolatilityOption {
         #[token(IMMUTABLE)]
         Immutable,
@@ -459,6 +472,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The word after `PARALLEL`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: PARALLEL")]
     pub enum ParallelMode {
         #[token(SAFE)]
         Safe,
@@ -475,6 +489,7 @@ recursa::ast_node! {
     /// `PARALLEL { SAFE | RESTRICTED | UNSAFE }` function option. gram.y takes
     /// any `ColId`, and `CREATE FUNCTION` refuses another word when it runs.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: PARALLEL")]
     pub struct ParallelOption {
         #[prefix(PARALLEL)]
         pub mode: ParallelMode,
@@ -486,6 +501,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: longer (multi-keyword) forms before `Strict`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: CALLED ON NULL INPUT")]
     pub enum StrictnessOption {
         #[token(CALLED ON NULL INPUT)]
         CalledOnNullInput,
@@ -503,6 +519,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `AS body` clause.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: definition")]
     pub struct AsOption {
         #[prefix(AS)]
         pub body: FuncBody,
@@ -559,6 +576,7 @@ recursa::ast_node! {
         clippy::large_enum_variant,
         reason = "keep the public parser AST variants inline and source-compatible"
     )]
+    #[meta(docs = "sql-createfunction: sql_body")]
     pub enum RoutineBody {
         /// `RETURN expr` — SQL-standard single-expression function body.
         Return(ReturnOption),
@@ -573,6 +591,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(BEGIN ATOMIC)]
     #[suffix(END)]
+    #[meta(docs = "sql-createfunction: sql_body")]
     pub struct BeginAtomicBody {
         pub statements: zero_or_many!(RoutineBodyItem),
     }
@@ -791,6 +810,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `RETURN expr` option on CREATE FUNCTION (SQL-standard body form).
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: sql_body")]
     pub struct ReturnOption {
         #[prefix(RETURN)]
         pub expr: Expr,
@@ -809,6 +829,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: EXTERNAL SECURITY INVOKER")]
     pub struct SecurityOption {
         #[prefix(SECURITY)]
         pub mode: SecurityMode,
@@ -817,6 +838,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: EXTERNAL SECURITY INVOKER")]
     pub struct ExternalSecurityOption {
         #[prefix(EXTERNAL)]
         pub inner: SecurityOption,
@@ -825,6 +847,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: LEAKPROOF")]
     pub enum LeakproofOption {
         #[token(NOT LEAKPROOF)]
         NotLeakproof,
@@ -835,6 +858,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: COST execution_cost")]
     pub struct CostOption {
         /// gram.y `common_func_opt_item: COST NumericOnly`.
         #[prefix(COST)]
@@ -844,6 +868,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: ROWS result_rows")]
     pub struct RowsOption {
         /// gram.y `common_func_opt_item: ROWS NumericOnly`.
         #[prefix(ROWS)]
@@ -853,6 +878,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: SUPPORT support_function")]
     pub struct SupportOption {
         #[prefix(SUPPORT)]
         pub name: crate::ast::shared::names::AnyName,
@@ -862,6 +888,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(TRANSFORM)]
+    #[meta(docs = "sql-createfunction: TRANSFORM")]
     pub struct TransformOption {
         #[sep(COMMA)]
         pub items: one_or_many!(TransformForType),
@@ -999,7 +1026,7 @@ recursa::ast_node! {
     /// Function options after the signature may appear in any order.
     #[derive(Debug)]
     #[prefix(CREATE)]
-    #[meta(description = "Define a new function.")]
+    #[meta(description = "Define a new function.", docs = "sql-createfunction")]
     pub struct CreateFunctionStmt {
         #[presence(OR REPLACE)]
         pub or_replace: bool,
@@ -1149,7 +1176,7 @@ recursa::ast_node! {
     /// unambiguous in the current schema, Postgres allows omitting the signature.
     #[derive(Debug)]
     #[prefix(DROP FUNCTION)]
-    #[meta(description = "Remove a function.")]
+    #[meta(description = "Remove a function.", docs = "sql-dropfunction")]
     pub struct DropFunctionStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -1165,7 +1192,7 @@ recursa::ast_node! {
     /// that dispatches by name/signature at lookup time.
     #[derive(Debug)]
     #[prefix(DROP ROUTINE)]
-    #[meta(description = "Remove a routine.")]
+    #[meta(description = "Remove a routine.", docs = "sql-droproutine")]
     pub struct DropRoutineStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -1184,6 +1211,7 @@ recursa::ast_node! {
     /// `PARALLEL { SAFE | RESTRICTED | UNSAFE }` function option. gram.y takes
     /// any `ColId`, and `CREATE FUNCTION` refuses another word when it runs.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: PARALLEL")]
     pub struct AlterFuncParallelItem {
         #[prefix(PARALLEL)]
         pub mode: ParallelMode,
@@ -1204,6 +1232,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SECURITY { DEFINER | INVOKER }` function option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: EXTERNAL SECURITY INVOKER")]
     pub struct AlterFuncSecurityItem {
         #[prefix(SECURITY)]
         pub mode: AlterFuncSecurityMode,
@@ -1214,6 +1243,7 @@ recursa::ast_node! {
     /// `EXTERNAL SECURITY { DEFINER | INVOKER }` function option — older
     /// SQL-standard spelling, still accepted by gram.y.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: EXTERNAL SECURITY INVOKER")]
     pub struct AlterFuncExternalSecurityItem {
         #[prefix(EXTERNAL)]
         pub inner: AlterFuncSecurityItem,
@@ -1223,6 +1253,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `COST NumericOnly` function option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: COST execution_cost")]
     pub struct AlterFuncCostItem {
         #[prefix(COST)]
         pub value: NumericOnly,
@@ -1232,6 +1263,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ROWS NumericOnly` function option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: ROWS result_rows")]
     pub struct AlterFuncRowsItem {
         #[prefix(ROWS)]
         pub value: NumericOnly,
@@ -1241,6 +1273,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SUPPORT any_name` function option — names a planner-support function.
     #[derive(Debug)]
+    #[meta(docs = "sql-createfunction: SUPPORT support_function")]
     pub struct AlterFuncSupportItem {
         #[prefix(SUPPORT)]
         pub name: crate::ast::shared::names::AnyName,
@@ -1346,7 +1379,7 @@ recursa::ast_node! {
     /// `function_with_argtypes`), which already covers both the `name(args)`
     /// and bare-`name` shapes.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a function.")]
+    #[meta(description = "Change the definition of a function.", docs = "sql-alterfunction")]
     pub struct AlterFunctionStmt {
         #[prefix(ALTER FUNCTION)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,
@@ -1359,7 +1392,7 @@ recursa::ast_node! {
     /// [`AlterFunctionStmt`]. `ROUTINE` is gram.y's dispatch-at-lookup
     /// synonym that resolves to a function or procedure by name/signature.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a routine.")]
+    #[meta(description = "Change the definition of a routine.", docs = "sql-alterroutine")]
     pub struct AlterRoutineStmt {
         #[prefix(ALTER ROUTINE)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,

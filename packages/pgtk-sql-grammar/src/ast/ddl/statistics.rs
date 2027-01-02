@@ -48,6 +48,7 @@ recursa::ast_node! {
     /// `ON stats_param (, stats_param)*` clause on `CREATE STATISTICS`.
     #[derive(Debug)]
     #[prefix(ON)]
+    #[meta(docs = "sql-createstatistics: column_name; sql-createstatistics: expression")]
     pub struct StatisticsOnClause {
         #[sep(COMMA)]
         pub params: one_or_many!(StatsParam),
@@ -62,6 +63,7 @@ recursa::ast_node! {
     /// semantically rejects most of these.
     #[derive(Debug)]
     #[prefix(FROM)]
+    #[meta(docs = "sql-createstatistics: table_name")]
     pub struct StatisticsFromClause {
         #[sep(COMMA)]
         pub tables: one_or_many!(crate::ast::dml::select::TableRef),
@@ -73,6 +75,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createstatistics: statistics_kind")]
     pub struct StatisticsTypeList(
         #[sep(COMMA)]
         #[deref]
@@ -90,7 +93,7 @@ recursa::ast_node! {
     /// `CreateStatsStmt`; b73d13c gram.y `CreateStatsStmt`).
     #[derive(Debug)]
     #[prefix(CREATE STATISTICS)]
-    #[meta(description = "Define extended statistics.")]
+    #[meta(description = "Define extended statistics.", docs = "sql-createstatistics")]
     pub struct CreateStatisticsStmt {
         // The name is optional from 16: research, PostgreSQL 16, "Changes to
         // existing statements" (commit 624aa2a13). REL_15_19 gram.y has
@@ -134,6 +137,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `IF NOT EXISTS any_name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createstatistics: IF NOT EXISTS")]
     pub struct StatisticsIfNotExistsName {
         #[prefix(IF NOT EXISTS)]
         pub name: crate::ast::shared::names::AnyName,
@@ -155,7 +159,7 @@ recursa::ast_node! {
     /// `DROP STATISTICS [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP STATISTICS)]
-    #[meta(description = "Remove extended statistics.")]
+    #[meta(description = "Remove extended statistics.", docs = "sql-dropstatistics")]
     pub struct DropStatisticsStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -170,6 +174,7 @@ recursa::ast_node! {
     /// Variant ordering: `DEFAULT` is a hard keyword (distinct first token
     /// from a numeric literal), so order is for clarity.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET STATISTICS")]
     pub enum SetStatisticsValue {
         // Added in 17: research, PostgreSQL 17, "Changes to existing statements"
         // (REL_17_11 gram.y 3093 `set_statistics_value`). REL_16_15 gram.y 2426
@@ -184,6 +189,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET STATISTICS value` clause on `ALTER STATISTICS`.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterstatistics: new_target")]
     pub struct AlterStatisticsSetStatisticsClause {
         #[prefix(SET STATISTICS)]
         pub value: SetStatisticsValue,
@@ -220,7 +226,7 @@ recursa::ast_node! {
     /// other action (issue #58).
     #[derive(Debug)]
     #[prefix(ALTER STATISTICS)]
-    #[meta(description = "Change the definition of an extended statistics object.")]
+    #[meta(description = "Change the definition of an extended statistics object.", docs = "sql-alterstatistics")]
     pub struct AlterStatisticsStmt {
         pub form: AlterStatisticsForm,
     }

@@ -36,7 +36,7 @@ recursa::ast_node! {
     /// recursive form is its own body (issues #55 and #57).
     #[derive(Debug)]
     #[prefix(CREATE)]
-    #[meta(description = "Define a new view.")]
+    #[meta(description = "Define a new view.", docs = "sql-createview")]
     pub struct CreateViewStmt {
         #[presence(OR REPLACE)]
         pub or_replace: bool,
@@ -62,6 +62,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `RECURSIVE VIEW name (cols) [WITH (options)] AS query`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createview: RECURSIVE")]
     pub struct RecursiveViewBody {
         #[prefix(RECURSIVE VIEW)]
         pub name: QualifiedName,
@@ -127,6 +128,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createview: column_name")]
     pub struct CreateViewColumnList(
         /// gram.y `opt_column_list`: a `columnList` of `ColId` (REL_17_11 gram.y 4312-4322).
         #[sep(COMMA)]
@@ -140,6 +142,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(WITH)]
     #[suffix(CHECK OPTION)]
+    #[meta(docs = "sql-createview: WITH [ CASCADED | LOCAL ] CHECK OPTION")]
     pub struct ViewCheckOption {
         pub mode: Option<ViewCheckMode>,
     }
@@ -147,6 +150,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createview: LOCAL; sql-createview: CASCADED")]
     pub enum ViewCheckMode {
         #[token(CASCADED)]
         Cascaded,
@@ -163,7 +167,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DROP VIEW)]
-    #[meta(description = "Remove a view.")]
+    #[meta(description = "Remove a view.", docs = "sql-dropview")]
     pub struct DropViewStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -182,6 +186,7 @@ recursa::ast_node! {
     /// `RENAME [COLUMN] old TO new` — Postgres' RenameStmt branch for renaming
     /// a view column. Used by ALTER VIEW / ALTER MATERIALIZED VIEW.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: RENAME")]
     pub struct RenameColumnClause {
         #[prefix(RENAME optional(COLUMN))]
         pub old_name: crate::tokens::ColId,
@@ -215,7 +220,7 @@ recursa::ast_node! {
     /// `RenameStmt` / `AlterObjectSchemaStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
     #[prefix(ALTER VIEW)]
-    #[meta(description = "Change the definition of a view.")]
+    #[meta(description = "Change the definition of a view.", docs = "sql-alterview")]
     pub struct AlterViewStmt {
         pub if_exists: Option<IfExists>,
         pub name: QualifiedName,

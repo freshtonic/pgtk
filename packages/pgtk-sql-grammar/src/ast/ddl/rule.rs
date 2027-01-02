@@ -12,6 +12,7 @@ recursa::ast_node! {
     /// Rule event — Postgres' `event` rule (a strict subset of trigger events):
     /// `SELECT | INSERT | UPDATE | DELETE`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createrule: event")]
     pub enum RuleEvent {
         #[token(SELECT)]
         Select,
@@ -28,6 +29,7 @@ recursa::ast_node! {
     /// `INSTEAD | ALSO` — Postgres' `opt_instead`. Either keyword is optional;
     /// when absent the rule fires alongside the original command (`ALSO`).
     #[derive(Debug)]
+    #[meta(docs = "sql-createrule: INSTEAD; sql-createrule: ALSO")]
     pub enum RuleInsteadAlso {
         #[token(INSTEAD)]
         Instead,
@@ -39,6 +41,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `WHERE expr` clause on a rule. Postgres allows any `a_expr`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createrule: condition")]
     pub struct RuleWhereClause {
         #[prefix(WHERE)]
         pub expr: boxed!(Expr),
@@ -103,6 +106,7 @@ recursa::ast_node! {
     /// Variant ordering: distinct first tokens (`NOTHING` keyword, `(` punct, or
     /// statement-leading keyword) so disambiguation is unambiguous.
     #[derive(Debug)]
+    #[meta(docs = "sql-createrule: command")]
     pub enum RuleActions {
         #[token(NOTHING)]
         Nothing,
@@ -164,7 +168,7 @@ recursa::ast_node! {
     /// `CREATE [OR REPLACE] RULE name AS ON event TO qualified_name [WHERE expr]
     /// DO [INSTEAD|ALSO] RuleActionList` — Postgres' `RuleStmt`.
     #[derive(Debug)]
-    #[meta(description = "Define a new rewrite rule.")]
+    #[meta(description = "Define a new rewrite rule.", docs = "sql-createrule")]
     pub struct CreateRuleStmt {
         #[prefix(CREATE)]
         #[suffix(RULE)]
@@ -184,7 +188,7 @@ recursa::ast_node! {
     /// `DROP RULE [IF EXISTS] name ON table [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP RULE)]
-    #[meta(description = "Remove a rewrite rule.")]
+    #[meta(description = "Remove a rewrite rule.", docs = "sql-droprule")]
     pub struct DropRuleStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -199,7 +203,7 @@ recursa::ast_node! {
     /// `RenameStmt` branch for rules. Rules have no OWNER / SET SCHEMA
     /// actions in gram.y, so RENAME is the only branch.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a rule.")]
+    #[meta(description = "Change the definition of a rule.", docs = "sql-alterrule")]
     pub struct AlterRuleStmt {
         #[prefix(ALTER RULE)]
         pub name: crate::tokens::ColId,
