@@ -1,4 +1,9 @@
-# pgtk-sql-grammar
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-sql-grammar-dark.svg">
+    <img src="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-sql-grammar.svg" alt="pgtk-sql-grammar" height="64">
+  </picture>
+</h1>
 
 [![docs.rs](https://img.shields.io/docsrs/pgtk-sql-grammar)](https://docs.rs/pgtk-sql-grammar)
 

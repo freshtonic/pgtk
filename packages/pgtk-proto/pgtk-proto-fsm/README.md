@@ -1,4 +1,9 @@
-# pgtk-proto-fsm
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-proto-fsm-dark.svg">
+    <img src="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-proto-fsm.svg" alt="pgtk-proto-fsm" height="64">
+  </picture>
+</h1>
 
 [![docs.rs](https://img.shields.io/docsrs/pgtk-proto-fsm)](https://docs.rs/pgtk-proto-fsm)
 

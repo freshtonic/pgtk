@@ -1,4 +1,9 @@
-# pgtk-analyze
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-analyze-dark.svg">
+    <img src="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-analyze.svg" alt="pgtk-analyze" height="64">
+  </picture>
+</h1>
 
 **Know what your SQL means before the server sees it.**
 

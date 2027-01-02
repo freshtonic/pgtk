@@ -36,7 +36,7 @@ BASE = "/"
 GRAMMAR_VERSION = "--pg19"
 # The site was at this path on freshtonic.github.io. Benchmark reports published then link to it.
 OLD_BASE = "pgtk"
-# The logo with the letters. logo.svg is the page icon, which has only the first letter.
+# The logo with the letters. logo.svg is the page icon, which has only the dots.
 WORDMARK = (SITE / "wordmark.svg").read_text().strip()
 KEYWORDS = {
     "rust": r"\b(?:use|let|if|for|in|fn|pub|struct|impl|mut|self)\b",
@@ -214,7 +214,7 @@ def main():
           "Rust libraries that parse and type-check SQL the way PostgreSQL does, without a server.", home, "")
     template = (SITE / "crate.html").read_text()
     for source in sorted((SITE / "crates").glob("*.html")):
-        crate = {"name": source.stem, "badges": badges(source.stem), **parts(source.read_text())}
+        crate = {"name": source.stem, "logo": (SITE / "logos" / f"{source.stem}.svg").read_text().strip(), "badges": badges(source.stem), **parts(source.read_text())}
         write(OUT / source.stem / "index.html", source.stem, crate["lead"], parts(fill(template, crate)), "../")
     grammar()
     missing = parts((SITE / "404.html").read_text())

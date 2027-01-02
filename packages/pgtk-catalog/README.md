@@ -1,4 +1,9 @@
-# pgtk-catalog
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-catalog-dark.svg">
+    <img src="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-catalog.svg" alt="pgtk-catalog" height="64">
+  </picture>
+</h1>
 
 **Your PostgreSQL database, as a Rust value.**
 
