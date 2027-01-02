@@ -94,24 +94,32 @@ figcaption { margin-bottom: 10px; color: var(--soft); }
 .label:hover, .typed a:hover { text-decoration: underline; }
 .group > .added { align-self: center; margin-top: 0; }
 
-/* A diagram wraps. Behind its pieces, each row has a line from edge to edge. `.rows::before` makes
-   dashes of it, and each piece covers it with a solid line. So the line is dashed only where it
-   leaves a row and where it comes back in. An arrow beside a piece shows only there too, because
-   the next piece covers it. */
+/* A diagram wraps. A dashed line joins the rows: from the right of a row it goes down, back to the
+   left edge between the rows, and down into the next row. CSS cannot tell which pieces end and
+   start a row, so each piece draws the whole path, and what a row does not need is covered:
+   - `.leave` is the turn at the right of a piece. The next piece in the row covers it. It stops
+     just above the line between the rows, which no piece covers.
+   - `.drawn::after` goes left from there. Those of one row lie on top of each other. `.rows::before`
+     makes dashes of it, and covers it beyond the left edge.
+   - `.enter` is the turn at the left edge. It has no positioned parent but `.rows`, so its height is
+     that of its piece and its left edge is that of the rows. Those of one row are the same.
+   - The first piece covers the `.enter` of the first row, and `.rows::after` covers what is below
+     the last row. */
 .rail { min-width: min-content; max-width: 1440px; margin: auto; padding: 0 clamp(28px, 4vw, 56px); overflow-x: clip; }
-.rows { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; row-gap: 32px; align-items: flex-start; }
-.rows::before { content: ""; position: absolute; z-index: -3; inset: 0 -2000px; background: repeating-linear-gradient(90deg, transparent 0 5px, var(--ground) 5px 9px); }
-.piece { position: relative; flex: none; display: flex; align-items: flex-start; }
-.piece::before { content: ""; position: absolute; z-index: -4; top: 15px; left: -4000px; width: 8000px; height: 2px; background: var(--ink); }
-.piece::after { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 32px; background: linear-gradient(var(--ink), var(--ink)) 0 15px / 100% 2px no-repeat var(--ground); }
-.enter, .leave { position: absolute; z-index: -2; top: 10px; width: 9px; height: 12px; background: var(--ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.enter { right: 100%; }
-.leave { left: 100%; }
+.rows { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; row-gap: 36px; }
+.rows::before { content: ""; position: absolute; z-index: -5; inset: 0 -20px 0 -60px; background: linear-gradient(var(--ground), var(--ground)) 0 0 / 60px 100% no-repeat, repeating-linear-gradient(90deg, transparent 0 5px, var(--ground) 5px 9px); }
+.rows::after { content: ""; position: absolute; z-index: -1; inset: 100% -20px auto -60px; height: 20px; background: var(--ground); }
+.piece { flex: none; display: flex; }
+.drawn { position: relative; display: flex; align-items: flex-start; }
+.drawn::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -17px; background: linear-gradient(var(--ink), var(--ink)) 0 15px / 100% 2px no-repeat var(--ground); }
+.leave { position: absolute; z-index: -3; top: 15px; bottom: -19px; left: 100%; width: 16px; border: 2px dashed var(--ink); border-left: 0; border-radius: 0 12px 12px 0; clip-path: inset(0 0 2px); }
+.drawn::after { content: ""; position: absolute; z-index: -6; right: -9px; top: calc(100% + 17px); width: 4000px; height: 2px; background: var(--ink); }
+.piece:last-child > .drawn::after { content: none; }
+.enter { position: absolute; z-index: -3; left: -20px; width: 20px; height: 36px; margin-top: -19px; border: 2px dashed var(--ink); border-right: 0; border-radius: 12px 0 0 12px; }
+.enter::after { content: ""; position: absolute; right: 0; bottom: -7px; width: 9px; height: 12px; background: var(--ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .start, .end { position: relative; flex: none; width: 8px; height: 32px; }
 .start::before, .end::before { content: ""; position: absolute; z-index: 1; top: 5px; width: 8px; height: 22px; border: solid var(--ink); border-width: 0 2px; background: var(--ground); }
-.start::after, .end::after { content: ""; position: absolute; top: 10px; width: 4000px; height: 12px; background: var(--ground); }
-.start::after { right: 0; }
-.end::after { left: 0; }
+.start::after { content: ""; position: absolute; z-index: -1; top: -20px; right: 100%; width: 24px; height: 48px; background: var(--ground); }
 
 .main { --ground: var(--plate); padding: 38px 0 42px; border-top: 2px solid var(--accent); background: var(--ground); overflow-x: auto; }
 .parts { display: flex; flex-wrap: wrap; gap: 20px; }
