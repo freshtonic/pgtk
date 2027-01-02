@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Type Or Function Name - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="../../../logo.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="site"><div class="in"><nav aria-label="Main"><a class="brand" href="../../../index.html" aria-label="pgtk home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1.9 188 122.7" role="img" aria-label="pgtk"><path fill="currentColor" d="M2.4 100.6V98.4L10.9 96.9H18.2L27.6 98.4V100.6ZM7.5 100.6Q7.7 98 7.8 94.4Q7.9 90.8 8 86.9Q8 83 8 79.6V52Q8 48.9 8 46.5Q8 44 8 41.8Q7.9 39.7 7.8 37.5L2 35.8V34L19.9 28.8L21.3 29.8V38V38.4V67.8L21.1 68.2V79.6Q21.1 83 21.2 86.9Q21.2 90.8 21.3 94.4Q21.4 98 21.7 100.6ZM33.2 77.5Q30.5 77.5 28.1 76.4Q25.6 75.3 23.6 73Q21.5 70.7 19.8 67H18.9L19.6 65.3Q21.9 68.2 23.8 69.5Q25.6 70.7 28.4 70.7Q31 70.7 33 68.8Q35.1 67 36.4 63Q37.6 58.9 37.6 52.5Q37.6 43.2 35 39.3Q32.5 35.5 28.3 35.5Q26.6 35.5 25.1 36.3Q23.6 37.1 22.2 38.4Q20.9 39.8 19.7 41.6L19 39.5H20Q21.5 36.2 23.6 33.8Q25.6 31.4 28.4 30.1Q31.1 28.8 34.4 28.8Q39.5 28.8 43.4 31.4Q47.2 34 49.4 39.1Q51.6 44.2 51.6 51.8Q51.6 59.7 49.3 65.5Q47 71.3 42.9 74.4Q38.7 77.5 33.2 77.5ZM73.2 100.6Q65.7 100.6 61.4 99.2Q57 97.8 55.2 95.4Q53.4 93 53.4 90Q53.4 86.9 55.5 84.8Q57.5 82.8 60.6 81.5Q63.8 80.3 67.2 79.3L67.6 79.7Q65.9 81 64.7 82.3Q63.4 83.6 62.7 85.1Q62 86.6 62 88.9Q62 91.5 63.2 93.6Q64.5 95.7 67.1 96.9Q69.7 98.1 73.8 98.1Q78.9 98.1 82.4 96.6Q85.9 95.1 87.7 92.7Q89.4 90.3 89.4 87.4Q89.4 83.9 87.1 82.3Q84.7 80.7 80.1 80.7H69.9Q69 80.7 68 80.7Q66.9 80.6 65.9 80.4L65.6 80.3Q61.6 79.8 58.5 77.4Q55.4 75 55.4 70.5Q55.4 66 58.3 62.7Q61.2 59.4 65.2 56.7V55.7L66.8 57.9Q65.4 58.8 64.3 60.3Q63.2 61.9 63.2 64.1Q63.2 66.4 65 67.5Q66.8 68.6 70.4 68.6H82.9Q88.4 68.6 92.1 70.2Q95.7 71.8 97.6 74.7Q99.4 77.6 99.4 81.9Q99.4 85.4 97.8 88.8Q96.2 92.1 93 94.8Q89.7 97.4 84.8 99Q79.8 100.6 73.2 100.6ZM74.7 60.6Q68.7 60.6 64.5 58.5Q60.4 56.5 58.3 52.9Q56.2 49.2 56.2 44.5Q56.2 39.8 58.5 36.2Q60.7 32.7 64.9 30.7Q69.1 28.8 74.7 28.8Q78.6 28.8 81.7 29.6Q84.7 30.4 87 31.9Q89.2 33.5 90.6 35.6L90.9 36.1Q92.1 37.9 92.7 40Q93.3 42.2 93.3 44.8Q93.3 49.5 91 53Q88.7 56.6 84.5 58.6Q80.3 60.6 74.7 60.6ZM74.7 58.1Q76.7 58.1 78.1 56.8Q79.5 55.5 80.3 52.5Q81.1 49.5 81.1 44.6Q81.1 39.6 80.3 36.7Q79.5 33.8 78.1 32.5Q76.7 31.2 74.7 31.2Q72.8 31.2 71.3 32.5Q69.9 33.8 69.2 36.8Q68.4 39.7 68.4 44.7Q68.4 49.6 69.2 52.5Q69.9 55.5 71.3 56.8Q72.8 58.1 74.7 58.1ZM88.9 37.8 88.3 35.6H88.7L99.9 28.8L100.9 29.6V37.8ZM118.8 33.2V30.2H135.5V33.2ZM124.6 77.5Q118.5 77.5 115 74.4Q111.6 71.3 111.6 64.9Q111.6 61.8 111.6 59.3Q111.6 56.8 111.6 52.9L111.8 33.2H105.9V31L114.8 29.2L111.5 31.4L120.8 15H125.5L125.1 31.4V32.4V65Q125.1 68.5 126.6 69.9Q128.1 71.3 130.4 71.3Q132.4 71.3 133.8 70.6Q135.1 69.9 136.3 68.4L137.8 69.5Q136.6 72.1 134.9 73.8Q133.2 75.6 130.6 76.5Q128.1 77.5 124.6 77.5ZM137.5 76V73.8L146 72.4H153.4L161.5 73.8V76ZM142.6 76Q142.7 74.1 142.8 71.5Q143 69 143.1 66.2Q143.1 63.3 143.1 60.4Q143.1 57.6 143.1 55.1V11.1L137.1 9.5V7.7L155.4 2.9L156.8 4L156.4 24.5V55.1Q156.4 57.6 156.4 60.4Q156.4 63.3 156.4 66.2Q156.5 69 156.7 71.5Q156.8 74.1 156.9 76ZM149.5 62.8V59.2H150L163.6 44.7L177.2 30.2H181.1ZM169.9 76 159.1 51.4 168.7 41.8 183.4 72.9 188 73.8V76ZM165.7 32.4V30.2H185.8V32.4L176.9 33.9H174.4Z"/><path style="fill:var(--accent,#9b1030)" d="M3 107.6h7v9h78.9v-9h7v16H3zM107.9 107.6h7v9h62.1v-9h7v16H107.9z"/></svg></a>
+<a href="../../../docs/getting-started.html">Getting started</a><a href="../../../index.html#crates">Crates</a><a href="../../../docs/index.html">Docs</a><a href="../../../pgtk-sql/grammar/index.html">SQL Grammar</a><a href="https://freshtonic.github.io/pgtk-playground/">Playground</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></nav></div></div>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Type Or Function Name</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Type Or Function Name diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="group"><div class="line"><span class="token" tabindex="0">Unicode Quoted Identifier<span class="pattern" role="tooltip">[Uu]&amp;&quot;(?:[^&quot;]|&quot;&quot;)+&quot;</span></span></div><div class="bracket"></div><a class="label" href="unicode-quoted-identifier.html">Unicode Quoted Identifier</a></div><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">UESCAPE</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Escape String Literal<span class="pattern" role="tooltip">(?i:E)'(?:[^'\\]|\\[\s\S]|'')*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'(?:[^'\\]|\\[\s\S]|'')*')*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Dollar String Literal<span class="pattern" role="tooltip">\$(?:[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_\u{0080}-\u{10FFFF}]*)?\$</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal Sequence<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'[^']*(?:''[^']*)*')+</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'</span></span></div></div></div></div><div class="bracket"></div><a class="label" href="uescape-string.html">UESCAPE String</a></div></div><div class="bracket"></div><a class="label" href="uescape-suffix.html">UESCAPE Suffix</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row.</p>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<details><summary>Show all 147 diagrams</summary>
+<ul>
+<li><a href="aggregate-argument.html">Aggregate Argument</a></li>
+<li><a href="aggregate-input-argument.html">Aggregate Input Argument</a></li>
+<li><a href="aggregate-input-name-mode-argument.html">Aggregate Input Name Mode Argument</a></li>
+<li><a href="aggregate-input-named-argument.html">Aggregate Input Named Argument</a></li>
+<li><a href="aggregate-input-unnamed-argument.html">Aggregate Input Unnamed Argument</a></li>
+<li><a href="aggregate-signature.html">Aggregate Signature</a></li>
+<li><a href="aggregate-variadic-argument.html">Aggregate Variadic Argument</a></li>
+<li><a href="aggregate-variadic-name-mode-argument.html">Aggregate Variadic Name Mode Argument</a></li>
+<li><a href="aggregate-variadic-named-argument.html">Aggregate Variadic Named Argument</a></li>
+<li><a href="aggregate-variadic-unnamed-argument.html">Aggregate Variadic Unnamed Argument</a></li>
+<li><a href="alter-aggregate-statement.html">Alter Aggregate Statement</a></li>
+<li><a href="alter-extension-member.html">Alter Extension Member</a></li>
+<li><a href="alter-function-statement.html">Alter Function Statement</a></li>
+<li><a href="alter-procedure-statement.html">Alter Procedure Statement</a></li>
+<li><a href="alter-routine-statement.html">Alter Routine Statement</a></li>
+<li><a href="call-statement.html">Call Statement</a></li>
+<li><a href="call-typed-literal.html">Call Typed Literal</a></li>
+<li><a href="cast-implementation.html">Cast Implementation</a></li>
+<li><a href="cast-with-function.html">Cast With Function</a></li>
+<li><a href="column-name-table-reference.html">Column Name Table Reference</a></li>
+<li><a href="column-name-table-tail.html">Column Name Table Tail</a></li>
+<li><a href="comment-aggregate-object.html">Comment Aggregate Object</a></li>
+<li><a href="comment-function-object.html">Comment Function Object</a></li>
+<li><a href="comment-object.html">Comment Object</a></li>
+<li><a href="comment-procedure-object.html">Comment Procedure Object</a></li>
+<li><a href="comment-routine-object.html">Comment Routine Object</a></li>
+<li><a href="conflict-index-target.html">Conflict Index Target</a></li>
+<li><a href="conflict-target-item.html">Conflict Target Item</a></li>
+<li><a href="conflict-target-list.html">Conflict Target List</a></li>
+<li><a href="create-aggregate-argument-lists.html">Create Aggregate Argument Lists</a></li>
+<li><a href="create-aggregate-arguments.html">Create Aggregate Arguments</a></li>
+<li><a href="create-aggregate-order-by.html">Create Aggregate Order By</a></li>
+<li><a href="create-aggregate-order-by-inner.html">Create Aggregate Order By Inner</a></li>
+<li><a href="create-aggregate-ordered-tail.html">Create Aggregate Ordered Tail</a></li>
+<li><a href="create-aggregate-statement.html">Create Aggregate Statement</a></li>
+<li><a href="create-cast-statement.html">Create Cast Statement</a></li>
+<li><a href="create-constraint-trigger-statement.html">Create Constraint Trigger Statement</a></li>
+<li><a href="create-event-trigger-statement.html">Create Event Trigger Statement</a></li>
+<li><a href="create-function-statement.html">Create Function Statement</a></li>
+<li><a href="create-procedure-statement.html">Create Procedure Statement</a></li>
+<li><a href="create-statistics-statement.html">Create Statistics Statement</a></li>
+<li><a href="create-trigger-statement.html">Create Trigger Statement</a></li>
+<li><a href="cycle-clause.html">Cycle Clause</a></li>
+<li><a href="cycle-mark-value.html">Cycle Mark Value</a></li>
+<li><a href="cycle-set-column.html">Cycle Set Column</a></li>
+<li><a href="cycle-to-default.html">Cycle To Default</a></li>
+<li><a href="definition-argument.html">Definition Argument</a></li>
+<li><a href="drop-aggregate-statement.html">Drop Aggregate Statement</a></li>
+<li><a href="drop-aggregate-target.html">Drop Aggregate Target</a></li>
+<li><a href="drop-function-statement.html">Drop Function Statement</a></li>
+<li><a href="drop-function-target.html">Drop Function Target</a></li>
+<li><a href="drop-procedure-statement.html">Drop Procedure Statement</a></li>
+<li><a href="drop-routine-statement.html">Drop Routine Statement</a></li>
+<li><a href="exclusion-constraint-element.html">Exclusion Constraint Element</a></li>
+<li><a href="expression.html">Expression</a></li>
+<li><a href="function-all-arguments.html">Function All Arguments</a></li>
+<li><a href="function-application-expression.html">Function Application Expression</a></li>
+<li><a href="function-argument.html">Function Argument</a></li>
+<li><a href="function-argument-list.html">Function Argument List</a></li>
+<li><a href="function-argument-type.html">Function Argument Type</a></li>
+<li><a href="function-arguments.html">Function Arguments</a></li>
+<li><a href="function-call.html">Function Call</a></li>
+<li><a href="function-call-application.html">Function Call Application</a></li>
+<li><a href="function-call-name.html">Function Call Name</a></li>
+<li><a href="function-call-tail.html">Function Call Tail</a></li>
+<li><a href="function-definition.html">Function Definition</a></li>
+<li><a href="function-distinct-arguments.html">Function Distinct Arguments</a></li>
+<li><a href="function-identifier-type.html">Function Identifier Type</a></li>
+<li><a href="function-leading-variadic-arguments.html">Function Leading Variadic Arguments</a></li>
+<li><a href="function-ordinary-arguments.html">Function Ordinary Arguments</a></li>
+<li><a href="function-parameter.html">Function Parameter</a></li>
+<li><a href="function-parameters.html">Function Parameters</a></li>
+<li><a href="function-return-type.html">Function Return Type</a></li>
+<li><a href="function-return-type-name.html">Function Return Type Name</a></li>
+<li><a href="function-returns-table.html">Function Returns Table</a></li>
+<li><a href="function-setof-return.html">Function SETOF Return</a></li>
+<li><a href="function-table-reference.html">Function Table Reference</a></li>
+<li><a href="function-target.html">Function Target</a></li>
+<li><a href="function-trailing-variadic-arguments.html">Function Trailing Variadic Arguments</a></li>
+<li><a href="function-type.html">Function Type</a></li>
+<li><a href="function-typed-literal-tail.html">Function Typed Literal Tail</a></li>
+<li><a href="function-variadic-argument.html">Function Variadic Argument</a></li>
+<li><a href="function-with-arguments.html">Function With Arguments</a></li>
+<li><a href="include-clause.html">Include Clause</a></li>
+<li><a href="index-element.html">Index Element</a></li>
+<li><a href="index-element-list.html">Index Element List</a></li>
+<li><a href="index-target.html">Index Target</a></li>
+<li><a href="input-argument.html">Input Argument</a></li>
+<li><a href="input-direct-arguments.html">Input Direct Arguments</a></li>
+<li><a href="input-function-definition.html">Input Function Definition</a></li>
+<li><a href="input-name-mode-argument.html">Input Name Mode Argument</a></li>
+<li><a href="input-named-argument.html">Input Named Argument</a></li>
+<li><a href="input-parameter.html">Input Parameter</a></li>
+<li><a href="input-parameters.html">Input Parameters</a></li>
+<li><a href="input-unnamed-argument.html">Input Unnamed Argument</a></li>
+<li><a href="json-object.html">JSON Object</a></li>
+<li><a href="json-object-legacy-argument.html">JSON Object Legacy Argument</a></li>
+<li><a href="json-object-legacy-arguments.html">JSON Object Legacy Arguments</a></li>
+<li><a href="modern-aggregate-definition.html">Modern Aggregate Definition</a></li>
+<li><a href="named-function-argument.html">Named Function Argument</a></li>
+<li><a href="named-inherited-tail.html">Named Inherited Tail</a></li>
+<li><a href="named-table-reference.html">Named Table Reference</a></li>
+<li><a href="named-table-reference-tail.html">Named Table Reference Tail</a></li>
+<li><a href="named-type-cast-function.html">Named Type Cast Function</a></li>
+<li><a href="only-table-reference.html">Only Table Reference</a></li>
+<li><a href="operator-class-item-function.html">Operator Class Item Function</a></li>
+<li><a href="operator-class-item-function-body.html">Operator Class Item Function Body</a></li>
+<li><a href="operator-class-item-function-class-arguments.html">Operator Class Item Function Class Arguments</a></li>
+<li><a href="output-argument.html">Output Argument</a></li>
+<li><a href="output-function-definition.html">Output Function Definition</a></li>
+<li><a href="output-name-mode-argument.html">Output Name Mode Argument</a></li>
+<li><a href="output-named-argument.html">Output Named Argument</a></li>
+<li><a href="output-parameter.html">Output Parameter</a></li>
+<li><a href="output-parameters.html">Output Parameters</a></li>
+<li><a href="output-return-type.html">Output Return Type</a></li>
+<li><a href="output-unnamed-argument.html">Output Unnamed Argument</a></li>
+<li><a href="overlay-call.html">Overlay Call</a></li>
+<li><a href="overlay-inner.html">Overlay Inner</a></li>
+<li><a href="partition-by-clause.html">Partition By Clause</a></li>
+<li><a href="partition-key-item.html">Partition Key Item</a></li>
+<li><a href="partition-key-list.html">Partition Key List</a></li>
+<li><a href="procedure-target.html">Procedure Target</a></li>
+<li><a href="qualified-typed-literal.html">Qualified Typed Literal</a></li>
+<li><a href="qualified-typed-literal-value.html">Qualified Typed Literal Value</a></li>
+<li><a href="routine-parameter.html">Routine Parameter</a></li>
+<li><a href="routine-target.html">Routine Target</a></li>
+<li><a href="rows-from-function.html">Rows From Function</a></li>
+<li><a href="rows-from-item.html">Rows From Item</a></li>
+<li><a href="rows-from-item-list.html">Rows From Item List</a></li>
+<li><a href="../index.html">SQL Statement</a></li>
+<li><a href="sampled-table-alias.html">Sampled Table Alias</a></li>
+<li><a href="security-label-object.html">Security Label Object</a></li>
+<li><a href="statistics-on-clause.html">Statistics On Clause</a></li>
+<li><a href="statistics-parameter.html">Statistics Parameter</a></li>
+<li><a href="substring-call.html">Substring Call</a></li>
+<li><a href="substring-inner.html">Substring Inner</a></li>
+<li><a href="table-column.html">Table Column</a></li>
+<li><a href="table-sample-clause.html">Table Sample Clause</a></li>
+<li><a href="transform-element-list.html">Transform Element List</a></li>
+<li><a href="transform-elements.html">Transform Elements</a></li>
+<li><a href="transform-from-element.html">Transform From Element</a></li>
+<li><a href="transform-to-element.html">Transform To Element</a></li>
+<li><a href="trigger-execute-clause.html">Trigger Execute Clause</a></li>
+<li><a href="type-cast-function.html">Type Cast Function</a></li>
+<li><a href="variadic-direct-arguments.html">Variadic Direct Arguments</a></li>
+<li><a href="variadic-ordered-arguments.html">Variadic Ordered Arguments</a></li>
+<li><a href="variadic-ordered-tail.html">Variadic Ordered Tail</a></li>
+</ul></details></section>
+</div>
+</div>
+</main>
+</body>
+</html>

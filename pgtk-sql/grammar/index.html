@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>SQL Statement - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="../../logo.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="site"><div class="in"><nav aria-label="Main"><a class="brand" href="../../index.html" aria-label="pgtk home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1.9 188 122.7" role="img" aria-label="pgtk"><path fill="currentColor" d="M2.4 100.6V98.4L10.9 96.9H18.2L27.6 98.4V100.6ZM7.5 100.6Q7.7 98 7.8 94.4Q7.9 90.8 8 86.9Q8 83 8 79.6V52Q8 48.9 8 46.5Q8 44 8 41.8Q7.9 39.7 7.8 37.5L2 35.8V34L19.9 28.8L21.3 29.8V38V38.4V67.8L21.1 68.2V79.6Q21.1 83 21.2 86.9Q21.2 90.8 21.3 94.4Q21.4 98 21.7 100.6ZM33.2 77.5Q30.5 77.5 28.1 76.4Q25.6 75.3 23.6 73Q21.5 70.7 19.8 67H18.9L19.6 65.3Q21.9 68.2 23.8 69.5Q25.6 70.7 28.4 70.7Q31 70.7 33 68.8Q35.1 67 36.4 63Q37.6 58.9 37.6 52.5Q37.6 43.2 35 39.3Q32.5 35.5 28.3 35.5Q26.6 35.5 25.1 36.3Q23.6 37.1 22.2 38.4Q20.9 39.8 19.7 41.6L19 39.5H20Q21.5 36.2 23.6 33.8Q25.6 31.4 28.4 30.1Q31.1 28.8 34.4 28.8Q39.5 28.8 43.4 31.4Q47.2 34 49.4 39.1Q51.6 44.2 51.6 51.8Q51.6 59.7 49.3 65.5Q47 71.3 42.9 74.4Q38.7 77.5 33.2 77.5ZM73.2 100.6Q65.7 100.6 61.4 99.2Q57 97.8 55.2 95.4Q53.4 93 53.4 90Q53.4 86.9 55.5 84.8Q57.5 82.8 60.6 81.5Q63.8 80.3 67.2 79.3L67.6 79.7Q65.9 81 64.7 82.3Q63.4 83.6 62.7 85.1Q62 86.6 62 88.9Q62 91.5 63.2 93.6Q64.5 95.7 67.1 96.9Q69.7 98.1 73.8 98.1Q78.9 98.1 82.4 96.6Q85.9 95.1 87.7 92.7Q89.4 90.3 89.4 87.4Q89.4 83.9 87.1 82.3Q84.7 80.7 80.1 80.7H69.9Q69 80.7 68 80.7Q66.9 80.6 65.9 80.4L65.6 80.3Q61.6 79.8 58.5 77.4Q55.4 75 55.4 70.5Q55.4 66 58.3 62.7Q61.2 59.4 65.2 56.7V55.7L66.8 57.9Q65.4 58.8 64.3 60.3Q63.2 61.9 63.2 64.1Q63.2 66.4 65 67.5Q66.8 68.6 70.4 68.6H82.9Q88.4 68.6 92.1 70.2Q95.7 71.8 97.6 74.7Q99.4 77.6 99.4 81.9Q99.4 85.4 97.8 88.8Q96.2 92.1 93 94.8Q89.7 97.4 84.8 99Q79.8 100.6 73.2 100.6ZM74.7 60.6Q68.7 60.6 64.5 58.5Q60.4 56.5 58.3 52.9Q56.2 49.2 56.2 44.5Q56.2 39.8 58.5 36.2Q60.7 32.7 64.9 30.7Q69.1 28.8 74.7 28.8Q78.6 28.8 81.7 29.6Q84.7 30.4 87 31.9Q89.2 33.5 90.6 35.6L90.9 36.1Q92.1 37.9 92.7 40Q93.3 42.2 93.3 44.8Q93.3 49.5 91 53Q88.7 56.6 84.5 58.6Q80.3 60.6 74.7 60.6ZM74.7 58.1Q76.7 58.1 78.1 56.8Q79.5 55.5 80.3 52.5Q81.1 49.5 81.1 44.6Q81.1 39.6 80.3 36.7Q79.5 33.8 78.1 32.5Q76.7 31.2 74.7 31.2Q72.8 31.2 71.3 32.5Q69.9 33.8 69.2 36.8Q68.4 39.7 68.4 44.7Q68.4 49.6 69.2 52.5Q69.9 55.5 71.3 56.8Q72.8 58.1 74.7 58.1ZM88.9 37.8 88.3 35.6H88.7L99.9 28.8L100.9 29.6V37.8ZM118.8 33.2V30.2H135.5V33.2ZM124.6 77.5Q118.5 77.5 115 74.4Q111.6 71.3 111.6 64.9Q111.6 61.8 111.6 59.3Q111.6 56.8 111.6 52.9L111.8 33.2H105.9V31L114.8 29.2L111.5 31.4L120.8 15H125.5L125.1 31.4V32.4V65Q125.1 68.5 126.6 69.9Q128.1 71.3 130.4 71.3Q132.4 71.3 133.8 70.6Q135.1 69.9 136.3 68.4L137.8 69.5Q136.6 72.1 134.9 73.8Q133.2 75.6 130.6 76.5Q128.1 77.5 124.6 77.5ZM137.5 76V73.8L146 72.4H153.4L161.5 73.8V76ZM142.6 76Q142.7 74.1 142.8 71.5Q143 69 143.1 66.2Q143.1 63.3 143.1 60.4Q143.1 57.6 143.1 55.1V11.1L137.1 9.5V7.7L155.4 2.9L156.8 4L156.4 24.5V55.1Q156.4 57.6 156.4 60.4Q156.4 63.3 156.4 66.2Q156.5 69 156.7 71.5Q156.8 74.1 156.9 76ZM149.5 62.8V59.2H150L163.6 44.7L177.2 30.2H181.1ZM169.9 76 159.1 51.4 168.7 41.8 183.4 72.9 188 73.8V76ZM165.7 32.4V30.2H185.8V32.4L176.9 33.9H174.4Z"/><path style="fill:var(--accent,#9b1030)" d="M3 107.6h7v9h78.9v-9h7v16H3zM107.9 107.6h7v9h62.1v-9h7v16H107.9z"/></svg></a>
+<a href="../../docs/getting-started.html">Getting started</a><a href="../../index.html#crates">Crates</a><a href="../../docs/index.html">Docs</a><a href="../../pgtk-sql/grammar/index.html">SQL Grammar</a><a href="https://freshtonic.github.io/pgtk-playground/">Playground</a><a href="https://github.com/freshtonic/pgtk">GitHub</a></nav></div></div>
+<main>
+<header class="in">
+<nav><b aria-current="page">PostgreSQL 19 grammar</b></nav>
+<h1>SQL Statement</h1>
+<p class="description">Every statement of PostgreSQL 19, by name.</p>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="in">
+<div class="verbs">
+<section class="verb"><h2><span class="keyword">ALTER</span></h2>
+<ul>
+<li><a href="nodes/alter-aggregate-statement.html">Aggregate</a></li>
+<li><a href="nodes/alter-collation-statement.html">Collation</a></li>
+<li><a href="nodes/alter-conversion-statement.html">Conversion</a></li>
+<li><a href="nodes/alter-database-statement.html">Database</a></li>
+<li><a href="nodes/alter-default-privileges-statement.html">Default Privileges</a></li>
+<li><a href="nodes/alter-domain-statement.html">Domain</a></li>
+<li><a href="nodes/alter-event-trigger-statement.html">Event Trigger</a></li>
+<li><a href="nodes/alter-extension-statement.html">Extension</a></li>
+<li><a href="nodes/alter-foreign-statement.html">Foreign</a></li>
+<li><a href="nodes/alter-function-statement.html">Function</a></li>
+<li><a href="nodes/alter-group-statement.html">Group</a></li>
+<li><a href="nodes/alter-index-statement.html">Index</a></li>
+<li><a href="nodes/alter-language-statement.html">Language</a></li>
+<li><a href="nodes/alter-large-object-statement.html">Large Object</a></li>
+<li><a href="nodes/alter-materialized-view-statement.html">Materialized View</a></li>
+<li><a href="nodes/alter-operator-statement.html">Operator</a></li>
+<li><a href="nodes/alter-operator-class-statement.html">Operator Class</a></li>
+<li><a href="nodes/alter-operator-family-statement.html">Operator Family</a></li>
+<li><a href="nodes/alter-policy-statement.html">Policy</a></li>
+<li><a href="nodes/alter-procedure-statement.html">Procedure</a></li>
+<li><a href="nodes/alter-publication-statement.html">Publication</a></li>
+<li><a href="nodes/alter-role-statement.html">Role</a></li>
+<li><a href="nodes/alter-routine-statement.html">Routine</a></li>
+<li><a href="nodes/alter-rule-statement.html">Rule</a></li>
+<li><a href="nodes/alter-schema-statement.html">Schema</a></li>
+<li><a href="nodes/alter-sequence-statement.html">Sequence</a></li>
+<li><a href="nodes/alter-server-statement.html">Server</a></li>
+<li><a href="nodes/alter-statistics-statement.html">Statistics</a></li>
+<li><a href="nodes/alter-subscription-statement.html">Subscription</a></li>
+<li><a href="nodes/alter-system-statement.html">System</a></li>
+<li><a href="nodes/alter-table-statement.html">Table</a></li>
+<li><a href="nodes/alter-tablespace-statement.html">Tablespace</a></li>
+<li><a href="nodes/alter-text-search-statement.html">Text Search</a></li>
+<li><a href="nodes/alter-trigger-statement.html">Trigger</a></li>
+<li><a href="nodes/alter-type-statement.html">Type</a></li>
+<li><a href="nodes/alter-user-statement.html">User</a></li>
+<li><a href="nodes/alter-user-mapping-statement.html">User Mapping</a></li>
+<li><a href="nodes/alter-view-statement.html">View</a></li>
+</ul></section>
+<section class="verb"><h2><span class="keyword">CREATE</span></h2>
+<ul>
+<li><a href="nodes/create-access-method-statement.html">Access Method</a></li>
+<li><a href="nodes/create-aggregate-statement.html">Aggregate</a></li>
+<li><a href="nodes/create-cast-statement.html">Cast</a></li>
+<li><a href="nodes/create-collation-statement.html">Collation</a></li>
+<li><a href="nodes/create-constraint-trigger-statement.html">Constraint Trigger</a></li>
+<li><a href="nodes/create-conversion-statement.html">Conversion</a></li>
+<li><a href="nodes/create-database-statement.html">Database</a></li>
+<li><a href="nodes/create-domain-statement.html">Domain</a></li>
+<li><a href="nodes/create-event-trigger-statement.html">Event Trigger</a></li>
+<li><a href="nodes/create-extension-statement.html">Extension</a></li>
+<li><a href="nodes/create-foreign-statement.html">Foreign</a></li>
+<li><a href="nodes/create-function-statement.html">Function</a></li>
+<li><a href="nodes/create-group-statement.html">Group</a></li>
+<li><a href="nodes/create-index-statement.html">Index</a></li>
+<li><a href="nodes/create-language-statement.html">Language</a></li>
+<li><a href="nodes/create-materialized-view-statement.html">Materialized View</a></li>
+<li><a href="nodes/create-operator-statement.html">Operator</a></li>
+<li><a href="nodes/create-operator-class-statement.html">Operator Class</a></li>
+<li><a href="nodes/create-operator-family-statement.html">Operator Family</a></li>
+<li><a href="nodes/create-policy-statement.html">Policy</a></li>
+<li><a href="nodes/create-procedure-statement.html">Procedure</a></li>
+<li><a href="nodes/create-publication-statement.html">Publication</a></li>
+<li><a href="nodes/create-role-statement.html">Role</a></li>
+<li><a href="nodes/create-rule-statement.html">Rule</a></li>
+<li><a href="nodes/create-schema-statement.html">Schema</a></li>
+<li><a href="nodes/create-sequence-statement.html">Sequence</a></li>
+<li><a href="nodes/create-server-statement.html">Server</a></li>
+<li><a href="nodes/create-statistics-statement.html">Statistics</a></li>
+<li><a href="nodes/create-subscription-statement.html">Subscription</a></li>
+<li><a href="nodes/create-table-statement.html">Table</a></li>
+<li><a href="nodes/create-tablespace-statement.html">Tablespace</a></li>
+<li><a href="nodes/create-text-search-statement.html">Text Search</a></li>
+<li><a href="nodes/create-transform-statement.html">Transform</a></li>
+<li><a href="nodes/create-trigger-statement.html">Trigger</a></li>
+<li><a href="nodes/create-type-statement.html">Type</a></li>
+<li><a href="nodes/create-user-statement.html">User</a></li>
+<li><a href="nodes/create-user-mapping-statement.html">User Mapping</a></li>
+<li><a href="nodes/create-view-statement.html">View</a></li>
+</ul></section>
+<section class="verb"><h2><span class="keyword">DROP</span></h2>
+<ul>
+<li><a href="nodes/drop-access-method-statement.html">Access Method</a></li>
+<li><a href="nodes/drop-aggregate-statement.html">Aggregate</a></li>
+<li><a href="nodes/drop-cast-statement.html">Cast</a></li>
+<li><a href="nodes/drop-collation-statement.html">Collation</a></li>
+<li><a href="nodes/drop-conversion-statement.html">Conversion</a></li>
+<li><a href="nodes/drop-database-statement.html">Database</a></li>
+<li><a href="nodes/drop-domain-statement.html">Domain</a></li>
+<li><a href="nodes/drop-event-trigger-statement.html">Event Trigger</a></li>
+<li><a href="nodes/drop-extension-statement.html">Extension</a></li>
+<li><a href="nodes/drop-foreign-statement.html">Foreign</a></li>
+<li><a href="nodes/drop-function-statement.html">Function</a></li>
+<li><a href="nodes/drop-group-statement.html">Group</a></li>
+<li><a href="nodes/drop-index-statement.html">Index</a></li>
+<li><a href="nodes/drop-language-statement.html">Language</a></li>
+<li><a href="nodes/drop-materialized-view-statement.html">Materialized View</a></li>
+<li><a href="nodes/drop-operator-statement.html">Operator</a></li>
+<li><a href="nodes/drop-operator-class-statement.html">Operator Class</a></li>
+<li><a href="nodes/drop-operator-family-statement.html">Operator Family</a></li>
+<li><a href="nodes/drop-owned-statement.html">Owned</a></li>
+<li><a href="nodes/drop-policy-statement.html">Policy</a></li>
+<li><a href="nodes/drop-procedure-statement.html">Procedure</a></li>
+<li><a href="nodes/drop-publication-statement.html">Publication</a></li>
+<li><a href="nodes/drop-role-statement.html">Role</a></li>
+<li><a href="nodes/drop-routine-statement.html">Routine</a></li>
+<li><a href="nodes/drop-rule-statement.html">Rule</a></li>
+<li><a href="nodes/drop-schema-statement.html">Schema</a></li>
+<li><a href="nodes/drop-sequence-statement.html">Sequence</a></li>
+<li><a href="nodes/drop-server-statement.html">Server</a></li>
+<li><a href="nodes/drop-statistics-statement.html">Statistics</a></li>
+<li><a href="nodes/drop-subscription-statement.html">Subscription</a></li>
+<li><a href="nodes/drop-table-statement.html">Table</a></li>
+<li><a href="nodes/drop-tablespace-statement.html">Tablespace</a></li>
+<li><a href="nodes/drop-text-search-statement.html">Text Search</a></li>
+<li><a href="nodes/drop-transform-statement.html">Transform</a></li>
+<li><a href="nodes/drop-trigger-statement.html">Trigger</a></li>
+<li><a href="nodes/drop-type-statement.html">Type</a></li>
+<li><a href="nodes/drop-user-statement.html">User</a></li>
+<li><a href="nodes/drop-user-mapping-statement.html">User Mapping</a></li>
+<li><a href="nodes/drop-view-statement.html">View</a></li>
+</ul></section>
+</div>
+<h2>Other statements</h2>
+<ul class="others">
+<li><a class="node" href="nodes/abort-statement.html">Abort</a><span>Abort the current transaction.</span></li>
+<li><a class="node" href="nodes/analyze-statement.html">Analyze</a><span>Collect statistics about a database.</span></li>
+<li><a class="node" href="nodes/begin-statement.html">Begin</a><span>Start a transaction block.</span></li>
+<li><a class="node" href="nodes/call-statement.html">Call</a><span>Call a procedure.</span></li>
+<li><a class="node" href="nodes/checkpoint-statement.html">Checkpoint</a><span>Force a write-ahead log checkpoint.</span></li>
+<li><a class="node" href="nodes/close-statement.html">Close</a><span>Close a cursor.</span></li>
+<li><a class="node" href="nodes/cluster-statement.html">Cluster</a><span>Put a table in the order of an index.</span></li>
+<li><a class="node" href="nodes/comment-statement.html">Comment</a><span>Define or change the comment of an object.</span></li>
+<li><a class="node" href="nodes/commit-statement.html">Commit</a><span>Commit the current transaction, or a prepared transaction.</span></li>
+<li><a class="node" href="nodes/copy-statement.html">Copy</a><span>Copy data between a file and a table.</span></li>
+<li><a class="node" href="nodes/deallocate-statement.html">Deallocate</a><span>Remove a prepared statement.</span></li>
+<li><a class="node" href="nodes/declare-statement.html">Declare</a><span>Define a cursor.</span></li>
+<li><a class="node" href="nodes/delete-statement.html">Delete</a><span>Delete rows of a table.</span></li>
+<li><a class="node" href="nodes/discard-statement.html">Discard</a><span>Discard session state.</span></li>
+<li><a class="node" href="nodes/do-statement.html">Do</a><span>Execute an anonymous code block.</span></li>
+<li><a class="node" href="nodes/end-statement.html">End</a><span>Commit the current transaction.</span></li>
+<li><a class="node" href="nodes/execute-statement.html">Execute</a><span>Execute a prepared statement.</span></li>
+<li><a class="node" href="nodes/explain-statement.html">Explain</a><span>Show the execution plan of a statement.</span></li>
+<li><a class="node" href="nodes/fetch-statement.html">Fetch</a><span>Retrieve rows from a query through a cursor.</span></li>
+<li><a class="node" href="nodes/grant-statement.html">Grant</a><span>Define access privileges.</span></li>
+<li><a class="node" href="nodes/import-foreign-schema-statement.html">Import Foreign Schema</a><span>Import table definitions from a foreign server.</span></li>
+<li><a class="node" href="nodes/insert-statement.html">Insert</a><span>Create new rows in a table.</span></li>
+<li><a class="node" href="nodes/listen-statement.html">Listen</a><span>Listen for a notification.</span></li>
+<li><a class="node" href="nodes/load-statement.html">Load</a><span>Load a shared library file.</span></li>
+<li><a class="node" href="nodes/lock-statement.html">Lock</a><span>Lock a table.</span></li>
+<li><a class="node" href="nodes/merge-statement.html">Merge</a><span>Insert, update or delete rows of a table, by a condition on each row. <small>Since PostgreSQL 15</small></span></li>
+<li><a class="node" href="nodes/move-statement.html">Move</a><span>Move a cursor.</span></li>
+<li><a class="node" href="nodes/notify-statement.html">Notify</a><span>Send a notification.</span></li>
+<li><a class="node" href="nodes/prepare-statement.html">Prepare</a><span>Prepare a statement to execute later, or prepare the current transaction for two-phase commit.</span></li>
+<li><a class="node" href="nodes/query.html">Query</a><span>Retrieve or compute rows, with no WITH clause in front.</span></li>
+<li><a class="node" href="nodes/reassign-statement.html">Reassign</a><span>Change the owner of the database objects that a database role owns.</span></li>
+<li><a class="node" href="nodes/refresh-statement.html">Refresh</a><span>Replace the contents of a materialized view.</span></li>
+<li><a class="node" href="nodes/reindex-statement.html">Reindex</a><span>Rebuild indexes.</span></li>
+<li><a class="node" href="nodes/release-statement.html">Release</a><span>Release a savepoint.</span></li>
+<li><a class="node" href="nodes/repack-statement.html">Repack</a><span>Rewrite a table to reclaim disk space. <small>Since PostgreSQL 19</small></span></li>
+<li><a class="node" href="nodes/reset-statement.html">Reset</a><span>Restore a run-time parameter to its default value.</span></li>
+<li><a class="node" href="nodes/revoke-statement.html">Revoke</a><span>Remove access privileges.</span></li>
+<li><a class="node" href="nodes/rollback-statement.html">Rollback</a><span>Abort the current transaction, roll back to a savepoint, or cancel a prepared transaction.</span></li>
+<li><a class="node" href="nodes/savepoint-statement.html">Savepoint</a><span>Define a new savepoint in the current transaction.</span></li>
+<li><a class="node" href="nodes/security-label-statement.html">Security Label</a><span>Define or change a security label of an object.</span></li>
+<li><a class="node" href="nodes/set-constraints-statement.html">Set Constraints</a><span>Set when the constraints of the current transaction are checked.</span></li>
+<li><a class="node" href="nodes/set-parameter-statement.html">Set Parameter</a><span>Change a run-time parameter.</span></li>
+<li><a class="node" href="nodes/show-statement.html">Show</a><span>Show the value of a run-time parameter.</span></li>
+<li><a class="node" href="nodes/start-transaction-statement.html">Start Transaction</a><span>Start a transaction block.</span></li>
+<li><a class="node" href="nodes/truncate-statement.html">Truncate</a><span>Empty a table or a set of tables.</span></li>
+<li><a class="node" href="nodes/unlisten-statement.html">Unlisten</a><span>Stop listening for a notification.</span></li>
+<li><a class="node" href="nodes/update-statement.html">Update</a><span>Change rows of a table.</span></li>
+<li><a class="node" href="nodes/vacuum-statement.html">Vacuum</a><span>Remove dead rows from a database, and optionally analyze it.</span></li>
+<li><a class="node" href="nodes/with-statement.html">WITH</a><span>A query or a data-changing statement with a WITH clause in front.</span></li>
+<li><a class="node" href="nodes/wait-statement.html">Wait</a><span>Wait until the server reaches a write-ahead log position. <small>Since PostgreSQL 19</small></span></li>
+</ul>
+</div>
+</main>
+</body>
+</html>
