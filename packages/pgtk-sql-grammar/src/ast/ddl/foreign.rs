@@ -29,6 +29,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LIMIT TO LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-importforeignschema: LIMIT TO")]
     pub struct ImportLimitTo {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::ast::shared::names::RelationExpr),
@@ -40,6 +41,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(EXCEPT LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-importforeignschema: EXCEPT")]
     pub struct ImportExcept {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::ast::shared::names::RelationExpr),
@@ -50,7 +52,7 @@ recursa::ast_node! {
     /// `IMPORT FOREIGN SCHEMA remote [LIMIT TO ... | EXCEPT ...] FROM SERVER
     /// server INTO local [OPTIONS (...)]` — Postgres' `ImportForeignSchemaStmt`.
     #[derive(Debug)]
-    #[meta(description = "Import table definitions from a foreign server.")]
+    #[meta(description = "Import table definitions from a foreign server.", docs = "sql-importforeignschema")]
     pub struct ImportForeignSchemaStmt {
         #[prefix(IMPORT FOREIGN SCHEMA)]
         pub remote: crate::tokens::ColId,
@@ -66,6 +68,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TYPE sconst` clause on CREATE SERVER — Postgres' `opt_type`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createserver: server_type")]
     pub struct ServerTypeClause {
         #[prefix(TYPE)]
         pub value: Sconst,
@@ -85,6 +88,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `VERSION value` clause on CREATE/ALTER SERVER.
     #[derive(Debug)]
+    #[meta(docs = "sql-createserver: server_version")]
     pub struct ServerVersionClause {
         #[prefix(VERSION)]
         pub value: ServerVersionValue,
@@ -107,7 +111,7 @@ recursa::ast_node! {
     /// [OPTIONS (...)]` — Postgres' `CreateForeignServerStmt`.
     #[derive(Debug)]
     #[prefix(CREATE SERVER)]
-    #[meta(description = "Define a new foreign server.")]
+    #[meta(description = "Define a new foreign server.", docs = "sql-createserver")]
     pub struct CreateServerStmt {
         pub if_not_exists: Option<IfNotExists>,
         pub name: crate::tokens::ColId,
@@ -122,7 +126,7 @@ recursa::ast_node! {
     /// `DROP SERVER [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP SERVER)]
-    #[meta(description = "Remove a foreign server.")]
+    #[meta(description = "Remove a foreign server.", docs = "sql-dropserver")]
     pub struct DropServerStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -199,6 +203,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(OPTIONS LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-alterforeigndatawrapper: OPTIONS")]
     pub struct AlterGenericOptions {
         #[sep(COMMA)]
         pub list: one_or_many!(AlterGenericOption),
@@ -231,6 +236,7 @@ recursa::ast_node! {
     /// `VERSION value [OPTIONS (...)]` — Postgres' `AlterForeignServerStmt`
     /// VERSION branch, with optional trailing generic-options clause.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterserver: new_version")]
     pub struct AlterServerVersionAction {
         pub version: ServerVersionClause,
         pub options: Option<AlterGenericOptions>,
@@ -245,7 +251,7 @@ recursa::ast_node! {
     /// least one of `version` or `options`, so the bare `ALTER SERVER name`
     /// is a syntax error (issue #56).
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a foreign server.")]
+    #[meta(description = "Change the definition of a foreign server.", docs = "sql-alterserver")]
     pub struct AlterServerStmt {
         #[prefix(ALTER SERVER)]
         pub name: crate::tokens::ColId,
@@ -314,6 +320,7 @@ recursa::ast_node! {
     /// so `ALTER FOREIGN DATA WRAPPER foo;` is a syntax error (REL_17_11
     /// gram.y 5371-5389; issue #56).
     #[derive(Debug)]
+    #[meta(docs = "sql-alterforeigndatawrapper")]
     pub struct AlterFdwBody {
         #[prefix(DATA WRAPPER)]
         pub name: crate::tokens::ColId,
@@ -368,6 +375,7 @@ recursa::ast_node! {
     /// regular tables.
     #[derive(Debug)]
     #[prefix(TABLE)]
+    #[meta(docs = "sql-alterforeigntable")]
     pub struct AlterForeignTableBody {
         pub if_exists: Option<IfExists>,
         pub relation: crate::ast::shared::names::RelationExpr,
@@ -392,7 +400,7 @@ recursa::ast_node! {
     /// `ALTER FOREIGN DATA WRAPPER ...` (Postgres' `AlterFdwStmt`) and
     /// `ALTER FOREIGN TABLE ...` (Postgres' `AlterForeignTableStmt`).
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a foreign-data wrapper or foreign table.")]
+    #[meta(description = "Change the definition of a foreign-data wrapper or foreign table.", docs = "sql-alterforeigndatawrapper; sql-alterforeigntable")]
     pub struct AlterForeignStmt {
         #[prefix(ALTER FOREIGN)]
         pub body: AlterForeignBody,
@@ -430,6 +438,7 @@ recursa::ast_node! {
     /// `CONNECTION handler_name` — Postgres' `fdw_option` CONNECTION branch,
     /// added in 19 (commit 8185bb534).
     #[derive(Debug)]
+    #[meta(docs = "sql-createforeigndatawrapper: CONNECTION connection_function")]
     pub struct FdwConnectionOption {
         #[prefix(CONNECTION)]
         pub name: crate::ast::shared::names::AnyName,
@@ -439,6 +448,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `HANDLER handler_name` — Postgres' `fdw_option` HANDLER branch.
     #[derive(Debug)]
+    #[meta(docs = "sql-createforeigndatawrapper: HANDLER handler_function")]
     pub struct FdwHandlerOption {
         #[prefix(HANDLER)]
         pub name: crate::ast::shared::names::AnyName,
@@ -448,6 +458,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `VALIDATOR handler_name` — Postgres' `fdw_option` VALIDATOR branch.
     #[derive(Debug)]
+    #[meta(docs = "sql-createforeigndatawrapper: VALIDATOR validator_function")]
     pub struct FdwValidatorOption {
         #[prefix(VALIDATOR)]
         pub name: crate::ast::shared::names::AnyName,
@@ -463,6 +474,7 @@ recursa::ast_node! {
     /// with `recursa::ArenaVec<'input, FdwOption>` so it stops at the first non-option token
     /// (OPTIONS or end-of-statement).
     #[derive(Debug)]
+    #[meta(docs = "sql-createforeigndatawrapper")]
     pub struct CreateFdwBody {
         #[prefix(DATA WRAPPER)]
         pub name: crate::tokens::ColId,
@@ -474,6 +486,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SERVER name` reference on CREATE FOREIGN TABLE.
     #[derive(Debug)]
+    #[meta(docs = "sql-createforeigntable: server_name")]
     pub struct ForeignTableServerClause {
         #[prefix(SERVER)]
         pub name: crate::tokens::ColId,
@@ -513,6 +526,7 @@ recursa::ast_node! {
     /// OR `default: Option` of `DEFAULT` (exactly one of the two should be
     /// `Some` for a syntactically valid statement).
     #[derive(Debug)]
+    #[meta(docs = "sql-createforeigntable: PARTITION OF parent_table")]
     pub struct ForeignTablePartitionBody {
         #[prefix(PARTITION OF)]
         pub parent: QualifiedName,
@@ -559,6 +573,7 @@ recursa::ast_node! {
     /// `CREATE FOREIGN TABLE ...` after the `CREATE FOREIGN` head.
     #[derive(Debug)]
     #[prefix(TABLE)]
+    #[meta(docs = "sql-createforeigntable")]
     pub struct CreateForeignTableBodyStmt {
         pub if_not_exists: Option<IfNotExists>,
         pub name: QualifiedName,
@@ -582,7 +597,7 @@ recursa::ast_node! {
     /// `CREATE FOREIGN ...` umbrella statement covering both
     /// `CREATE FOREIGN DATA WRAPPER ...` and `CREATE FOREIGN TABLE ...`.
     #[derive(Debug)]
-    #[meta(description = "Define a new foreign-data wrapper or foreign table.")]
+    #[meta(description = "Define a new foreign-data wrapper or foreign table.", docs = "sql-createforeigndatawrapper; sql-createforeigntable")]
     pub struct CreateForeignStmt {
         #[prefix(CREATE FOREIGN)]
         pub body: CreateForeignBody,
@@ -604,6 +619,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `[IF EXISTS] name [, ...]` after `DROP FOREIGN DATA WRAPPER`.
     #[derive(Debug)]
+    #[meta(docs = "sql-dropforeigndatawrapper")]
     pub struct DropForeignDataWrapperNames {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -613,6 +629,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `[IF EXISTS] name [, ...]` after `DROP FOREIGN TABLE`.
     #[derive(Debug)]
+    #[meta(docs = "sql-dropforeigntable")]
     pub struct DropForeignTableNames {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -623,7 +640,7 @@ recursa::ast_node! {
     /// `DROP FOREIGN {DATA WRAPPER | TABLE} [IF EXISTS] name [, ...]
     /// [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[meta(description = "Remove a foreign-data wrapper or foreign table.")]
+    #[meta(description = "Remove a foreign-data wrapper or foreign table.", docs = "sql-dropforeigndatawrapper; sql-dropforeigntable")]
     pub struct DropForeignStmt {
         #[prefix(DROP FOREIGN)]
         pub kind: ForeignObjectKind,

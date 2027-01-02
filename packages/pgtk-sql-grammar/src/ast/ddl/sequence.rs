@@ -12,6 +12,7 @@ recursa::ast_node! {
     /// gram.y `SeqOptElem: AS SimpleTypename` (REL_17_11 4891): a type with
     /// no array decoration, so `AS int[]` is a syntax error (issue #51).
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: data_type")]
     pub struct SeqAsOption {
         #[prefix(AS)]
         pub type_name: CastTypeHead,
@@ -21,6 +22,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `INCREMENT [BY] N` sequence option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: increment")]
     pub struct SeqIncrementOption {
         #[prefix(INCREMENT optional(BY))]
         pub value: NumericOnly,
@@ -30,6 +32,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `MINVALUE N` sequence option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: minvalue")]
     pub struct SeqMinValueOption {
         #[prefix(MINVALUE)]
         pub value: NumericOnly,
@@ -39,6 +42,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `MAXVALUE N` sequence option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: maxvalue")]
     pub struct SeqMaxValueOption {
         #[prefix(MAXVALUE)]
         pub value: NumericOnly,
@@ -48,6 +52,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `START [WITH] N` sequence option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: start")]
     pub struct SeqStartOption {
         #[prefix(START optional(WITH))]
         pub value: NumericOnly,
@@ -57,6 +62,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CACHE N` sequence option.
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: cache")]
     pub struct SeqCacheOption {
         #[prefix(CACHE)]
         pub value: NumericOnly,
@@ -78,6 +84,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: OWNED BY table_name.column_name")]
     pub struct SeqOwnedByOption {
         #[prefix(OWNED BY)]
         pub target: OwnedByTarget,
@@ -90,6 +97,7 @@ recursa::ast_node! {
     /// identifier in non-sequence positions.
     #[derive(Debug)]
     #[prefix(RESTART)]
+    #[meta(docs = "sql-altersequence: restart")]
     pub struct SeqRestartOption {
         #[prefix(optional(WITH))]
         pub with: Option<NumericOnly>,
@@ -150,7 +158,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(CREATE)]
-    #[meta(description = "Define a new sequence generator.")]
+    #[meta(description = "Define a new sequence generator.", docs = "sql-createsequence")]
     pub struct CreateSequenceStmt {
         /// Optional temporary persistence modifier: `TEMP`, `TEMPORARY`, or
         /// `UNLOGGED`. Postgres' `OptTemp` covers all three between `CREATE` and
@@ -177,6 +185,7 @@ recursa::ast_node! {
     /// between `CREATE` and the object keyword. `GLOBAL` and `LOCAL` change
     /// nothing, and PostgreSQL warns that `GLOBAL` is deprecated.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: TEMPORARY or TEMP; sql-createtable: UNLOGGED")]
     pub enum CreatePersistence {
         #[token(TEMPORARY)]
         Temporary,
@@ -199,7 +208,7 @@ recursa::ast_node! {
     /// `DROP SEQUENCE [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP SEQUENCE)]
-    #[meta(description = "Remove a sequence.")]
+    #[meta(description = "Remove a sequence.", docs = "sql-dropsequence")]
     pub struct DropSequenceStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -250,7 +259,7 @@ recursa::ast_node! {
     /// and `RenameStmt` / `AlterObjectSchemaStmt` branches for sequences.
     #[derive(Debug)]
     #[prefix(ALTER SEQUENCE)]
-    #[meta(description = "Change the definition of a sequence generator.")]
+    #[meta(description = "Change the definition of a sequence generator.", docs = "sql-altersequence")]
     pub struct AlterSequenceStmt {
         pub if_exists: Option<IfExists>,
         pub name: QualifiedName,

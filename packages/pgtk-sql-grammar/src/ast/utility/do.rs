@@ -13,7 +13,7 @@ recursa::ast_node! {
     /// `ExecuteDoStmt`, not by gram.y.
     #[derive(Debug)]
     #[prefix(DO)]
-    #[meta(description = "Execute an anonymous code block.")]
+    #[meta(description = "Execute an anonymous code block.", docs = "sql-do")]
     pub struct DoStmt {
         pub items: DoOptList,
     }
@@ -45,6 +45,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `LANGUAGE lang` item of a `DO` block.
     #[derive(Debug)]
+    #[meta(docs = "sql-do: lang_name")]
     pub struct DoLanguage {
         #[prefix(LANGUAGE)]
         pub name: DoLanguageName,

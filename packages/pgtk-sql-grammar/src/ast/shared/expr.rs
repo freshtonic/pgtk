@@ -36,6 +36,7 @@ recursa::ast_node! {
     /// scan.l makes them `BCONST` and `XCONST` tokens. So they have no variant
     /// here (issue #52).
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-strings")]
     pub enum Sconst {
         Unicode(UnicodeStringLitWithEscape),
         /// scan.l refuses an incorrect Unicode escape (issue #95).
@@ -72,6 +73,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `IN (expr, ...)` or `IN (subquery)` postfix suffix.
     #[derive(Debug, derive_more :: Deref)]
+    #[meta(docs = "functions-comparisons-in-scalar")]
     pub struct InList(
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -117,6 +119,7 @@ recursa::ast_node! {
     /// (`opt_type_modifiers`). The others take none, so `int(5)` is a syntax
     /// error (issue #88).
     #[derive(Debug)]
+    #[meta(docs = "datatype-numeric")]
     pub enum NumericType {
         #[token(INT)]
         Int,
@@ -141,6 +144,7 @@ recursa::ast_node! {
     /// gram.y `FLOAT_P opt_float`.
     #[derive(Debug, PartialEq, Eq)]
     #[prefix(FLOAT)]
+    #[meta(docs = "datatype-float")]
     pub struct FloatType {
         pub precision: Option<FloatPrecision>,
     }
@@ -179,6 +183,7 @@ recursa::ast_node! {
     /// gram.y `DECIMAL_P opt_type_modifiers | DEC opt_type_modifiers |
     /// NUMERIC opt_type_modifiers`.
     #[derive(Debug)]
+    #[meta(docs = "datatype-numeric-decimal")]
     pub struct DecimalType {
         pub name: DecimalTypeName,
         pub modifiers: Option<TypePrecision>,
@@ -203,6 +208,7 @@ recursa::ast_node! {
     /// (REL_17_11 14498-14553).
     #[derive(Debug)]
     #[prefix(BIT)]
+    #[meta(docs = "datatype-bit")]
     pub struct BitType {
         #[presence(VARYING)]
         pub varying: bool,
@@ -215,6 +221,7 @@ recursa::ast_node! {
     /// (REL_17_11 14555-14598). The length is one unsigned `Iconst`, so
     /// `varchar(3000000000)` and `char(1, 2)` are syntax errors (issue #88).
     #[derive(Debug, PartialEq, Eq)]
+    #[meta(docs = "datatype-character")]
     pub struct CharacterType {
         pub name: CharacterTypeName,
         pub length: Option<IconstPrecision>,
@@ -348,6 +355,7 @@ recursa::ast_node! {
     /// each NOT/non-NOT bucket the form-prefixed variants come before the bare
     /// `NORMALIZED` so the peek regex prefers the longer match.
     #[derive(Debug)]
+    #[meta(docs = "functions-string: normalized")]
     pub enum IsNormalizedTail {
         NotForm(IsNotFormNormalizedTail),
         #[token(NOT NORMALIZED)]
@@ -498,6 +506,7 @@ recursa::ast_node! {
     /// `PARAM`, `'(' a_expr ')'` and `select_with_parens`, so `x::int[1]` is a
     /// cast to an array type and `f(x)[1]` is rejected, as PostgreSQL has it.
     #[derive(Debug)]
+    #[meta(docs = "sql-expressions-column-refs")]
     pub struct ColumnRef {
         pub name: crate::tokens::ColId,
         /// The subscript and the elements after it. A `.*` is the last
@@ -511,6 +520,7 @@ recursa::ast_node! {
     /// gram.y `c_expr: PARAM opt_indirection` (REL_17_11 gram.y 15357):
     /// `$1`, `$1[1]`, `$1.a`, `$1.*`.
     #[derive(Debug)]
+    #[meta(docs = "sql-expressions-parameters-positional")]
     pub struct PositionalParam {
         #[lex(matcher)]
         pub param: literal::DollarNum,
@@ -524,6 +534,7 @@ recursa::ast_node! {
     /// Window specification: `OVER window_name` or `OVER (inline_spec)`.
     #[derive(Debug)]
     #[prefix(OVER)]
+    #[meta(docs = "syntax-window-functions")]
     pub struct WindowSpec {
         pub body: WindowSpecBody,
     }
@@ -550,6 +561,7 @@ recursa::ast_node! {
     /// peek-disambiguating cleanly against `PARTITION`/`ORDER`/`ROWS`/etc.
     /// because keywords are rejected by `literal::Ident`.
     #[derive(Debug)]
+    #[meta(docs = "sql-window")]
     pub struct InlineWindowSpec {
         pub ref_name: Option<literal::WindowRefNameIdent>,
         pub partition_by: Option<WindowPartitionBy>,
@@ -591,6 +603,7 @@ recursa::ast_node! {
     /// The common unit prefix is represented once so the two LR productions part
     /// at `BETWEEN` versus the first bound token.
     #[derive(Debug)]
+    #[meta(docs = "syntax-window-functions")]
     pub struct WindowFrameClause {
         pub unit: WindowFrameUnit,
         pub body: WindowFrameBody,
@@ -881,6 +894,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Named function argument: `name => value` or `name := value` (Postgres).
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-calling-funcs-named")]
     pub struct NamedFuncArg {
         pub name: crate::tokens::type_function_name,
         pub arrow: NamedArgOp,
@@ -891,6 +905,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The `VARIADIC func_arg_expr` at either legal variadic site.
     #[derive(Debug)]
+    #[meta(docs = "xfunc-sql-variadic-functions")]
     pub struct FunctionVariadicArgument {
         #[prefix(VARIADIC)]
         pub argument: FuncArg,
@@ -986,6 +1001,7 @@ recursa::ast_node! {
     /// A wildcard is not an expression in PostgreSQL, so `f(*, 1)` and
     /// `f(DISTINCT *)` have no variant.
     #[derive(Debug)]
+    #[meta(docs = "sql-expressions-function-calls")]
     pub enum FunctionCallApplication {
         #[token(LPAREN RPAREN)]
         Empty,
@@ -1014,6 +1030,7 @@ recursa::ast_node! {
     ///
     /// PostgreSQL reuses this exact grammar in function-table positions.
     #[derive(Debug)]
+    #[meta(docs = "sql-expressions-function-calls")]
     pub struct FunctionApplicationExpr {
         pub name: FuncCallName,
         pub application: FunctionCallApplication,
@@ -1063,6 +1080,7 @@ recursa::ast_node! {
     /// `WITHIN GROUP (ORDER BY ...)` clause for ordered-set aggregate functions.
     #[derive(Debug)]
     #[prefix(WITHIN GROUP)]
+    #[meta(docs = "syntax-aggregates")]
     pub struct WithinGroupClause {
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -1075,6 +1093,7 @@ recursa::ast_node! {
     /// `FILTER (WHERE condition)` clause for filtered aggregates.
     #[derive(Debug)]
     #[prefix(FILTER)]
+    #[meta(docs = "syntax-aggregates")]
     pub struct FilterClause {
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -1178,6 +1197,7 @@ recursa::ast_node! {
     /// Dotted function calls are represented by [`QualifiedRef`], which owns the
     /// common unbounded dotted prefix shared with qualified column references.
     #[derive(Debug)]
+    #[meta(docs = "sql-expressions-function-calls")]
     pub struct FuncCall {
         pub name: crate::tokens::type_function_name,
         pub tail: FunctionCallTail,
@@ -1218,6 +1238,7 @@ recursa::ast_node! {
     /// A row of two values has its own variant, because `OVERLAPS` takes only
     /// those ([`RowPair`]).
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-row-constructors")]
     pub enum ImplicitRow {
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -1411,6 +1432,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LBRACKET)]
     #[suffix(RBRACKET)]
+    #[meta(docs = "sql-expressions-subscripts")]
     pub struct BracketSubscript {
         pub content: BracketSubscriptValue,
     }
@@ -1419,6 +1441,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `.field` accessor in an indirection chain.
     #[derive(Debug)]
+    #[meta(docs = "field-selection")]
     pub struct IndirectionField {
         #[prefix(DOT)]
         pub name: literal::AliasName,
@@ -1821,6 +1844,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(OPERATOR LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-expressions-operator-calls")]
     pub struct DecoratedOperator {
         pub name: crate::ast::shared::names::QualifiedOperatorName,
     }
@@ -1859,6 +1883,7 @@ recursa::ast_node! {
     /// `{ANY|SOME|ALL} (expression-or-query)` — gram.y `sub_type '(' a_expr ')'`
     /// and `sub_type select_with_parens`, shared by every quantified variant.
     #[derive(Debug)]
+    #[meta(docs = "functions-subquery-any-some; functions-subquery-all")]
     pub struct QuantifiedComparisonTail {
         pub kind: QuantifiedComparisonKind,
         #[prefix(LPAREN)]
@@ -1930,6 +1955,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// EXISTS subquery: `EXISTS (SELECT ...)`
     #[derive(Debug)]
+    #[meta(docs = "functions-subquery-exists")]
     pub struct ExistsExpr {
         #[prefix(EXISTS LPAREN)]
         #[suffix(RPAREN)]
@@ -1974,6 +2000,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(ARRAY LBRACKET)]
     #[suffix(RBRACKET)]
+    #[meta(docs = "sql-syntax-array-constructors")]
     pub struct ArrayBracket {
         pub elements: Option<ArrayElements>,
     }
@@ -1982,6 +2009,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// ARRAY subquery constructor: `ARRAY(subquery)`
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-array-constructors")]
     pub struct ArraySubquery {
         #[prefix(ARRAY LPAREN)]
         #[suffix(RPAREN)]
@@ -1995,6 +2023,7 @@ recursa::ast_node! {
     /// Variant ordering: Bracket (`ARRAY[`) has a longer first_pattern than
     /// Subquery (`ARRAY(`) because `[` is a different token than `(`.
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-array-constructors")]
     pub enum ArrayExpr {
         Bracket(ArrayBracket),
         Subquery(ArraySubquery),
@@ -2011,6 +2040,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(GROUPING LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-aggregate: GROUPING")]
     pub struct GroupingCall {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -2028,6 +2058,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(COALESCE LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-coalesce-nvl-ifnull")]
     pub struct CoalesceExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -2041,6 +2072,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(GREATEST LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-greatest-least")]
     pub struct GreatestExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -2054,6 +2086,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LEAST LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-greatest-least")]
     pub struct LeastExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -2068,7 +2101,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(NULLIF LPAREN)]
     #[suffix(RPAREN)]
-    #[meta(name = "NULLIF Expression")]
+    #[meta(name = "NULLIF Expression", docs = "functions-nullif")]
     pub struct NullIfExpr {
         pub left: boxed!(Expr),
         #[prefix(COMMA)]
@@ -2084,6 +2117,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(XMLCONCAT LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-producing-xml-xmlconcat")]
     pub struct XmlConcatExpr {
         #[sep(COMMA)]
         pub args: one_or_many!(Expr),
@@ -2102,6 +2136,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(NORMALIZE LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-string: normalize")]
     pub struct NormalizeExpr {
         pub arg: boxed!(Expr),
         #[prefix(COMMA)]
@@ -2116,6 +2151,7 @@ recursa::ast_node! {
     /// `ROW '(' ')'` as separate alternatives. A row of two values has its own
     /// variant, because `OVERLAPS` takes only those ([`RowPair`]).
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-row-constructors")]
     pub enum RowExpr {
         #[token(ROW LPAREN RPAREN)]
         Empty,
@@ -2170,6 +2206,7 @@ recursa::ast_node! {
     /// its own line, one level in ([`CaseExpr`]).
     #[derive(Debug)]
     #[pretty(group = none)]
+    #[meta(docs = "functions-case")]
     pub struct CaseSearched {
         #[pretty(indent, break_before = soft)]
         pub first_arm: CaseWhenArm,
@@ -2187,6 +2224,7 @@ recursa::ast_node! {
     /// [`CaseSearched`].
     #[derive(Debug)]
     #[pretty(group = none)]
+    #[meta(docs = "functions-case")]
     pub struct CaseSimple {
         pub operand: boxed!(Expr),
         #[pretty(indent, break_before = soft)]
@@ -2210,6 +2248,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// CASE expression with its common `CASE` / `END` delimiters factored out.
     #[derive(Debug)]
+    #[meta(docs = "functions-case")]
     pub struct CaseExpr {
         #[prefix(CASE)]
         #[suffix(END)]
@@ -2226,6 +2265,7 @@ recursa::ast_node! {
     /// longest-match-wins picks the longer form when an integer literal is
     /// present between the brackets.
     #[derive(Debug, PartialEq, Eq)]
+    #[meta(docs = "arrays-declaration")]
     pub enum ArraySuffix {
         Sized(ArraySuffixSized),
         Empty(ArraySuffixEmpty),
@@ -2257,6 +2297,7 @@ recursa::ast_node! {
     /// `numeric(10,0)`, `timestamp with time zone`, `interval day to minute`,
     /// `integer[]`, `int4[][][]`, `varchar(4)[2][3]`, `text ARRAY[4]`.
     #[derive(Debug)]
+    #[meta(docs = "datatype")]
     pub struct CastType {
         /// `SETOF`. PostgreSQL refuses it after the parse where it has no
         /// meaning, and ignores it in a cast.
@@ -2273,6 +2314,7 @@ recursa::ast_node! {
     /// `ARRAY` or `ARRAY[n]`, never both. So `int[0] ARRAY` is a syntax error
     /// (issue #51).
     #[derive(Debug, PartialEq, Eq)]
+    #[meta(docs = "arrays-declaration")]
     pub enum TypeArray {
         Bounds(one_or_many!(ArraySuffix)),
         Keyword(ArrayKwSuffix),
@@ -2330,6 +2372,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TIMESTAMP` or `TIME`, with their optional precision and timezone suffix.
     #[derive(Debug, PartialEq, Eq)]
+    #[meta(docs = "datatype-datetime")]
     pub struct DateTimeCastType {
         pub base: DateTimeCastTypeName,
         pub precision: Option<IconstPrecision>,
@@ -2351,6 +2394,7 @@ recursa::ast_node! {
     /// `INTERVAL`, optionally with either a full-type precision or a field range.
     #[derive(Debug, PartialEq, Eq)]
     #[prefix(INTERVAL)]
+    #[meta(docs = "datatype-interval-input")]
     pub struct IntervalCastType {
         pub modifier: Option<IntervalCastTypeModifier>,
     }
@@ -2424,6 +2468,7 @@ recursa::ast_node! {
     /// (PG gram.y: `SimpleTypename ARRAY | SimpleTypename ARRAY '[' Iconst ']'`).
     #[derive(Debug, PartialEq, Eq)]
     #[prefix(ARRAY)]
+    #[meta(docs = "arrays-declaration")]
     pub struct ArrayKwSuffix {
         pub bound: Option<ArraySuffixSized>,
     }
@@ -2432,6 +2477,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// NOT IN list: `expr NOT IN (val, ...)` suffix.
     #[derive(Debug)]
+    #[meta(docs = "functions-comparisons-not-in")]
     pub struct NotInSuffix {
         #[prefix(NOT IN)]
         pub list: InList,
@@ -2519,6 +2565,7 @@ recursa::ast_node! {
     /// keywords, `Json` with `JSON`, and `Named` with a `type_function_name`,
     /// which admits neither.
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-constants-generic")]
     pub enum TypeCastFunc {
         Fixed(FixedTypeCastFunc),
         // From 17: see `JsonTypeCastFunc`. Every version accepts
@@ -2545,6 +2592,7 @@ recursa::ast_node! {
     /// `TIMESTAMP [WITH|WITHOUT TIME ZONE] 'string'`.
     #[derive(Debug)]
     #[prefix(TIMESTAMP)]
+    #[meta(docs = "datatype-datetime-input")]
     pub struct TimestampLit {
         /// Optional precision, e.g., `timestamp(6)`.
         pub precision: Option<IconstPrecision>,
@@ -2557,6 +2605,7 @@ recursa::ast_node! {
     /// `TIME [WITH|WITHOUT TIME ZONE] 'string'`.
     #[derive(Debug)]
     #[prefix(TIME)]
+    #[meta(docs = "datatype-datetime-input")]
     pub struct TimeLit {
         /// Optional precision, e.g., `time(2)`.
         pub precision: Option<IconstPrecision>,
@@ -2616,6 +2665,7 @@ recursa::ast_node! {
     /// [qualifier]` or `INTERVAL(p) 'str'`. The form with a precision takes
     /// no qualifier, so `INTERVAL(0) '' YEAR` is a syntax error (issue #51).
     #[derive(Debug)]
+    #[meta(docs = "datatype-interval-input")]
     pub struct IntervalLit {
         pub interval: IntervalKeyword,
         pub form: IntervalLitForm,
@@ -2696,6 +2746,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(XMLATTRIBUTES LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-producing-xml-xmlelement")]
     pub struct XmlAttributes {
         #[sep(COMMA)]
         pub args: one_or_many!(XmlNamedArg),
@@ -2745,6 +2796,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `xmlelement(NAME ident [, xmlattributes(...)] [, content_exprs])`.
     #[derive(Debug)]
+    #[meta(docs = "functions-producing-xml-xmlelement")]
     pub struct XmlElement {
         #[prefix(XMLELEMENT LPAREN)]
         #[suffix(RPAREN)]
@@ -2757,6 +2809,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(XMLFOREST LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-producing-xml-xmlforest")]
     pub struct XmlForest {
         #[sep(COMMA)]
         pub args: one_or_many!(XmlNamedArg),
@@ -2766,7 +2819,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `xmlpi(NAME ident [, content])`.
     #[derive(Debug)]
-    #[meta(name = "XML Processing Instruction")]
+    #[meta(name = "XML Processing Instruction", docs = "functions-producing-xml-xmlpi")]
     pub struct XmlPi {
         #[prefix(XMLPI LPAREN)]
         #[suffix(RPAREN)]
@@ -2847,6 +2900,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `XMLSERIALIZE ( {DOCUMENT|CONTENT} ‹expr› AS ‹type› [[NO] INDENT] )`.
     #[derive(Debug)]
+    #[meta(docs = "datatype-xml-creating")]
     pub struct XmlSerialize {
         #[prefix(XMLSERIALIZE LPAREN)]
         #[suffix(RPAREN)]
@@ -2878,6 +2932,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `XMLPARSE ( {DOCUMENT|CONTENT} ‹expr› [{PRESERVE|STRIP} WHITESPACE] )`.
     #[derive(Debug)]
+    #[meta(docs = "datatype-xml-creating")]
     pub struct XmlParse {
         #[prefix(XMLPARSE LPAREN)]
         #[suffix(RPAREN)]
@@ -2944,6 +2999,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `XMLROOT ( ‹xml› , VERSION {…} [, STANDALONE {…}] )`.
     #[derive(Debug)]
+    #[meta(docs = "functions-producing-xml-xmlroot")]
     pub struct XmlRoot {
         #[prefix(XMLROOT LPAREN)]
         #[suffix(RPAREN)]
@@ -3015,6 +3071,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `XMLEXISTS ( ‹xpath› PASSING [BY {REF|VALUE}] ‹doc› [BY {REF|VALUE}] )`.
     #[derive(Debug)]
+    #[meta(docs = "xml-exists")]
     pub struct XmlExists {
         #[prefix(XMLEXISTS LPAREN)]
         #[suffix(RPAREN)]
@@ -3025,6 +3082,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// The tail of an `IS DOCUMENT` predicate: `[NOT] DOCUMENT`.
     #[derive(Debug)]
+    #[meta(docs = "functions-producing-xml-is-document")]
     pub struct IsDocumentTail {
         #[suffix(DOCUMENT)]
         #[presence(NOT)]
@@ -3153,6 +3211,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `TRIM([LEADING|TRAILING|BOTH] [chars] FROM source)`.
     #[derive(Debug)]
+    #[meta(docs = "functions-string: trim")]
     pub struct TrimCall {
         #[prefix(TRIM LPAREN)]
         #[suffix(RPAREN)]
@@ -3241,6 +3300,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `COLLATION FOR (expr)` — SQL-standard collation introspection.
     #[derive(Debug)]
+    #[meta(docs = "functions-info: COLLATION FOR")]
     pub struct CollationForCall {
         #[prefix(COLLATION FOR LPAREN)]
         #[suffix(RPAREN)]
@@ -3276,6 +3336,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CAST(expr AS type)` — SQL-standard cast form.
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-type-casts")]
     pub struct CastCall {
         #[prefix(CAST LPAREN)]
         #[suffix(RPAREN)]
@@ -3290,6 +3351,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(SUBSTRING LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-string: substring")]
     pub struct SubstringCall {
         #[pretty(indent, break_before = soft, break_after = soft)]
         pub inner: Option<SubstringInner>,
@@ -3322,6 +3384,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `POSITION(needle IN haystack)`.
     #[derive(Debug)]
+    #[meta(docs = "functions-string: position")]
     pub struct PositionCall {
         #[prefix(POSITION LPAREN)]
         #[suffix(RPAREN)]
@@ -3357,6 +3420,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(OVERLAY LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "functions-string: overlay")]
     pub struct OverlayCall {
         #[pretty(indent, break_before = soft, break_after = soft)]
         pub inner: Option<OverlayInner>,
@@ -3392,6 +3456,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `EXTRACT(field FROM source)` — Postgres-specific function syntax.
     #[derive(Debug)]
+    #[meta(docs = "functions-datetime-extract")]
     pub struct ExtractCall {
         #[prefix(EXTRACT LPAREN)]
         #[suffix(RPAREN)]
@@ -3446,6 +3511,7 @@ recursa::ast_node! {
     // string (Recursa `#[classify(via ...)]`).
     #[classify(via = escape_char)]
     #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+    #[meta(docs = "sql-syntax-strings-uescape")]
     pub struct UescapeSuffix {
         #[prefix(UESCAPE)]
         pub escape_char: UescapeString,
@@ -3461,6 +3527,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[parse(prec = UNICODE_END)]
     #[validate(crate::ast::validation::unicode_string)]
+    #[meta(docs = "sql-syntax-strings-uescape")]
     pub struct UnicodeStringLitWithEscape {
         pub lit: literal::UnicodeStringLit,
         pub uescape: Option<UescapeSuffix>,
@@ -3621,6 +3688,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON ( ‹expr› [FORMAT JSON ...] [{WITH|WITHOUT} UNIQUE [KEYS]] )`.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json")]
     pub struct JsonConstructor {
         #[prefix(JSON LPAREN)]
         #[suffix(RPAREN)]
@@ -3636,6 +3704,7 @@ recursa::ast_node! {
     /// ')'`, which takes no arguments.
     #[derive(Debug)]
     #[token(MERGE_ACTION LPAREN RPAREN)]
+    #[meta(docs = "functions-merge-support: merge_action")]
     pub struct MergeActionCall;
 }
 
@@ -3645,6 +3714,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_SCALAR ( ‹expr› )`.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json_scalar")]
     pub struct JsonScalar {
         #[prefix(JSON_SCALAR LPAREN)]
         #[suffix(RPAREN)]
@@ -3671,6 +3741,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_SERIALIZE ( ‹expr› [FORMAT JSON ...] [RETURNING ‹type› ...] )`.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json_serialize")]
     pub struct JsonSerialize {
         #[prefix(JSON_SERIALIZE LPAREN)]
         #[suffix(RPAREN)]
@@ -3799,6 +3870,7 @@ recursa::ast_node! {
     /// any length. The LR parser parts them at the token after the first
     /// expression, the way gram.y does.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json_object")]
     pub enum JsonObject {
         Legacy(#[prefix(JSON_OBJECT LPAREN)] #[suffix(RPAREN)] JsonObjectLegacyArgs),
         #[config(since = pg16)]
@@ -3903,6 +3975,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_ARRAY ( ... )` — element-list or query form.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json_array")]
     pub struct JsonArray {
         #[prefix(JSON_ARRAY LPAREN)]
         #[suffix(RPAREN)]
@@ -4169,6 +4242,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_EXISTS ( ... )` — tests whether a jsonpath matches.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json_exists")]
     pub struct JsonExists {
         #[prefix(JSON_EXISTS LPAREN)]
         #[suffix(RPAREN)]
@@ -4200,6 +4274,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_VALUE ( ... )` — extracts a scalar SQL value via a jsonpath.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json_value")]
     pub struct JsonValue {
         #[prefix(JSON_VALUE LPAREN)]
         #[suffix(RPAREN)]
@@ -4233,6 +4308,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_QUERY ( ... )` — extracts a JSON value via a jsonpath.
     #[derive(Debug)]
+    #[meta(docs = "functions-json: json_query")]
     pub struct JsonQuery {
         #[prefix(JSON_QUERY LPAREN)]
         #[suffix(RPAREN)]
@@ -4269,6 +4345,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_OBJECTAGG ( ‹key› {: | VALUE} ‹value› ... ) [FILTER (...)] [OVER (...)]`.
     #[derive(Debug)]
+    #[meta(docs = "functions-aggregate: json_objectagg")]
     pub struct JsonObjectAgg {
         #[prefix(JSON_OBJECTAGG LPAREN)]
         #[suffix(RPAREN)]
@@ -4301,6 +4378,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `JSON_ARRAYAGG ( ‹value› [ORDER BY ...] ... ) [FILTER (...)] [OVER (...)]`.
     #[derive(Debug)]
+    #[meta(docs = "functions-aggregate: json_arrayagg")]
     pub struct JsonArrayAgg {
         #[prefix(JSON_ARRAYAGG LPAREN)]
         #[suffix(RPAREN)]
@@ -4361,6 +4439,7 @@ recursa::ast_node! {
     /// tail rather than ending the predicate.
     #[derive(Debug)]
     #[parse(prec = UNBOUNDED)]
+    #[meta(docs = "functions-json: IS JSON")]
     pub struct IsJsonTail {
         #[suffix(JSON)]
         #[presence(NOT)]
@@ -4461,7 +4540,7 @@ recursa::ast_node! {
         cite = "gram.y REL_17_11 15007, a_expr: row OVERLAPS row",
         at = 1,
     )]
-    #[meta(description = "A value, or an operation that computes one.")]
+    #[meta(description = "A value, or an operation that computes one.", docs = "sql-expressions")]
     pub enum Expr {
         // --- Prefix ---
         /// gram.y:14853 `NOT a_expr` and gram.y:14855 `NOT_LA a_expr %prec NOT`:
@@ -5596,6 +5675,7 @@ recursa::ast_node! {
     /// One of the four time-valued `SQLValueFunction` keywords with its
     /// optional precision.
     #[derive(Debug)]
+    #[meta(docs = "functions-datetime-current")]
     pub struct PrecisionSqlValueFunc {
         pub name: PrecisionSqlValueFuncName,
         pub precision: Option<SqlValueFuncPrecision>,
@@ -5615,6 +5695,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: each variant leads with its own keyword.
     #[derive(Debug)]
+    #[meta(docs = "functions-info-session")]
     pub enum SqlValueFunction {
         #[token(CURRENT_CATALOG)]
         CurrentCatalog,

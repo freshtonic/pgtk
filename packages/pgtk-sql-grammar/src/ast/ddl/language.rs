@@ -10,6 +10,7 @@ use crate::tokens::{literal, punct};
 recursa::ast_node! {
     /// `INLINE name` — optional inline handler in `CREATE LANGUAGE`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createlanguage: INLINE inline_handler")]
     pub struct LanguageInlineHandler {
         #[prefix(INLINE)]
         pub name: crate::ast::shared::names::AnyName,
@@ -32,6 +33,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `VALIDATOR name` — the populated validator branch.
     #[derive(Debug)]
+    #[meta(docs = "sql-createlanguage: VALIDATOR valfunction")]
     pub struct LanguageValidator {
         #[prefix(VALIDATOR)]
         pub name: crate::ast::shared::names::AnyName,
@@ -42,6 +44,7 @@ recursa::ast_node! {
     /// `HANDLER name [INLINE name] [VALIDATOR name | NO VALIDATOR]` — the
     /// populated CREATE LANGUAGE handler clause.
     #[derive(Debug)]
+    #[meta(docs = "sql-createlanguage: HANDLER call_handler")]
     pub struct LanguageHandlerClause {
         #[prefix(HANDLER)]
         pub name: crate::ast::shared::names::AnyName,
@@ -56,7 +59,7 @@ recursa::ast_node! {
     /// Postgres' `CreatePLangStmt`. The handler-less form is silently treated as
     /// `CREATE EXTENSION` by PG; structurally it is still a CREATE LANGUAGE.
     #[derive(Debug)]
-    #[meta(description = "Define a new procedural language.")]
+    #[meta(description = "Define a new procedural language.", docs = "sql-createlanguage")]
     pub struct CreateLanguageStmt {
         #[prefix(CREATE)]
         #[presence(OR REPLACE)]
@@ -73,7 +76,7 @@ recursa::ast_node! {
     /// `DROP [PROCEDURAL] LANGUAGE [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP optional(PROCEDURAL) LANGUAGE)]
-    #[meta(description = "Remove a procedural language.")]
+    #[meta(description = "Remove a procedural language.", docs = "sql-droplanguage")]
     pub struct DropLanguageStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -99,7 +102,7 @@ recursa::ast_node! {
     /// `ALTER [PROCEDURAL] LANGUAGE name action` — Postgres' `RenameStmt`
     /// and `AlterOwnerStmt` branches for procedural languages.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a procedural language.")]
+    #[meta(description = "Change the definition of a procedural language.", docs = "sql-alterlanguage")]
     pub struct AlterLanguageStmt {
         #[prefix(ALTER optional(PROCEDURAL) LANGUAGE)]
         pub name: crate::tokens::ColId,

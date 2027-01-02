@@ -24,7 +24,7 @@ recursa::ast_node! {
     /// — accepting schema-qualified names like `testns.bar`).
     #[derive(Debug)]
     #[prefix(CREATE)]
-    #[meta(description = "Define a new procedure.")]
+    #[meta(description = "Define a new procedure.", docs = "sql-createprocedure")]
     pub struct CreateProcedureStmt {
         #[presence(OR REPLACE)]
         pub or_replace: bool,
@@ -44,7 +44,7 @@ recursa::ast_node! {
     /// (one or more `name [(args)]` entries separated by commas).
     #[derive(Debug)]
     #[prefix(DROP PROCEDURE)]
-    #[meta(description = "Remove a procedure.")]
+    #[meta(description = "Remove a procedure.", docs = "sql-dropprocedure")]
     pub struct DropProcedureStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -63,7 +63,7 @@ recursa::ast_node! {
     /// the arguments are a function call's: named, `VARIADIC`, and the rest.
     /// It is the node a function table in `FROM` holds.
     #[derive(Debug)]
-    #[meta(description = "Call a procedure.")]
+    #[meta(description = "Call a procedure.", docs = "sql-call")]
     pub struct CallStmt {
         #[prefix(CALL)]
         pub call: crate::ast::shared::expr::FunctionApplicationExpr,
@@ -82,7 +82,7 @@ recursa::ast_node! {
     /// `alterfunc_opt_list` rule. Semantic analysis (not parsing) rejects
     /// option items that don't apply to procedures.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a procedure.")]
+    #[meta(description = "Change the definition of a procedure.", docs = "sql-alterprocedure")]
     pub struct AlterProcedureStmt {
         #[prefix(ALTER PROCEDURE)]
         pub target: crate::ast::ddl::function::DropFunctionTarget,

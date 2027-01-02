@@ -10,6 +10,7 @@ use crate::tokens::{literal, punct};
 recursa::ast_node! {
     /// `INDEX | TABLE` — the access-method type keyword in `CREATE ACCESS METHOD`.
     #[derive(Debug)]
+    #[meta(docs = "sql-create-access-method: access_method_type")]
     pub enum AccessMethodType {
         #[token(INDEX)]
         Index,
@@ -23,7 +24,7 @@ recursa::ast_node! {
     /// Postgres' `CreateAmStmt`. `handler_name` is a possibly-qualified function
     /// name (`name [.name …]`).
     #[derive(Debug)]
-    #[meta(description = "Define a new access method.")]
+    #[meta(description = "Define a new access method.", docs = "sql-create-access-method")]
     pub struct CreateAccessMethodStmt {
         #[prefix(CREATE ACCESS METHOD)]
         pub name: crate::tokens::ColId,
@@ -38,7 +39,7 @@ recursa::ast_node! {
     /// `DROP ACCESS METHOD [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP ACCESS METHOD)]
-    #[meta(description = "Remove an access method.")]
+    #[meta(description = "Remove an access method.", docs = "sql-drop-access-method")]
     pub struct DropAccessMethodStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,

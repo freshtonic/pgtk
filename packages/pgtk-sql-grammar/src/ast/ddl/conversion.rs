@@ -10,7 +10,7 @@ use crate::tokens::{literal, punct};
 recursa::ast_node! {
     /// `CREATE [DEFAULT] CONVERSION name FOR 'src_enc' TO 'dst_enc' FROM func`.
     #[derive(Debug)]
-    #[meta(description = "Define a new encoding conversion.")]
+    #[meta(description = "Define a new encoding conversion.", docs = "sql-createconversion")]
     pub struct CreateConversionStmt {
         #[prefix(CREATE)]
         #[suffix(CONVERSION)]
@@ -30,7 +30,7 @@ recursa::ast_node! {
     /// `DROP CONVERSION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP CONVERSION)]
-    #[meta(description = "Remove a conversion.")]
+    #[meta(description = "Remove a conversion.", docs = "sql-dropconversion")]
     pub struct DropConversionStmt {
         pub if_exists: Option<IfExists>,
         pub names: NameList,
@@ -57,7 +57,7 @@ recursa::ast_node! {
     /// `ALTER CONVERSION any_name action` — Postgres' `RenameStmt` /
     /// `AlterOwnerStmt` / `AlterObjectSchemaStmt` branches for conversions.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a conversion.")]
+    #[meta(description = "Change the definition of a conversion.", docs = "sql-alterconversion")]
     pub struct AlterConversionStmt {
         #[prefix(ALTER CONVERSION)]
         pub name: crate::ast::shared::names::AnyName,

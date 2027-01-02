@@ -11,6 +11,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: multi-word forms before single-word `Serializable`.
     #[derive(Debug)]
+    #[meta(docs = "sql-set-transaction")]
     pub enum IsolationLevelKind {
         #[token(REPEATABLE READ)]
         RepeatableRead,
@@ -26,6 +27,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ISOLATION LEVEL level` transaction mode.
     #[derive(Debug)]
+    #[meta(docs = "transaction-iso")]
     pub struct IsolationLevelMode {
         #[prefix(ISOLATION LEVEL)]
         pub level: IsolationLevelKind,
@@ -38,6 +40,7 @@ recursa::ast_node! {
     /// Variant ordering: multi-word before single, and `NotDeferrable` (NOT
     /// DEFERRABLE) before bare `Deferrable`.
     #[derive(Debug)]
+    #[meta(docs = "sql-set-transaction")]
     pub enum TransactionMode {
         IsolationLevel(IsolationLevelMode),
         #[token(READ ONLY)]
@@ -66,7 +69,7 @@ recursa::ast_node! {
     /// BEGIN [WORK | TRANSACTION] [transaction_mode [, ...]]
     #[derive(Debug)]
     #[prefix(BEGIN)]
-    #[meta(description = "Start a transaction block.")]
+    #[meta(description = "Start a transaction block.", docs = "sql-begin")]
     pub struct BeginStmt {
         pub work: Option<WorkOrTransaction>,
         pub modes: Option<TransactionModeList>,
@@ -77,7 +80,7 @@ recursa::ast_node! {
     /// `END [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for COMMIT.
     #[derive(Debug)]
     #[prefix(END)]
-    #[meta(description = "Commit the current transaction.")]
+    #[meta(description = "Commit the current transaction.", docs = "sql-end")]
     pub struct EndStmt {
         pub work: Option<WorkOrTransaction>,
         pub chain: Option<TransactionChain>,
@@ -88,7 +91,7 @@ recursa::ast_node! {
     /// `ABORT [WORK | TRANSACTION] [AND [NO] CHAIN]`: alias for ROLLBACK.
     #[derive(Debug)]
     #[prefix(ABORT)]
-    #[meta(description = "Abort the current transaction.")]
+    #[meta(description = "Abort the current transaction.", docs = "sql-abort")]
     pub struct AbortStmt {
         pub work: Option<WorkOrTransaction>,
         pub chain: Option<TransactionChain>,
@@ -99,7 +102,7 @@ recursa::ast_node! {
     /// START TRANSACTION [transaction_mode [, ...]]
     #[derive(Debug)]
     #[prefix(START TRANSACTION)]
-    #[meta(description = "Start a transaction block.")]
+    #[meta(description = "Start a transaction block.", docs = "sql-start-transaction")]
     pub struct StartTransactionStmt {
         pub modes: Option<TransactionModeList>,
     }
@@ -109,6 +112,7 @@ recursa::ast_node! {
     /// `TRANSACTION transaction_mode [, ...]`, the transaction branch of
     /// PostgreSQL's `set_rest`.
     #[derive(Debug)]
+    #[meta(docs = "sql-set-transaction")]
     pub struct SetTransactionRest {
         #[prefix(TRANSACTION)]
         pub modes: TransactionModeList,
@@ -119,6 +123,7 @@ recursa::ast_node! {
     /// `SESSION CHARACTERISTICS AS TRANSACTION transaction_mode [, ...]`, the
     /// other transaction branch of PostgreSQL's `set_rest`.
     #[derive(Debug)]
+    #[meta(docs = "sql-set-transaction")]
     pub struct SetSessionCharacteristicsRest {
         #[prefix(SESSION CHARACTERISTICS AS TRANSACTION)]
         pub modes: TransactionModeList,
@@ -159,7 +164,7 @@ impl TransactionModeList<'_> {
 recursa::ast_node! {
     /// `SET CONSTRAINTS { ALL | name [, …] } { DEFERRED | IMMEDIATE }`
     #[derive(Debug)]
-    #[meta(description = "Set when the constraints of the current transaction are checked.")]
+    #[meta(description = "Set when the constraints of the current transaction are checked.", docs = "sql-set-constraints")]
     pub struct SetConstraintsStmt {
         #[prefix(SET CONSTRAINTS)]
         pub target: SetConstraintsTarget,
@@ -194,6 +199,7 @@ recursa::ast_node! {
     /// Variant ordering: `AND NO CHAIN` (3 tokens) before `AND CHAIN` (2 tokens)
     /// so the longer form wins longest-match disambiguation.
     #[derive(Debug)]
+    #[meta(docs = "sql-commit: AND CHAIN")]
     pub enum TransactionChain {
         #[token(AND NO CHAIN)]
         NoChain,
@@ -240,7 +246,7 @@ recursa::ast_node! {
     /// COMMIT PREPARED 'gid'
     #[derive(Debug)]
     #[prefix(COMMIT)]
-    #[meta(description = "Commit the current transaction, or a prepared transaction.")]
+    #[meta(description = "Commit the current transaction, or a prepared transaction.", docs = "sql-commit")]
     pub struct CommitStmt {
         pub body: Option<CommitBody>,
     }
@@ -250,6 +256,7 @@ recursa::ast_node! {
     /// `TO [SAVEPOINT] name` — the savepoint target of `ROLLBACK TO`.
     #[derive(Debug)]
     #[prefix(TO)]
+    #[meta(docs = "sql-rollback-to")]
     pub struct RollbackToClause {
         #[presence(SAVEPOINT)]
         pub savepoint: bool,
@@ -301,6 +308,7 @@ recursa::ast_node! {
     #[meta(
         description = "Abort the current transaction, roll back to a savepoint, or cancel a prepared transaction.",
     )]
+    #[meta(docs = "sql-rollback")]
     pub struct RollbackStmt {
         pub body: Option<RollbackBody>,
     }

@@ -6,6 +6,7 @@ recursa::ast_node! {
     /// and LIMIT tails belong to the enclosing [`QueryBody`], as they do for
     /// every `simple_select`.
     #[derive(Debug)]
+    #[meta(docs = "sql-table")]
     pub struct TableStmt {
         #[prefix(TABLE)]
         pub relation: crate::ast::shared::names::RelationExpr,
@@ -29,6 +30,7 @@ recursa::ast_node! {
     /// optional field, so the operator is never empty.
     #[derive(Debug)]
     #[prefix(UNION)]
+    #[meta(docs = "sql-union")]
     pub struct UnionOp {
         pub quantifier: Option<SetQuantifier>,
     }
@@ -38,6 +40,7 @@ recursa::ast_node! {
     /// `EXCEPT [ALL | DISTINCT]`.
     #[derive(Debug)]
     #[prefix(EXCEPT)]
+    #[meta(docs = "sql-except")]
     pub struct ExceptOp {
         pub quantifier: Option<SetQuantifier>,
     }
@@ -47,6 +50,7 @@ recursa::ast_node! {
     /// `INTERSECT [ALL | DISTINCT]`.
     #[derive(Debug)]
     #[prefix(INTERSECT)]
+    #[meta(docs = "sql-intersect")]
     pub struct IntersectOp {
         pub quantifier: Option<SetQuantifier>,
     }
@@ -170,6 +174,7 @@ recursa::ast_node! {
     /// ([`QueryBody`]), so they break together.
     #[derive(Debug)]
     #[pretty(group = none)]
+    #[meta(docs = "queries-union")]
     pub enum SelectClause {
         /// gram.y:12844 `select_clause UNION set_quantifier select_clause`.
         #[parse(prec = UNION)]

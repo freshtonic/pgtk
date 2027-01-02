@@ -12,7 +12,7 @@ recursa::ast_node! {
     /// parenthesized options, never both (REL_17_11 gram.y 11832-11855), so
     /// they are the two variants of [`AnalyzeForm`] (issue #58).
     #[derive(Debug)]
-    #[meta(description = "Collect statistics about a database.")]
+    #[meta(description = "Collect statistics about a database.", docs = "sql-analyze")]
     pub struct AnalyzeStmt {
         pub keyword: AnalyzeKeyword,
         pub form: AnalyzeForm,
@@ -123,6 +123,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-analyze: column_name")]
     pub struct AnalyzeColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -133,6 +134,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `table_name [(column, ...)]` target of an ANALYZE statement.
     #[derive(Debug)]
+    #[meta(docs = "sql-analyze: table_name")]
     pub struct AnalyzeTarget {
         /// `ANALYZE` and `VACUUM` share gram.y `vacuum_relation`, so they share
         /// the node that holds its relation, and with it the two shapes that

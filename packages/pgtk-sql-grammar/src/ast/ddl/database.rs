@@ -78,7 +78,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[meta(description = "Create a new database.")]
+    #[meta(description = "Create a new database.", docs = "sql-createdatabase")]
     pub struct CreateDatabaseStmt {
         #[prefix(CREATE DATABASE)]
         pub name: crate::tokens::ColId,
@@ -96,6 +96,7 @@ recursa::ast_node! {
     /// A single `DROP DATABASE` option. Postgres currently defines only `FORCE`,
     /// but the grammar is comma-separated and extensible.
     #[derive(Debug)]
+    #[meta(docs = "sql-dropdatabase: FORCE")]
     pub enum DropDatabaseOption {
         #[token(FORCE)]
         Force,
@@ -121,7 +122,7 @@ recursa::ast_node! {
     /// `DROP DATABASE [IF EXISTS] name [[WITH] (FORCE)]` — no `CASCADE`/`RESTRICT`.
     #[derive(Debug)]
     #[prefix(DROP DATABASE)]
-    #[meta(description = "Remove a database.")]
+    #[meta(description = "Remove a database.", docs = "sql-dropdatabase")]
     pub struct DropDatabaseStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -134,6 +135,7 @@ recursa::ast_node! {
     /// SET TABLESPACE name` branch (also used by ALTER INDEX, ALTER MATVIEW,
     /// ALTER TABLE). The value is a tablespace name (an `Ident`).
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET TABLESPACE")]
     pub struct SetTablespaceClause {
         #[prefix(SET TABLESPACE)]
         pub name: crate::tokens::ColId,
@@ -147,6 +149,7 @@ recursa::ast_node! {
     /// `REFRESH COLLATION VERSION` — Postgres'
     /// `AlterDatabaseRefreshCollStmt`. Three fixed keywords with no operands.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterdatabase: REFRESH COLLATION VERSION")]
     pub enum RefreshCollVersion {
         #[token(REFRESH COLLATION VERSION)]
         Value,
@@ -212,7 +215,7 @@ recursa::ast_node! {
     /// and `AlterOwnerStmt` branches for databases. With no action, it is the
     /// `ALTER DATABASE name createdb_opt_list` arm with an empty list.
     #[derive(Debug)]
-    #[meta(description = "Change a database.")]
+    #[meta(description = "Change a database.", docs = "sql-alterdatabase")]
     pub struct AlterDatabaseStmt {
         #[prefix(ALTER DATABASE)]
         pub name: crate::tokens::ColId,

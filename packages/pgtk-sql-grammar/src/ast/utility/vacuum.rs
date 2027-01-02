@@ -46,6 +46,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-vacuum: column_name")]
     pub struct VacuumColumnList(
         #[sep(COMMA)]
         #[deref]
@@ -97,6 +98,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-vacuum: table_name")]
     pub struct VacuumRelation {
         pub name: VacuumRelationName,
         pub columns: Option<VacuumColumnList>,
@@ -119,7 +121,7 @@ recursa::ast_node! {
     /// trailing relation list.
     #[derive(Debug)]
     #[prefix(VACUUM)]
-    #[meta(description = "Remove dead rows from a database, and optionally analyze it.")]
+    #[meta(description = "Remove dead rows from a database, and optionally analyze it.", docs = "sql-vacuum")]
     pub struct VacuumStmt {
         pub form: VacuumForm,
         #[sep(COMMA)]

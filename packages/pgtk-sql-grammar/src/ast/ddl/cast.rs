@@ -22,6 +22,7 @@ recursa::ast_node! {
     /// `WITH FUNCTION function_with_argtypes` — the function-coercion branch of
     /// `CREATE CAST`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createcast: function_name")]
     pub struct CastWithFunction {
         #[prefix(WITH FUNCTION)]
         pub func: crate::ast::ddl::function::DropFunctionTarget,
@@ -40,7 +41,7 @@ recursa::ast_node! {
     /// longer specific match; the actual second-token disambiguation is handled
     /// by the combined peek regex.
     #[derive(Debug)]
-    #[meta(name = "Cast Implementation")]
+    #[meta(name = "Cast Implementation", docs = "sql-createcast: WITH INOUT; sql-createcast: WITHOUT FUNCTION")]
     pub enum CastImpl {
         WithFunction(CastWithFunction),
         #[token(WITH INOUT)]
@@ -54,6 +55,7 @@ recursa::ast_node! {
     /// `AS { IMPLICIT | ASSIGNMENT }` — the trailing `cast_context` keyword on
     /// `CREATE CAST`. Absent ⇒ `EXPLICIT` (the default).
     #[derive(Debug)]
+    #[meta(docs = "sql-createcast: AS ASSIGNMENT; sql-createcast: AS IMPLICIT")]
     pub enum CastContextKind {
         #[token(IMPLICIT)]
         Implicit,
@@ -64,6 +66,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createcast: AS ASSIGNMENT; sql-createcast: AS IMPLICIT")]
     pub struct CastContext {
         #[prefix(AS)]
         pub kind: CastContextKind,
@@ -72,7 +75,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
-    #[meta(description = "Define a new cast.")]
+    #[meta(description = "Define a new cast.", docs = "sql-createcast")]
     pub struct CreateCastStmt {
         #[prefix(CREATE CAST LPAREN)]
         #[suffix(RPAREN)]
@@ -96,7 +99,7 @@ recursa::ast_node! {
     /// `DROP CAST [IF EXISTS] (source AS target) [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP CAST)]
-    #[meta(description = "Remove a cast.")]
+    #[meta(description = "Remove a cast.", docs = "sql-dropcast")]
     pub struct DropCastStmt {
         pub if_exists: Option<IfExists>,
         #[prefix(LPAREN)]

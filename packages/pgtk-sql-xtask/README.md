@@ -63,10 +63,43 @@ pub enum QueryBody {
 | `name` | The title of the page and the label of each box |
 | `description` | One sentence below the title |
 | `since` | The version feature, such as `pg14`, when the syntax is older than the Rust type |
+| `docs` | Where the PostgreSQL documentation describes the node: see below |
 
 Two nodes cannot have the same name. The name of a token comes from `diagram = "..."` in its
 `#[lex(...)]`, or from its type.
 
+## Official descriptions
+
+A page shows the official description of its node, with a link to <https://www.postgresql.org/docs/>.
+The metadata holds only the place of the description:
+
+```rust,ignore
+#[meta(docs = "sql-createindex: INCLUDE")]
+pub struct IncludeClause {
+    // ...
+}
+```
+
+- `sql-createindex` is the id of a page or section in the source of the PostgreSQL documentation.
+- `INCLUDE` is a term that the page defines. It is optional, and the start of the term is enough.
+- `"sql-createrule: INSTEAD; sql-createrule: ALSO"` names two places.
+
+The text is in `postgres-docs/`, in one file for each version. After you add or change a `docs`, write
+the files again and commit them:
+
+```sh
+scripts/update-postgres-docs
+```
+
+The script needs git, Python and access to GitHub. `cargo xtask railroad` needs no network. The script
+takes the newest text of each release branch, so run it also to follow corrections to the documentation.
+It copies whole paragraphs until it has enough, and the page links to the rest.
+
+A version that does not have the place has no text for it. A node with no text links to the official
+pages of the closest nodes that use it, unless there are more than four.
+
 ## Licence
 
 MIT. The fonts in `src/fonts` have the SIL Open Font License 1.1: see `src/fonts/OFL.txt`.
+The descriptions in `postgres-docs` have the PostgreSQL License. Its notice is in each file, and on a page
+that each description links to.

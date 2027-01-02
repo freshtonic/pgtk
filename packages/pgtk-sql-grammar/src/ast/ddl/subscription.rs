@@ -13,6 +13,7 @@ use crate::tokens::{literal, punct};
 recursa::ast_node! {
     /// `CONNECTION sconst` clause on CREATE SUBSCRIPTION.
     #[derive(Debug)]
+    #[meta(docs = "sql-createsubscription: CONNECTION 'conninfo'")]
     pub struct SubscriptionConnectionClause {
         #[prefix(CONNECTION)]
         pub conninfo: Sconst,
@@ -25,6 +26,7 @@ recursa::ast_node! {
     /// names are not qualified).
     #[derive(Debug)]
     #[prefix(PUBLICATION)]
+    #[meta(docs = "sql-createsubscription: PUBLICATION publication_name")]
     pub struct SubscriptionPublicationClause {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -37,6 +39,7 @@ recursa::ast_node! {
     /// (gram.y b73d13c:11045, 11084; research PostgreSQL 19, "Changes to
     /// existing statements", commit 8185bb534).
     #[derive(Debug)]
+    #[meta(docs = "sql-createsubscription: SERVER server_name")]
     pub struct SubscriptionServerClause {
         #[prefix(SERVER)]
         pub server: crate::tokens::ColId,
@@ -61,7 +64,7 @@ recursa::ast_node! {
     /// PUBLICATION name_list [WITH (def_list)]` — Postgres'
     /// `CreateSubscriptionStmt`. The `SERVER` form is 19 only.
     #[derive(Debug)]
-    #[meta(description = "Define a new subscription.")]
+    #[meta(description = "Define a new subscription.", docs = "sql-createsubscription")]
     pub struct CreateSubscriptionStmt {
         #[prefix(CREATE SUBSCRIPTION)]
         pub name: crate::tokens::ColId,
@@ -77,7 +80,7 @@ recursa::ast_node! {
     /// Postgres' `DropSubscriptionStmt` rule takes a single `name`, not a list.
     #[derive(Debug)]
     #[prefix(DROP SUBSCRIPTION)]
-    #[meta(description = "Remove a subscription.")]
+    #[meta(description = "Remove a subscription.", docs = "sql-dropsubscription")]
     pub struct DropSubscriptionStmt {
         pub if_exists: Option<IfExists>,
         pub name: crate::tokens::ColId,
@@ -93,6 +96,7 @@ recursa::ast_node! {
     /// pgtk-sql reuses [`SubscriptionConnectionClause`] for this branch.
     #[derive(Debug)]
     #[prefix(REFRESH PUBLICATION)]
+    #[meta(docs = "sql-altersubscription: REFRESH PUBLICATION")]
     pub struct AlterSubscriptionRefresh {
         pub with: Option<WithDefinition>,
     }
@@ -103,6 +107,7 @@ recursa::ast_node! {
     /// `ALTER SUBSCRIPTION ... ADD PUBLICATION ...` form.
     #[derive(Debug)]
     #[prefix(ADD PUBLICATION)]
+    #[meta(docs = "sql-altersubscription: ADD PUBLICATION publication_name")]
     pub struct AlterSubscriptionAddPublication {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -115,6 +120,7 @@ recursa::ast_node! {
     /// `ALTER SUBSCRIPTION ... DROP PUBLICATION ...` form.
     #[derive(Debug)]
     #[prefix(DROP PUBLICATION)]
+    #[meta(docs = "sql-altersubscription: DROP PUBLICATION publication_name")]
     pub struct AlterSubscriptionDropPublication {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -129,6 +135,7 @@ recursa::ast_node! {
     /// `SET (def_list)` (modelled via [`SetDefinitionClause`]).
     #[derive(Debug)]
     #[prefix(SET PUBLICATION)]
+    #[meta(docs = "sql-altersubscription: SET PUBLICATION publication_name")]
     pub struct AlterSubscriptionSetPublication {
         #[sep(COMMA)]
         pub names: one_or_many!(crate::tokens::ColId),
@@ -145,6 +152,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(SKIP LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-altersubscription: SKIP")]
     pub struct AlterSubscriptionSkip {
         #[sep(COMMA)]
         pub items: one_or_many!(DefElem),
@@ -197,7 +205,7 @@ recursa::ast_node! {
     /// `ALTER SUBSCRIPTION name action` — Postgres' `AlterSubscriptionStmt`
     /// plus the subscription branches of `RenameStmt` / `AlterOwnerStmt`.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a subscription.")]
+    #[meta(description = "Change the definition of a subscription.", docs = "sql-altersubscription")]
     pub struct AlterSubscriptionStmt {
         #[prefix(ALTER SUBSCRIPTION)]
         pub name: crate::tokens::ColId,

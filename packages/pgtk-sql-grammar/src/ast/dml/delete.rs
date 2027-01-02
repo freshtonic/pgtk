@@ -30,6 +30,7 @@ recursa::ast_node! {
     /// Variant ordering: WithAs (`AS ident`) has a longer first_pattern than
     /// Bare (`ident`), so longest-match-wins picks it when AS is present.
     #[derive(Debug)]
+    #[meta(docs = "sql-delete: alias")]
     pub enum DeleteTableAlias {
         WithAs(DeleteAsAlias),
         Bare(crate::tokens::literal::RelationAliasName),
@@ -53,6 +54,7 @@ recursa::ast_node! {
     /// gram.y's `using_clause: USING from_list` makes the list non-empty.
     #[derive(Debug)]
     #[prefix(USING)]
+    #[meta(docs = "sql-delete: from_item")]
     pub struct DeleteUsingClause {
         #[sep(COMMA)]
         pub tables: one_or_many!(crate::ast::dml::select::TableRef),
@@ -68,7 +70,7 @@ recursa::ast_node! {
     /// the `TruncateRelation` / `LockRelation` shape).
     #[derive(Debug)]
     #[pretty(group = consistent)]
-    #[meta(description = "Delete rows of a table.")]
+    #[meta(description = "Delete rows of a table.", docs = "sql-delete")]
     pub struct DeleteStmt {
         /// gram.y `DELETE FROM relation_expr_opt_alias`.
         #[prefix(DELETE FROM)]

@@ -29,6 +29,7 @@ recursa::ast_node! {
     /// literal. Used by CREATE DATABASE options like `CONNECTION LIMIT n` and
     /// `ENCODING -1`.
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-constants-numeric")]
     pub struct NumericOnly {
         pub sign: Option<NumericSignToken>,
         pub value: UnsignedNumberLit,

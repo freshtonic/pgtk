@@ -14,6 +14,7 @@ recursa::ast_node! {
     /// indirection also covers the `alias.col` left-hand side that
     /// `ON CONFLICT DO UPDATE` permits inside `INSERT ... AS alias`.
     #[derive(Debug)]
+    #[meta(docs = "sql-update: expression")]
     pub struct SingleAssignment {
         pub column: crate::tokens::ColId,
         /// gram.y `opt_indirection`, with a `.*` as the last element only
@@ -30,6 +31,7 @@ recursa::ast_node! {
     /// same `[idx]`, `[lo:hi]`, and `.field` elements as `SingleAssignment`,
     /// so `SET (f2[1], f1, tag) = (...)` (rules.sql) parses cleanly.
     #[derive(Debug)]
+    #[meta(docs = "sql-update: column_name")]
     pub struct SetTarget {
         pub column: crate::tokens::ColId,
         /// gram.y `opt_indirection`, with a `.*` as the last element only
@@ -44,6 +46,7 @@ recursa::ast_node! {
     /// `set_target` (`ColId opt_indirection`), so subscripts and field
     /// accessors are admitted on individual columns.
     #[derive(Debug)]
+    #[meta(docs = "sql-update: sub-SELECT")]
     pub struct TupleAssignment {
         pub columns: SetTargetList,
         #[prefix(EQ)]
@@ -59,6 +62,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-update: column_name")]
     pub struct SetTargetList(
         #[sep(COMMA)]
         #[deref]
@@ -82,6 +86,7 @@ recursa::ast_node! {
     /// RETURNING clause: `RETURNING expr, ...`
     #[derive(Debug)]
     #[prefix(RETURNING)]
+    #[meta(docs = "dml-returning")]
     pub struct ReturningClause {
         /// Added in 18: gram.y `returning_with_clause`
         /// (docs/research/postgres-14-19-sql-syntax-changes.md, PostgreSQL 18,
@@ -108,6 +113,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(WITH LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-update: output_alias")]
     pub struct ReturningWithClause(
         #[sep(COMMA)]
         #[deref]
@@ -170,6 +176,7 @@ recursa::ast_node! {
     /// MERGE share the same `relation_expr_opt_alias` state, so they share the
     /// admission set.
     #[derive(Debug)]
+    #[meta(docs = "sql-update: alias")]
     pub enum UpdateTableAlias {
         WithAs(UpdateTableAliasWithAs),
         Bare(literal::RelationAliasName),
@@ -195,7 +202,7 @@ recursa::ast_node! {
     /// the `TruncateRelation` / `LockRelation` shape).
     #[derive(Debug)]
     #[pretty(group = consistent)]
-    #[meta(description = "Change rows of a table.")]
+    #[meta(description = "Change rows of a table.", docs = "sql-update")]
     pub struct UpdateStmt {
         /// gram.y `UPDATE relation_expr_opt_alias`.
         #[prefix(UPDATE)]

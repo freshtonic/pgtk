@@ -11,6 +11,7 @@ use crate::ast::shared::names::QualifiedName;
 recursa::ast_node! {
     /// `[AS] alias` on INSERT target table, e.g. `INSERT INTO t AS x`.
     #[derive(Debug)]
+    #[meta(docs = "sql-insert: alias")]
     pub struct InsertTableAlias {
         #[prefix(AS)]
         pub name: crate::tokens::ColId,
@@ -23,6 +24,7 @@ recursa::ast_node! {
     /// Variant ordering: distinct first tokens (`SYSTEM` vs `USER`), so
     /// declaration order is cosmetic.
     #[derive(Debug)]
+    #[meta(docs = "sql-insert: OVERRIDING SYSTEM VALUE; sql-insert: OVERRIDING USER VALUE")]
     pub struct OverridingClause {
         #[prefix(OVERRIDING)]
         #[suffix(VALUE)]
@@ -32,6 +34,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-insert: OVERRIDING SYSTEM VALUE; sql-insert: OVERRIDING USER VALUE")]
     pub enum OverridingKind {
         #[token(SYSTEM)]
         System,
@@ -132,6 +135,7 @@ recursa::ast_node! {
     /// DO UPDATE SET ... [WHERE ...] action.
     #[derive(Debug)]
     #[prefix(DO UPDATE SET)]
+    #[meta(docs = "sql-insert: conflict_action")]
     pub struct DoUpdateAction {
         #[sep(COMMA)]
         pub assignments: one_or_many!(SetAssignment),
@@ -149,6 +153,7 @@ recursa::ast_node! {
     // crate.
     #[allow(clippy::large_enum_variant)]
     #[derive(Debug)]
+    #[meta(docs = "sql-insert: conflict_action")]
     pub enum ConflictAction {
         DoUpdate(boxed!(DoUpdateAction)),
         #[token(DO NOTHING)]
@@ -167,6 +172,7 @@ recursa::ast_node! {
     /// `for_locking_strength`, with no `OF` list and no wait clause, as
     /// `opt_for_locking_strength` (b73d13c:13826) takes it.
     #[derive(Debug)]
+    #[meta(docs = "sql-for-update-share")]
     pub struct ForLockingStrength {
         #[prefix(FOR)]
         pub mode: crate::ast::dml::select::LockingMode,
@@ -178,6 +184,7 @@ recursa::ast_node! {
     /// `DO SELECT [FOR lock_strength] [WHERE ...]`, added in 19.
     #[derive(Debug)]
     #[prefix(DO SELECT)]
+    #[meta(docs = "sql-insert: conflict_action")]
     pub struct DoSelectAction {
         pub strength: Option<ForLockingStrength>,
         pub where_clause: Option<WhereClause>,
@@ -194,6 +201,7 @@ recursa::ast_node! {
     /// and `NULLS` parse too. Parse analysis refuses them
     /// (`resolve_unique_index_expr`, REL_17_11 parse_clause.c 3222).
     #[derive(Debug)]
+    #[meta(docs = "sql-insert: index_column_name; sql-insert: index_expression")]
     pub struct ConflictTargetItem {
         pub target: crate::ast::ddl::index::IndexTarget,
         pub collate: Option<crate::ast::ddl::table::CollateClause>,
@@ -208,6 +216,7 @@ recursa::ast_node! {
     /// or exclusion constraint directly instead of inferring from column list.
     /// Per gram.y `opt_conf_expr: ON CONSTRAINT name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-insert: constraint_name")]
     pub struct OnConflictConstraint {
         #[prefix(ON CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -239,6 +248,7 @@ recursa::ast_node! {
         clippy::large_enum_variant,
         reason = "keep the public parser AST variants inline"
     )]
+    #[meta(docs = "sql-insert: conflict_target")]
     pub enum ConflictTarget {
         /// `( index_params ) [WHERE predicate]` — the inferring-by-columns
         /// form.
@@ -266,6 +276,7 @@ recursa::ast_node! {
     /// CONSTRAINT name] DO UPDATE SET ... | DO NOTHING`
     #[derive(Debug)]
     #[prefix(ON CONFLICT)]
+    #[meta(docs = "sql-on-conflict")]
     pub struct OnConflictClause {
         pub target: Option<ConflictTarget>,
         pub action: ConflictAction,
@@ -276,7 +287,7 @@ recursa::ast_node! {
     /// INSERT INTO statement with optional ON CONFLICT and RETURNING.
     #[derive(Debug)]
     #[pretty(group = consistent)]
-    #[meta(description = "Create new rows in a table.")]
+    #[meta(description = "Create new rows in a table.", docs = "sql-insert")]
     pub struct InsertStmt {
         #[prefix(INSERT INTO)]
         pub table_name: QualifiedName,
@@ -299,6 +310,7 @@ recursa::ast_node! {
     /// optional indirection chain — `f2[1]`, `f3.if1`, `a[1:5]` (Postgres
     /// `insert_column_item: ColId opt_indirection`).
     #[derive(Debug)]
+    #[meta(docs = "sql-insert: column_name")]
     pub struct InsertColumnItem {
         pub name: crate::tokens::ColId,
         /// gram.y `opt_indirection`, with a `.*` as the last element only

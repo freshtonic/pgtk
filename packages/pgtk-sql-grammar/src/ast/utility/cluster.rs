@@ -9,6 +9,7 @@ use crate::ast::utility::vacuum::VacuumOptions;
 recursa::ast_node! {
     /// `USING index_name` — Postgres' `cluster_index_specification`.
     #[derive(Debug)]
+    #[meta(docs = "sql-cluster: index_name")]
     pub struct ClusterUsingIndex {
         #[prefix(USING)]
         pub index: crate::tokens::ColId,
@@ -100,7 +101,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: `Options` continues with `(` after `CLUSTER`.
     #[derive(Debug)]
-    #[meta(description = "Put a table in the order of an index.")]
+    #[meta(description = "Put a table in the order of an index.", docs = "sql-cluster")]
     pub enum ClusterStmt {
         Options(ClusterWithOptions),
         Plain(ClusterWithoutOptions),

@@ -17,6 +17,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-reindex: INDEX; sql-reindex: TABLE")]
     pub enum ReindexRelationKind {
         #[token(INDEX)]
         Index,
@@ -29,6 +30,7 @@ recursa::ast_node! {
     /// `REINDEX … SCHEMA [CONCURRENTLY] name` — Postgres' `reindex_target_relation`
     /// branch for `SCHEMA`, which always requires a name.
     #[derive(Debug)]
+    #[meta(docs = "sql-reindex: SCHEMA")]
     pub struct ReindexSchemaTarget {
         #[prefix(SCHEMA)]
         #[presence(CONCURRENTLY)]
@@ -68,6 +70,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-reindex: DATABASE; sql-reindex: SYSTEM")]
     pub enum ReindexAllKind {
         #[token(SYSTEM)]
         System,
@@ -99,7 +102,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(REINDEX)]
-    #[meta(description = "Rebuild indexes.")]
+    #[meta(description = "Rebuild indexes.", docs = "sql-reindex")]
     pub struct ReindexStmt {
         pub options: Option<VacuumOptions>,
         pub target: ReindexTarget,

@@ -7,6 +7,7 @@ use crate::ast::shared::flags::DropBehavior;
 recursa::ast_node! {
     /// `{ RESTART | CONTINUE } IDENTITY` — Postgres' `opt_restart_seqs`.
     #[derive(Debug)]
+    #[meta(docs = "sql-truncate: RESTART IDENTITY; sql-truncate: CONTINUE IDENTITY")]
     pub enum RestartSeqs {
         #[token(RESTART IDENTITY)]
         Restart,
@@ -23,7 +24,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(TRUNCATE optional(TABLE))]
-    #[meta(description = "Empty a table or a set of tables.")]
+    #[meta(description = "Empty a table or a set of tables.", docs = "sql-truncate")]
     pub struct TruncateStmt {
         #[sep(COMMA)]
         pub relations: one_or_many!(crate::ast::shared::names::RelationExpr),

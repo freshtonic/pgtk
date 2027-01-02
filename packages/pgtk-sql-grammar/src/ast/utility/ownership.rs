@@ -13,7 +13,7 @@ use crate::ast::shared::names::{RoleList, RoleSpec};
 recursa::ast_node! {
     /// REASSIGN OWNED BY role_list TO role
     #[derive(Debug)]
-    #[meta(description = "Change the owner of the database objects that a database role owns.")]
+    #[meta(description = "Change the owner of the database objects that a database role owns.", docs = "sql-reassign-owned")]
     pub struct ReassignStmt {
         #[prefix(REASSIGN OWNED BY)]
         pub roles: RoleList,
@@ -29,7 +29,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP OWNED BY role [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
-    #[meta(description = "Remove the database objects that a database role owns.")]
+    #[meta(description = "Remove the database objects that a database role owns.", docs = "sql-drop-owned")]
     pub struct DropOwnedStmt {
         #[prefix(DROP OWNED BY)]
         pub roles: RoleList,

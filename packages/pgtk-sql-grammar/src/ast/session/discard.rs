@@ -8,6 +8,7 @@ recursa::ast_node! {
     /// Variant ordering: `TEMPORARY` (longer) before `TEMP` so the longer keyword
     /// wins longest-match disambiguation; the rest have disjoint first-sets.
     #[derive(Debug)]
+    #[meta(docs = "sql-discard: PLANS; sql-discard: SEQUENCES; sql-discard: TEMPORARY or TEMP; sql-discard: ALL")]
     pub enum DiscardTarget {
         #[token(ALL)]
         All,
@@ -25,7 +26,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// DISCARD { ALL | PLANS | SEQUENCES | TEMP | TEMPORARY }
     #[derive(Debug)]
-    #[meta(description = "Discard session state.")]
+    #[meta(description = "Discard session state.", docs = "sql-discard")]
     pub struct DiscardStmt {
         #[prefix(DISCARD)]
         pub target: DiscardTarget,

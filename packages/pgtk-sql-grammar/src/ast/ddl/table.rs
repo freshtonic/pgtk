@@ -32,6 +32,7 @@ recursa::ast_node! {
     /// `USING INDEX TABLESPACE name` — tablespace for the index backing a PRIMARY
     /// KEY or UNIQUE column constraint.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: USING INDEX TABLESPACE tablespace_name")]
     pub struct UsingIndexTablespace {
         #[prefix(USING INDEX TABLESPACE)]
         pub name: crate::tokens::ColId,
@@ -43,6 +44,7 @@ recursa::ast_node! {
     /// opt_definition OptConsTableSpace`.
     #[derive(Debug)]
     #[prefix(PRIMARY KEY)]
+    #[meta(docs = "sql-createtable: PRIMARY KEY")]
     pub struct PrimaryKeyConstraint {
         /// `WITH definition` — gram.y `opt_definition`: plain `ColLabel` names,
         /// so no `namespace.name` storage parameter (issue #50).
@@ -56,6 +58,7 @@ recursa::ast_node! {
     /// opt_unique_null_treatment opt_definition OptConsTableSpace`.
     #[derive(Debug)]
     #[prefix(UNIQUE)]
+    #[meta(docs = "sql-createtable: UNIQUE")]
     pub struct UniqueConstraint {
         /// Optional `NULLS [NOT] DISTINCT` qualifier. Added in 15: research, PostgreSQL 15, "Changes to existing statements"
         /// (REL_15_19 gram.y `opt_unique_null_treatment`).
@@ -74,6 +77,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `NULLS DISTINCT` or `NULLS NOT DISTINCT` for UNIQUE constraints.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: UNIQUE")]
     pub struct NullsDistinctQualifier {
         #[prefix(NULLS)]
         #[suffix(DISTINCT)]
@@ -121,6 +125,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[config_attr(since = pg15, prefix(SET NULL))]
     #[config_attr(before = pg15, token(SET NULL))]
+    #[meta(docs = "sql-createtable: SET NULL")]
     pub struct SetNullKw {
         #[config(since = pg15)]
         pub cols: Option<ReferentialActionColumnList>,
@@ -133,6 +138,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[config_attr(since = pg15, prefix(SET DEFAULT))]
     #[config_attr(before = pg15, token(SET DEFAULT))]
+    #[meta(docs = "sql-createtable: SET DEFAULT")]
     pub struct SetDefaultKw {
         #[config(since = pg15)]
         pub cols: Option<ReferentialActionColumnList>,
@@ -211,6 +217,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `MATCH FULL | MATCH SIMPLE`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: REFERENCES reftable")]
     pub struct MatchClause {
         #[prefix(MATCH)]
         pub kind: MatchKind,
@@ -615,6 +622,7 @@ recursa::ast_node! {
     /// REFERENCES constraint:
     /// `REFERENCES table [(col, ...)] [MATCH ...] [ON DELETE|UPDATE ...]* [DEFERRABLE | NOT DEFERRABLE] [INITIALLY ...]`
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: REFERENCES reftable")]
     pub struct ReferencesConstraint {
         #[prefix(REFERENCES)]
         pub table: crate::ast::shared::names::QualifiedName,
@@ -627,6 +635,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CHECK (expr) [NO INHERIT] [NOT VALID]`
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: CHECK")]
     pub struct CheckConstraint {
         #[prefix(CHECK LPAREN)]
         #[suffix(RPAREN)]
@@ -641,6 +650,7 @@ recursa::ast_node! {
     /// ConstraintAttributeSpec`, where the spec also carries `NO INHERIT` and
     /// `NOT VALID`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: CHECK")]
     pub struct TableCheck {
         #[prefix(CHECK LPAREN)]
         #[suffix(RPAREN)]
@@ -655,6 +665,7 @@ recursa::ast_node! {
     /// Variant ordering: both start with a distinct keyword after `GENERATED`
     /// (`ALWAYS` vs `BY`), so order is cosmetic.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY")]
     pub enum GeneratedIdentityMode {
         #[token(ALWAYS)]
         Always,
@@ -667,6 +678,7 @@ recursa::ast_node! {
     /// GENERATED {ALWAYS | BY DEFAULT} AS IDENTITY column constraint, with
     /// optional `(sequence_option ...)` parenthesized list (e.g. `START WITH 44`).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY")]
     pub struct GeneratedIdentityConstraint {
         #[prefix(GENERATED)]
         pub mode: GeneratedIdentityMode,
@@ -746,6 +758,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: start")]
     pub struct SeqOptStartWith {
         #[prefix(START optional(WITH))]
         pub value: crate::ast::shared::numbers::NumericOnly,
@@ -754,6 +767,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: increment")]
     pub struct SeqOptIncrementBy {
         #[prefix(INCREMENT optional(BY))]
         pub value: crate::ast::shared::numbers::NumericOnly,
@@ -762,6 +776,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: minvalue")]
     pub struct SeqOptMinValue {
         #[prefix(MINVALUE)]
         pub value: crate::ast::shared::numbers::NumericOnly,
@@ -770,6 +785,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: maxvalue")]
     pub struct SeqOptMaxValue {
         #[prefix(MAXVALUE)]
         pub value: crate::ast::shared::numbers::NumericOnly,
@@ -778,6 +794,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createsequence: cache")]
     pub struct SeqOptCache {
         #[prefix(CACHE)]
         pub value: crate::ast::shared::numbers::NumericOnly,
@@ -840,6 +857,7 @@ recursa::ast_node! {
     /// `GENERATED ALWAYS AS {IDENTITY [(seq options)] | (expr) [STORED |
     /// VIRTUAL]}`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: GENERATED ALWAYS AS")]
     pub struct GeneratedAlwaysConstraint {
         #[prefix(GENERATED ALWAYS AS)]
         pub body: GeneratedBody,
@@ -851,6 +869,7 @@ recursa::ast_node! {
     /// expression form only with `ALWAYS`.
     #[derive(Debug)]
     #[prefix(GENERATED BY DEFAULT AS)]
+    #[meta(docs = "sql-createtable: GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY")]
     pub struct GeneratedByDefaultConstraint {
         pub identity: GeneratedIdentityTail,
     }
@@ -884,6 +903,7 @@ recursa::ast_node! {
     /// generated column without `STORED` is virtual, so the keyword is
     /// optional.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: GENERATED ALWAYS AS")]
     pub struct GeneratedVirtualTail {
         #[prefix(LPAREN)]
         #[suffix(RPAREN)]
@@ -898,6 +918,7 @@ recursa::ast_node! {
     /// `IDENTITY [(seq options)]`.
     #[derive(Debug)]
     #[prefix(IDENTITY)]
+    #[meta(docs = "sql-createtable: GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY")]
     pub struct GeneratedIdentityTail {
         pub seq_options: Option<IdentitySeqOptionList>,
     }
@@ -906,6 +927,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `(expr) STORED`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: GENERATED ALWAYS AS")]
     pub struct GeneratedStoredTail {
         #[prefix(LPAREN)]
         #[suffix(RPAREN STORED)]
@@ -918,6 +940,7 @@ recursa::ast_node! {
     /// the `COMPRESSION` slot of `columnDef`. The grammar takes any `ColId`,
     /// and parse analysis rejects an unknown method (principle 9).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: COMPRESSION compression_method")]
     pub struct CompressionConstraint {
         #[prefix(COMPRESSION)]
         pub method: ColumnCompressionTarget,
@@ -927,6 +950,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// DEFAULT expr column constraint.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: DEFAULT default_expr")]
     pub struct DefaultConstraint {
         /// gram.y `ColConstraintElem: DEFAULT b_expr`: the restricted
         /// expression, which has no `AND`, `OR`, `LIKE`, `BETWEEN`, `IN` or
@@ -983,6 +1007,7 @@ recursa::ast_node! {
     /// Variant ordering: `Default` first, although `DEFAULT` is a reserved
     /// keyword that `ColId` never admits.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: STORAGE")]
     pub enum ColumnStorageMode {
         /// Added in 16: the shape that the widening of `ALTER TABLE ... SET
         /// STORAGE` adds. Before 16 the argument is a `ColId`, which never
@@ -1002,6 +1027,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `column_storage`: the `STORAGE mode` slot of `columnDef`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: STORAGE")]
     pub struct StorageConstraint {
         #[prefix(STORAGE)]
         pub mode: ColumnStorageMode,
@@ -1011,6 +1037,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Optional `CONSTRAINT name` prefix of a table-level constraint.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: CONSTRAINT constraint_name")]
     pub struct ConstraintNamePrefix {
         #[prefix(CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -1022,6 +1049,7 @@ recursa::ast_node! {
     /// only before a `ColConstraintElem`: `CONSTRAINT c DEFERRABLE` and
     /// `CONSTRAINT c COLLATE "C"` are syntax errors (REL_17_11 gram.y 3859).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: CONSTRAINT constraint_name")]
     pub struct NamedColConstraint {
         #[prefix(CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -1099,6 +1127,7 @@ recursa::ast_node! {
     /// `COLLATE any_name`: gram.y `opt_collate_clause`, and the
     /// `ColConstraint: COLLATE any_name` entry of a column's qualifier list.
     #[derive(Debug)]
+    #[meta(docs = "sql-syntax-collate-exprs")]
     pub struct CollateClause {
         /// gram.y `opt_collate_clause: COLLATE any_name`.
         #[prefix(COLLATE)]
@@ -1127,6 +1156,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(OPTIONS LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createforeigntable: OPTIONS")]
     pub struct CreateGenericOptions {
         #[sep(COMMA)]
         pub list: one_or_many!(GenericOption),
@@ -1140,6 +1170,7 @@ recursa::ast_node! {
     /// `COMPRESSION`, then `OPTIONS (...)`, and all three come before every
     /// `ColQualList` entry, `COLLATE` included.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: column_name; sql-createtable: data_type")]
     pub struct ColumnDef {
         pub name: crate::tokens::ColId,
         pub type_name: crate::ast::shared::expr::CastType,
@@ -1170,6 +1201,7 @@ recursa::ast_node! {
     /// already exist on the table; used by `PRIMARY KEY USING INDEX name` and
     /// `UNIQUE USING INDEX name` table constraint forms.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ADD table_constraint_using_index")]
     pub struct ExistingIndex {
         #[prefix(USING INDEX)]
         pub name: crate::tokens::ColId,
@@ -1237,6 +1269,7 @@ recursa::ast_node! {
     /// `PRIMARY KEY '(' columnList ')' opt_c_include … ConstraintAttributeSpec`
     /// or `PRIMARY KEY ExistingIndex ConstraintAttributeSpec`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: PRIMARY KEY")]
     pub struct TablePrimaryKey {
         #[prefix(PRIMARY KEY)]
         pub body: IndexedConstraintBody,
@@ -1251,6 +1284,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(INCLUDE LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createindex: INCLUDE")]
     pub struct IncludeColumns {
         #[sep(COMMA)]
         pub columns: one_or_many!(crate::tokens::ColId),
@@ -1266,6 +1300,7 @@ recursa::ast_node! {
     /// 4144 and 4162; issue #57).
     #[derive(Debug)]
     #[prefix(UNIQUE)]
+    #[meta(docs = "sql-createtable: UNIQUE")]
     pub struct TableUnique {
         pub body: TableUniqueBody,
         /// gram.y `ConstraintAttributeSpec`.
@@ -1368,7 +1403,7 @@ recursa::ast_node! {
     /// opt_column_and_period_list key_match key_actions`. The fields have the
     /// names of [`ReferencesConstraint`].
     #[derive(Debug)]
-    #[meta(since = "pg14")]
+    #[meta(since = "pg14", docs = "sql-createtable: REFERENCES reftable")]
     pub struct ForeignKeyReferences {
         #[prefix(REFERENCES)]
         pub table: crate::ast::shared::names::QualifiedName,
@@ -1382,6 +1417,7 @@ recursa::ast_node! {
     /// `FOREIGN KEY (col, ...) REFERENCES table [(col, ...)] [MATCH ...] [ON ...] [DEFERRABLE ...] [INITIALLY ...]`
     #[derive(Debug)]
     #[prefix(FOREIGN KEY)]
+    #[meta(docs = "sql-createtable: FOREIGN KEY")]
     pub struct TableForeignKey {
         pub columns: ForeignKeyColumnList,
         // A widening, not an addition (ADR 0010, `docs/minimum-version.md`):
@@ -1407,6 +1443,7 @@ recursa::ast_node! {
     /// in `OPERATOR(...)` for the benefit of `ruleutils.c`; we accept both forms
     /// via [`ExclusionOperator`].
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: EXCLUDE")]
     pub struct ExclusionConstraintElem {
         pub elem: crate::ast::ddl::index::IndexElem,
         /// gram.y writes a plain `WITH` here, so PostgreSQL rejects an operator
@@ -1448,6 +1485,7 @@ recursa::ast_node! {
     /// `OptWhereClause` in `gram.y`. The parens are mandatory (unlike the regular
     /// `WHERE expr` form used by SELECT).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: EXCLUDE")]
     pub struct ExclusionWhereClause {
         #[prefix(WHERE LPAREN)]
         #[suffix(RPAREN)]
@@ -1480,6 +1518,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(EXCLUDE)]
+    #[meta(docs = "sql-createtable: EXCLUDE")]
     pub struct TableExclude {
         /// `access_method_clause` — `USING method` is optional (defaults to gist).
         pub using: Option<crate::ast::ddl::index::UsingMethod>,
@@ -1526,6 +1565,7 @@ recursa::ast_node! {
     /// `NOT NULL column [NO INHERIT] [NOT VALID]` — a table-level not-null
     /// constraint, which can have a name.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: NOT NULL")]
     pub struct TableNotNull {
         #[prefix(NOT NULL)]
         pub column: crate::tokens::ColId,
@@ -1602,6 +1642,7 @@ recursa::ast_node! {
     /// list body. Copies column definitions (and optionally other properties)
     /// from an existing table.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: LIKE source_table")]
     pub struct LikeClause {
         #[prefix(LIKE)]
         pub source: crate::ast::shared::names::QualifiedName,
@@ -1636,6 +1677,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(INHERITS LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createtable: INHERITS")]
     pub struct InheritsClause {
         /// gram.y `OptInherit: INHERITS '(' qualified_name_list ')'`.
         #[sep(COMMA)]
@@ -1647,6 +1689,7 @@ recursa::ast_node! {
     /// `TABLESPACE name` clause on CREATE TABLE / CREATE INDEX, placing the
     /// relation into a non-default tablespace.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: TABLESPACE tablespace_name")]
     pub struct TablespaceClause {
         #[prefix(TABLESPACE)]
         pub name: crate::tokens::ColId,
@@ -1666,6 +1709,7 @@ recursa::ast_node! {
     #[derive(Debug, derive_more :: Deref)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createtable: WITH ( storage_parameter")]
     pub struct ColumnsStorageParams(
         #[sep(COMMA)]
         #[deref]
@@ -1676,6 +1720,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// gram.y `OptWith: WITH reloptions | WITHOUT OIDS`, on CREATE TABLE.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: WITH ( storage_parameter")]
     pub enum ColumnsWithClause {
         With(#[prefix(WITH)] ColumnsStorageParams),
         #[token(WITHOUT OIDS)]
@@ -1687,6 +1732,7 @@ recursa::ast_node! {
     /// `USING access_method` clause on CREATE TABLE, selecting a non-default
     /// table access method (e.g. `heap`, `heap2`).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: USING method")]
     pub struct UsingAccessMethodClause {
         #[prefix(USING)]
         pub method: crate::tokens::ColId,
@@ -1743,6 +1789,7 @@ recursa::ast_node! {
     /// Variant ordering: distinct first tokens (`PRESERVE` / `DELETE` / `DROP`),
     /// so order is for clarity.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: ON COMMIT")]
     pub struct OnCommitClause {
         #[prefix(ON COMMIT)]
         pub action: OnCommitAction,
@@ -1751,6 +1798,7 @@ recursa::ast_node! {
 
 recursa::ast_node! {
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: PRESERVE ROWS; sql-createtable: DELETE ROWS; sql-createtable: DROP")]
     pub enum OnCommitAction {
         #[token(PRESERVE ROWS)]
         PreserveRows,
@@ -1814,6 +1862,7 @@ recursa::ast_node! {
     /// (...)`), reusing the same `ColumnOrConstraint` grammar as a columns-based
     /// table body.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: PARTITION OF parent_table")]
     pub struct PartitionOfBody {
         #[prefix(PARTITION OF)]
         pub parent: crate::ast::shared::names::QualifiedName,
@@ -1835,6 +1884,7 @@ recursa::ast_node! {
     /// Creates a table whose columns are derived from a composite type.
     /// Optional column options override constraints/defaults from the type.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: OF type_name")]
     pub struct OfTypeBody {
         #[prefix(OF)]
         pub type_name: crate::ast::shared::names::AnyName,
@@ -1864,6 +1914,7 @@ recursa::ast_node! {
     ///
     /// [`ExecuteStmt`]: crate::ast::tcl::prepared::ExecuteStmt
     #[derive(Debug)]
+    #[meta(docs = "sql-createtableas: query")]
     pub enum CtasSource {
         Execute(boxed!(crate::ast::tcl::prepared::ExecuteStmt)),
         Query(boxed!(crate::ast::dml::values::Subquery)),
@@ -1876,6 +1927,7 @@ recursa::ast_node! {
     /// [WITH (...) | WITHOUT OIDS] [ON COMMIT ...] [TABLESPACE name] AS
     /// source [WITH [NO] DATA]` (REL_17_11 gram.y 4723-4737).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtableas")]
     pub struct AsQueryBody {
         /// gram.y `opt_column_list`.
         pub columns: Option<CtasColumnList>,
@@ -1894,6 +1946,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: `NoData` (`WITH NO DATA`, longer) before `Data`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtableas: WITH [ NO ] DATA")]
     pub enum WithDataClause {
         #[token(WITH NO DATA)]
         NoData,
@@ -1907,6 +1960,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "sql-createtableas: column_name")]
     pub struct CtasColumnList {
         #[sep(COMMA)]
         pub columns: one_or_many!(crate::tokens::ColId),
@@ -1952,7 +2006,7 @@ recursa::ast_node! {
     /// together are a syntax error (REL_17_11 gram.y 3705-3725; issue #57).
     #[derive(Debug)]
     #[prefix(CREATE)]
-    #[meta(description = "Define a new table.")]
+    #[meta(description = "Define a new table.", docs = "sql-createtable; sql-createtableas")]
     pub struct CreateTableStmt {
         pub persistence: Option<crate::ast::ddl::sequence::CreatePersistence>,
         pub table: TableKeyword,
@@ -1982,6 +2036,7 @@ recursa::ast_node! {
     /// issue #58).
     #[derive(Debug)]
     #[prefix(CREATE)]
+    #[meta(docs = "sql-createtableas")]
     pub struct CreateTableAsStmt {
         pub persistence: Option<crate::ast::ddl::sequence::CreatePersistence>,
         pub table: TableKeyword,
@@ -1997,6 +2052,7 @@ recursa::ast_node! {
     /// element takes (issue #57).
     #[derive(Debug)]
     #[prefix(CREATE)]
+    #[meta(docs = "sql-createtable")]
     pub struct CreatePlainTableStmt {
         pub persistence: Option<crate::ast::ddl::sequence::CreatePersistence>,
         pub table: TableKeyword,
@@ -2078,6 +2134,7 @@ recursa::ast_node! {
         )
     )]
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: PARTITION BY")]
     pub struct PartitionByClause {
         #[prefix(PARTITION BY)]
         pub strategy: crate::tokens::ColId,
@@ -2114,6 +2171,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FROM (...) TO (...)` range partition spec.
     #[derive(Debug)]
+    #[meta(docs = "ddl-partitioning-overview-range")]
     pub struct FromToSpec {
         #[prefix(FROM)]
         pub from_values: PartitionValues,
@@ -2139,6 +2197,7 @@ recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(IN LPAREN)]
     #[suffix(RPAREN)]
+    #[meta(docs = "ddl-partitioning-overview-list")]
     pub struct InListSpec {
         #[sep(COMMA)]
         pub values: one_or_many!(Expr),
@@ -2174,6 +2233,7 @@ recursa::ast_node! {
     ///
     /// Variant ordering: the first entry decides.
     #[derive(Debug)]
+    #[meta(docs = "ddl-partitioning-overview-hash")]
     pub enum WithModulusSpec {
         ModulusFirst(HashBoundModulusFirst),
         RemainderFirst(HashBoundRemainderFirst),
@@ -2219,6 +2279,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// Full `FOR VALUES ...` clause in a `PARTITION OF ...` body.
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: PARTITION OF parent_table")]
     pub struct ForValuesClause {
         #[prefix(FOR VALUES)]
         pub spec: ForValuesSpec,
@@ -2280,7 +2341,7 @@ recursa::ast_node! {
     /// ```
     #[derive(Debug)]
     #[prefix(DROP TABLE)]
-    #[meta(description = "Remove a table.")]
+    #[meta(description = "Remove a table.", docs = "sql-droptable")]
     pub struct DropTableStmt {
         #[presence(IF EXISTS)]
         pub if_exists: bool,
@@ -2314,7 +2375,7 @@ recursa::ast_node! {
     /// The two top-level shapes — the bulk `ALL IN TABLESPACE …` form and the
     /// per-relation form — are split into an enum body.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of a table.")]
+    #[meta(description = "Change the definition of a table.", docs = "sql-altertable")]
     pub struct AlterTableStmt {
         #[prefix(ALTER TABLE)]
         pub body: AlterTableBody,
@@ -2382,6 +2443,7 @@ recursa::ast_node! {
     /// `RENAME CONSTRAINT old TO new` — Postgres' `RenameStmt` branch for table
     /// constraints.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: RENAME")]
     pub struct AlterTableRenameConstraint {
         #[prefix(RENAME CONSTRAINT)]
         pub old_name: crate::tokens::ColId,
@@ -2416,6 +2478,7 @@ recursa::ast_node! {
     /// `ATTACH PARTITION qualified_name partition_bound_spec` — adds an existing
     /// table as a partition of the target partitioned table.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ATTACH PARTITION partition_name")]
     pub struct AttachPartitionCmd {
         #[prefix(ATTACH PARTITION)]
         pub name: QualifiedName,
@@ -2427,6 +2490,7 @@ recursa::ast_node! {
     /// `DETACH PARTITION qualified_name [CONCURRENTLY | FINALIZE]` — removes a
     /// partition from its parent.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DETACH PARTITION partition_name")]
     pub struct DetachPartitionCmd {
         #[prefix(DETACH PARTITION)]
         pub name: QualifiedName,
@@ -2439,6 +2503,7 @@ recursa::ast_node! {
     /// nonblocking detach) or `FINALIZE` (completes a previously-CONCURRENTLY
     /// detached partition).
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DETACH PARTITION partition_name")]
     pub enum DetachPartitionMode {
         #[token(CONCURRENTLY)]
         Concurrently,
@@ -2459,6 +2524,7 @@ recursa::ast_node! {
     /// Variant ordering: `Default` (one keyword, distinct first token) before
     /// `ForValues` (begins with `FOR`).
     #[derive(Debug)]
+    #[meta(docs = "sql-createtable: PARTITION OF parent_table")]
     pub enum PartitionBoundSpec {
         #[token(DEFAULT)]
         Default,
@@ -2570,6 +2636,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ADD COLUMN IF NOT EXISTS columnDef`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ADD [ COLUMN ]")]
     pub struct AddColumnIfNotExistsCmd {
         #[prefix(ADD COLUMN)]
         pub if_not_exists: IfNotExists,
@@ -2580,6 +2647,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ADD IF NOT EXISTS columnDef`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ADD [ COLUMN ]")]
     pub struct AddIfNotExistsCmd {
         #[prefix(ADD)]
         pub if_not_exists: IfNotExists,
@@ -2590,6 +2658,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ADD COLUMN columnDef`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ADD [ COLUMN ]")]
     pub struct AddColumnCmd {
         #[prefix(ADD COLUMN)]
         pub column_def: crate::ast::ddl::table::ColumnDef,
@@ -2605,6 +2674,7 @@ recursa::ast_node! {
     /// gram.y; pgtk-sql models it as a trailing `Option` on this `AlterTableCmd`
     /// variant for symmetry with the corpus' usage (it only ever sits at the end).
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ADD table_constraint")]
     pub struct AddTableConstraintCmd {
         /// gram.y `ADD_P TableConstraint`: `NOT VALID` is an entry of the
         /// constraint's own `ConstraintAttributeSpec`, not a suffix of the
@@ -2621,6 +2691,7 @@ recursa::ast_node! {
     /// a bareword (the column name), which would otherwise greedily swallow
     /// `COLUMN`, `IF`, `CONSTRAINT`, etc.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ADD [ COLUMN ]")]
     pub struct AddColumnBareCmd {
         #[prefix(ADD)]
         pub column_def: crate::ast::ddl::table::ColumnDef,
@@ -2631,6 +2702,7 @@ recursa::ast_node! {
     /// `ALTER CONSTRAINT name [DEFERRABLE | NOT DEFERRABLE] [INITIALLY {DEFERRED
     /// | IMMEDIATE}]` — Postgres' `AT_AlterConstraint` action.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ALTER CONSTRAINT")]
     pub struct AlterConstraintCmd {
         #[prefix(ALTER CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -2645,6 +2717,7 @@ recursa::ast_node! {
     /// `ALTER CONSTRAINT name INHERIT` — makes a not-null constraint
     /// inheritable again.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ALTER CONSTRAINT ... INHERIT")]
     pub struct AlterConstraintInheritCmd {
         #[prefix(ALTER CONSTRAINT)]
         #[suffix(INHERIT)]
@@ -2771,6 +2844,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET EXPRESSION AS (expr)` — adjust a generated column's expression.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET EXPRESSION AS")]
     pub struct AlterColSetExpression {
         #[prefix(SET EXPRESSION AS LPAREN)]
         #[suffix(RPAREN)]
@@ -2783,6 +2857,7 @@ recursa::ast_node! {
     /// type. The `SET DATA` is mandatory in this variant (the leading-`SET` form);
     /// the bare `TYPE …` form is `AlterColTypeBare`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET DATA TYPE")]
     pub struct AlterColSetDataType {
         #[prefix(SET DATA TYPE)]
         pub type_name: CastType,
@@ -2795,6 +2870,7 @@ recursa::ast_node! {
     /// `SET STATISTICS { SignedIconst | DEFAULT }` — adjust per-column statistics
     /// target.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET STATISTICS")]
     pub struct AlterColSetStatistics {
         #[prefix(SET STATISTICS)]
         pub value: SetStatisticsValue,
@@ -2805,6 +2881,7 @@ recursa::ast_node! {
     /// `SET COMPRESSION { name | DEFAULT }` — change a column's compression
     /// method.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET COMPRESSION compression_method")]
     pub struct AlterColSetCompression {
         #[prefix(SET COMPRESSION)]
         pub target: ColumnCompressionTarget,
@@ -2814,6 +2891,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET DEFAULT expr` — set a column's default expression.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET/DROP DEFAULT")]
     pub struct AlterColSetDefault {
         #[prefix(SET DEFAULT)]
         pub expr: boxed!(Expr),
@@ -2823,6 +2901,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP DEFAULT` — drop a column's default expression.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET/DROP DEFAULT")]
     pub enum AlterColDropDefault {
         #[token(DROP DEFAULT)]
         Value,
@@ -2832,6 +2911,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `USING expr` clause on `ALTER COLUMN … TYPE …`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET DATA TYPE")]
     pub struct AlterColUsing {
         #[prefix(USING)]
         pub expr: boxed!(Expr),
@@ -2842,6 +2922,7 @@ recursa::ast_node! {
     /// `TYPE Typename [COLLATE name] [USING expr]` — change a column's type
     /// without the leading `SET DATA`. Postgres accepts both spellings.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET DATA TYPE")]
     pub struct AlterColTypeBare {
         #[prefix(TYPE)]
         pub type_name: CastType,
@@ -2854,6 +2935,7 @@ recursa::ast_node! {
     /// `SET GENERATED { ALWAYS | BY DEFAULT }` — change the identity column
     /// generation mode.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET GENERATED")]
     pub struct AlterColSetGenerated {
         #[prefix(SET GENERATED)]
         pub mode: crate::ast::ddl::table::GeneratedIdentityMode,
@@ -2864,6 +2946,7 @@ recursa::ast_node! {
     /// `SET STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT }` — adjust a
     /// column's TOAST storage strategy.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET STORAGE")]
     pub struct AlterColSetStorage {
         // 16 accepts `DEFAULT` (`column_storage`): research, PostgreSQL 16,
         // "Changes to existing statements" (commit b9424d014). REL_15_19 gram.y
@@ -2884,6 +2967,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET NOT NULL` — add a NOT NULL marker on the column.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET/DROP NOT NULL")]
     pub enum AlterColSetNotNull {
         #[token(SET NOT NULL)]
         Value,
@@ -2895,6 +2979,7 @@ recursa::ast_node! {
     /// [`IdentitySeqOption`], which leaves out the three options that gram.y
     /// rejects here.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET sequence_option")]
     pub struct AlterColSetSeqOption {
         #[prefix(SET)]
         pub option: crate::ast::ddl::table::IdentitySeqOption,
@@ -2906,6 +2991,7 @@ recursa::ast_node! {
     /// turning it into a regular column.
     #[derive(Debug)]
     #[prefix(DROP EXPRESSION)]
+    #[meta(docs = "sql-altertable: DROP EXPRESSION")]
     pub struct AlterColDropExpression {
         pub if_exists: Option<IfExists>,
     }
@@ -2915,6 +3001,7 @@ recursa::ast_node! {
     /// `DROP IDENTITY [IF EXISTS]` — remove an identity-column property.
     #[derive(Debug)]
     #[prefix(DROP IDENTITY)]
+    #[meta(docs = "sql-altertable: DROP IDENTITY")]
     pub struct AlterColDropIdentity {
         pub if_exists: Option<IfExists>,
     }
@@ -2923,6 +3010,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP NOT NULL` — remove a NOT NULL marker.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET/DROP NOT NULL")]
     pub enum AlterColDropNotNull {
         #[token(DROP NOT NULL)]
         Value,
@@ -2933,6 +3021,7 @@ recursa::ast_node! {
     /// `ADD GENERATED { ALWAYS | BY DEFAULT } AS IDENTITY [(seq_options)]` —
     /// add an identity property to an existing column.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: ADD GENERATED")]
     pub struct AlterColAddIdentity {
         #[prefix(ADD)]
         pub identity: crate::ast::ddl::table::GeneratedIdentityConstraint,
@@ -2943,6 +3032,7 @@ recursa::ast_node! {
     /// `RESTART [WITH NumericOnly]` — restart an identity column's sequence.
     #[derive(Debug)]
     #[prefix(RESTART)]
+    #[meta(docs = "sql-altertable: RESTART")]
     pub struct AlterColRestart {
         pub value: Option<RestartWith>,
     }
@@ -2951,6 +3041,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `[WITH] NumericOnly` — the value portion of `RESTART`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altersequence: restart")]
     pub struct RestartWith {
         #[prefix(optional(WITH))]
         pub value: NumericOnly,
@@ -2960,6 +3051,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP CONSTRAINT IF EXISTS name [CASCADE | RESTRICT]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DROP CONSTRAINT")]
     pub struct DropConstraintIfExistsCmd {
         #[prefix(DROP CONSTRAINT)]
         pub if_exists: IfExists,
@@ -2971,6 +3063,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP CONSTRAINT name [CASCADE | RESTRICT]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DROP CONSTRAINT")]
     pub struct DropConstraintCmd {
         #[prefix(DROP CONSTRAINT)]
         pub name: crate::tokens::ColId,
@@ -2981,6 +3074,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP [COLUMN] IF EXISTS colname [CASCADE | RESTRICT]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DROP [ COLUMN ]")]
     pub struct DropColumnIfExistsCmd {
         #[prefix(DROP optional(COLUMN))]
         pub if_exists: IfExists,
@@ -2992,6 +3086,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP [COLUMN] colname [CASCADE | RESTRICT]`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DROP [ COLUMN ]")]
     pub struct DropColumnCmd {
         #[prefix(DROP optional(COLUMN))]
         pub name: crate::tokens::ColId,
@@ -3002,6 +3097,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENABLE TRIGGER { name | ALL | USER }`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] TRIGGER")]
     pub struct EnableTriggerCmd {
         #[prefix(ENABLE TRIGGER)]
         pub target: TriggerOrRuleTarget,
@@ -3011,6 +3107,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENABLE ALWAYS TRIGGER name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] TRIGGER")]
     pub struct EnableAlwaysTriggerCmd {
         #[prefix(ENABLE ALWAYS TRIGGER)]
         pub name: crate::tokens::ColId,
@@ -3020,6 +3117,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENABLE REPLICA TRIGGER name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] TRIGGER")]
     pub struct EnableReplicaTriggerCmd {
         #[prefix(ENABLE REPLICA TRIGGER)]
         pub name: crate::tokens::ColId,
@@ -3029,6 +3127,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DISABLE TRIGGER { name | ALL | USER }`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] TRIGGER")]
     pub struct DisableTriggerCmd {
         #[prefix(DISABLE TRIGGER)]
         pub target: TriggerOrRuleTarget,
@@ -3038,6 +3137,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENABLE RULE name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] RULE")]
     pub struct EnableRuleCmd {
         #[prefix(ENABLE RULE)]
         pub name: crate::tokens::ColId,
@@ -3047,6 +3147,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENABLE ALWAYS RULE name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] RULE")]
     pub struct EnableAlwaysRuleCmd {
         #[prefix(ENABLE ALWAYS RULE)]
         pub name: crate::tokens::ColId,
@@ -3056,6 +3157,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENABLE REPLICA RULE name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] RULE")]
     pub struct EnableReplicaRuleCmd {
         #[prefix(ENABLE REPLICA RULE)]
         pub name: crate::tokens::ColId,
@@ -3065,6 +3167,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DISABLE RULE name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE [ REPLICA | ALWAYS ] RULE")]
     pub struct DisableRuleCmd {
         #[prefix(DISABLE RULE)]
         pub name: crate::tokens::ColId,
@@ -3091,6 +3194,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ENABLE ROW LEVEL SECURITY`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE ROW LEVEL SECURITY")]
     pub enum EnableRowSecurityCmd {
         #[token(ENABLE ROW LEVEL SECURITY)]
         Value,
@@ -3100,6 +3204,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DISABLE ROW LEVEL SECURITY`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: DISABLE/ENABLE ROW LEVEL SECURITY")]
     pub enum DisableRowSecurityCmd {
         #[token(DISABLE ROW LEVEL SECURITY)]
         Value,
@@ -3109,6 +3214,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `FORCE ROW LEVEL SECURITY`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: NO FORCE/FORCE ROW LEVEL SECURITY")]
     pub enum ForceRowSecurityCmd {
         #[token(FORCE ROW LEVEL SECURITY)]
         Value,
@@ -3118,6 +3224,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `NO FORCE ROW LEVEL SECURITY`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: NO FORCE/FORCE ROW LEVEL SECURITY")]
     pub enum NoForceRowSecurityCmd {
         #[token(NO FORCE ROW LEVEL SECURITY)]
         Value,
@@ -3127,6 +3234,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `CLUSTER ON indexname`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: CLUSTER ON")]
     pub struct ClusterOnCmd {
         #[prefix(CLUSTER ON)]
         pub name: crate::tokens::ColId,
@@ -3136,6 +3244,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET WITHOUT CLUSTER`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET WITHOUT CLUSTER")]
     pub enum SetWithoutClusterCmd {
         #[token(SET WITHOUT CLUSTER)]
         Value,
@@ -3145,7 +3254,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET WITHOUT OIDS`.
     #[derive(Debug)]
-    #[meta(name = "Set Without OIDs Command")]
+    #[meta(name = "Set Without OIDs Command", docs = "sql-altertable: SET WITHOUT OIDS")]
     pub enum SetWithoutOidsCmd {
         #[token(SET WITHOUT OIDS)]
         Value,
@@ -3155,6 +3264,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET LOGGED`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET { LOGGED | UNLOGGED }")]
     pub enum SetLoggedCmd {
         #[token(SET LOGGED)]
         Value,
@@ -3164,6 +3274,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `SET UNLOGGED`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: SET { LOGGED | UNLOGGED }")]
     pub enum SetUnloggedCmd {
         #[token(SET UNLOGGED)]
         Value,
@@ -3173,6 +3284,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `REPLICA IDENTITY { DEFAULT | NOTHING | FULL | USING INDEX name }`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: REPLICA IDENTITY")]
     pub struct ReplicaIdentityCmd {
         #[prefix(REPLICA IDENTITY)]
         pub kind: ReplicaIdentityKind,
@@ -3185,6 +3297,7 @@ recursa::ast_node! {
     /// Variant ordering: keyword-only variants (single tokens, disjoint) first;
     /// `UsingIndex` (`USING INDEX`) last — it has a unique `USING` prefix.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: REPLICA IDENTITY")]
     pub enum ReplicaIdentityKind {
         #[token(DEFAULT)]
         Default,
@@ -3199,6 +3312,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `USING INDEX name` — the index-backed REPLICA IDENTITY.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: USING INDEX index_name")]
     pub struct ReplicaIdentityUsingIndex {
         #[prefix(USING INDEX)]
         pub name: crate::tokens::ColId,
@@ -3208,6 +3322,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `INHERIT parent`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: INHERIT parent_table")]
     pub struct InheritCmd {
         #[prefix(INHERIT)]
         pub parent: QualifiedName,
@@ -3217,6 +3332,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `NO INHERIT parent`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: NO INHERIT parent_table")]
     pub struct NoInheritCmd {
         #[prefix(NO INHERIT)]
         pub parent: QualifiedName,
@@ -3226,6 +3342,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `OF type_name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: OF type_name")]
     pub struct OfCmd {
         #[prefix(OF)]
         pub type_name: crate::ast::shared::names::AnyName,
@@ -3235,6 +3352,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `NOT OF` — drop the typed-table relationship.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: NOT OF")]
     pub enum NotOfCmd {
         #[token(NOT OF)]
         Value,
@@ -3244,6 +3362,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `VALIDATE CONSTRAINT name`.
     #[derive(Debug)]
+    #[meta(docs = "sql-altertable: VALIDATE CONSTRAINT")]
     pub struct ValidateConstraintCmd {
         #[prefix(VALIDATE CONSTRAINT)]
         pub name: crate::tokens::ColId,

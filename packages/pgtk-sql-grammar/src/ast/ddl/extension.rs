@@ -12,6 +12,7 @@ use crate::tokens::{literal, punct};
 recursa::ast_node! {
     /// `SCHEMA name` option on `CREATE EXTENSION`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createextension: schema_name")]
     pub struct ExtensionSchemaOption {
         #[prefix(SCHEMA)]
         pub name: crate::tokens::ColId,
@@ -33,6 +34,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `VERSION value` option on `CREATE EXTENSION`.
     #[derive(Debug)]
+    #[meta(docs = "sql-createextension: version")]
     pub struct ExtensionVersionOption {
         #[prefix(VERSION)]
         pub value: ExtensionVersionValue,
@@ -54,7 +56,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     #[derive(Debug)]
     #[prefix(CREATE EXTENSION)]
-    #[meta(description = "Install an extension.")]
+    #[meta(description = "Install an extension.", docs = "sql-createextension")]
     pub struct CreateExtensionStmt {
         pub if_not_exists: Option<crate::ast::shared::flags::IfNotExists>,
         pub name: crate::tokens::ColId,
@@ -71,7 +73,7 @@ recursa::ast_node! {
     /// `DROP EXTENSION [IF EXISTS] name [, ...] [CASCADE | RESTRICT]`.
     #[derive(Debug)]
     #[prefix(DROP EXTENSION)]
-    #[meta(description = "Remove an extension.")]
+    #[meta(description = "Remove an extension.", docs = "sql-dropextension")]
     pub struct DropExtensionStmt {
         pub if_exists: Option<IfExists>,
         pub names: crate::ast::shared::names::ColIdList,
@@ -84,6 +86,7 @@ recursa::ast_node! {
     /// `ALTER EXTENSION name UPDATE`. Postgres' `alter_extension_opt_item`
     /// (REL_17_11 gram.y 5183).
     #[derive(Debug)]
+    #[meta(docs = "sql-alterextension: new_version")]
     pub struct AlterExtensionUpdateTo {
         #[prefix(TO)]
         pub version: ExtensionVersionValue,
@@ -96,6 +99,7 @@ recursa::ast_node! {
     /// refuses the second one when it runs.
     #[derive(Debug)]
     #[prefix(UPDATE)]
+    #[meta(docs = "sql-alterextension: UPDATE")]
     pub struct AlterExtensionUpdate {
         pub to: zero_or_many!(AlterExtensionUpdateTo),
     }
@@ -241,6 +245,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `ADD member` — Postgres' `AlterExtensionContentsStmt` ADD branch.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterextension: ADD member_object")]
     pub struct AlterExtensionAdd {
         #[prefix(ADD)]
         pub member: AlterExtensionMember,
@@ -250,6 +255,7 @@ recursa::ast_node! {
 recursa::ast_node! {
     /// `DROP member` — Postgres' `AlterExtensionContentsStmt` DROP branch.
     #[derive(Debug)]
+    #[meta(docs = "sql-alterextension: DROP member_object")]
     pub struct AlterExtensionDrop {
         #[prefix(DROP)]
         pub member: AlterExtensionMember,
@@ -278,7 +284,7 @@ recursa::ast_node! {
     /// `AlterExtensionContentsStmt` plus the extension branch of
     /// `AlterObjectSchemaStmt`.
     #[derive(Debug)]
-    #[meta(description = "Change the definition of an extension.")]
+    #[meta(description = "Change the definition of an extension.", docs = "sql-alterextension")]
     pub struct AlterExtensionStmt {
         #[prefix(ALTER EXTENSION)]
         pub name: crate::tokens::ColId,
