@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "searchindex-4a0b82fb.js";
+            window.path_to_searchindex_js = "searchindex-b2fa8af9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ca009744.js"></script>
@@ -1843,7 +1843,9 @@ syntax in them, and its own suite has none.</p>
 <p>Other statements can still differ, so we also compare the two parsers outside the suite. One test puts each
 keyword in each of about 260 places that take a name or an option, which makes more than 130,000 statements for
 each version. We also generated statements from PostgreSQL's own grammar files. In December 2026 these found
-some differences in both directions. All of them are fixed, and we know of no other.</p>
+some differences in both directions. All of them are fixed, and we know of no other.
+<a href="https://underspecified.dev/posts/what-postgresqls-tests-dont-test.html">What PostgreSQL's tests don't test</a> has examples of SQL that
+the suite doesn't use.</p>
 <h2 id="types-and-errors"><a class="header" href="#types-and-errors">Types and errors</a></h2>
 <p>For pgtk-analyze, the tests start a real PostgreSQL server and ask it to describe each statement.
 The server returns the parameter types and result columns, or an error. pgtk-analyze has to return
