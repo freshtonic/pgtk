@@ -1,4 +1,9 @@
-# pgtk-proto
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-proto-dark.svg">
+    <img src="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-proto.svg" alt="pgtk-proto" height="64">
+  </picture>
+</h1>
 
 [![CI](https://github.com/freshtonic/pgtk/actions/workflows/ci.yml/badge.svg)](https://github.com/freshtonic/pgtk/actions/workflows/ci.yml)
 [![docs.rs](https://docs.rs/pgtk-proto/badge.svg)](https://docs.rs/pgtk-proto)

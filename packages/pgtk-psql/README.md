@@ -1,4 +1,9 @@
-# pgtk-psql
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-psql-dark.svg">
+    <img src="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-psql.svg" alt="pgtk-psql" height="64">
+  </picture>
+</h1>
 
 **psql scripts, understood the way psql understands them.**
 

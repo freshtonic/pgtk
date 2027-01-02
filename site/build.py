@@ -214,7 +214,7 @@ def main():
           "Rust libraries that parse and type-check SQL the way PostgreSQL does, without a server.", home, "")
     template = (SITE / "crate.html").read_text()
     for source in sorted((SITE / "crates").glob("*.html")):
-        crate = {"name": source.stem, "badges": badges(source.stem), **parts(source.read_text())}
+        crate = {"name": source.stem, "logo": (SITE / "logos" / f"{source.stem}.svg").read_text().strip(), "badges": badges(source.stem), **parts(source.read_text())}
         write(OUT / source.stem / "index.html", source.stem, crate["lead"], parts(fill(template, crate)), "../")
     grammar()
     missing = parts((SITE / "404.html").read_text())

@@ -13,6 +13,9 @@
   dark page. `site/logo.svg` is the page icon. The four dots are two colons, the cast operator `::`. The
   letters are outlines from Outfit, so they need no font. Keep the word PostgreSQL and any elephant out of the logo:
   [PostgreSQL's trademark policy](https://www.postgresql.org/about/policies/trademarks/) covers both.
+- `site/logos/` has the logo of each published crate, and a `-dark` copy for a dark page. The name of the
+  crate follows `pgtk` in bold letters. The README of the crate shows both, and the page of the crate
+  shows the first. A new published crate needs both files.
 - `site/docs` is an mdBook. Give each topic its own page, and add it to `site/docs/src/SUMMARY.md`.
 - `/pgtk-sql/grammar/` is the output of `cargo xtask railroad`, which `site/build.py` runs for the version in
   `GRAMMAR_VERSION`. The build adds the site's menu to each page, and `site/grammar.css` is the style of that

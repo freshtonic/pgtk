@@ -41,6 +41,7 @@ pre .k{color:var(--accent);font-weight:600}pre .s{color:var(--string)}pre .c{col
 .versions span{border-top:2px solid var(--ink);padding-top:10px;font:600 17px/1.4 "Source Code Pro",monospace}.versions small{display:block;font:15px/1.4 "Source Sans 3",sans-serif}
 .versions .no{border-color:var(--accent);border-top-width:8px;padding-top:4px;color:var(--accent)}
 .answer{background:var(--plate);padding:clamp(18px,2.4vw,32px)}.answer .q{font-size:clamp(16px,1.5vw,20px)}.answer .q small{font-size:15px}
+.name svg{display:block;width:auto;max-width:100%;height:clamp(64px,7.4vw,96px);margin-left:-2px;color:inherit}
 /* The crates. */
 .list{border-bottom:1px solid var(--ink);margin-top:28px}.list>a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.4fr);gap:6px 32px;padding:20px 0;border-top:1px solid var(--ink);text-decoration:none;align-items:baseline}
 .list h3{margin:0;font-size:28px}.list p{margin:0}.list code{color:var(--soft)}

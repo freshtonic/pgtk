@@ -1,4 +1,9 @@
-# pgtk-sql
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-sql-dark.svg">
+    <img src="https://raw.githubusercontent.com/freshtonic/pgtk/main/site/logos/pgtk-sql.svg" alt="pgtk-sql" height="64">
+  </picture>
+</h1>
 
 **A PostgreSQL parser that is tested against PostgreSQL's own.**
 
