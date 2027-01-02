@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Operator Argument Types - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Operator Argument Types</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Operator Argument Types diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">(</span><span class="keyword">NONE</span><span class="keyword">,</span><div class="group"><div class="line"><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">SETOF</span></div></div></div><a class="node" href="cast-type-head.html">Cast Type Head</a><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">[</span><span class="token" tabindex="0">Integer Literal<span class="pattern" role="tooltip">(?:0[xX](?:_?[0-9a-fA-F])+|0[oO](?:_?[0-7])+|0[bB](?:_?[01])+|[0-9](?:_?[0-9])*)</span></span><span class="keyword">]</span></div><div class="bracket"></div><a class="label" href="array-suffix-sized.html">Array Suffix Sized</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">[</span><span class="keyword">]</span></div><div class="bracket"></div><a class="label" href="array-suffix-empty.html">Array Suffix Empty</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="array-suffix.html">Array Suffix</a></div></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">ARRAY</span><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="array-suffix-sized.html">Array Suffix Sized</a></div></div></div></div><div class="bracket"></div><a class="label" href="array-keyword-suffix.html">Array Keyword Suffix</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="type-array.html">Type Array</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="cast-type.html">Cast Type</a></div><span class="keyword">)</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">(</span><a class="node" href="cast-type.html">Cast Type</a><span class="keyword">,</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">NONE</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="cast-type.html">Cast Type</a></div></div></div></div><div class="bracket"></div><a class="label" href="operator-argument-type.html">Operator Argument Type</a></div><span class="keyword">)</span></div><div class="bracket"></div><a class="label" href="operator-argument-pair.html">Operator Argument Pair</a></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">(</span><a class="node" href="cast-type.html">Cast Type</a><span class="keyword">)</span></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row.</p>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<ul>
+<li><a href="alter-extension-member.html">Alter Extension Member</a></li>
+<li><a href="alter-operator-family-action.html">Alter Operator Family Action</a></li>
+<li><a href="alter-operator-family-add.html">Alter Operator Family Add</a></li>
+<li><a href="alter-operator-statement.html">Alter Operator Statement</a></li>
+<li><a href="comment-object.html">Comment Object</a></li>
+<li><a href="comment-operator-object.html">Comment Operator Object</a></li>
+<li><a href="create-operator-class-item-list.html">Create Operator Class Item List</a></li>
+<li><a href="create-operator-class-statement.html">Create Operator Class Statement</a></li>
+<li><a href="drop-operator-statement.html">Drop Operator Statement</a></li>
+<li><a href="operator-class-item.html">Operator Class Item</a></li>
+<li><a href="operator-class-item-operator.html">Operator Class Item Operator</a></li>
+<li><a href="operator-with-argument-types.html">Operator With Argument Types</a></li>
+</ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Column Qualifier List - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Column Qualifier List</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Column Qualifier List diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-column-constraint">Column Constraint</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-column-qualifier-collate">Column Qualifier Collate</a></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line continues on the next row. Select a red box to see its part.</p>
+<h2>Parts</h2>
+<div class="parts">
+<section class="part" id="part-column-constraint"><header><h3><a href="column-constraint.html">Column Constraint</a></h3><span>Optional</span></header>
+<div class="scroll" role="group" aria-label="Column Constraint diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-named-column-constraint">Named Column Constraint</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="column-constraint-element.html">Column Constraint Element</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="column-constraint-attribute.html">Column Constraint Attribute</a></div></div></div><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-named-column-constraint"><header><h3><a href="named-column-constraint.html">Named Column Constraint</a></h3><span>Part of Column Constraint</span></header>
+<div class="scroll" role="group" aria-label="Named Column Constraint diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><span class="keyword">CONSTRAINT</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="group"><div class="line"><span class="token" tabindex="0">Unicode Quoted Identifier<span class="pattern" role="tooltip">[Uu]&amp;&quot;(?:[^&quot;]|&quot;&quot;)+&quot;</span></span></div><div class="bracket"></div><a class="label" href="unicode-quoted-identifier.html">Unicode Quoted Identifier</a></div><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">UESCAPE</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Escape String Literal<span class="pattern" role="tooltip">(?i:E)'(?:[^'\\]|\\[\s\S]|'')*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'(?:[^'\\]|\\[\s\S]|'')*')*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Dollar String Literal<span class="pattern" role="tooltip">\$(?:[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_\u{0080}-\u{10FFFF}]*)?\$</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal Sequence<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'[^']*(?:''[^']*)*')+</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'</span></span></div></div></div></div><div class="bracket"></div><a class="label" href="uescape-string.html">UESCAPE String</a></div></div><div class="bracket"></div><a class="label" href="uescape-suffix.html">UESCAPE Suffix</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="column-identifier.html">Column Identifier</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><a class="node" href="column-constraint-element.html">Column Constraint Element</a><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-column-qualifier-collate"><header><h3><a href="column-qualifier-collate.html">Column Qualifier Collate</a></h3><span>Optional</span></header>
+<div class="scroll" role="group" aria-label="Column Qualifier Collate diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><a class="node" href="#part-collate-clause">Collate Clause</a><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="column-constraint.html">Column Constraint</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div></div><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-collate-clause"><header><h3><a href="collate-clause.html">Collate Clause</a></h3><span>Part of Column Qualifier Collate</span></header>
+<div class="scroll" role="group" aria-label="Collate Clause diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><span class="keyword">COLLATE</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><a class="node" href="#part-any-name">Any Name</a><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-any-name"><header><h3><a href="any-name.html">Any Name</a></h3><span>Part of Collate Clause</span></header>
+<div class="scroll" role="group" aria-label="Any Name diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-long-any-name">Long Any Name</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><a class="node" href="column-identifier.html">Column Identifier</a><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><a class="node" href="qualified-name-part.html">Qualified Name Part</a><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="qualified-name-part.html">Qualified Name Part</a></div></div></div></div><div class="bracket"></div><a class="label" href="qualified-name-rest.html">Qualified Name Rest</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="qualified-name.html">Qualified Name</a></div></div></div></div><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-long-any-name"><header><h3><a href="long-any-name.html">Long Any Name</a></h3><span>Part of Any Name</span></header>
+<div class="scroll" role="group" aria-label="Long Any Name diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><a class="node" href="column-identifier.html">Column Identifier</a><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="group"><div class="line"><span class="keyword">.</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div><div class="bracket"></div><a class="label" href="column-label.html">Column Label</a></div></div><div class="bracket"></div><a class="label" href="qualified-name-part.html">Qualified Name Part</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><a class="node" href="qualified-name-part.html">Qualified Name Part</a><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="qualified-name-part.html">Qualified Name Part</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div><i class="end"></i></div></div></div></div></section>
+</div>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<ul>
+<li><a href="add-column-bare-command.html">Add Column Bare Command</a></li>
+<li><a href="add-column-command.html">Add Column Command</a></li>
+<li><a href="add-column-if-not-exists-command.html">Add Column If Not Exists Command</a></li>
+<li><a href="add-if-not-exists-command.html">Add If Not Exists Command</a></li>
+<li><a href="alter-table-command.html">Alter Table Command</a></li>
+<li><a href="column-definition.html">Column Definition</a></li>
+<li><a href="column-or-constraint.html">Column Or Constraint</a></li>
+<li><a href="columns-body.html">Columns Body</a></li>
+<li><a href="create-domain-statement.html">Create Domain Statement</a></li>
+<li><a href="foreign-table-column-list.html">Foreign Table Column List</a></li>
+<li><a href="foreign-table-columns-body.html">Foreign Table Columns Body</a></li>
+<li><a href="foreign-table-partition-body.html">Foreign Table Partition Body</a></li>
+<li><a href="foreign-table-partition-column-options.html">Foreign Table Partition Column Options</a></li>
+<li><a href="of-type-body.html">Of Type Body</a></li>
+<li><a href="partition-column-option.html">Partition Column Option</a></li>
+<li><a href="partition-column-option-definition.html">Partition Column Option Definition</a></li>
+<li><a href="partition-column-option-list.html">Partition Column Option List</a></li>
+<li><a href="partition-of-body.html">Partition Of Body</a></li>
+<li><a href="../index.html">SQL Statement</a></li>
+<li><a href="table-element-list.html">Table Element List</a></li>
+</ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>

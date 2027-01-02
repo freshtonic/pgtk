@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Commit With Work - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Commit With Work</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="Commit With Work diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">WORK</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">TRANSACTION</span></div></div></div></div><div class="bracket"></div><a class="label" href="work-or-transaction.html">Work Or Transaction</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">AND</span><span class="keyword">NO</span><span class="keyword">CHAIN</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">AND</span><span class="keyword">CHAIN</span></div></div></div></div><div class="bracket"></div><a class="label" href="transaction-chain.html">Transaction Chain</a></div></div></div></div><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row.</p>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<ul>
+<li><a href="commit-body.html">Commit Body</a></li>
+<li><a href="commit-statement.html">Commit Statement</a></li>
+</ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>

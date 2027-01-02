@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>Alter System Statement - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>Alter System Statement</h1>
+<p class="description">Change a server configuration parameter.</p>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+<figure><figcaption>Shortest form</figcaption>
+<div class="form">
+<span><b>ALTER</b></span>
+<span><b>SYSTEM</b></span>
+<span class="typed"><span><b>RESET</b> Parameter Name</span><a href="alter-system-action.html">Alter System Action</a></span>
+</div></figure>
+</header>
+<div class="main" role="group" aria-label="Alter System Statement diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><span class="keyword">ALTER</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><span class="keyword">SYSTEM</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><a class="node" href="#part-alter-system-action">Alter System Action</a><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Follow the straight line for the shortest form. Anything that drops below it is optional. A dashed line continues on the next row. Select a red box to see its part.</p>
+<h2>Parts</h2>
+<div class="parts">
+<section class="part" id="part-alter-system-action"><header><h3><a href="alter-system-action.html">Alter System Action</a></h3><span>Required</span></header>
+<div class="scroll" role="group" aria-label="Alter System Action diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="#part-set-statement">Set Statement</a></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">SET</span><div class="group"><div class="line"><a class="node" href="parameter-name.html">Parameter Name</a><a class="node" href="set-separator.html">Set Separator</a><span class="keyword">NULL</span></div><div class="bracket"></div><a class="label" href="generic-set-null.html">Generic Set Null</a><span class="added">since 19</span></div></div><div class="bracket"></div><a class="label" href="set-null-statement.html">Set Null Statement</a><span class="added">since 19</span></div></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">RESET</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">ALL</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="parameter-name.html">Parameter Name</a></div></div></div></div><div class="bracket"></div><a class="label" href="generic-reset.html">Generic Reset</a></div></div><div class="bracket"></div><a class="label" href="alter-system-reset.html">Alter System Reset</a></div></div></div></div><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-set-statement"><header><h3><a href="set-statement.html">Set Statement</a></h3><span>Part of Alter System Action</span></header>
+<div class="scroll" role="group" aria-label="Set Statement diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><span class="keyword">SET</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><a class="node" href="#part-generic-set-rest">Generic Set Rest</a><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-generic-set-rest"><header><h3><a href="generic-set-rest.html">Generic Set Rest</a></h3><span>Part of Set Statement</span></header>
+<div class="scroll" role="group" aria-label="Generic Set Rest diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><a class="node" href="#part-parameter-name">Parameter Name</a><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">TO</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">=</span></div></div></div></div><div class="bracket"></div><a class="label" href="set-separator.html">Set Separator</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">DEFAULT</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><a class="node" href="set-value.html">Set Value</a></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i><span class="keyword">,</span></div></div></div><div class="bracket"></div><a class="label" href="parameter-value-list.html">Parameter Value List</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="generic-set-value.html">Generic Set Value</a></div><i class="end"></i></div></div></div></div></section>
+<section class="part" id="part-parameter-name"><header><h3><a href="parameter-name.html">Parameter Name</a></h3><span>Part of Generic Set Rest</span></header>
+<div class="scroll" role="group" aria-label="Parameter Name diagram" tabindex="0"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Identifier<span class="pattern" role="tooltip">&quot;(?:[^&quot;]|&quot;&quot;)+&quot;|[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_$\u{0080}-\u{10FFFF}]*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="group"><div class="line"><span class="token" tabindex="0">Unicode Quoted Identifier<span class="pattern" role="tooltip">[Uu]&amp;&quot;(?:[^&quot;]|&quot;&quot;)+&quot;</span></span></div><div class="bracket"></div><a class="label" href="unicode-quoted-identifier.html">Unicode Quoted Identifier</a></div><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">UESCAPE</span><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Escape String Literal<span class="pattern" role="tooltip">(?i:E)'(?:[^'\\]|\\[\s\S]|'')*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'(?:[^'\\]|\\[\s\S]|'')*')*</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">Dollar String Literal<span class="pattern" role="tooltip">\$(?:[A-Za-z_\u{0080}-\u{10FFFF}][A-Za-z0-9_\u{0080}-\u{10FFFF}]*)?\$</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal Sequence<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'(?:(?:[ \t\f\v]|--[^\r\n]*)*(?:\r\n|\r|\n)(?:[ \t\r\n\f\v]+|--[^\r\n]*(?:\r\n|\r|\n))*'[^']*(?:''[^']*)*')+</span></span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="token" tabindex="0">String Literal<span class="pattern" role="tooltip">'[^']*(?:''[^']*)*'</span></span></div></div></div></div><div class="bracket"></div><a class="label" href="uescape-string.html">UESCAPE String</a></div></div><div class="bracket"></div><a class="label" href="uescape-suffix.html">UESCAPE Suffix</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="unicode-identifier.html">Unicode Identifier</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="column-identifier.html">Column Identifier</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="repeat"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><span class="keyword">.</span><a class="node" href="column-identifier.html">Column Identifier</a></div><div class="bracket"></div><a class="label" href="parameter-name-part.html">Parameter Name Part</a></div></div></div><div class="branch back"><i class="curve left"></i><i class="curve right"></i></div></div></div></div></div><i class="end"></i></div></div></div></div></section>
+</div>
+<div class="foot">
+<section class="versions"><h2>New in each version</h2>
+<ol>
+<li class="new"><strong>14</strong><span>Alter System Statement, in this version or earlier</span></li>
+<li><strong>15</strong><span></span></li>
+<li><strong>16</strong><span></span></li>
+<li><strong>17</strong><span></span></li>
+<li><strong>18</strong><span></span></li>
+<li class="new"><strong>19</strong><span>Generic Set Null, Set Null Statement</span></li>
+</ol></section>
+<section class="users"><h2>Used in</h2>
+<ul>
+<li><a href="../index.html">SQL Statement</a></li>
+</ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>

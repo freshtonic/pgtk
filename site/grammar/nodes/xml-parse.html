@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pgtk railroad diagrams">
+<title>XML Parse - PostgreSQL 19 grammar</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+<header class="in">
+<nav><a href="../index.html">PostgreSQL 19 grammar</a></nav>
+<h1>XML Parse</h1>
+<p class="since">Since PostgreSQL 14 or earlier</p>
+</header>
+<div class="main" role="group" aria-label="XML Parse diagram"><div class="rail"><div class="rows"><div class="piece"><i class="start"></i><span class="keyword">XMLPARSE</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><span class="keyword">(</span><i class="leave"></i></div><div class="piece"><i class="enter"></i><div class="group"><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">DOCUMENT</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">CONTENT</span></div></div></div></div><div class="bracket"></div><a class="label" href="xml-document-or-content.html">XML Document Or Content</a></div><a class="node" href="expression.html">Expression</a><div class="choice"><div class="branch skip"><i class="curve left"></i><i class="curve right"></i></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><div class="group"><div class="line"><div class="choice"><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">PRESERVE</span><span class="keyword">WHITESPACE</span></div></div><div class="branch"><i class="curve left"></i><i class="curve right"></i><div class="line"><span class="keyword">STRIP</span><span class="keyword">WHITESPACE</span></div></div></div></div><div class="bracket"></div><a class="label" href="xml-whitespace-option.html">XML Whitespace Option</a></div></div></div></div></div><div class="bracket"></div><a class="label" href="xml-parse-inner.html">XML Parse Inner</a></div><i class="leave"></i></div><div class="piece"><i class="enter"></i><span class="keyword">)</span><i class="end"></i></div></div></div></div>
+<div class="in">
+<p class="key">Anything that drops below the straight line is optional, an alternative or a repeat. A dashed line continues on the next row.</p>
+<div class="foot">
+<section class="users"><h2>Used in</h2>
+<ul>
+<li><a href="expression.html">Expression</a></li>
+</ul></section>
+</div>
+</div>
+</main>
+</body>
+</html>
