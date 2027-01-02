@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.11.1...pgtk-sql-v0.12.0) - 2027-01-02
+
+### Added
+
+- *(pgtk-sql)* use recursa 0.3.4 and make only valid random statements ([#292](https://github.com/freshtonic/pgtk/pull/292))
+- *(pgtk-sql)* [**breaking**] make refused OVERLAPS, RETURNS TABLE and aggregate forms unrepresentable
+
+### Fixed
+
+- *(pgtk-sql)* accept two spellings of one type in a VARIADIC ordered-set aggregate
+
+### Other
+
+- *(deps)* [**breaking**] use recursa 0.4.1 ([#300](https://github.com/freshtonic/pgtk/pull/300))
+- *(pgtk-sql)* link to the blog posts about pgtk-sql ([#301](https://github.com/freshtonic/pgtk/pull/301))
+- set the homepage of the published crates to pgtk.dev ([#284](https://github.com/freshtonic/pgtk/pull/284))
+
 ## [0.11.1](https://github.com/freshtonic/pgtk/compare/pgtk-sql-v0.11.0...pgtk-sql-v0.11.1) - 2027-01-01
 
 ### Fixed

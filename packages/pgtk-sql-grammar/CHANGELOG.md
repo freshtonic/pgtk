@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0](https://github.com/freshtonic/pgtk/compare/pgtk-sql-grammar-v0.10.1...pgtk-sql-grammar-v0.11.0) - 2027-01-02
+
+### Added
+
+- *(pgtk-sql-xtask)* show the official PostgreSQL descriptions on the grammar pages ([#298](https://github.com/freshtonic/pgtk/pull/298))
+- *(pgtk-sql-xtask)* draw the SQL grammar as railroad pages ([#293](https://github.com/freshtonic/pgtk/pull/293))
+- *(pgtk-sql)* use recursa 0.3.4 and make only valid random statements ([#292](https://github.com/freshtonic/pgtk/pull/292))
+- *(pgtk-sql)* [**breaking**] make refused OVERLAPS, RETURNS TABLE and aggregate forms unrepresentable
+
+### Fixed
+
+- *(pgtk-sql)* accept two spellings of one type in a VARIADIC ordered-set aggregate
+
+### Other
+
+- *(deps)* [**breaking**] use recursa 0.4.1 ([#300](https://github.com/freshtonic/pgtk/pull/300))
+- show the docs.rs build status in the remaining READMEs ([#299](https://github.com/freshtonic/pgtk/pull/299))
+- set the homepage of the published crates to pgtk.dev ([#284](https://github.com/freshtonic/pgtk/pull/284))
+
 ## [0.10.1](https://github.com/freshtonic/pgtk/compare/pgtk-sql-grammar-v0.10.0...pgtk-sql-grammar-v0.10.1) - 2027-01-01
 
 ### Fixed

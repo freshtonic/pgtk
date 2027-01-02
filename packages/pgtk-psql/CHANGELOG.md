@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.8.1...pgtk-psql-v0.9.0) - 2027-01-02
+
+### Other
+
+- [**breaking**] use pgtk-sql 0.12 and recursa 0.4.1 ([#300](https://github.com/freshtonic/pgtk/pull/300))
+- set the homepage of the published crates to pgtk.dev ([#284](https://github.com/freshtonic/pgtk/pull/284))
+
 ## [0.8.1](https://github.com/freshtonic/pgtk/compare/pgtk-psql-v0.8.0...pgtk-psql-v0.8.1) - 2027-01-01
 
 ### Other

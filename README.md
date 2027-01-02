@@ -143,7 +143,7 @@ error in the SQL can point to the line that the user wrote.
 
 ```toml
 [dependencies]
-pgtk-analyze = "0.11"
+pgtk-analyze = "0.12"
 pgtk-catalog = { version = "0.3", features = ["fixture"] }
 ```
 

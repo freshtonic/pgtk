@@ -1057,7 +1057,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "pgtk-analyze"
-version = "0.11.1"
+version = "0.12.0"
 dependencies = [
  "miette",
  "pgtk-catalog",
@@ -1073,7 +1073,7 @@ dependencies = [
 
 [[package]]
 name = "pgtk-catalog"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "pgtk-test-server",
  "postgres",
@@ -1105,7 +1105,7 @@ dependencies = [
 
 [[package]]
 name = "pgtk-proto"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -1153,7 +1153,7 @@ dependencies = [
 
 [[package]]
 name = "pgtk-proto-fsm"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1164,7 +1164,7 @@ dependencies = [
 
 [[package]]
 name = "pgtk-psql"
-version = "0.8.1"
+version = "0.9.0"
 dependencies = [
  "derive_more",
  "pgtk-psql-oracle",
@@ -1209,7 +1209,7 @@ dependencies = [
 
 [[package]]
 name = "pgtk-sql"
-version = "0.11.1"
+version = "0.12.0"
 dependencies = [
  "bumpalo",
  "clap",
@@ -1229,7 +1229,7 @@ dependencies = [
 
 [[package]]
 name = "pgtk-sql-grammar"
-version = "0.10.1"
+version = "0.11.0"
 dependencies = [
  "derive_more",
  "recursa",

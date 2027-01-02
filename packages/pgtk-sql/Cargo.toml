@@ -1,6 +1,6 @@
 [package]
 name = "pgtk-sql"
-version = "0.11.1"
+version = "0.12.0"
 edition = "2024"
 rust-version = "1.88"
 description = "A PostgreSQL SQL parser for the grammar of PostgreSQL 14 to 19, tested against PostgreSQL's own parser"
@@ -75,7 +75,7 @@ miette = ["dep:miette"]
 [dependencies]
 # The generated grammar (issue #177). pgtk-sql re-exports all of it, and forwards its version
 # features, `spans` and `plausible`.
-pgtk-sql-grammar = { version = "0.10.1", path = "../pgtk-sql-grammar", default-features = false }
+pgtk-sql-grammar = { version = "0.11.0", path = "../pgtk-sql-grammar", default-features = false }
 clap = { workspace = true, features = ["derive"] }
 recursa = { workspace = true, features = ["diagrams", "explorer"] }
 regex.workspace = true
