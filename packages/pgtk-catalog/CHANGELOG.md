@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.3.1...pgtk-catalog-v0.3.2) - 2027-01-02
+
+### Other
+
+- set the homepage of the published crates to pgtk.dev ([#284](https://github.com/freshtonic/pgtk/pull/284))
+
 ## [0.3.1](https://github.com/freshtonic/pgtk/compare/pgtk-catalog-v0.3.0...pgtk-catalog-v0.3.1) - 2026-12-31
 
 ### Other

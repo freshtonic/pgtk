@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.13.1](https://github.com/freshtonic/pgtk/compare/pgtk-proto-v0.13.0...pgtk-proto-v0.13.1) - 2027-01-02
+
+### Other
+
+- show the docs.rs build status in the remaining READMEs ([#299](https://github.com/freshtonic/pgtk/pull/299))
+- *(pgtk-proto)* wait for closed connections before a soak resource sample ([#290](https://github.com/freshtonic/pgtk/pull/290))
+- set the homepage of the published crates to pgtk.dev ([#284](https://github.com/freshtonic/pgtk/pull/284))
+
 ## [0.13.0](https://github.com/freshtonic/pgtk/releases/tag/pgtk-proto-v0.13.0) - 2026-12-27
 
 This is the first release of `pgtk-proto` and `pgtk-proto-fsm`. They replace the `pg-proto` and

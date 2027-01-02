@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.11.1...pgtk-analyze-v0.12.0) - 2027-01-02
+
+### Added
+
+- *(pgtk-sql)* [**breaking**] make refused OVERLAPS, RETURNS TABLE and aggregate forms unrepresentable
+
+### Other
+
+- set the homepage of the published crates to pgtk.dev ([#284](https://github.com/freshtonic/pgtk/pull/284))
+
 ## [0.11.1](https://github.com/freshtonic/pgtk/compare/pgtk-analyze-v0.11.0...pgtk-analyze-v0.11.1) - 2027-01-01
 
 ### Other

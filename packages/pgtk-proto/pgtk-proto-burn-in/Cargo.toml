@@ -10,7 +10,7 @@ default-run = "pgtk-proto-burn-in"
 bytes.workspace = true
 clap = { workspace = true, features = ["derive"] }
 futures-util.workspace = true
-pgtk-proto = { version = "0.13.0", path = ".." }
+pgtk-proto = { version = "0.13.1", path = ".." }
 pgtk-test-server = { path = "../../pgtk-test-server" }
 postgres-protocol.workspace = true
 rcgen.workspace = true
