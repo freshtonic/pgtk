@@ -1,7 +1,7 @@
 # The website
 
 `site/` is the website at <https://pgtk.dev/>. `site/build.py` builds it into
-`site/out` and checks every internal link and anchor. It needs
+`site/out` and checks every internal link and anchor. It needs Cargo and
 [mdBook](https://github.com/rust-lang/mdBook/releases) at the version in `.github/workflows/site.yml`.
 
 - `site/home.html` is the home page. Each file in `site/crates/` is the page of one crate, and
@@ -14,10 +14,10 @@
   need no font. Keep the word PostgreSQL and any elephant out of the logo:
   [PostgreSQL's trademark policy](https://www.postgresql.org/about/policies/trademarks/) covers both.
 - `site/docs` is an mdBook. Give each topic its own page, and add it to `site/docs/src/SUMMARY.md`.
-- `site/grammar` is the output of `cargo xtask railroad`, and the website shows it at `/pgtk-sql/grammar/`.
-  Never edit it by hand. After a change to the grammar or to `packages/pgtk-sql-xtask`, run
-  `cargo xtask railroad --pg19 --out site/grammar` and commit the result. No workflow runs the task.
-  `site/build.py` adds the site's menu to each page, and `site/grammar.css` is the style of that menu.
+- `/pgtk-sql/grammar/` is the output of `cargo xtask railroad`, which `site/build.py` runs for the version in
+  `GRAMMAR_VERSION`. The build adds the site's menu to each page, and `site/grammar.css` is the style of that
+  menu. Change the pages in `packages/pgtk-sql-xtask`. When you change `GRAMMAR_VERSION`, update the link on
+  the page of pgtk-sql, which names the version.
 - `packages/pgtk-site/src/bin` holds the code samples, and `site/output` holds what they print. A test
   compares the two. After an intended change, run
   `UPDATE_SITE_OUTPUT=1 cargo test -p pgtk-site --test output`. The pictures at the top of the home page

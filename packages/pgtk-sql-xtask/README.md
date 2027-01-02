@@ -3,7 +3,8 @@
 **The railroad diagrams of the SQL grammar as web pages.**
 
 pgtk-sql-xtask draws the grammar of `pgtk-sql` for readers who do not use Rust. It is a development
-crate of [pgtk](https://github.com/freshtonic/pgtk). It is not published, and no other build runs it.
+crate of [pgtk](https://github.com/freshtonic/pgtk). It is not published. Only the build of the
+website runs it, for <https://pgtk.dev/pgtk-sql/grammar/>.
 
 ## Make the pages
 
