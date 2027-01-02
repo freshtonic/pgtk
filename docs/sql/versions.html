@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "coal";
-            window.path_to_searchindex_js = "../searchindex-b2fa8af9.js";
+            window.path_to_searchindex_js = "../searchindex-c50e8a49.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ca009744.js"></script>
@@ -184,7 +184,7 @@
 <p>Each PostgreSQL release changes the grammar. pgtk-sql follows one release in each build, and a Cargo feature
 selects it:</p>
 <pre><code class="language-toml">[dependencies]
-pgtk-sql = { version = "0.11", default-features = false, features = ["pg16", "spans"] }
+pgtk-sql = { version = "0.12", default-features = false, features = ["pg16", "spans"] }
 </code></pre>
 <p>The features are <code>pg14</code> to <code>pg19</code>, and <code>pg19</code> is the default. Each one follows a specific minor release:</p>
 <div class="table-wrapper">
@@ -209,7 +209,7 @@ can <a href="../how-to/oldest-version.html">find the oldest version</a> that acc
 two crates that ask for different versions make the build fail. If you publish a library, turn off the
 default and pass the choice on:</p>
 <pre><code class="language-toml">[dependencies]
-pgtk-sql = { version = "0.11", default-features = false, features = ["spans"] }
+pgtk-sql = { version = "0.12", default-features = false, features = ["spans"] }
 
 [features]
 default = ["pg19"]
