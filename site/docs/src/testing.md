@@ -31,6 +31,8 @@ Other statements can still differ, so we also compare the two parsers outside th
 keyword in each of about 260 places that take a name or an option, which makes more than 130,000 statements for
 each version. We also generated statements from PostgreSQL's own grammar files. In December 2026 these found
 some differences in both directions. All of them are fixed, and we know of no other.
+[What PostgreSQL's tests don't test](https://underspecified.dev/posts/what-postgresqls-tests-dont-test.html) has examples of SQL that
+the suite doesn't use.
 
 ## Types and errors
 
