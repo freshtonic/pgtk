@@ -1,5 +1,7 @@
 # pgtk-proto-fsm
 
+[![docs.rs](https://img.shields.io/docsrs/pgtk-proto-fsm)](https://docs.rs/pgtk-proto-fsm)
+
 `pgtk-proto-fsm` is the procedural-macro implementation behind
 [`pgtk-proto`](https://crates.io/crates/pgtk-proto). It turns one PostgreSQL protocol
 grammar into:
