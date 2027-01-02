@@ -31,8 +31,8 @@ own page.
   `pgtk-sql`, with a bracket below it, and the name at the bracket is the link.
 - A diagram that is too wide for a page links to its parts. Each part has a card below the diagram, and
   the title of the card links to the page of the node.
-- A diagram wraps to the width of the page. Its line is dashed, with an arrow, where it leaves a row
-  and where it comes back in.
+- A diagram wraps to the width of the page. A dashed line leads from the end of a row, back to the left
+  edge, and into the next row.
 - A keyword or symbol has no link.
 - A token with no fixed text, such as a literal, has a dashed box. Point at it to see its regular
   expression. For a dollar-quoted string, the expression matches only the opening delimiter.

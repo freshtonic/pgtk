@@ -777,7 +777,7 @@ fn reading_key(pieces: &[Piece], has_parts: bool) -> String {
     } else {
         ""
     };
-    format!("{drops} A dashed line continues on the next row.{parts}")
+    format!("{drops} A dashed line leads to the next row.{parts}")
 }
 
 /// Writes one card for each part.

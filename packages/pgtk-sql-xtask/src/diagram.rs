@@ -190,24 +190,21 @@ pub fn shortest(pieces: &[Piece]) -> Vec<&Piece> {
 
 /// Writes a diagram that wraps to the width of the page.
 pub fn html(pieces: &[Piece]) -> String {
-    const ENTER: &str = "<i class=\"enter\"></i>";
-    const LEAVE: &str = "<i class=\"leave\"></i>";
-    const END: &str = "<i class=\"end\"></i>";
     let mut html = "<div class=\"rail\"><div class=\"rows\">".to_owned();
     for (index, piece) in pieces.iter().enumerate() {
-        let before = if index == 0 {
-            "<i class=\"start\"></i>"
+        let (enter, start) = if index == 0 {
+            ("", "<i class=\"start\"></i>")
         } else {
-            ENTER
+            ("<i class=\"enter\"></i>", "")
         };
         let after = if index + 1 == pieces.len() {
-            END
+            "<i class=\"end\"></i>"
         } else {
-            LEAVE
+            "<i class=\"leave\"></i>"
         };
         let _ = write!(
             html,
-            "<div class=\"piece\">{before}{}{after}</div>",
+            "<div class=\"piece\">{enter}<div class=\"drawn\">{start}{}{after}</div></div>",
             draw(piece)
         );
     }
